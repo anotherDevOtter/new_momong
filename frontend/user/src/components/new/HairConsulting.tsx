@@ -5,7 +5,21 @@ import { FORM, PROP, MONO, IMAP, dominantOf, dominantIdx } from './faceAnalysisD
 import { recommendedOptions } from './hairPrescription';
 // 스타일 제안 사진은 옵션 id 로 찾는다 — /new/style/<축>-<옵션id>.png
 // (시안이 준 A4 시트 4장에서 옵션별로 잘라낸 것. 시트 통짜를 쓰면 카드마다 같은 그림이 나온다.)
-const stylePhoto = (axis: string, id: string) => `/new/style/${axis}-${id}.png`;
+//
+// 남자 고객은 /new/style/male/<축>-<옵션id>.jpg 를 쓴다. 남자 사진이 아직 없는 칸은
+// 여자 사진을 그대로 보여준다 — 받은 사진부터 채워 넣는 중이다. (2026-12-02)
+const MALE_STYLE_PHOTOS: Record<string, string[]> = {
+  curl: ['straight', 'ccurl', 'wave'],
+};
+const stylePhoto = (axis: string, id: string, male = false) =>
+  male && MALE_STYLE_PHOTOS[axis]?.includes(id)
+    ? `/new/style/male/${axis}-${id}.jpg`
+    : `/new/style/${axis}-${id}.png`;
+/** 남자 사진이 들어온 축은 남자 시안에 있는 옵션만 보여준다 (예: 컬은 스트레이트·C컬·웨이브 3개) */
+function optionsFor<T extends { id: string }>(axis: string, opts: readonly T[], male: boolean): T[] {
+  const ids = male ? MALE_STYLE_PHOTOS[axis] : undefined;
+  return ids ? opts.filter(o => ids.includes(o.id)) : [...opts];
+}
 
 const imgHairMap = '/new/hair-map.png';
 
@@ -67,6 +81,8 @@ interface Props {
   onChange?: (data: HairConsultingData) => void;
   /** 저장된 상담을 다시 열 때 복원할 값 (같은 날 기록만) */
   initial?: HairConsultingData | null;
+  /** 고객 성별 — 남자면 스타일 제안 사진을 남자 사진으로 바꾼다 */
+  gender?: 'female' | 'male';
 }
 
 // ── Option data ───────────────────────────────────────────────────────
@@ -326,7 +342,8 @@ function MapLegend({
   );
 }
 
-export function HairConsulting({ posMap, onNext, onBack, onChange, initial }: Props) {
+export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gender }: Props) {
+  const isMale = gender === 'male';
   const formDominant = dominantOf(FORM, posMap);
   const propDominant = dominantOf(PROP, posMap);
 
@@ -1352,7 +1369,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial }: Pr
           <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 10 }}>
             {BANGS_OPTIONS.map(opt => {
               const isSel = selectedBangs.includes(opt.id);
-              const photo = stylePhoto('bangs', opt.id);
+              const photo = stylePhoto('bangs', opt.id, isMale);
               return (
                 <button
                   key={opt.id}
@@ -1438,7 +1455,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial }: Pr
                     position: 'relative', overflow: 'hidden', aspectRatio: '8/9', marginBottom: 10,
                     outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
                   }}>
-                    <img src={stylePhoto('parting', opt.id)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
+                    <img src={stylePhoto('parting', opt.id, isMale)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
                       <>
                         <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.06)' }} />
@@ -1482,7 +1499,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial }: Pr
                     position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10,
                     outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
                   }}>
-                    <img src={stylePhoto('length', opt.id)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
+                    <img src={stylePhoto('length', opt.id, isMale)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
                       <>
                         <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.06)' }} />
@@ -1523,7 +1540,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial }: Pr
         {/* ── SECTION 04: 컬 ──────────────────────────────────────── */}
         {activeStyle === 'curl' && <motion.div key="curl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
           <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10 }}>
-            {CURL_OPTIONS.map(opt => {
+            {optionsFor('curl', CURL_OPTIONS, isMale).map(opt => {
               const isSel = selectedCurl.includes(opt.id);
               return (
                 <button
@@ -1535,7 +1552,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial }: Pr
                     position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10,
                     outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
                   }}>
-                    <img src={stylePhoto('curl', opt.id)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
+                    <img src={stylePhoto('curl', opt.id, isMale)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
                       <>
                         <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.06)' }} />

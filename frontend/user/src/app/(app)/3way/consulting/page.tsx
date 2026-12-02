@@ -656,6 +656,7 @@ function Inner() {
       return (
         <HairConsulting
           posMap={faceResultPosMap}
+          gender={customerData.gender === '남자' || customerData.gender === 'male' ? 'male' : 'female'}
           initial={(restored?.hairConsulting as HairConsultingData | undefined) ?? null}
           onChange={setHairConsultingData}
           onNext={() => goNext('hairConsulting')}
