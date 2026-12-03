@@ -57,7 +57,7 @@ const STYLE_GUIDES = [
 // 남자 고객 탭 — 남자 3×3 표(MALE_IMAP)에 맞춰 FEMININE→GENTLE, MODERN→MASCULINE.
 // 남자 시트는 tools/compose-male-style-guide.py 로 만든다 (/new/male/style-guide-<key>.png).
 // 사진 8칸이 다 채워진 타입만 READY 에 넣어 켠다 — 그 전엔 같은 자리 여자 시트를 보여준다.
-// 진행 중: fresh 6/8 · gentle 6/8 (2026-12-03)
+// 완료: fresh (2026-12-03) · 진행 중: gentle 6/8
 const MALE_STYLE_GUIDES = [
   { key: 'nutral',    en: 'NUTRAL',    img: '/new/style-guide-nutral.png' },
   { key: 'cute',      en: 'CUTE',      img: '/new/style-guide-cute.png' },
@@ -65,7 +65,7 @@ const MALE_STYLE_GUIDES = [
   { key: 'fresh',     en: 'FRESH',     img: '/new/style-guide-fresh.png' },
   { key: 'masculine', en: 'MASCULINE', img: '/new/style-guide-modern.png' },
 ] as const;
-const MALE_STYLE_GUIDES_READY: string[] = [];
+const MALE_STYLE_GUIDES_READY: string[] = ['fresh'];
 const styleGuideImg = (key: string, img: string, male: boolean) =>
   male && MALE_STYLE_GUIDES_READY.includes(key) ? `/new/male/style-guide-${key}.png` : img;
 const imgDamage1 = '/new/damage-1.png';
