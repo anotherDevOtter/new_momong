@@ -54,9 +54,17 @@ const STYLE_GUIDES = [
   { key: 'fresh',    en: 'FRESH',    img: '/new/style-guide-fresh.png' },
   { key: 'modern',   en: 'MODERN',   img: '/new/style-guide-modern.png' },
 ] as const;
+// 남자 고객 탭 — 남자 3×3 표(MALE_IMAP)에 맞춰 FEMININE→GENTLE, MODERN→MASCULINE.
 // 남자 시트는 tools/compose-male-style-guide.py 로 만든다 (/new/male/style-guide-<key>.png).
-// 사진 8칸이 다 채워진 타입만 여기 넣어 켠다 — 덜 찬 시트는 남녀 사진이 섞여 보인다.
-// 진행 중: fresh 5/8 (2026-12-03)
+// 사진 8칸이 다 채워진 타입만 READY 에 넣어 켠다 — 그 전엔 같은 자리 여자 시트를 보여준다.
+// 진행 중: fresh 5/8 · gentle 6/8 (2026-12-03)
+const MALE_STYLE_GUIDES = [
+  { key: 'nutral',    en: 'NUTRAL',    img: '/new/style-guide-nutral.png' },
+  { key: 'cute',      en: 'CUTE',      img: '/new/style-guide-cute.png' },
+  { key: 'gentle',    en: 'GENTLE',    img: '/new/style-guide-feminine.png' },
+  { key: 'fresh',     en: 'FRESH',     img: '/new/style-guide-fresh.png' },
+  { key: 'masculine', en: 'MASCULINE', img: '/new/style-guide-modern.png' },
+] as const;
 const MALE_STYLE_GUIDES_READY: string[] = [];
 const styleGuideImg = (key: string, img: string, male: boolean) =>
   male && MALE_STYLE_GUIDES_READY.includes(key) ? `/new/male/style-guide-${key}.png` : img;
@@ -358,6 +366,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
   const isMale = gender === 'male';
   // 3×3 이미지타입 — 남자 고객은 남자용 이름·키워드 (칸 위치는 같다)
   const IMAP = imapFor(gender);
+  const GUIDES = isMale ? MALE_STYLE_GUIDES : STYLE_GUIDES;
   const formDominant = dominantOf(FORM, posMap);
   const propDominant = dominantOf(PROP, posMap);
 
@@ -1010,7 +1019,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
               </h2>
             </div>
             <div className="flex items-center justify-center gap-0">
-              {STYLE_GUIDES.map((g, i) => (
+              {GUIDES.map((g, i) => (
                 <span key={g.key} className="flex items-center">
                   {i > 0 && <span className="mx-3" style={{ color: '#DDDDDA', fontSize: 10 }}>|</span>}
                   <button
@@ -1031,7 +1040,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
 
           {/* 타입별 사진 — 문구 없이 이미지만 */}
           <AnimatePresence mode="wait">
-            {STYLE_GUIDES.filter(g => g.key === activeGuide).map(g => (
+            {GUIDES.filter(g => g.key === activeGuide).map(g => (
               <motion.div key={g.key}
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
                 style={{ border: '1px solid #E8E8E4' }}

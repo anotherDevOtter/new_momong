@@ -1,20 +1,41 @@
-"""남자 헤어스타일 가이드 시트(public/new/male/style-guide-<타입>.png) 만들기.
+"""남자 헤어스타일 가이드 시트(public/new/male/style-guide-<남자타입>.png) 만들기.
 
-여자 시트(public/new/style-guide-<타입>.png)를 바탕으로 깔고, 오른쪽 3×3 사진 칸만
-남자 사진으로 바꾼다. 가운데 칸(Warm Soft 같은 글자 칸)과 왼쪽 표는 그대로 둔다.
+같은 자리의 여자 시트(public/new/style-guide-<여자타입>.png)를 바탕으로 깔고
+  1) 오른쪽 3×3 사진 칸을 남자 사진으로 바꾸고
+  2) 왼쪽 3×3 표의 이름 중 남자 표(MALE_IMAP)와 다른 세 칸
+     (chic→sporty, feminine→gentle, modern→masculine)을 남자 이름으로 다시 쓴다.
+가운데 칸(Warm Hard 같은 글자 칸)과 동그라미 표시는 그대로 둔다 (자리가 같으므로).
 
-남자 사진: design/male-style-guide/<타입>-<1..8>.jpg
+남자 사진: design/male-style-guide/<남자타입>-<1..8>.jpg
   칸 순서: 윗줄 왼→오 (1·2·3), 가운데 줄 왼·오 (4·5), 아랫줄 왼→오 (6·7·8)
 없는 칸은 여자 사진이 그대로 남는다.
 
-    python3 tools/compose-male-style-guide.py fresh
+    python3 tools/compose-male-style-guide.py gentle fresh
 """
 import os
 import sys
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'design', 'male-style-guide')
+FONTS = os.path.join(ROOT, 'tools', 'fonts')
+
+# 남자 타입 → 같은 자리의 여자 시트
+BASE = {
+    'cute': 'cute', 'fresh': 'fresh', 'nutral': 'nutral',
+    'gentle': 'feminine', 'masculine': 'modern',
+}
+
+# 왼쪽 표에서 이름을 바꿀 칸: (줄, 칸) → (영문, 한글, 원래 영문)
+RELABEL = {
+    (1, 2): ('sporty', '스포티', 'chic'),
+    (2, 0): ('gentle', '젠틀', 'feminine'),
+    (2, 2): ('masculine', '매스큘린', 'modern'),
+}
+
+EN_FONT = os.path.join(FONTS, 'cormorant-garamond-latin-500-normal.woff')
+# Noto Sans KR 은 글자 범위별로 쪼개진 파일이다 — 필요한 글자가 든 조각만 둔다.
+KO_FONTS = sorted(os.path.join(FONTS, f) for f in os.listdir(FONTS) if f.startswith('noto-sans-kr-'))
 
 
 def runs(flags):
@@ -30,12 +51,23 @@ def runs(flags):
     return out
 
 
+def groups(vals):
+    g = []
+    for a in vals:
+        if g and a - g[-1][-1] <= 2:
+            g[-1].append(a)
+        else:
+            g.append([a])
+    return [(x[0], x[-1]) for x in g]
+
+
+# ── 오른쪽 사진 격자 ─────────────────────────────────────────────
+
 def find_slots(im):
-    """시트 오른쪽 사진 격자의 칸 경계를 찾는다 (시트마다 몇 px씩 다르다)."""
     g = im.convert('L')
     W, H = g.size
     px = g.load()
-    x_start = W * 2 // 5  # 왼쪽 표는 건너뛴다
+    x_start = W * 2 // 5
     cols = runs([x >= x_start and sum(px[x, y] < 235 for y in range(H // 14, H * 3 // 8, 2)) > 40 for x in range(W)])
     cols = [c for c in cols if c[1] - c[0] > W // 8][:3]
     x0, x1 = cols[0]
@@ -46,7 +78,6 @@ def find_slots(im):
 
 
 def fit(photo, w, h):
-    """칸 비율로 자르되 머리가 잘리지 않게 위쪽에 맞춘다."""
     pw, ph = photo.size
     if pw / ph > w / h:
         cw, ch = int(ph * w / h), ph
@@ -57,10 +88,113 @@ def fit(photo, w, h):
     return photo.crop((left, top, left + cw, top + ch)).resize((w, h), Image.LANCZOS)
 
 
+# ── 왼쪽 표 이름 다시 쓰기 ───────────────────────────────────────
+
+def find_table(im):
+    """표의 세로선 4개 · 가로선 4개 (연회색 선)"""
+    g = im.convert('L')
+    W, H = g.size
+    px = g.load()
+    cols = groups([x for x in range(int(W * 0.45)) if sum(1 for y in range(0, H, 2) if 150 < px[x, y] < 238) > H * 0.25])[:4]
+    rows = groups([y for y in range(H) if sum(1 for x in range(0, int(W * 0.42), 2) if 150 < px[x, y] < 238) > W * 0.12])[:4]
+    assert len(cols) == 4 and len(rows) == 4, (cols, rows)
+    return cols, rows
+
+
+def bbox_where(px, box, pred):
+    x0, y0, x1, y1 = box
+    xs, ys = [], []
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if pred(px[x, y]):
+                xs.append(x)
+                ys.append(y)
+    return (min(xs), min(ys), max(xs), max(ys)) if xs else None
+
+
+def fit_size(font_path, text, target_h):
+    """원래 글자 높이에 맞는 글꼴 크기"""
+    best = 10
+    for size in range(10, 160):
+        b = ImageFont.truetype(font_path, size).getbbox(text)
+        if b[3] - b[1] > target_h:
+            break
+        best = size
+    return best
+
+
+def ko_font_for(ch, size):
+    for f in KO_FONTS:
+        ft = ImageFont.truetype(f, size)
+        if ft.getmask(ch).getbbox() and bytes(ft.getmask(ch)) != bytes(ft.getmask('')):
+            return ft
+    raise SystemExit(f'tools/fonts 에 "{ch}" 글자가 든 Noto Sans KR 조각이 없다')
+
+
+def draw_ko(draw, text, cx, top, height, fill):
+    size = 10
+    for s in range(10, 80):
+        b = ko_font_for(text[0], s).getbbox(text[0])
+        if b[3] - b[1] > height:
+            break
+        size = s
+    fonts = [ko_font_for(ch, size) for ch in text]
+    spacing = size * 0.12
+    widths = [f.getlength(ch) for f, ch in zip(fonts, text)]
+    total = sum(widths) + spacing * (len(text) - 1)
+    x = cx - total / 2
+    for f, ch, w in zip(fonts, text, widths):
+        b = f.getbbox(ch)
+        draw.text((x, top - b[1]), ch, font=f, fill=fill)
+        x += w + spacing
+
+
+def relabel(im):
+    cols, rows = find_table(im)
+    g = im.convert('L')
+    px = g.load()
+    rgb = im.load()
+    draw = ImageDraw.Draw(im)
+    for (r, c), (en, ko, old_en) in RELABEL.items():
+        box = (cols[c][1] + 6, rows[r][1] + 6, cols[c + 1][0] - 6, rows[r + 1][0] - 6)
+        en_b = bbox_where(px, box, lambda v: v < 110)
+        assert en_b, (r, c)
+        # 한글은 영문 바로 아래, 영문 폭 안쪽에만 있다 (동그라미 선을 글자로 잡지 않도록)
+        eh = en_b[3] - en_b[1]
+        ko_box = (max(box[0], en_b[0] - 10), en_b[3] + 4, min(box[2], en_b[2] + 10), min(box[3], en_b[3] + 4 + int(eh * 1.2)))
+        ko_b = bbox_where(px, ko_box, lambda v: v < 200)
+        # 글자색 — 가장 진한 픽셀
+        en_col = min((rgb[x, y] for x in range(en_b[0], en_b[2] + 1) for y in range(en_b[1], en_b[3] + 1)), key=sum)
+        ko_col = min((rgb[x, y] for x in range(ko_b[0], ko_b[2] + 1) for y in range(ko_b[1], ko_b[3] + 1)), key=sum) if ko_b else en_col
+        # 배경색 — 지울 영역 바로 바깥 테두리 픽셀의 중앙값 (종이 질감이 미세하게 있다)
+        # 지우기 (동그라미 선은 글자에서 멀어서 건드리지 않는다)
+        pad = 6
+        erase = [min(en_b[0], ko_b[0] if ko_b else en_b[0]) - pad, en_b[1] - pad,
+                 max(en_b[2], ko_b[2] if ko_b else en_b[2]) + pad, (ko_b[3] if ko_b else en_b[3]) + pad]
+        ring = [rgb[x, y] for x in range(erase[0] - 3, erase[2] + 4) for y in (erase[1] - 3, erase[3] + 3)] + \
+               [rgb[x, y] for y in range(erase[1] - 3, erase[3] + 4) for x in (erase[0] - 3, erase[2] + 3)]
+        ring = [p for p in ring if sum(p) > 3 * 225]  # 선·글자 픽셀은 뺀다
+        bg = tuple(sorted(ch)[len(ch) // 2] for ch in zip(*ring))
+        draw.rectangle(erase, fill=bg)
+        # 영문 — 원래 단어와 같은 높이가 되는 크기로, 같은 가로 중심 · 같은 윗선
+        size = fit_size(EN_FONT, old_en, en_b[3] - en_b[1] + 1)
+        ft = ImageFont.truetype(EN_FONT, size)
+        ob = ft.getbbox(old_en)
+        nb = ft.getbbox(en)
+        cx = (en_b[0] + en_b[2]) / 2
+        baseline_y = en_b[1] - ob[1]  # 원래 단어의 글꼴 기준 y
+        draw.text((cx - (nb[0] + nb[2]) / 2, baseline_y), en, font=ft, fill=en_col)
+        if ko_b:
+            draw_ko(draw, ko, (ko_b[0] + ko_b[2]) / 2, ko_b[1], ko_b[3] - ko_b[1] + 1, ko_col)
+
+
 def build(key):
-    im = Image.open(os.path.join(ROOT, 'public', 'new', f'style-guide-{key}.png')).convert('RGB')
+    base = BASE[key]
+    im = Image.open(os.path.join(ROOT, 'public', 'new', f'style-guide-{base}.png')).convert('RGB')
+    slots = find_slots(im)
+    relabel(im)
     filled = 0
-    for n, ((x0, x1), (y0, y1)) in enumerate(find_slots(im), 1):
+    for n, ((x0, x1), (y0, y1)) in enumerate(slots, 1):
         p = os.path.join(SRC, f'{key}-{n}.jpg')
         if not os.path.exists(p):
             continue
@@ -70,9 +204,9 @@ def build(key):
     out = os.path.join(ROOT, 'public', 'new', 'male', f'style-guide-{key}.png')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     im.save(out, optimize=True)
-    print(f'{key}: {filled}/8 칸 -> {out}')
+    print(f'{key} (바탕 {base}): 사진 {filled}/8 칸 -> {out}')
 
 
 if __name__ == '__main__':
-    for k in sys.argv[1:] or ['nutral', 'cute', 'feminine', 'fresh', 'modern']:
+    for k in sys.argv[1:] or list(BASE):
         build(k)
