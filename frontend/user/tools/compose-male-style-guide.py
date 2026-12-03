@@ -112,6 +112,39 @@ def bbox_where(px, box, pred):
     return (min(xs), min(ys), max(xs), max(ys)) if xs else None
 
 
+def cell_text(px, box):
+    """칸 안의 영문 줄 · 한글 줄 bbox.
+    진한 픽셀(<160)이 있는 가로줄을 위아래 간격으로 묶어 첫 줄=영문, 다음 줄=한글.
+    (한글이 진한 시트도 있고, 동그라미 선은 연해서 여기서 빠진다)"""
+    x0, y0, x1, y1 = box
+
+    def line_runs(xa, xb, th):
+        flags = [sum(px[x, y] < th for x in range(xa, xb)) >= 2 for y in range(y0, y1)]
+        rs = []
+        for a, b in runs(flags):
+            if rs and a - rs[-1][1] <= 4:
+                rs[-1] = (rs[-1][0], b)
+            else:
+                rs.append((a, b))
+        # 칸 위·아래 끝에 붙은 줄은 동그라미 선이다
+        return [(a + y0, b + y0) for a, b in rs if b - a >= 6 and a > 12 and b < (y1 - y0) - 12]
+
+    rs = line_runs(x0 + 8, x1 - 8, 160)  # 영문은 늘 진하다
+    assert rs, box
+    # 영문 줄의 가로 범위 안에서만 다시 나눈다 (옆을 지나는 동그라미 선을 빼기 위해)
+    e0 = bbox_where(px, (x0 + 8, rs[0][0], x1 - 8, rs[0][1] + 1), lambda v: v < 160)
+    # 한글은 시트마다 진하기가 달라 연한 기준(<200)으로 찾는다
+    rs = line_runs(max(x0, e0[0] - 2), min(x1, e0[2] + 3), 200) or rs
+    def bb(ya, yb, xa, xb, th):
+        return bbox_where(px, (xa, ya, xb, yb + 1), lambda v: v < th)
+    en = bb(rs[0][0], rs[0][1], x0 + 8, x1 - 8, 160)
+    en = bb(en[1], en[3], max(x0, en[0] - 3), min(x1, en[2] + 4), 200)
+    ko = None
+    if len(rs) > 1:
+        ko = bb(rs[1][0] - 1, rs[1][1] + 1, max(x0, en[0] - 10), min(x1, en[2] + 10), 200)
+    return en, ko
+
+
 def fit_size(font_path, text, target_h):
     """원래 글자 높이에 맞는 글꼴 크기"""
     best = 10
@@ -155,28 +188,18 @@ def relabel(im):
     px = g.load()
     rgb = im.load()
     draw = ImageDraw.Draw(im)
-    def text_boxes(r, c):
-        box = (cols[c][1] + 6, rows[r][1] + 6, cols[c + 1][0] - 6, rows[r + 1][0] - 6)
-        en_b = bbox_where(px, box, lambda v: v < 110)
-        eh = en_b[3] - en_b[1]
-        ko_box = (max(box[0], en_b[0] - 10), en_b[3] + 4, min(box[2], en_b[2] + 10), min(box[3], en_b[3] + 4 + int(eh * 1.8)))
-        return box, en_b, bbox_where(px, ko_box, lambda v: v < 200)
+    def cell_box(r, c):
+        return (cols[c][1] + 6, rows[r][1] + 6, cols[c + 1][0] - 6, rows[r + 1][0] - 6)
 
     # 한글 크기·높이는 같은 줄 세 칸의 중앙값에 맞춘다
     # (동그라미 선이 지나는 칸은 선까지 글자로 잡히므로 한 칸만 믿지 않는다)
     def row_ref(r):
-        bs = [b for b in (text_boxes(r, c)[2] for c in range(3)) if b]
+        bs = [b for b in (cell_text(px, cell_box(r, c))[1] for c in range(3)) if b]
         med = lambda v: sorted(v)[len(v) // 2]
         return (0, med([b[1] for b in bs]), 0, med([b[3] for b in bs]))
     ref_ko = {r: row_ref(r) for r in {r for r, _ in RELABEL}}
     for (r, c), (en, ko, old_en) in RELABEL.items():
-        box = (cols[c][1] + 6, rows[r][1] + 6, cols[c + 1][0] - 6, rows[r + 1][0] - 6)
-        en_b = bbox_where(px, box, lambda v: v < 110)
-        assert en_b, (r, c)
-        # 한글은 영문 바로 아래, 영문 폭 안쪽에만 있다 (동그라미 선을 글자로 잡지 않도록)
-        eh = en_b[3] - en_b[1]
-        ko_box = (max(box[0], en_b[0] - 10), en_b[3] + 4, min(box[2], en_b[2] + 10), min(box[3], en_b[3] + 4 + int(eh * 1.8)))
-        ko_b = bbox_where(px, ko_box, lambda v: v < 200)
+        en_b, ko_b = cell_text(px, cell_box(r, c))
         # 글자색 — 가장 진한 픽셀
         en_col = min((rgb[x, y] for x in range(en_b[0], en_b[2] + 1) for y in range(en_b[1], en_b[3] + 1)), key=sum)
         ko_col = min((rgb[x, y] for x in range(ko_b[0], ko_b[2] + 1) for y in range(ko_b[1], ko_b[3] + 1)), key=sum) if ko_b else en_col
