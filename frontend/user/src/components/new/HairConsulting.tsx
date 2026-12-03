@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
-import { FORM, PROP, MONO, IMAP, dominantOf, dominantIdx } from './faceAnalysisData';
+import { FORM, PROP, MONO, imapFor, dominantOf, dominantIdx } from './faceAnalysisData';
 import { recommendedOptions } from './hairPrescription';
 // 스타일 제안 사진은 옵션 id 로 찾는다 — /new/style/<축>-<옵션id>.png
 // (시안이 준 A4 시트 4장에서 옵션별로 잘라낸 것. 시트 통짜를 쓰면 카드마다 같은 그림이 나온다.)
@@ -356,6 +356,8 @@ function MapLegend({
 
 export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gender }: Props) {
   const isMale = gender === 'male';
+  // 3×3 이미지타입 — 남자 고객은 남자용 이름·키워드 (칸 위치는 같다)
+  const IMAP = imapFor(gender);
   const formDominant = dominantOf(FORM, posMap);
   const propDominant = dominantOf(PROP, posMap);
 

@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { motion, useInView } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
-import { FORM, PROP, MONO, IMAP, computeScores, dominantOf, dominantIdx } from './faceAnalysisData';
+import { FORM, PROP, MONO, IMAP as IMAP_DEFAULT, imapFor, computeScores, dominantOf, dominantIdx } from './faceAnalysisData';
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer,
 } from 'recharts';
@@ -15,6 +15,8 @@ interface Props {
   onBack?: () => void;
   /** 얼굴 촬영에서 S3 에 올린 실제 고객 사진. 없으면 예시 이미지로 떨어진다. */
   facePhotoUrl?: string | null;
+  /** 고객 성별 — 남자면 남자용 3×3 이미지타입 이름·키워드 */
+  gender?: string | null;
 }
 
 /**
@@ -94,7 +96,7 @@ function axisDist(score: number, labels: readonly string[]) {
  * 최종 이미지타입을 3×3 맵 위에 찍어 보여준다 — 분포 막대 왼쪽에 놓는다.
  * 헤어컨설팅의 큰 이미지맵과 같은 배치(Soft/Neutral/Hard × Warm/Neutral/Cool). (2026-09-11)
  */
-function MiniImageMap({ col, row }: { col: number | null; row: number | null }) {
+function MiniImageMap({ col, row, IMAP }: { col: number | null; row: number | null; IMAP: typeof IMAP_DEFAULT }) {
   const GOLD = '#B8963C';
   return (
     <div style={{ width: 196, flexShrink: 0 }}>
@@ -146,7 +148,8 @@ function MiniImageMap({ col, row }: { col: number | null; row: number | null }) 
   );
 }
 
-export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl }: Props) {
+export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gender }: Props) {
+  const IMAP = imapFor(gender);
   const { formScore, propScore } = computeScores(posMap);
   const formDominant = dominantOf(FORM, posMap);
   const propDominant = dominantOf(PROP, posMap);
@@ -252,7 +255,7 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl }: Pr
 
             {/* Distribution bars — 왼쪽에 이미지맵을 두어 최종 타입 위치를 같이 본다 */}
             <div className="px-5 pt-4 pb-5 border-t border-[#E8E8E4] flex gap-5 items-start">
-              <MiniImageMap col={colIdx} row={rowIdx} />
+              <MiniImageMap col={colIdx} row={rowIdx} IMAP={IMAP} />
               <div className="flex-1 min-w-0">
               <div className="mb-4">
                 <p className="text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-2.5" style={{ fontFamily: MONO }}>

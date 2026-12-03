@@ -613,6 +613,7 @@ function Inner() {
     if (currentPage === 'aiFaceResultDerived') {
       return (
         <AIFaceResultDerived
+          gender={customerData.gender}
           facePhotoUrl={faceImageUrl}
           posMap={faceResultPosMap}
           onNext={() => goNext('aiFaceResultDerived')}
@@ -680,6 +681,7 @@ function Inner() {
           />
           {showReport && (
             <NewPremiumReportV2
+              gender={customerData.gender}
               onBack={handleReportClose}
               customerName={customerData.name}
               consultDate={new Date().toLocaleDateString('ko-KR')}
@@ -722,6 +724,7 @@ function Inner() {
           {/* 완료 화면에서 'PDF 저장' 을 누르면 리포트를 다시 열어 거기서 내려받는다 */}
           {showReport && (
             <NewPremiumReportV2
+              gender={customerData.gender}
               autoPdf
               onBack={() => setShowReport(false)}
               customerName={customerData.name}
