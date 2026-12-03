@@ -37,6 +37,11 @@ const TARGET_COLOR_DARK = '#155048';
 const HAIR_MAP_COLOR = '#7B2E3B';
 const HAIR_MAP_COLOR_DARK = '#5E2230';
 const imgHairMap37 = '/new/hair-map-37.png';
+// 남자 맵은 tools/compose-male-hair-map.py 로 만든다 (여자 맵과 칸·축 위치가 같다).
+// 사분면 4개(WS·CS·WH·CH) 사진이 다 들어오기 전엔 남녀 사진이 섞여 보이므로 꺼 둔다.
+// 지금 들어온 사분면: WS (2026-12-03)
+const MALE_HAIR_MAP_READY = false;
+const imgHairMap37Male = '/new/male/hair-map-37.png';
 
 /**
  * 헤어스타일 가이드 — 이미지타입별 스타일 사진 모음.
@@ -862,7 +867,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 tabIndex={0}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setMapZoomOpen(true); }}
               >
-                <img src={imgHairMap37} alt="헤어이미지맵" className="w-full h-auto block" />
+                <img src={isMale && MALE_HAIR_MAP_READY ? imgHairMap37Male : imgHairMap37} alt="헤어이미지맵" className="w-full h-auto block" />
 
                 {/* 클릭하면 커진다는 안내 */}
                 <div
@@ -961,7 +966,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                   </div>
 
                   <div className="relative overflow-auto">
-                    <img src={imgHairMap37} alt="헤어이미지맵 확대" className="w-full h-auto block" />
+                    <img src={isMale && MALE_HAIR_MAP_READY ? imgHairMap37Male : imgHairMap37} alt="헤어이미지맵 확대" className="w-full h-auto block" />
                     {/* 작은 맵과 같은 위치에 표식을 얹는다 */}
                     {measured && (
                       <MapPin left={`${50 + (col - 1) * 30}%`} top={`${47.5 + (row - 1) * 24}%`} tone="own" />
