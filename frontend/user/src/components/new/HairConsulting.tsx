@@ -10,6 +10,7 @@ import { recommendedOptions } from './hairPrescription';
 // 여자 사진을 그대로 보여준다 — 받은 사진부터 채워 넣는 중이다. (2026-12-02)
 const MALE_STYLE_PHOTOS: Record<string, string[]> = {
   curl: ['straight', 'ccurl', 'wave'],
+  parting: ['55', '64', '73'],
 };
 const stylePhoto = (axis: string, id: string, male = false) =>
   male && MALE_STYLE_PHOTOS[axis]?.includes(id)
