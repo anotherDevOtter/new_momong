@@ -11,6 +11,7 @@ import { recommendedOptions } from './hairPrescription';
 const MALE_STYLE_PHOTOS: Record<string, string[]> = {
   curl: ['straight', 'ccurl', 'wave'],
   parting: ['55', '64', '73'],
+  length: ['short', 'medium', 'long'],
 };
 const stylePhoto = (axis: string, id: string, male = false) =>
   male && MALE_STYLE_PHOTOS[axis]?.includes(id)
@@ -1488,7 +1489,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
         {/* ── SECTION 03: 길이 ────────────────────────────────────── */}
         {activeStyle === 'length' && <motion.div key="length" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
           <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
-            {LENGTH_OPTIONS.map(opt => {
+            {optionsFor('length', LENGTH_OPTIONS, isMale).map(opt => {
               const isSel = selectedLength.includes(opt.id);
               return (
                 <button
