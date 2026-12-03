@@ -39,7 +39,7 @@ const HAIR_MAP_COLOR_DARK = '#5E2230';
 const imgHairMap37 = '/new/hair-map-37.png';
 // 남자 맵은 tools/compose-male-hair-map.py 로 만든다 (여자 맵과 칸·축 위치가 같다).
 // 사분면 4개(WS·CS·WH·CH) 사진이 다 들어오기 전엔 남녀 사진이 섞여 보이므로 꺼 둔다.
-// 지금 들어온 사분면: WS · CS (2026-12-03)
+// 지금 들어온 사분면: WS · CS · WH (2026-12-03)
 const MALE_HAIR_MAP_READY = false;
 const imgHairMap37Male = '/new/male/hair-map-37.png';
 
