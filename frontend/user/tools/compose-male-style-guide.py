@@ -162,8 +162,13 @@ def relabel(im):
         ko_box = (max(box[0], en_b[0] - 10), en_b[3] + 4, min(box[2], en_b[2] + 10), min(box[3], en_b[3] + 4 + int(eh * 1.8)))
         return box, en_b, bbox_where(px, ko_box, lambda v: v < 200)
 
-    # 한글 크기·높이는 같은 줄 가운데 칸(안 바꾸는 칸: natural · classic)에 맞춘다
-    ref_ko = {r: text_boxes(r, 1)[2] for r in {r for r, _ in RELABEL}}
+    # 한글 크기·높이는 같은 줄 세 칸의 중앙값에 맞춘다
+    # (동그라미 선이 지나는 칸은 선까지 글자로 잡히므로 한 칸만 믿지 않는다)
+    def row_ref(r):
+        bs = [b for b in (text_boxes(r, c)[2] for c in range(3)) if b]
+        med = lambda v: sorted(v)[len(v) // 2]
+        return (0, med([b[1] for b in bs]), 0, med([b[3] for b in bs]))
+    ref_ko = {r: row_ref(r) for r in {r for r, _ in RELABEL}}
     for (r, c), (en, ko, old_en) in RELABEL.items():
         box = (cols[c][1] + 6, rows[r][1] + 6, cols[c + 1][0] - 6, rows[r + 1][0] - 6)
         en_b = bbox_where(px, box, lambda v: v < 110)
