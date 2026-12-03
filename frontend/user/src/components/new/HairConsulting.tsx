@@ -54,6 +54,12 @@ const STYLE_GUIDES = [
   { key: 'fresh',    en: 'FRESH',    img: '/new/style-guide-fresh.png' },
   { key: 'modern',   en: 'MODERN',   img: '/new/style-guide-modern.png' },
 ] as const;
+// 남자 시트는 tools/compose-male-style-guide.py 로 만든다 (/new/male/style-guide-<key>.png).
+// 사진 8칸이 다 채워진 타입만 여기 넣어 켠다 — 덜 찬 시트는 남녀 사진이 섞여 보인다.
+// 진행 중: fresh 5/8 (2026-12-03)
+const MALE_STYLE_GUIDES_READY: string[] = [];
+const styleGuideImg = (key: string, img: string, male: boolean) =>
+  male && MALE_STYLE_GUIDES_READY.includes(key) ? `/new/male/style-guide-${key}.png` : img;
 const imgDamage1 = '/new/damage-1.png';
 const imgDamage2 = '/new/damage-2.png';
 const imgDamage3 = '/new/damage-3.png';
@@ -1028,7 +1034,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
                 style={{ border: '1px solid #E8E8E4' }}
               >
-                <img src={g.img} alt={`${g.en} 헤어스타일 가이드`} className="w-full h-auto block" />
+                <img src={styleGuideImg(g.key, g.img, isMale)} alt={`${g.en} 헤어스타일 가이드`} className="w-full h-auto block" />
               </motion.div>
             ))}
           </AnimatePresence>
