@@ -155,13 +155,22 @@ def relabel(im):
     px = g.load()
     rgb = im.load()
     draw = ImageDraw.Draw(im)
+    def text_boxes(r, c):
+        box = (cols[c][1] + 6, rows[r][1] + 6, cols[c + 1][0] - 6, rows[r + 1][0] - 6)
+        en_b = bbox_where(px, box, lambda v: v < 110)
+        eh = en_b[3] - en_b[1]
+        ko_box = (max(box[0], en_b[0] - 10), en_b[3] + 4, min(box[2], en_b[2] + 10), min(box[3], en_b[3] + 4 + int(eh * 1.8)))
+        return box, en_b, bbox_where(px, ko_box, lambda v: v < 200)
+
+    # 한글 크기·높이는 같은 줄 가운데 칸(안 바꾸는 칸: natural · classic)에 맞춘다
+    ref_ko = {r: text_boxes(r, 1)[2] for r in {r for r, _ in RELABEL}}
     for (r, c), (en, ko, old_en) in RELABEL.items():
         box = (cols[c][1] + 6, rows[r][1] + 6, cols[c + 1][0] - 6, rows[r + 1][0] - 6)
         en_b = bbox_where(px, box, lambda v: v < 110)
         assert en_b, (r, c)
         # 한글은 영문 바로 아래, 영문 폭 안쪽에만 있다 (동그라미 선을 글자로 잡지 않도록)
         eh = en_b[3] - en_b[1]
-        ko_box = (max(box[0], en_b[0] - 10), en_b[3] + 4, min(box[2], en_b[2] + 10), min(box[3], en_b[3] + 4 + int(eh * 1.2)))
+        ko_box = (max(box[0], en_b[0] - 10), en_b[3] + 4, min(box[2], en_b[2] + 10), min(box[3], en_b[3] + 4 + int(eh * 1.8)))
         ko_b = bbox_where(px, ko_box, lambda v: v < 200)
         # 글자색 — 가장 진한 픽셀
         en_col = min((rgb[x, y] for x in range(en_b[0], en_b[2] + 1) for y in range(en_b[1], en_b[3] + 1)), key=sum)
@@ -185,7 +194,8 @@ def relabel(im):
         baseline_y = en_b[1] - ob[1]  # 원래 단어의 글꼴 기준 y
         draw.text((cx - (nb[0] + nb[2]) / 2, baseline_y), en, font=ft, fill=en_col)
         if ko_b:
-            draw_ko(draw, ko, (ko_b[0] + ko_b[2]) / 2, ko_b[1], ko_b[3] - ko_b[1] + 1, ko_col)
+            ref = ref_ko.get(r) or ko_b
+            draw_ko(draw, ko, (ko_b[0] + ko_b[2]) / 2, ref[1], ref[3] - ref[1] + 1, ko_col)
 
 
 def build(key):
