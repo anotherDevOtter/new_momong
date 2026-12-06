@@ -700,10 +700,12 @@ function HairColorSection({ pc }: { pc: ReportPersonalColor }) {
           </div>
           {meta && <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.14em', color: G4 }}>{meta}</span>}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 16, padding: '28px 20px 20px' }}>
+        {/* 실사 모발 피스(동그랗게 접은 염색약 차트 모양). 색은 계절 성격 — 봄 라이트·웜·브라이트 / 여름 라이트·뮤트·쿨 /
+            가을 뮤트·웜·다크 / 겨울 브라이트·쿨·딥 — 에 맞췄다. 이미지: scripts/gen-haircolor-pieces.py (2026-12-07) */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, padding: '24px 16px 16px' }}>
           {[1, 2, 3, 4, 5].map(i => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={i} src={`/new/haircolor/${pc.season}-${i}.png`} alt="" style={{ width: '100%', maxWidth: 76, margin: '0 auto', aspectRatio: '140 / 520', objectFit: 'contain', display: 'block' }} />
+            <img key={i} src={`/new/haircolor/${pc.season}-${i}.png`} alt="" style={{ width: '100%', maxWidth: 150, margin: '0 auto', aspectRatio: '1 / 1', objectFit: 'contain', display: 'block' }} />
           ))}
         </div>
         <div style={{ padding: '0 20px 22px', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
