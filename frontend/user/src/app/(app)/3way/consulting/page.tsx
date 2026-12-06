@@ -655,7 +655,7 @@ function Inner() {
     }
     // 2WAY(신규) 의 두 번째 진단 축 — 기존 화면을 그대로 쓴다
     if (currentPage === 'personalColor') {
-      return <PersonalColorAnalysis onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} showToneTable />;
+      return <PersonalColorAnalysis onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} showToneTable facePhotoUrl={faceImageUrl} />;
     }
     if (currentPage === 'skeletonImage') {
       return <SkeletonImageAnalysis onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} />;

@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Check } from 'lucide-react';
 import { NavigationButtons } from './NavigationButtons';
@@ -34,9 +34,11 @@ interface PersonalColorAnalysisProps {
    * 2WAY(신규) 에서만 켠다 — 기존 3WAY·2WAY 화면은 그대로 둔다.
    */
   showToneTable?: boolean;
+  /** 계절 보드 가운데 들어갈 고객 얼굴 사진. 없으면 견본 사진. */
+  facePhotoUrl?: string | null;
 }
 
-export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable = false }: PersonalColorAnalysisProps) {
+export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable = false, facePhotoUrl = null }: PersonalColorAnalysisProps) {
   const [selectedSeason, setSelectedSeason] = useState<string>('');
   const [metal, setMetal] = useState<'gold' | 'silver' | null>(null);
   const [baseTone, setBaseTone] = useState<'warm' | 'cool' | null>(null);
@@ -152,6 +154,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
             transition={{ delay: 0.1, duration: 0.6 }}
             className="space-y-6 mb-12"
           >
+            <div className={ROW}>
             <table className={TABLE}>
               <tbody>
                 <tr>
@@ -168,8 +171,9 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
                 </tr>
               </tbody>
             </table>
+            <TypeVisual metal={metal} baseTone={baseTone} />
+            </div>
 
-            <div className={ROW}>
             <table className={TABLE}>
               <tbody>
                 <tr>
@@ -194,11 +198,11 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
                 ))}
               </tbody>
             </table>
-            <SeasonVisual season={selectedSeason} toneRows={toneRows} />
-            </div>
             <p className="text-xs text-[#999999]">
               TYPE 은 한 칸씩 고릅니다. 계절 아래 TONE 칸은 여러 개 체크할 수 있고, 다른 계절 칸을 누르면 계절이 함께 바뀝니다.
             </p>
+
+            <SeasonBoard season={selectedSeason} toneRows={toneRows} photo={facePhotoUrl} onPick={pickSeason} />
           </motion.div>
         )}
 
@@ -321,99 +325,136 @@ function ToneCell({ label, on, onClick, small = false }: { label: string; on: bo
   );
 }
 
-// ── 표 옆 시각 자료 ────────────────────────────────────────────────────────
-// 무드보드 느낌: 어두운 바탕 위에 색 막대를 쌓고, 막대 왼쪽 아래에 HEX 를 작게 적는다.
-// 고른 값이 막대로 올라오고, 고르지 않은 자리는 흐린 빈 막대로 남는다.
-const ROW = 'grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_220px] gap-4 items-stretch';
-const MONO = 'ui-monospace, SFMono-Regular, Menlo, "Courier New", monospace';
+// ── TYPE 표 옆 시각 자료 ───────────────────────────────────────────────────
+const ROW = 'grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_200px] gap-4 items-stretch';
+const PANEL = 'border border-[#EBEBEB] bg-white p-5 flex flex-col justify-center gap-5';
+const CAPTION = 'text-[11px] tracking-[0.18em] text-[#999999]';
 
-// 계절 × 톤 칸마다의 대표색. 표의 칸 배치와 똑같다 (열 = 계절, 줄 = TONE 1~3).
-const SEASON_TONE_COLORS: Record<string, [string, string, string]> = {
-  spring: ['#F27A54', '#E3A25C', '#F6D9BE'],   // bright · warm · light
-  summer: ['#C9D6E6', '#8EA6C8', '#A9A4BC'],   // light · cool · mute
-  autumn: ['#A8937A', '#B5652E', '#5E3A25'],   // mute · warm · deep
-  winter: ['#401F28', '#4A6C9E', '#C8264A'],   // deep · cool · bright
-};
-// 패널 바탕 — 계절마다 깊은 색. 안 골랐으면 중립 다크.
-const SEASON_GROUND: Record<string, string> = {
-  spring: '#4A3328', summer: '#2F3644', autumn: '#33241B', winter: '#1B1A24',
-};
-const NEUTRAL_GROUND = '#2B2627';
-// 바탕 가운데 비치는 밝은 소품 색 — 계절의 가장 옅은 톤
-const SEASON_GLOW: Record<string, string> = {
-  spring: '#F6D9BE', summer: '#C9D6E6', autumn: '#D8C3A5', winter: '#B5C5D4',
-};
+const METAL_FILL = {
+  gold: 'linear-gradient(135deg, #FBEFC4 0%, #E2BE5E 38%, #B88A2A 62%, #F3DC8C 100%)',
+  silver: 'linear-gradient(135deg, #FFFFFF 0%, #D3D6DA 38%, #9EA3A9 62%, #ECEDEF 100%)',
+} as const;
 
-/** 밝은 막대 위에는 어두운 글씨, 어두운 막대 위에는 흰 글씨 */
-function inkOn(hex: string) {
-  const n = parseInt(hex.slice(1), 16);
-  const l = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-  return l > 0.6 ? 'rgba(17,17,17,0.75)' : 'rgba(255,255,255,0.85)';
-}
-
-// 천 결 — 아주 옅은 노이즈. 사진처럼 보이게 바탕 위에 깐다.
-const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
-
-/**
- * 레퍼런스 무드보드처럼: 어두운 코트 천이 접힌 듯한 바탕 + 가운데에 밝은 소품(계절의 가장 옅은 색)
- * 이 은은히 깔리고, 그 위에 색 막대가 얹힌다.
- */
-function Board({ ground, glow, title, footer, children }: { ground: string; glow: string | null; title: string; footer: string; children: ReactNode }) {
-  const layers = [
-    GRAIN,
-    // 소품 — 막대 뒤로 비치는 밝은 덩어리
-    ...(glow ? [`radial-gradient(70% 38% at 50% 74%, ${glow}f2 0%, ${glow}c0 45%, ${glow}33 70%, transparent 82%)`] : []),
-    // 천 주름 — 어둡고 밝은 결이 비스듬히 지나간다
-    'linear-gradient(100deg, rgba(0,0,0,0.35) 0%, rgba(255,255,255,0.05) 18%, rgba(0,0,0,0.25) 32%, rgba(255,255,255,0.06) 55%, rgba(0,0,0,0.3) 72%, rgba(255,255,255,0.04) 86%, rgba(0,0,0,0.35) 100%)',
-    // 위아래 가장자리 그늘
-    'linear-gradient(180deg, rgba(0,0,0,0.35) 0%, transparent 22%, transparent 78%, rgba(0,0,0,0.4) 100%)',
-  ];
+function TypeVisual({ metal, baseTone }: { metal: 'gold' | 'silver' | null; baseTone: 'warm' | 'cool' | null }) {
+  // 톤 막대 위 점: 웜은 왼쪽, 쿨은 오른쪽, 안 골랐으면 가운데(흐리게)
+  const dot = baseTone === 'warm' ? '12%' : baseTone === 'cool' ? '88%' : '50%';
   return (
-    <div
-      aria-hidden
-      className="flex flex-col justify-between gap-4 px-5 py-6 transition-colors duration-500"
-      style={{ backgroundColor: ground, backgroundImage: layers.join(', '), fontFamily: MONO }}
-    >
-      <p className="text-center text-[12px] text-white/90">({title})</p>
-      <div className="flex-1 flex flex-col justify-center gap-3 px-2">{children}</div>
-      <p className="text-center text-[11px] text-white/60">({footer})</p>
+    <div className={PANEL} aria-hidden>
+      <div>
+        <p className={CAPTION}>METAL</p>
+        <div className="mt-3 flex items-center justify-around">
+          {(['gold', 'silver'] as const).map((m) => {
+            const on = metal === m;
+            return (
+              <div key={m} className="flex flex-col items-center gap-2 transition-opacity" style={{ opacity: metal && !on ? 0.3 : 1 }}>
+                <span
+                  className="block w-12 h-12 rounded-full"
+                  style={{
+                    background: METAL_FILL[m],
+                    boxShadow: on ? '0 0 0 2px #FFFFFF, 0 0 0 3px #111111' : 'inset 0 0 0 1px rgba(0,0,0,0.06)',
+                  }}
+                />
+                <span className={`text-[11px] ${on ? 'font-semibold text-[#111111]' : 'text-[#999999]'}`}>{m.toUpperCase()}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div>
+        <p className={CAPTION}>TONE</p>
+        <div className="relative mt-3 h-3 rounded-full" style={{ background: 'linear-gradient(90deg, #E8955A 0%, #F2D3B3 48%, #CBD6E6 52%, #7F9CC6 100%)' }}>
+          <span
+            className="absolute top-1/2 w-4 h-4 rounded-full bg-white border-2 border-[#111111] transition-all"
+            style={{ left: dot, transform: 'translate(-50%, -50%)', opacity: baseTone ? 1 : 0.25 }}
+          />
+        </div>
+        <div className="mt-2 flex justify-between text-[11px]">
+          <span className={baseTone === 'warm' ? 'font-semibold text-[#111111]' : 'text-[#999999]'}>WARM</span>
+          <span className={baseTone === 'cool' ? 'font-semibold text-[#111111]' : 'text-[#999999]'}>COOL</span>
+        </div>
+      </div>
     </div>
   );
 }
 
-function Swatch({ hex, on = true }: { hex: string | null; on?: boolean }) {
-  if (!hex) {
-    // 아직 고르지 않은 자리
-    return <div className="h-12 border border-dashed border-white/25" />;
-  }
+
+// ── 계절 보드 ─────────────────────────────────────────────────────────────
+// 계절 카드 4장(2×2). 가운데 고객 얼굴, 양옆에 그 계절의 컬러칩 9개씩.
+// 같은 얼굴을 네 계절 색 옆에 두고 비교하는 드레이핑 보드다.
+// 고른 계절은 테두리, 나머지는 흐리게. 카드를 눌러도 계절이 골라진다.
+const FALLBACK_PHOTO = '/new/face-photo.jpg';
+
+const SEASON_BOARD: Record<string, { name: string; accent: string; core: string; left: string[]; right: string[] }> = {
+  spring: {
+    name: 'SPRING', accent: '#F09A9C',
+    core: '코랄 핑크 · 피치 · 레몬 옐로 · 애플 그린 · 아쿠아',
+    left: ['#F7A1A1', '#D9A3A6', '#C9C3C8', '#D6E7F5', '#C2C6C6', '#EDD3A2', '#B9D3E6', '#9ED38E', '#7FCFC6'],
+    right: ['#F9E3B5', '#D8EB8F', '#E9C5E6', '#E8E8F7', '#F6E1C2', '#A8D49B', '#E3B7A3', '#D8C9E6', '#BFC8D6'],
+  },
+  summer: {
+    name: 'SUMMER', accent: '#5E9A94',
+    core: '라벤더 · 그레이시 블루 · 로즈 · 민트 · 오프화이트',
+    left: ['#D3E0E0', '#79A9A3', '#A9A6C8', '#8F9AAE', '#A893B5', '#EE8E93', '#EFC6CB', '#E6E7C4', '#B8E3D0'],
+    right: ['#C6B3E3', '#A5CFC0', '#CFCBB9', '#9C9CB3', '#A89BB7', '#B9A39A', '#F1D9CF', '#8F8E82', '#EFE0B8'],
+  },
+  autumn: {
+    name: 'AUTUMN', accent: '#D9A07A',
+    core: '브릭 · 카멜 · 올리브 · 버건디 브라운 · 딥 틸',
+    left: ['#6E3A2E', '#A88378', '#C76A4E', '#4A3F3C', '#B28A85', '#8BB27A', '#B86E68', '#5A3328', '#3C3A1E'],
+    right: ['#2F3035', '#CDB8A8', '#C9834A', '#6B5A4B', '#4F6366', '#2E4A50', '#6E6E62', '#4A3A4E', '#3A3A40'],
+  },
+  winter: {
+    name: 'WINTER', accent: '#A49BC8',
+    core: '퓨어 화이트 · 블랙 · 로열 퍼플 · 네이비 · 와인',
+    left: ['#6A5A8E', '#9A7CC4', '#8F96BE', '#4E4044', '#7A7E92', '#5A5E6A', '#8A82A8', '#3E3646', '#4A2470'],
+    right: ['#A7A6CF', '#4E4B66', '#3A3138', '#6F6F72', '#4F3E6A', '#6D6F8A', '#2E3044', '#747C94', '#3D6A72'],
+  },
+};
+
+function SeasonBoard({ season, toneRows, photo, onPick }: {
+  season: string; toneRows: number[]; photo: string | null; onPick: (id: string) => void;
+}) {
   return (
-    <div
-      className="relative h-12 transition-opacity duration-300"
-      style={{ background: hex, opacity: on ? 1 : 0.3, boxShadow: '0 6px 18px rgba(0,0,0,0.25)' }}
-    >
-      <span className="absolute left-2 bottom-1.5 text-[9px] tracking-[0.04em]" style={{ color: inkOn(hex) }}>
-        {hex.slice(1).toUpperCase()}
-      </span>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F7F5F2] p-3">
+      {SEASON_ORDER.map((id) => {
+        const b = SEASON_BOARD[id];
+        const active = season === id;
+        const tones = active && toneRows.length ? toneRows.map((r) => SEASON_TONES[id][r]).join(' · ') : '';
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onPick(id)}
+            aria-pressed={active}
+            className="text-left bg-white p-3 transition-all duration-300"
+            style={{
+              opacity: season && !active ? 0.4 : 1,
+              boxShadow: active ? 'inset 0 0 0 1.5px #111111' : 'inset 0 0 0 1px #EBEBEB',
+            }}
+          >
+            <div className="flex items-end justify-between gap-2">
+              <span className="text-[9px] tracking-[0.2em] text-[#B5B5B5] pb-1">MERCI MOMONG</span>
+              <span className="text-[26px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
+            </div>
+            <p className="mt-2 mb-3 text-[10px] text-[#999999] truncate">핵심 컬러 · {b.core}</p>
+            <div className="grid grid-cols-[28px_minmax(0,1fr)_28px] gap-2">
+              <Chips colors={b.left} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photo || FALLBACK_PHOTO} alt="" className="w-full aspect-[3/4] object-cover bg-[#EEEEEE]" />
+              <Chips colors={b.right} />
+            </div>
+            <p className="mt-2 h-4 text-[11px] text-[#111111]">{tones && `TONE · ${tones}`}</p>
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-function SeasonVisual({ season, toneRows }: { season: string; toneRows: number[] }) {
-  if (!season) {
-    return (
-      <Board ground={NEUTRAL_GROUND} glow={null} title="season" footer="personal color">
-        <Swatch hex={null} /><Swatch hex={null} /><Swatch hex={null} />
-      </Board>
-    );
-  }
-  const tones = SEASON_TONES[season];
-  const picked = toneRows.length ? toneRows.map((r) => tones[r]).join(' · ') : 'personal color';
+function Chips({ colors }: { colors: string[] }) {
   return (
-    <Board ground={SEASON_GROUND[season]} glow={SEASON_GLOW[season]} title={season} footer={picked}>
-      {SEASON_TONE_COLORS[season].map((hex, row) => (
-        // 톤을 하나도 안 골랐으면 셋 다 선명하게, 골랐으면 고른 것만 선명하게
-        <Swatch key={row} hex={hex} on={!toneRows.length || toneRows.includes(row)} />
-      ))}
-    </Board>
+    <div className="flex flex-col gap-1.5">
+      {colors.map((c, i) => <span key={i} className="flex-1 min-h-[12px]" style={{ background: c }} />)}
+    </div>
   );
 }
