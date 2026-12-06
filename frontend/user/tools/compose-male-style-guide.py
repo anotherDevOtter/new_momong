@@ -88,6 +88,75 @@ def fit(photo, w, h):
     return photo.crop((left, top, left + cw, top + ch)).resize((w, h), Image.LANCZOS)
 
 
+# ── 인물 크기 맞추기 ─────────────────────────────────────────────
+# 사진마다 머리(머리카락 꼭대기 ~ 턱)의 위치를 사진 높이·너비 대비 비율로 적어 둔다:
+#   (머리 꼭대기 y, 턱 y, 얼굴 가운데 x)
+# 적힌 사진은 머리 높이가 칸 높이의 HEAD_RATIO 가 되도록 잘라서 칸마다 인물 크기가 비슷해진다.
+# 적히지 않은 사진은 예전처럼 fit() 으로 가운데를 자른다.
+HEAD = {
+    'fresh-1': (0.07, 0.62, 0.55),
+    'fresh-2': (0.08, 0.48, 0.47),
+    'fresh-3': (0.07, 0.55, 0.50),
+    'fresh-4': (0.07, 0.62, 0.53),
+    'fresh-5': (0.02, 0.80, 0.45),
+    'fresh-6': (0.08, 0.58, 0.55),
+    'fresh-7': (0.02, 0.75, 0.55),
+    'fresh-8': (0.04, 0.35, 0.53),
+}
+HEAD_RATIO = 0.55   # 칸 높이 대비 머리 높이
+HEAD_TOP = 0.08     # 칸 위쪽에서 머리 꼭대기까지
+MAX_ZOOM_OUT = 1.25  # 머리가 큰 사진은 원본보다 이만큼까지만 넓게 (바깥은 벽을 늘려 채운다)
+# 눈으로 보고 사진마다 더 손볼 때: 1보다 크면 더 확대, 작으면 더 축소
+ZOOM = {'fresh-3': 1.15, 'fresh-6': 1.15, 'fresh-8': 1.15, 'fresh-7': 0.8}
+# 옆까지 배경을 늘려 채워도 되는 사진 (옆이 흰 커튼·벽이라 번져도 티가 안 나는 것만)
+SIDE_PAD = {'fresh-7'}
+
+
+def pad_extend(photo, left, top, right, bottom):
+    """사진 바깥을 가장자리 색으로 늘리고, 늘린 부분만 흐리게 해서 벽처럼 보이게"""
+    from PIL import ImageFilter
+    w, h = photo.size
+    W, H = w + left + right, h + top + bottom
+    big = Image.new('RGB', (W, H))
+    big.paste(photo, (left, top))
+    if left:
+        big.paste(photo.crop((0, 0, 1, h)).resize((left, h)), (0, top))
+    if right:
+        big.paste(photo.crop((w - 1, 0, w, h)).resize((right, h)), (left + w, top))
+    if top:
+        big.paste(big.crop((0, top, W, top + 1)).resize((W, top)), (0, 0))
+    if bottom:
+        big.paste(big.crop((0, top + h - 1, W, top + h)).resize((W, bottom)), (0, top + h))
+    blurred = big.filter(ImageFilter.GaussianBlur(max(W, H) // 60))
+    mask = Image.new('L', (W, H), 255)
+    ImageDraw.Draw(mask).rectangle((left, top, left + w - 1, top + h - 1), fill=0)
+    mask = mask.filter(ImageFilter.GaussianBlur(max(W, H) // 120))
+    return Image.composite(blurred, big, mask)
+
+
+def fit_head(photo, w, h, head, zoom=1.0, side_pad=False):
+    """머리 높이가 칸의 HEAD_RATIO 가 되도록 자르기"""
+    pw, ph = photo.size
+    top, chin, cx = head
+    head_px = (chin - top) * ph
+    # 옆으로는 보통 늘리지 않는다 (옷이 번져 보인다) — 너비는 원본 안에서만, 위쪽만 벽을 늘려 채운다
+    max_w = pw * (MAX_ZOOM_OUT if side_pad else 1)
+    ch = min(head_px / HEAD_RATIO / zoom, ph * MAX_ZOOM_OUT, max_w * h / w)
+    cw = ch * w / h
+    y0 = top * ph - HEAD_TOP * ch
+    if y0 + ch > ph:          # 아래가 모자라면 (몸이 잘리지 않게) 아래를 사진 끝에 맞춘다
+        y0 = ph - ch
+    x0 = cx * pw - cw / 2
+    if not side_pad:
+        x0 = min(max(x0, 0), pw - cw)
+    x0, y0, x1, y1 = round(x0), round(y0), round(x0 + cw), round(y0 + ch)
+    pad = (max(0, -x0), max(0, -y0), max(0, x1 - pw), max(0, y1 - ph))
+    if any(pad):
+        photo = pad_extend(photo, *pad)
+        x0, y0, x1, y1 = x0 + pad[0], y0 + pad[1], x1 + pad[0], y1 + pad[1]
+    return photo.crop((x0, y0, x1, y1)).resize((w, h), Image.LANCZOS)
+
+
 # ── 왼쪽 표 이름 다시 쓰기 ───────────────────────────────────────
 
 def find_table(im):
@@ -237,7 +306,11 @@ def build(key):
         if not os.path.exists(p):
             continue
         photo = ImageOps.exif_transpose(Image.open(p)).convert('RGB')
-        im.paste(fit(photo, x1 - x0 + 1, y1 - y0 + 1), (x0, y0))
+        name = f'{key}-{n}'
+        head = HEAD.get(name)
+        size = (x1 - x0 + 1, y1 - y0 + 1)
+        cell = fit_head(photo, *size, head, ZOOM.get(name, 1.0), name in SIDE_PAD) if head else fit(photo, *size)
+        im.paste(cell, (x0, y0))
         filled += 1
     out = os.path.join(ROOT, 'public', 'new', 'male', f'style-guide-{key}.png')
     os.makedirs(os.path.dirname(out), exist_ok=True)
