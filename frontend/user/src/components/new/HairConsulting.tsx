@@ -1438,7 +1438,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
         {/* ── SECTION 01: 앞머리 ───────────────────────────────────── */}
         {activeStyle === 'bangs' && <motion.div key="bangs" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
           {/* 6-card grid */}
-          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: `repeat(${isMale ? 4 : 6}, 1fr)`, gap: 10 }}>
+          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: `repeat(${isMale ? 3 : 6}, 1fr)`, gap: 10 }}>
             {optionsFor('bangs', BANGS_OPTIONS, isMale).map(opt => {
               const isSel = selectedBangs.includes(opt.id);
               const photo = stylePhoto('bangs', opt.id, isMale);
@@ -1558,7 +1558,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
 
         {/* ── SECTION 03: 길이 ────────────────────────────────────── */}
         {activeStyle === 'length' && <motion.div key="length" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
+          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: `repeat(${isMale ? 3 : 4}, 1fr)`, gap: 10 }}>
             {optionsFor('length', LENGTH_OPTIONS, isMale).map(opt => {
               const isSel = selectedLength.includes(opt.id);
               return (
@@ -1611,7 +1611,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
 
         {/* ── SECTION 04: 컬 ──────────────────────────────────────── */}
         {activeStyle === 'curl' && <motion.div key="curl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10 }}>
+          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: `repeat(${isMale ? 3 : 5}, 1fr)`, gap: 10 }}>
             {optionsFor('curl', CURL_OPTIONS, isMale).map(opt => {
               const isSel = selectedCurl.includes(opt.id);
               return (
