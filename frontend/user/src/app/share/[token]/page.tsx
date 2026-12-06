@@ -112,6 +112,16 @@ type SharedThreeWay = {
 };
 
 /**
+ * 리포트 표지에 찍을 코스. 저장된 코스 이름('2WAY (Personal Color) (신규 이식 · 개발)' 등)으로
+ * 2WAY(신규) 를 가려낸다. 그 외(예전 기록 포함)는 지금처럼 1WAY(신규) 로 그린다.
+ */
+function courseIdOf(data: ConsultationData): string {
+  const course = ((data.clientInfo as unknown as { course?: string })?.course || '').toUpperCase();
+  if (course.startsWith('2WAY')) return course.includes('SKELETON') ? 'new2-skeleton' : 'new2-personal';
+  return 'new';
+}
+
+/**
  * 공유 링크로 열리는 리포트.
  * 로그인 없이 열리므로 분석을 다시 조회할 수 없다 → 저장해 둔 값만으로 그린다.
  */
@@ -127,7 +137,7 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
     customerName: data.clientInfo?.name || '',
     consultDate: data.visitDate || (data.createdAt ? new Date(data.createdAt).toLocaleDateString('ko-KR') : ''),
     designerName: data.designerName || '디자이너',
-    selectedCourse: 'new',
+    selectedCourse: courseIdOf(data),
   };
 
   if (isV2Record) {
@@ -155,7 +165,7 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
         customerName={data.clientInfo?.name || ''}
         consultDate={data.visitDate || (data.createdAt ? new Date(data.createdAt).toLocaleDateString('ko-KR') : '')}
         designerName={data.designerName || '디자이너'}
-        selectedCourse="new"
+        selectedCourse={courseIdOf(data)}
         cycleData={(three.cycleData ?? null) as never}
         hairStyle={(three.hairConsulting?.style ?? null) as never}
         hairCondition={(three.hairConsulting?.condition ?? null) as never}

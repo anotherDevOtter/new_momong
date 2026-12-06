@@ -15,7 +15,7 @@ import {
 const COVER_IMAGE = '/new/report-cover.png';
 
 /** 코스 코드 → 리포트에 인쇄할 이름 */
-const COURSE_TITLE: Record<string, string> = { '1way': '1WAY', '3way': '3WAY', fit: 'FIT', new: '1WAY' };
+const COURSE_TITLE: Record<string, string> = { '1way': '1WAY', '3way': '3WAY', fit: 'FIT', new: '1WAY', 'new2-personal': '2WAY', 'new2-skeleton': '2WAY' };
 const FALLBACK_PHOTO = '/new/face-photo.jpg';
 
 /** 시안이 쓰던 HairStyleKey. 우리 HairConsulting 은 같은 id 를 문자열로 쓴다. */
