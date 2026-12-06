@@ -10,6 +10,7 @@ import { recommendedOptions } from './hairPrescription';
 // 여자 사진을 그대로 보여준다 — 받은 사진부터 채워 넣는 중이다. (2026-12-02)
 const MALE_STYLE_PHOTOS: Record<string, string[]> = {
   bangs: ['part', 'down', 'pomade'],
+  weight: ['heavy', 'medium', 'light'],
   curl: ['straight', 'ccurl', 'wave'],
   parting: ['55', '64', '73'],
   length: ['short', 'medium', 'long'],
@@ -90,6 +91,8 @@ export interface HairConsultingData {
     length: StyleSel;
     curl: StyleSel;
     color: StyleSel;
+    /** 무게감 — 남자 고객만 고른다 (2026-12-06). 여자 · 예전 기록에는 없다 */
+    weight?: StyleSel;
   };
   /** 모질 4개 축 (damage · thickness · density · curl) */
   condition: Record<string, string | null>;
@@ -143,6 +146,13 @@ export const CURL_OPTIONS = [
   { id: 'cscurl',   label: 'CS컬',      tags: ['여성스러운', '세련된'] },
 ];
 
+// 무게감 — 남자 고객 전용 축 (2026-12-06)
+export const WEIGHT_OPTIONS = [
+  { id: 'heavy',  label: '무거운', tags: ['차분한', '묵직한'] },
+  { id: 'medium', label: '중간',   tags: ['자연스러운', '깔끔한'] },
+  { id: 'light',  label: '가벼운', tags: ['산뜻한', '경쾌한'] },
+];
+
 export const COLOR_OPTIONS = [
   {
     id: 'tonedown',
@@ -188,6 +198,7 @@ export const STYLE_AXES = {
   parting: { title: '가르마', options: PARTING_OPTIONS },
   length:  { title: '길이',   options: LENGTH_OPTIONS },
   curl:    { title: '컬',     options: CURL_OPTIONS },
+  weight:  { title: '무게감', options: WEIGHT_OPTIONS },
   color:   { title: '컬러',   options: COLOR_OPTIONS },
 } as const;
 
@@ -430,13 +441,14 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
   const approach = (measured && targetRow != null && targetCol != null) ? getApproach(targetRow, targetCol) : null;
 
   const [showHairMap, setShowHairMap] = useState(false);
-  const [activeStyle, setActiveStyle] = useState<'bangs' | 'parting' | 'length' | 'curl' | 'color'>('bangs');
+  const [activeStyle, setActiveStyle] = useState<'bangs' | 'parting' | 'length' | 'curl' | 'weight' | 'color'>('bangs');
   // 스타일 제안은 축마다 중복선택 (2026-09-12) — 같은 걸 다시 누르면 빠진다
   const [selectedBangs, setSelectedBangs] = useState<string[]>(styleIds(initial?.style?.bangs));
   const [selectedParting, setSelectedParting] = useState<string[]>(styleIds(initial?.style?.parting));
   const [selectedLength, setSelectedLength] = useState<string[]>(styleIds(initial?.style?.length));
   const [selectedCurl, setSelectedCurl] = useState<string[]>(styleIds(initial?.style?.curl));
   const [selectedColor, setSelectedColor] = useState<string[]>(styleIds(initial?.style?.color));
+  const [selectedWeight, setSelectedWeight] = useState<string[]>(styleIds(initial?.style?.weight));
   const toggleIn = (set: React.Dispatch<React.SetStateAction<string[]>>) => (id: string) =>
     set(prev => (prev.includes(id) ? prev.filter(v => v !== id) : [...prev, id]));
   const [activeCondition, setActiveCondition] = useState<'damage' | 'thickness' | 'density' | 'curl'>('damage');
@@ -464,14 +476,16 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
         length: selectedLength,
         curl: selectedCurl,
         color: selectedColor,
+        ...(isMale ? { weight: selectedWeight } : {}),
       },
       condition: selectedConditions,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedBangs, selectedParting, selectedLength, selectedCurl, selectedColor,
+  }, [selectedBangs, selectedParting, selectedLength, selectedCurl, selectedColor, selectedWeight,
       selectedConditions, selectedCell, imageType?.en]);
 
-  const allSelected = [selectedBangs, selectedParting, selectedLength, selectedCurl, selectedColor].every(a => a.length > 0);
+  const allSelected = [selectedBangs, selectedParting, selectedLength, selectedCurl, selectedColor,
+    ...(isMale ? [selectedWeight] : [])].every(a => a.length > 0);
 
   return (
     <div className="min-h-screen bg-white" style={{ fontFamily: "'Pretendard Variable','Inter',-apple-system,sans-serif" }}>
@@ -1358,6 +1372,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 { key: 'parting', label: '가르마' },
                 { key: 'length',  label: '길이' },
                 { key: 'curl',    label: '컬감' },
+                // 무게감은 남자 고객만 (2026-12-06)
+                ...(isMale ? [{ key: 'weight', label: '무게감' }] as const : []),
                 { key: 'color',   label: '컬러' },
               ] as const).map(({ key, label }, idx) => {
                 const isActive = activeStyle === key;
@@ -1619,6 +1635,42 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           </div>
         </motion.div>}
 
+        {/* ── 무게감 (남자 전용) ──────────────────────────────────── */}
+        {activeStyle === 'weight' && isMale && <motion.div key="weight" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+            {WEIGHT_OPTIONS.map(opt => {
+              const isSel = selectedWeight.includes(opt.id);
+              return (
+                <button
+                  key={opt.id}
+                  onClick={() => toggleIn(setSelectedWeight)(opt.id)}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'center', alignSelf: 'start' }}
+                >
+                  <div style={{
+                    position: 'relative', overflow: 'hidden', aspectRatio: '8/9', marginBottom: 10,
+                    outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
+                  }}>
+                    <img src={`/new/style/male/weight-${opt.id}.jpg`} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
+                    {isSel && (
+                      <>
+                        <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.06)' }} />
+                        <div style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, background: '#1A1A1A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <span style={{ color: '#FFF', fontSize: 8, fontWeight: 700 }}>✓</span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 6, letterSpacing: '-0.01em' }}>{opt.label}</p>
+                  <div style={{ width: 18, height: 1, background: '#D8D4CE', margin: '0 auto 6px' }} />
+                  {opt.tags.map(t => (
+                    <p key={t} style={{ fontSize: 10, lineHeight: 1.75, color: isSel ? '#555555' : '#AAAAAA', fontWeight: 300 }}>{t}</p>
+                  ))}
+                </button>
+              );
+            })}
+          </div>
+        </motion.div>}
+
         {/* ── SECTION 05: 컬러 ────────────────────────────────────── */}
         {activeStyle === 'color' && <motion.div key="color" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
           <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10, alignItems: 'stretch' }}>
@@ -1716,6 +1768,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 { key: 'parting', label: '가르마', ids: selectedParting, opts: PARTING_OPTIONS },
                 { key: 'length',  label: '길이',   ids: selectedLength,  opts: LENGTH_OPTIONS },
                 { key: 'curl',    label: '컬',     ids: selectedCurl,    opts: CURL_OPTIONS },
+                { key: 'weight',  label: '무게감', ids: isMale ? selectedWeight : [], opts: WEIGHT_OPTIONS },
                 { key: 'color',   label: '컬러',   ids: selectedColor,   opts: COLOR_OPTIONS },
               ].map(({ key, label, ids, opts }) => ids.length ? (
                 <div key={key} className="flex items-center gap-1.5">

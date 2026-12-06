@@ -9,7 +9,7 @@ import { AREA_ITEMS, areaScores } from './AIFaceResultDerived';
 import type { MItem } from './faceAnalysisData';
 import {
   CONDITION_AXES, conditionOptionOf, styleIds, type HairConsultingData,
-  BANGS_OPTIONS, PARTING_OPTIONS, LENGTH_OPTIONS, CURL_OPTIONS, COLOR_OPTIONS,
+  BANGS_OPTIONS, PARTING_OPTIONS, LENGTH_OPTIONS, CURL_OPTIONS, COLOR_OPTIONS, WEIGHT_OPTIONS,
 } from './HairConsulting';
 
 const COVER_IMAGE = '/new/report-cover.png';
@@ -925,6 +925,7 @@ function Page02({ session, hairStyle, guideStyles = [], IMAP }: {
               .map(id => opts.find(o => o.id === id))
               .filter((o): o is NonNullable<typeof o> => !!o);
             const tags = [...new Set(picked.flatMap(o => o.tags))];
+            if (key === 'weight' && !picked.length) return null;
             return (
               <div key={key} style={{ background: '#FFFFFF', display: 'grid', gridTemplateColumns: '88px 1fr' }}>
                 <div style={{ padding: '22px 14px', borderRight: `1px solid ${G7}`, background: G9, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 3 }}>
@@ -964,6 +965,8 @@ const DESIGN_AXES = [
   { key: 'parting' as const, en: 'PART',   label: '가르마', opts: PARTING_OPTIONS },
   { key: 'length'  as const, en: 'LENGTH', label: '길이',   opts: LENGTH_OPTIONS },
   { key: 'curl'    as const, en: 'CURL',   label: '컬감',   opts: CURL_OPTIONS },
+  // 무게감은 남자 고객만 고른다 — 고른 기록이 있을 때만 줄이 나온다
+  { key: 'weight'  as const, en: 'WEIGHT', label: '무게감', opts: WEIGHT_OPTIONS },
   { key: 'color'   as const, en: 'COLOR',  label: '컬러',   opts: COLOR_OPTIONS },
 ];
 
