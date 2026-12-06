@@ -727,6 +727,7 @@ function Inner() {
               hairTargetType={hairConsultingData?.targetType?.en ?? null}
               hairCondition={hairConsultingData?.condition ?? null}
               hairStyle={hairConsultingData?.style ?? null}
+              personalColor={personalColorData}
               facePosMap={faceResultPosMap}
               facePhotoUrl={faceImageUrl}
               beforePhoto={beforePhoto}
@@ -770,6 +771,7 @@ function Inner() {
               hairTargetType={hairConsultingData?.targetType?.en ?? null}
               hairCondition={hairConsultingData?.condition ?? null}
               hairStyle={hairConsultingData?.style ?? null}
+              personalColor={personalColorData}
               facePosMap={faceResultPosMap}
               facePhotoUrl={faceImageUrl}
               beforePhoto={beforePhoto}

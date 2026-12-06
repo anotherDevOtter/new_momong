@@ -664,11 +664,63 @@ function Page01({ session }: { session: CustomerSession }) {
 
 // ── PAGE 02: YOUR HAIR DIRECTION ───────────────────────────────────
 
-function Page02({ session, hairStyle, guideStyles = [] }: {
+
+// ── 퍼스널컬러 · 어울리는 헤어 컬러 ─────────────────────────────────────
+// 2WAY(신규) 퍼스널컬러 분석에서 고른 계절의 추천 헤어 컬러 5칩. (2026-12-06)
+export type ReportPersonalColor = {
+  season?: string; seasonName?: string;
+  metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'cool' | null; seasonTones?: string[];
+} | null;
+
+const HAIR_COLOR: Record<string, { en: string; ko: string; names: string[] }> = {
+  spring: { en: 'SPRING', ko: '봄 웜톤',   names: ['브라운', '라이트브라운', '코랄브라운', '골든브라운'] },
+  summer: { en: 'SUMMER', ko: '여름 쿨톤', names: ['애쉬브라운', '회갈색', '로즈브라운', '에쉬그레이', '자연모'] },
+  autumn: { en: 'AUTUMN', ko: '가을 웜톤', names: ['브라운', '다크브라운', '카키브라운', '다크쿠퍼브라운'] },
+  winter: { en: 'WINTER', ko: '겨울 쿨톤', names: ['내추럴블랙', '다크브라운', '퍼펙트 블랙', '블루블랙', '백발'] },
+};
+
+function HairColorSection({ pc }: { pc: ReportPersonalColor }) {
+  const hc = pc?.season ? HAIR_COLOR[pc.season] : undefined;
+  if (!pc || !hc) return null;
+  const meta = [
+    pc.metal && pc.metal.toUpperCase(),
+    pc.baseTone && pc.baseTone.toUpperCase(),
+    ...(pc.seasonTones ?? []).map(t => t.toUpperCase()),
+  ].filter(Boolean).join(' · ');
+  return (
+    <div style={{ paddingTop: 72 }}>
+      <SectionLabel>PERSONAL COLOR</SectionLabel>
+      <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, marginBottom: 12 }}>어울리는 헤어 컬러</h2>
+      <p style={{ fontSize: 15, color: G4, fontWeight: 300, lineHeight: 1.65, marginBottom: 32 }}>퍼스널컬러 분석 결과에 맞춘 추천 헤어 컬러입니다.</p>
+      <div style={{ border: `1px solid ${G7}`, background: '#FFFFFF' }}>
+        <div style={{ padding: '22px 20px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, borderBottom: `1px solid ${G7}` }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+            <span style={{ fontSize: 26, fontWeight: 300, color: G1, letterSpacing: '0.02em' }}>{hc.en}</span>
+            <span style={{ fontSize: 15, color: G2, fontWeight: 500 }}>{hc.ko}</span>
+          </div>
+          {meta && <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.14em', color: G4 }}>{meta}</span>}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, padding: 20 }}>
+          {[1, 2, 3, 4, 5].map(i => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={i} src={`/new/haircolor/${pc.season}-${i}.jpg`} alt="" style={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', display: 'block', background: G9 }} />
+          ))}
+        </div>
+        <div style={{ padding: '0 20px 22px', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {hc.names.map(n => <Chip key={n} label={n} />)}
+        </div>
+      </div>
+      <div style={{ height: 72 }} />
+    </div>
+  );
+}
+
+function Page02({ session, hairStyle, guideStyles = [], personalColor = null }: {
   session: CustomerSession;
   /** 헤어컨설팅에서 고른 스타일 5축 */
   hairStyle: HairConsultingData['style'] | null;
   guideStyles?: HairStyleKey[];
+  personalColor?: ReportPersonalColor;
 }) {
   const [clickedCell, setClickedCell] = useState<{ row: number; col: number } | null>(null);
 
@@ -910,6 +962,8 @@ function Page02({ session, hairStyle, guideStyles = [] }: {
         </div>
 
         <HDivider />
+
+        <HairColorSection pc={personalColor} />
 
         <SectionLabel>PERSONAL DESIGN</SectionLabel>
         <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, marginBottom: 12 }}>퍼스널 헤어 디자인</h2>
@@ -1395,6 +1449,8 @@ interface PremiumReportProps {
   afterPhoto?: string | null;
   onBeforePhotoChange?: (url: string | null) => void;
   onAfterPhotoChange?: (url: string | null) => void;
+  /** 2WAY(신규) 퍼스널컬러 결과 — 어울리는 헤어 컬러 섹션 */
+  personalColor?: ReportPersonalColor;
 }
 
 export function PremiumReport({
@@ -1405,7 +1461,7 @@ export function PremiumReport({
   beforePhoto = null, afterPhoto = null,
   onBeforePhotoChange, onAfterPhotoChange,
   facePosMap = {}, hairTargetType = null, hairCondition = null, facePhotoUrl = null,
-  hairStyle = null, embedded = false, selectedCourse, autoPdf = false,
+  hairStyle = null, embedded = false, selectedCourse, autoPdf = false, personalColor = null,
 }: PremiumReportProps) {
   const [page, setPage] = useState(0);
   const [subSel, setSubSel] = useState<Record<string, string>>(initialSubSel);
@@ -1563,14 +1619,14 @@ export function PremiumReport({
       <AnimatePresence mode="wait">
         {page === 0 && <Cover key="cover" onStart={() => goTo(1)} session={session} />}
         {page === 1 && <Page01 key="p1" session={session} />}
-        {page === 2 && <Page02 key="p2" session={session} hairStyle={hairStyle} guideStyles={guideStyles} />}
+        {page === 2 && <Page02 key="p2" session={session} hairStyle={hairStyle} guideStyles={guideStyles} personalColor={personalColor} />}
         {page === 3 && <Page03 key="p3" session={session} cycleData={cycleData} subSel={subSel} setSubSel={setSubSel} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} onBeforePhotoChange={onBeforePhotoChange} onAfterPhotoChange={onAfterPhotoChange} />}
       </AnimatePresence>
       {/* PDF 캡쳐용 — 화면에는 안 보이지만 레이아웃은 잡혀 있어야 한다 */}
       <div aria-hidden style={{ position: 'fixed', left: -99999, top: 0, width: 900 }}>
         <div ref={printRef}>
           <div style={{ background: '#FFFFFF' }}><Page01 session={session} /></div>
-          <div style={{ background: '#FFFFFF' }}><Page02 session={session} hairStyle={hairStyle} guideStyles={guideStyles} /></div>
+          <div style={{ background: '#FFFFFF' }}><Page02 session={session} hairStyle={hairStyle} guideStyles={guideStyles} personalColor={personalColor} /></div>
           <div style={{ background: '#FFFFFF' }}><Page03 session={session} cycleData={cycleData} subSel={subSel} setSubSel={() => {}} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} forPrint /></div>
         </div>
       </div>

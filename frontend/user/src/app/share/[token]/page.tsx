@@ -108,6 +108,8 @@ type SharedThreeWay = {
   } | null;
   /** 예전 '헤어질감' 화면이 저장하던 값. 화면을 뺀 뒤로는 새로 안 쌓인다 */
   hairTexture?: Record<string, string | null> | null;
+  /** 2WAY(신규) 퍼스널컬러 결과 — 리포트의 '어울리는 헤어 컬러' */
+  personalColor?: { season?: string; seasonName?: string; metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'cool' | null; seasonTones?: string[] } | null;
   cycleData?: { selectedMonths?: unknown[]; directions?: string[]; changeLevel?: number; todayServices?: string[]; subSelections?: Record<string, string> } | null;
 };
 
@@ -152,6 +154,7 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
           hairTargetType={three.hairConsulting?.targetType?.en ?? null}
           facePosMap={three.faceItemPositions ?? {}}
           initialSubSel={three.cycleData?.subSelections ?? {}}
+          personalColor={three.personalColor ?? null}
         />
       </div>
     );
