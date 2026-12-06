@@ -33,11 +33,9 @@ interface PersonalColorAnalysisProps {
    * 2WAY(신규) 에서만 켠다 — 기존 3WAY·2WAY 화면은 그대로 둔다.
    */
   showToneTable?: boolean;
-  /** 계절 보드 가운데 들어갈 고객 얼굴 사진. 없으면 견본 사진. */
-  facePhotoUrl?: string | null;
 }
 
-export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable = false, facePhotoUrl = null }: PersonalColorAnalysisProps) {
+export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable = false }: PersonalColorAnalysisProps) {
   const [selectedSeason, setSelectedSeason] = useState<string>('');
   const [metal, setMetal] = useState<'gold' | 'silver' | null>(null);
   const [baseTone, setBaseTone] = useState<'warm' | 'cool' | null>(null);
@@ -156,7 +154,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
             {/* 표 대신 시각 자료가 곧 선택지다 — 그림 아래 글자를 눌러 고른다 */}
             <TypePicker metal={metal} baseTone={baseTone} onMetal={setMetal} onTone={setBaseTone} />
 
-            <SeasonBoard season={selectedSeason} toneRows={toneRows} photo={facePhotoUrl} onPick={pickSeason} onTone={toggleTone} />
+            <SeasonBoard season={selectedSeason} toneRows={toneRows} onPick={pickSeason} onTone={toggleTone} />
           </motion.div>
         )}
 
@@ -330,40 +328,39 @@ function TypePicker({ metal, baseTone, onMetal, onTone }: {
 }
 
 // ── 계절 보드 ─────────────────────────────────────────────────────────────
-// 계절 카드 4장(2×2). 가운데 고객 얼굴, 양옆에 그 계절의 컬러칩 9개씩.
-// 같은 얼굴을 네 계절 색 옆에 두고 비교하는 드레이핑 보드다.
+// 계절 카드 4장(2×2). 가운데 그 계절의 레퍼런스 얼굴, 양옆에 컬러칩 9개씩.
 // 고른 계절은 테두리, 나머지는 흐리게. 카드를 눌러도 계절이 골라진다.
-const FALLBACK_PHOTO = '/new/face-photo.jpg';
+// 레퍼런스 사진(public/new/season/*.jpg)은 원장님이 준 무드 이미지에서 잘라 온 내부 테스트용이다.
 
-const SEASON_BOARD: Record<string, { name: string; accent: string; core: string; left: string[]; right: string[] }> = {
+const SEASON_BOARD: Record<string, { name: string; accent: string; photo: string; core: string; left: string[]; right: string[] }> = {
   spring: {
-    name: 'SPRING', accent: '#F09A9C',
+    name: 'SPRING', photo: '/new/season/spring.jpg', accent: '#F09A9C',
     core: '코랄 핑크 · 피치 · 레몬 옐로 · 애플 그린 · 아쿠아',
     left: ['#F7A1A1', '#D9A3A6', '#C9C3C8', '#D6E7F5', '#C2C6C6', '#EDD3A2', '#B9D3E6', '#9ED38E', '#7FCFC6'],
     right: ['#F9E3B5', '#D8EB8F', '#E9C5E6', '#E8E8F7', '#F6E1C2', '#A8D49B', '#E3B7A3', '#D8C9E6', '#BFC8D6'],
   },
   summer: {
-    name: 'SUMMER', accent: '#5E9A94',
+    name: 'SUMMER', photo: '/new/season/summer.jpg', accent: '#5E9A94',
     core: '라벤더 · 그레이시 블루 · 로즈 · 민트 · 오프화이트',
     left: ['#D3E0E0', '#79A9A3', '#A9A6C8', '#8F9AAE', '#A893B5', '#EE8E93', '#EFC6CB', '#E6E7C4', '#B8E3D0'],
     right: ['#C6B3E3', '#A5CFC0', '#CFCBB9', '#9C9CB3', '#A89BB7', '#B9A39A', '#F1D9CF', '#8F8E82', '#EFE0B8'],
   },
   autumn: {
-    name: 'AUTUMN', accent: '#D9A07A',
+    name: 'AUTUMN', photo: '/new/season/autumn.jpg', accent: '#D9A07A',
     core: '브릭 · 카멜 · 올리브 · 버건디 브라운 · 딥 틸',
     left: ['#6E3A2E', '#A88378', '#C76A4E', '#4A3F3C', '#B28A85', '#8BB27A', '#B86E68', '#5A3328', '#3C3A1E'],
     right: ['#2F3035', '#CDB8A8', '#C9834A', '#6B5A4B', '#4F6366', '#2E4A50', '#6E6E62', '#4A3A4E', '#3A3A40'],
   },
   winter: {
-    name: 'WINTER', accent: '#A49BC8',
+    name: 'WINTER', photo: '/new/season/winter.jpg', accent: '#A49BC8',
     core: '퓨어 화이트 · 블랙 · 로열 퍼플 · 네이비 · 와인',
     left: ['#6A5A8E', '#9A7CC4', '#8F96BE', '#4E4044', '#7A7E92', '#5A5E6A', '#8A82A8', '#3E3646', '#4A2470'],
     right: ['#A7A6CF', '#4E4B66', '#3A3138', '#6F6F72', '#4F3E6A', '#6D6F8A', '#2E3044', '#747C94', '#3D6A72'],
   },
 };
 
-function SeasonBoard({ season, toneRows, photo, onPick, onTone }: {
-  season: string; toneRows: number[]; photo: string | null;
+function SeasonBoard({ season, toneRows, onPick, onTone }: {
+  season: string; toneRows: number[];
   onPick: (id: string) => void; onTone: (id: string, row: number) => void;
 }) {
   return (
@@ -393,7 +390,7 @@ function SeasonBoard({ season, toneRows, photo, onPick, onTone }: {
             <div className="grid grid-cols-[28px_minmax(0,1fr)_28px] gap-2">
               <Chips colors={b.left} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo || FALLBACK_PHOTO} alt="" className="w-full aspect-[3/4] object-cover bg-[#EEEEEE]" />
+              <img src={b.photo} alt={`${b.name} 레퍼런스`} className="w-full aspect-[3/4] object-cover bg-[#EEEEEE]" />
               <Chips colors={b.right} />
             </div>
             {/* 사진 아래 TONE — 표의 세 줄과 같은 순서. 누르면 그 계절도 함께 골라진다 */}
