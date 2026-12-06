@@ -152,6 +152,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
             transition={{ delay: 0.1, duration: 0.6 }}
             className="space-y-6 mb-12"
           >
+            <div className={ROW}>
             <table className={TABLE}>
               <tbody>
                 <tr>
@@ -168,7 +169,10 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
                 </tr>
               </tbody>
             </table>
+            <TypeVisual metal={metal} baseTone={baseTone} />
+            </div>
 
+            <div className={ROW}>
             <table className={TABLE}>
               <tbody>
                 <tr>
@@ -193,6 +197,8 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
                 ))}
               </tbody>
             </table>
+            <SeasonVisual season={selectedSeason} toneRows={toneRows} />
+            </div>
             <p className="text-xs text-[#999999]">
               TYPE 은 한 칸씩 고릅니다. 계절 아래 TONE 칸은 여러 개 체크할 수 있고, 다른 계절 칸을 누르면 계절이 함께 바뀝니다.
             </p>
@@ -298,12 +304,12 @@ const HEAD = 'w-[22%] bg-[#F2F0EC] border border-[#EBEBEB] text-[17px] font-norm
 
 function ToneCell({ label, on, onClick, small = false }: { label: string; on: boolean; onClick: () => void; small?: boolean }) {
   return (
-    <td className="border border-[#EBEBEB] p-0">
+    <td className="border border-[#EBEBEB] p-0 h-px">
       <button
         type="button"
         onClick={onClick}
         aria-pressed={on}
-        className={`relative w-full flex items-center justify-center transition-colors ${small ? 'h-[72px] text-[16px]' : 'h-[88px] text-[17px] tracking-[0.02em]'} ${
+        className={`relative w-full flex items-center justify-center transition-colors h-full ${small ? 'min-h-[72px] text-[16px]' : 'min-h-[88px] text-[17px] tracking-[0.02em]'} ${
           on ? 'bg-[rgba(26,26,26,0.06)] font-semibold' : 'bg-white font-light hover:bg-[#FAFAFA]'
         }`}
       >
@@ -315,5 +321,102 @@ function ToneCell({ label, on, onClick, small = false }: { label: string; on: bo
         )}
       </button>
     </td>
+  );
+}
+
+// ── 표 옆 시각 자료 ────────────────────────────────────────────────────────
+// 표에서 고른 값을 색으로 바로 보여준다. 고르지 않은 쪽은 흐리게 둔다.
+const ROW = 'grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_200px] gap-4 items-stretch';
+const PANEL = 'border border-[#EBEBEB] bg-white p-5 flex flex-col justify-center gap-5';
+const CAPTION = 'text-[11px] tracking-[0.18em] text-[#999999]';
+
+const METAL_FILL = {
+  gold: 'linear-gradient(135deg, #FBEFC4 0%, #E2BE5E 38%, #B88A2A 62%, #F3DC8C 100%)',
+  silver: 'linear-gradient(135deg, #FFFFFF 0%, #D3D6DA 38%, #9EA3A9 62%, #ECEDEF 100%)',
+} as const;
+
+function TypeVisual({ metal, baseTone }: { metal: 'gold' | 'silver' | null; baseTone: 'warm' | 'cool' | null }) {
+  // 톤 막대 위 점: 웜은 왼쪽, 쿨은 오른쪽, 안 골랐으면 가운데(흐리게)
+  const dot = baseTone === 'warm' ? '12%' : baseTone === 'cool' ? '88%' : '50%';
+  return (
+    <div className={PANEL} aria-hidden>
+      <div>
+        <p className={CAPTION}>METAL</p>
+        <div className="mt-3 flex items-center justify-around">
+          {(['gold', 'silver'] as const).map((m) => {
+            const on = metal === m;
+            return (
+              <div key={m} className="flex flex-col items-center gap-2 transition-opacity" style={{ opacity: metal && !on ? 0.3 : 1 }}>
+                <span
+                  className="block w-12 h-12 rounded-full"
+                  style={{
+                    background: METAL_FILL[m],
+                    boxShadow: on ? '0 0 0 2px #FFFFFF, 0 0 0 3px #111111' : 'inset 0 0 0 1px rgba(0,0,0,0.06)',
+                  }}
+                />
+                <span className={`text-[11px] ${on ? 'font-semibold text-[#111111]' : 'text-[#999999]'}`}>{m.toUpperCase()}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div>
+        <p className={CAPTION}>TONE</p>
+        <div className="relative mt-3 h-3 rounded-full" style={{ background: 'linear-gradient(90deg, #E8955A 0%, #F2D3B3 48%, #CBD6E6 52%, #7F9CC6 100%)' }}>
+          <span
+            className="absolute top-1/2 w-4 h-4 rounded-full bg-white border-2 border-[#111111] transition-all"
+            style={{ left: dot, transform: 'translate(-50%, -50%)', opacity: baseTone ? 1 : 0.25 }}
+          />
+        </div>
+        <div className="mt-2 flex justify-between text-[11px]">
+          <span className={baseTone === 'warm' ? 'font-semibold text-[#111111]' : 'text-[#999999]'}>WARM</span>
+          <span className={baseTone === 'cool' ? 'font-semibold text-[#111111]' : 'text-[#999999]'}>COOL</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 계절 × 톤 칸마다의 대표색. 표의 칸 배치와 똑같이 놓는다 (열 = 계절, 줄 = TONE 1~3).
+const SEASON_TONE_COLORS: Record<string, [string, string, string]> = {
+  spring: ['#FF8A5B', '#F2A65A', '#FFDDB8'],   // bright · warm · light
+  summer: ['#C8D7EE', '#8FAACF', '#A9A6C4'],   // light · cool · mute
+  autumn: ['#B39B7C', '#C2672C', '#6E4026'],   // mute · warm · deep
+  winter: ['#1E2A4A', '#4F78B8', '#D3264A'],   // deep · cool · bright
+};
+
+function SeasonVisual({ season, toneRows }: { season: string; toneRows: number[] }) {
+  return (
+    <div className={PANEL} aria-hidden>
+      <p className={CAPTION}>PALETTE</p>
+      <div className="grid grid-cols-4 gap-2">
+        {SEASON_ORDER.map((id) => {
+          const active = season === id;
+          return (
+            <div key={id} className="flex flex-col items-center gap-2 transition-opacity" style={{ opacity: season && !active ? 0.25 : 1 }}>
+              {SEASON_TONE_COLORS[id].map((c, row) => {
+                const picked = active && toneRows.includes(row);
+                return (
+                  <span
+                    key={row}
+                    className="block w-full aspect-square rounded-full"
+                    style={{
+                      background: c,
+                      boxShadow: picked ? '0 0 0 2px #FFFFFF, 0 0 0 3px #111111' : 'inset 0 0 0 1px rgba(0,0,0,0.06)',
+                    }}
+                  />
+                );
+              })}
+              <span className={`text-[10px] ${active ? 'font-semibold text-[#111111]' : 'text-[#999999]'}`}>{id.slice(0, 3).toUpperCase()}</span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-[12px] text-[#111111] min-h-[18px]">
+        {season
+          ? `${season.toUpperCase()}${toneRows.length ? ' · ' + toneRows.map((r) => SEASON_TONES[season][r]).join(' · ') : ''}`
+          : <span className="text-[#999999]">계절을 고르면 표시됩니다</span>}
+      </p>
+    </div>
   );
 }
