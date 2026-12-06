@@ -152,7 +152,6 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
             transition={{ delay: 0.1, duration: 0.6 }}
             className="space-y-6 mb-12"
           >
-            <div className={ROW}>
             <table className={TABLE}>
               <tbody>
                 <tr>
@@ -169,8 +168,6 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
                 </tr>
               </tbody>
             </table>
-            <TypeVisual metal={metal} baseTone={baseTone} />
-            </div>
 
             <div className={ROW}>
             <table className={TABLE}>
@@ -327,11 +324,8 @@ function ToneCell({ label, on, onClick, small = false }: { label: string; on: bo
 // ── 표 옆 시각 자료 ────────────────────────────────────────────────────────
 // 무드보드 느낌: 어두운 바탕 위에 색 막대를 쌓고, 막대 왼쪽 아래에 HEX 를 작게 적는다.
 // 고른 값이 막대로 올라오고, 고르지 않은 자리는 흐린 빈 막대로 남는다.
-const ROW = 'grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_200px] gap-4 items-stretch';
+const ROW = 'grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_220px] gap-4 items-stretch';
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, "Courier New", monospace';
-
-const METAL_HEX = { gold: '#C8A45A', silver: '#C3C7CC' } as const;
-const BASE_HEX = { warm: '#D9976B', cool: '#B5C5D4' } as const;
 
 // 계절 × 톤 칸마다의 대표색. 표의 칸 배치와 똑같다 (열 = 계절, 줄 = TONE 1~3).
 const SEASON_TONE_COLORS: Record<string, [string, string, string]> = {
@@ -345,6 +339,10 @@ const SEASON_GROUND: Record<string, string> = {
   spring: '#4A3328', summer: '#2F3644', autumn: '#33241B', winter: '#1B1A24',
 };
 const NEUTRAL_GROUND = '#2B2627';
+// 바탕 가운데 비치는 밝은 소품 색 — 계절의 가장 옅은 톤
+const SEASON_GLOW: Record<string, string> = {
+  spring: '#F6D9BE', summer: '#C9D6E6', autumn: '#D8C3A5', winter: '#B5C5D4',
+};
 
 /** 밝은 막대 위에는 어두운 글씨, 어두운 막대 위에는 흰 글씨 */
 function inkOn(hex: string) {
@@ -353,29 +351,45 @@ function inkOn(hex: string) {
   return l > 0.6 ? 'rgba(17,17,17,0.75)' : 'rgba(255,255,255,0.85)';
 }
 
-function Board({ ground, title, footer, children }: { ground: string; title: string; footer: string; children: ReactNode }) {
+// 천 결 — 아주 옅은 노이즈. 사진처럼 보이게 바탕 위에 깐다.
+const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
+
+/**
+ * 레퍼런스 무드보드처럼: 어두운 코트 천이 접힌 듯한 바탕 + 가운데에 밝은 소품(계절의 가장 옅은 색)
+ * 이 은은히 깔리고, 그 위에 색 막대가 얹힌다.
+ */
+function Board({ ground, glow, title, footer, children }: { ground: string; glow: string | null; title: string; footer: string; children: ReactNode }) {
+  const layers = [
+    GRAIN,
+    // 소품 — 막대 뒤로 비치는 밝은 덩어리
+    ...(glow ? [`radial-gradient(70% 38% at 50% 74%, ${glow}f2 0%, ${glow}c0 45%, ${glow}33 70%, transparent 82%)`] : []),
+    // 천 주름 — 어둡고 밝은 결이 비스듬히 지나간다
+    'linear-gradient(100deg, rgba(0,0,0,0.35) 0%, rgba(255,255,255,0.05) 18%, rgba(0,0,0,0.25) 32%, rgba(255,255,255,0.06) 55%, rgba(0,0,0,0.3) 72%, rgba(255,255,255,0.04) 86%, rgba(0,0,0,0.35) 100%)',
+    // 위아래 가장자리 그늘
+    'linear-gradient(180deg, rgba(0,0,0,0.35) 0%, transparent 22%, transparent 78%, rgba(0,0,0,0.4) 100%)',
+  ];
   return (
     <div
       aria-hidden
-      className="flex flex-col justify-between gap-4 px-4 py-5 transition-colors duration-500"
-      style={{ background: ground, fontFamily: MONO }}
+      className="flex flex-col justify-between gap-4 px-5 py-6 transition-colors duration-500"
+      style={{ backgroundColor: ground, backgroundImage: layers.join(', '), fontFamily: MONO }}
     >
       <p className="text-center text-[12px] text-white/90">({title})</p>
-      <div className="flex-1 flex flex-col justify-center gap-3">{children}</div>
+      <div className="flex-1 flex flex-col justify-center gap-3 px-2">{children}</div>
       <p className="text-center text-[11px] text-white/60">({footer})</p>
     </div>
   );
 }
 
-function Swatch({ hex, on = true, tall = false }: { hex: string | null; on?: boolean; tall?: boolean }) {
+function Swatch({ hex, on = true }: { hex: string | null; on?: boolean }) {
   if (!hex) {
     // 아직 고르지 않은 자리
-    return <div className={`${tall ? 'h-14' : 'h-11'} border border-dashed border-white/25`} />;
+    return <div className="h-12 border border-dashed border-white/25" />;
   }
   return (
     <div
-      className={`relative ${tall ? 'h-14' : 'h-11'} transition-opacity duration-300`}
-      style={{ background: hex, opacity: on ? 1 : 0.28 }}
+      className="relative h-12 transition-opacity duration-300"
+      style={{ background: hex, opacity: on ? 1 : 0.3, boxShadow: '0 6px 18px rgba(0,0,0,0.25)' }}
     >
       <span className="absolute left-2 bottom-1.5 text-[9px] tracking-[0.04em]" style={{ color: inkOn(hex) }}>
         {hex.slice(1).toUpperCase()}
@@ -384,20 +398,10 @@ function Swatch({ hex, on = true, tall = false }: { hex: string | null; on?: boo
   );
 }
 
-function TypeVisual({ metal, baseTone }: { metal: 'gold' | 'silver' | null; baseTone: 'warm' | 'cool' | null }) {
-  const title = [metal, baseTone].filter(Boolean).join(' · ') || 'type';
-  return (
-    <Board ground={NEUTRAL_GROUND} title={title} footer="metal / tone">
-      <Swatch tall hex={metal ? METAL_HEX[metal] : null} />
-      <Swatch tall hex={baseTone ? BASE_HEX[baseTone] : null} />
-    </Board>
-  );
-}
-
 function SeasonVisual({ season, toneRows }: { season: string; toneRows: number[] }) {
   if (!season) {
     return (
-      <Board ground={NEUTRAL_GROUND} title="season" footer="personal color">
+      <Board ground={NEUTRAL_GROUND} glow={null} title="season" footer="personal color">
         <Swatch hex={null} /><Swatch hex={null} /><Swatch hex={null} />
       </Board>
     );
@@ -405,7 +409,7 @@ function SeasonVisual({ season, toneRows }: { season: string; toneRows: number[]
   const tones = SEASON_TONES[season];
   const picked = toneRows.length ? toneRows.map((r) => tones[r]).join(' · ') : 'personal color';
   return (
-    <Board ground={SEASON_GROUND[season]} title={season} footer={picked}>
+    <Board ground={SEASON_GROUND[season]} glow={SEASON_GLOW[season]} title={season} footer={picked}>
       {SEASON_TONE_COLORS[season].map((hex, row) => (
         // 톤을 하나도 안 골랐으면 셋 다 선명하게, 골랐으면 고른 것만 선명하게
         <Swatch key={row} hex={hex} on={!toneRows.length || toneRows.includes(row)} />
