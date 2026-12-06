@@ -1,7 +1,7 @@
 {
   "_note": "리포트 '어울리는 헤어 컬러' — 계절 톤별 추천 헤어 컬러 (2026-12-07). 색은 MERCI MOMONG 톤별 무드보드(Spring Light/True/Bright, Summer Light/True/Mute, Autumn Mute/True/Dark, Winter Bright/True/Dark)에서 골랐다. 이미지: scripts/gen-haircolor-pieces.py 가 이 파일을 읽어 public/new/haircolor/<season>-<tone>-<n>.png 생성",
   "spring": [
-    { "key": "light",  "en": "LIGHT",  "ko": "라이트",   "colors": [["밀크티베이지", "#B08C66"], ["베이지블론드", "#CCAA80"], ["라이트브라운", "#94683E"], ["소프트브라운", "#74441E"]] },
+    { "key": "light",  "en": "LIGHT",  "ko": "라이트",   "colors": [["밀크티베이지", "#B08C66"], ["베이지블론드", "#CCAA80"], ["라이트브라운", "#94683E"], ["소프트브라운", "#A6703E"]] },
     { "key": "warm",   "en": "WARM",   "ko": "웜",       "colors": [["골든브라운", "#8A5A34"], ["카라멜브라운", "#7A4A2C"], ["오렌지브라운", "#9A5A36"], ["초코브라운", "#4E2A12"]] },
     { "key": "bright", "en": "BRIGHT", "ko": "브라이트", "colors": [["코퍼레드", "#8E3A24"], ["오렌지코퍼", "#A0522E"], ["모카브라운", "#5A361A"], ["다크초코브라운", "#3A1E0C"]] }
   ],
