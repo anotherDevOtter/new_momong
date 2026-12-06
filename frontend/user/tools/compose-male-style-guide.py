@@ -96,10 +96,9 @@ def fit(photo, w, h):
 HEAD = {
     'fresh-1': (0.07, 0.62, 0.55),
     'fresh-2': (0.08, 0.48, 0.47),
-    'fresh-3': (0.07, 0.55, 0.50),
+    'fresh-3': (0.03, 0.62, 0.46),
     'fresh-4': (0.07, 0.62, 0.53),
     'fresh-5': (0.02, 0.80, 0.45),
-    'fresh-6': (0.08, 0.58, 0.55),
     'fresh-7': (0.02, 0.75, 0.55),
     'fresh-8': (0.04, 0.35, 0.53),
     'cute-6': (0.04, 0.51, 0.52),
@@ -114,9 +113,9 @@ HEAD_RATIO = 0.55   # 칸 높이 대비 머리 높이
 HEAD_TOP = 0.08     # 칸 위쪽에서 머리 꼭대기까지
 MAX_ZOOM_OUT = 1.25  # 머리가 큰 사진은 원본보다 이만큼까지만 넓게 (바깥은 벽을 늘려 채운다)
 # 눈으로 보고 사진마다 더 손볼 때: 1보다 크면 더 확대, 작으면 더 축소
-ZOOM = {'masculine-4': 1.35, 'masculine-5': 1.3, 'fresh-3': 1.15, 'fresh-6': 1.15, 'fresh-8': 1.15, 'fresh-7': 0.8}
+ZOOM = {'masculine-4': 1.35, 'masculine-5': 1.3, 'fresh-8': 1.15, 'fresh-7': 0.8}
 # 옆까지 배경을 늘려 채워도 되는 사진 (옆이 흰 커튼·벽이라 번져도 티가 안 나는 것만)
-SIDE_PAD = {'fresh-7'}
+SIDE_PAD = {'fresh-7', 'fresh-3'}
 
 
 def pad_extend(photo, left, top, right, bottom):
