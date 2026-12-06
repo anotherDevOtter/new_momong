@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
+import { Check } from 'lucide-react';
 import { NavigationButtons } from './NavigationButtons';
 
 // 디자이너가 선택한 퍼스널컬러 결과 — 부모로 끌어올려 저장 (B1)
@@ -154,6 +155,32 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
             {/* 표 대신 시각 자료가 곧 선택지다 — 그림 아래 글자를 눌러 고른다 */}
             <TypePicker metal={metal} baseTone={baseTone} onMetal={setMetal} onTone={setBaseTone} />
 
+            {/* 계절 × 톤 차트 — 고객과 같이 보며 체크한다. 아래 계절 카드와 같은 선택값을 쓴다 */}
+            <table className={TABLE}>
+              <tbody>
+                <tr>
+                  <th className={HEAD}>TYPE</th>
+                  {SEASON_ORDER.map((id) => (
+                    <ToneCell key={id} label={id.toUpperCase()} on={selectedSeason === id} onClick={() => pickSeason(id)} />
+                  ))}
+                </tr>
+                {[0, 1, 2].map((row) => (
+                  <tr key={row}>
+                    {row === 0 && <th className={HEAD} rowSpan={3}>TONE</th>}
+                    {SEASON_ORDER.map((id) => (
+                      <ToneCell
+                        key={id}
+                        small
+                        label={SEASON_TONES[id][row]}
+                        on={selectedSeason === id && toneRows.includes(row)}
+                        onClick={() => toggleTone(id, row)}
+                      />
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
             <SeasonBoard season={selectedSeason} toneRows={toneRows} onPick={pickSeason} onTone={toggleTone} />
           </motion.div>
         )}
@@ -250,6 +277,33 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
     </div>
   );
 }
+
+// ── 체크 표 ──────────────────────────────────────────────────────────────
+const TABLE = 'w-full table-fixed border-collapse border border-[#EBEBEB] text-[#111111]';
+const HEAD = 'w-[22%] bg-[#F2F0EC] border border-[#EBEBEB] text-[17px] font-normal tracking-[0.02em] py-6';
+
+function ToneCell({ label, on, onClick, small = false }: { label: string; on: boolean; onClick: () => void; small?: boolean }) {
+  return (
+    <td className="border border-[#EBEBEB] p-0 h-px">
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={on}
+        className={`relative w-full flex items-center justify-center transition-colors h-full ${small ? 'min-h-[72px] text-[16px]' : 'min-h-[88px] text-[17px] tracking-[0.02em]'} ${
+          on ? 'bg-[rgba(26,26,26,0.06)] font-semibold' : 'bg-white font-light hover:bg-[#FAFAFA]'
+        }`}
+      >
+        {label}
+        {on && (
+          <span className="absolute top-2 right-2 w-4 h-4 bg-[#111111] flex items-center justify-center">
+            <Check size={10} color="#FFFFFF" strokeWidth={3} />
+          </span>
+        )}
+      </button>
+    </td>
+  );
+}
+
 
 // ── TYPE 선택 (메탈 · 베이스 톤) ─────────────────────────────────────────────
 // 그림 아래 글자가 선택지. 같은 걸 다시 누르면 풀린다.
