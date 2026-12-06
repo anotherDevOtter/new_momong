@@ -1,11 +1,11 @@
-"""리포트 '어울리는 헤어 컬러' 가발 피스 이미지 생성.
+"""리포트 '어울리는 헤어 컬러' 염색약 차트 피스 이미지 생성.
 계절별 색은 원본 스와치(.jpg)의 평균색에서 뽑아 두었다 — 아래 COLORS.
 사용: python3 scripts/gen-haircolor-pieces.py public/new/haircolor
 """
 import sys, numpy as np
 from PIL import Image
 out = sys.argv[1]
-W, H, SS = 240, 560, 2            # 결과 크기, 슈퍼샘플
+W, H, SS = 140, 520, 2            # 결과 크기, 슈퍼샘플
 w, h = W*SS, H*SS
 COLORS = {
     'spring': ['#35261C', '#4E3320', '#583C22', '#896235', '#967350'],
@@ -43,32 +43,36 @@ for (s,i), base in cols.items():
     # 둥근 다발 — 가장자리 어둡게
     shade *= 0.80 + 0.20*np.sin(np.pi*np.clip(u,0,1))**0.6
     # 위쪽은 묶인 부분이라 조금 어둡게
-    shade *= 0.88 + 0.12*np.clip(t/0.18,0,1)
+    shade *= 0.90 + 0.10*np.clip((t-0.13)/0.10,0,1)
     img = base[None,None,:]*shade[...,None]
     # 윤기 띠 (결 따라 끊기는 하이라이트)
-    band = np.exp(-((t-0.30)/0.06)**2) + 0.45*np.exp(-((t-0.62)/0.05)**2)
+    band = np.exp(-((t-0.34)/0.05)**2) + 0.35*np.exp(-((t-0.66)/0.04)**2)
     gl = band*np.clip(0.55 + 0.45*n1, 0, 1.3)*(0.30 if light < 0.25 else 0.22)
     if light > 0.6: gl *= 0.6
     img = img + (1-img)*gl[...,None]*0.9
     img = np.clip(img, 0, 1)
-    # 가발 피스 모양 — 위는 클립(웨프트) 띠, 아래로 갈수록 가늘어지며 끝이 결대로 흩어진다
-    CLIP = 0.075
-    half = np.where(t < 0.70, 0.40 + 0.04*np.clip((t-CLIP)/0.25,0,1),
-                    0.44 - 0.30*(np.clip(t-0.70,0,None)/0.30)**1.4)
-    cx = 0.5 + 0.012*np.sin(t*5.0)*t
-    d = np.abs(u - cx)/np.maximum(half, 1e-3)
-    alpha = np.clip((1 - d)*w*half/2.5, 0, 1)
-    # 끝 — 가닥마다 길이를 다르게, 부드럽게 사라짐
-    endn = strand_noise(rng, w)[xs]
-    endt = 0.93 + 0.035*endn - 0.10*np.abs(u-0.5)*2
-    alpha *= np.clip((endt - t)/0.04, 0, 1)
-    alpha *= (t > CLIP*0.6)
-    # 클립 띠
-    clip = (t >= 0.012) & (t < CLIP) & (np.abs(u-0.5) < 0.43)
-    cy = (t - 0.012)/(CLIP-0.012)
-    metal = 0.22 + 0.28*np.exp(-((cy-0.35)/0.18)**2)
-    img = np.where(clip[...,None], np.dstack([metal, metal, metal*1.04]), img)
-    alpha = np.where(clip, np.clip((0.43-np.abs(u-0.5))*w/2,0,1), alpha)
+    # 염색약 차트 피스 — 위는 흰 플라스틱 탭, 곧게 내려와 끝은 일자로 자른 모발 다발
+    TAB = 0.13
+    half = np.where(t < TAB + 0.05, 0.30 + 0.06*np.clip((t-TAB)/0.05, 0, 1), 0.36)
+    d = np.abs(u - 0.5)/half
+    alpha = np.clip((1 - d)*w*half/1.5, 0, 1)
+    endn = strand_noise(rng, w)[xx.astype(int)]
+    endt = 0.975 + 0.008*endn                      # 일자 컷, 가닥 끝만 살짝 들쭉날쭉
+    alpha *= np.clip((endt - t)/0.006, 0, 1)
+    alpha *= (t > TAB - 0.01)
+    # 탭 (흰 플라스틱, 위아래 살짝 음영)
+    tab = (t < TAB) & (np.abs(u-0.5) < 0.40)
+    ty = t/TAB; tx = np.abs(u-0.5)/0.40
+    tv = 0.97 - 0.10*ty**3 - 0.05*tx**6 + 0.02*np.exp(-((ty-0.25)/0.12)**2)
+    edge = np.minimum((0.40 - np.abs(u-0.5))*w, np.minimum(t*h, (TAB - t)*h))
+    tv = np.where(edge < 2.2*SS/2, 0.80, tv)        # 흰 바탕에서도 보이게 얇은 테두리
+    img = np.where(tab[...,None], np.dstack([tv, tv, tv*0.995]), img)
+    rr = 0.06  # 둥근 모서리
+    corner = np.clip((0.40 - np.abs(u-0.5))*w/1.5, 0, 1) * np.clip(t*h/1.5, 0, 1)
+    alpha = np.where(tab, corner, alpha)
+    # 탭 아래 그림자 한 줄
+    sh = np.exp(-((t-TAB)/0.008)**2)*0.35*(np.abs(u-0.5) < 0.36)
+    img = img*(1-sh[...,None])
     rgba = np.dstack([img, alpha])
     im = Image.fromarray((rgba*255).astype(np.uint8), 'RGBA').resize((W,H), Image.LANCZOS)
     im.save(f'{out}/{s}-{i}.png', optimize=True)
