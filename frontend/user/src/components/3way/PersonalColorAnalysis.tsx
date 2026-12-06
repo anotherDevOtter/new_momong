@@ -255,24 +255,29 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
 // 그림 아래 글자가 선택지. 같은 걸 다시 누르면 풀린다.
 // TYPE · TONE 타이틀 — 예전 체크 표의 머리칸 이름을 그대로 쓴다
 const CAPTION = 'text-[15px] font-medium tracking-[0.14em] text-[#111111]';
-const CARD_LABEL = 'text-[11px] font-medium tracking-[0.16em] text-[#111111]';
 
 const METAL_FILL = {
   gold: 'linear-gradient(135deg, #FBEFC4 0%, #E2BE5E 38%, #B88A2A 62%, #F3DC8C 100%)',
   silver: 'linear-gradient(135deg, #FFFFFF 0%, #D3D6DA 38%, #9EA3A9 62%, #ECEDEF 100%)',
 } as const;
 
-/** 그림 아래 놓이는 글자 선택지. 고르면 굵게 + 밑줄 */
+/**
+ * 그림 아래 놓이는 선택 버튼. 고객과 같이 보는 화면이라 '눌리는 것'이 한눈에 보이게
+ * 알약 모양 버튼으로 둔다 — 고르면 검정 채움 + 체크, 안 고르면 테두리만.
+ */
 function PickText({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={(e) => { e.stopPropagation(); onClick(); }}
       aria-pressed={on}
-      className={`min-h-[36px] px-2 text-[13px] tracking-[0.08em] underline-offset-[6px] transition-colors ${
-        on ? 'font-semibold text-[#111111] underline decoration-[1.5px]' : 'text-[#AAAAAA] hover:text-[#111111]'
+      className={`inline-flex items-center justify-center gap-1 min-h-[40px] min-w-[72px] px-4 rounded-full border text-[15px] tracking-[0.04em] transition-colors ${
+        on
+          ? 'bg-[#111111] border-[#111111] text-white font-semibold'
+          : 'bg-white border-[#D5D5D5] text-[#555555] hover:border-[#111111] hover:text-[#111111]'
       }`}
     >
+      {on && <span aria-hidden>✓</span>}
       {label}
     </button>
   );
@@ -292,7 +297,7 @@ function TypePicker({ metal, baseTone, onMetal, onTone }: {
           {(['gold', 'silver'] as const).map((m) => {
             const on = metal === m;
             return (
-              <div key={m} className="flex flex-col items-center gap-2 transition-opacity" style={{ opacity: metal && !on ? 0.35 : 1 }}>
+              <div key={m} className="flex flex-col items-center gap-2 transition-opacity" style={{ opacity: metal && !on ? 0.6 : 1 }}>
                 <button
                   type="button"
                   aria-label={m}
@@ -319,7 +324,7 @@ function TypePicker({ metal, baseTone, onMetal, onTone }: {
             />
           </div>
         </div>
-        <div className="flex justify-between -mx-2">
+        <div className="flex justify-between gap-2">
           {(['warm', 'cool'] as const).map((t) => (
             <PickText key={t} label={t.toUpperCase()} on={baseTone === t} onClick={() => onTone(baseTone === t ? null : t)} />
           ))}
@@ -334,27 +339,27 @@ function TypePicker({ metal, baseTone, onMetal, onTone }: {
 // 고른 계절은 테두리, 나머지는 흐리게. 카드를 눌러도 계절이 골라진다.
 // 레퍼런스 사진(public/new/season/*.jpg)은 원장님이 준 무드 이미지에서 잘라 온 내부 테스트용이다.
 
-const SEASON_BOARD: Record<string, { name: string; accent: string; photo: string; core: string; left: string[]; right: string[] }> = {
+const SEASON_BOARD: Record<string, { name: string; ko: string; accent: string; photo: string; core: string; left: string[]; right: string[] }> = {
   spring: {
-    name: 'SPRING', photo: '/new/season/spring.jpg', accent: '#F09A9C',
+    name: 'SPRING', ko: '봄 웜톤', photo: '/new/season/spring.jpg', accent: '#F09A9C',
     core: '코랄 핑크 · 피치 · 레몬 옐로 · 애플 그린 · 아쿠아',
     left: ['#F7A1A1', '#D9A3A6', '#C9C3C8', '#D6E7F5', '#C2C6C6', '#EDD3A2', '#B9D3E6', '#9ED38E', '#7FCFC6'],
     right: ['#F9E3B5', '#D8EB8F', '#E9C5E6', '#E8E8F7', '#F6E1C2', '#A8D49B', '#E3B7A3', '#D8C9E6', '#BFC8D6'],
   },
   summer: {
-    name: 'SUMMER', photo: '/new/season/summer.jpg', accent: '#5E9A94',
+    name: 'SUMMER', ko: '여름 쿨톤', photo: '/new/season/summer.jpg', accent: '#5E9A94',
     core: '라벤더 · 그레이시 블루 · 로즈 · 민트 · 오프화이트',
     left: ['#D3E0E0', '#79A9A3', '#A9A6C8', '#8F9AAE', '#A893B5', '#EE8E93', '#EFC6CB', '#E6E7C4', '#B8E3D0'],
     right: ['#C6B3E3', '#A5CFC0', '#CFCBB9', '#9C9CB3', '#A89BB7', '#B9A39A', '#F1D9CF', '#8F8E82', '#EFE0B8'],
   },
   autumn: {
-    name: 'AUTUMN', photo: '/new/season/autumn.jpg', accent: '#D9A07A',
+    name: 'AUTUMN', ko: '가을 웜톤', photo: '/new/season/autumn.jpg', accent: '#D9A07A',
     core: '브릭 · 카멜 · 올리브 · 버건디 브라운 · 딥 틸',
     left: ['#6E3A2E', '#A88378', '#C76A4E', '#4A3F3C', '#B28A85', '#8BB27A', '#B86E68', '#5A3328', '#3C3A1E'],
     right: ['#2F3035', '#CDB8A8', '#C9834A', '#6B5A4B', '#4F6366', '#2E4A50', '#6E6E62', '#4A3A4E', '#3A3A40'],
   },
   winter: {
-    name: 'WINTER', photo: '/new/season/winter.jpg', accent: '#A49BC8',
+    name: 'WINTER', ko: '겨울 쿨톤', photo: '/new/season/winter.jpg', accent: '#A49BC8',
     core: '퓨어 화이트 · 블랙 · 로열 퍼플 · 네이비 · 와인',
     left: ['#6A5A8E', '#9A7CC4', '#8F96BE', '#4E4044', '#7A7E92', '#5A5E6A', '#8A82A8', '#3E3646', '#4A2470'],
     right: ['#A7A6CF', '#4E4B66', '#3A3138', '#6F6F72', '#4F3E6A', '#6D6F8A', '#2E3044', '#747C94', '#3D6A72'],
@@ -366,7 +371,7 @@ function SeasonBoard({ season, toneRows, onPick, onTone }: {
   onPick: (id: string) => void; onTone: (id: string, row: number) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F7F5F2] p-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6 bg-[#F5F5F5] p-4 pt-6">
       {SEASON_ORDER.map((id) => {
         const b = SEASON_BOARD[id];
         const active = season === id;
@@ -378,26 +383,29 @@ function SeasonBoard({ season, toneRows, onPick, onTone }: {
             onClick={() => onPick(id)}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(id); } }}
             aria-pressed={active}
-            className="cursor-pointer text-left bg-white p-3 transition-all duration-300"
+            className="relative cursor-pointer text-left bg-white p-4 transition-all duration-300"
             style={{
-              opacity: season && !active ? 0.45 : 1,
-              boxShadow: active ? 'inset 0 0 0 1.5px #111111' : 'inset 0 0 0 1px #EBEBEB',
+              // 고객과 나란히 비교하는 차트라 안 고른 카드도 또렷하게 둔다 — 아주 살짝만 낮춘다
+              opacity: season && !active ? 0.7 : 1,
+              boxShadow: active ? 'inset 0 0 0 3px #111111' : 'inset 0 0 0 1px #E3E3E3',
             }}
           >
-            <div className="flex items-end justify-between gap-2">
-              <span className={`${CARD_LABEL} pb-1`}>TYPE</span>
-              <span className="text-[26px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
+            {active && (
+              <span className="absolute -top-3 left-4 px-3 py-1 rounded-full bg-[#111111] text-white text-[12px] font-semibold">✓ 선택</span>
+            )}
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[30px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
+              <span className="text-[15px] font-medium text-[#111111]">{b.ko}</span>
             </div>
-            <p className="mt-2 mb-3 text-[10px] text-[#999999] truncate">핵심 컬러 · {b.core}</p>
-            <div className="grid grid-cols-[28px_minmax(0,1fr)_28px] gap-2">
+            <p className="mt-2 mb-4 text-[13px] leading-[1.5] text-[#666666]">어울리는 컬러 · {b.core}</p>
+            <div className="grid grid-cols-[34px_minmax(0,1fr)_34px] gap-2.5">
               <Chips colors={b.left} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={b.photo} alt={`${b.name} 레퍼런스`} className="w-full aspect-[3/4] object-cover bg-[#EEEEEE]" />
               <Chips colors={b.right} />
             </div>
             {/* 사진 아래 TONE — 표의 세 줄과 같은 순서. 누르면 그 계절도 함께 골라진다 */}
-            <div className="mt-2 flex items-center gap-1">
-              <span className={`${CARD_LABEL} mr-auto`}>TONE</span>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               {SEASON_TONES[id].map((t, row) => (
                 <PickText key={row} label={t} on={active && toneRows.includes(row)} onClick={() => onTone(id, row)} />
               ))}
@@ -412,7 +420,7 @@ function SeasonBoard({ season, toneRows, onPick, onTone }: {
 function Chips({ colors }: { colors: string[] }) {
   return (
     <div className="flex flex-col gap-1.5">
-      {colors.map((c, i) => <span key={i} className="flex-1 min-h-[12px]" style={{ background: c }} />)}
+      {colors.map((c, i) => <span key={i} className="flex-1 min-h-[14px] rounded-[2px]" style={{ background: c }} />)}
     </div>
   );
 }
