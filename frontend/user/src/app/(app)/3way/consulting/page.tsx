@@ -761,6 +761,7 @@ function Inner() {
           values={faceAnalysisToValues(faceAnalysisResult)}
           onNext={(posMap) => { setFaceResultPosMap(posMap); setCurrentPage('aiFaceResultDerived'); }}
           onBack={() => goBack('aiFaceFeature')}
+          gender={customerData.gender}
         />
       );
     }
