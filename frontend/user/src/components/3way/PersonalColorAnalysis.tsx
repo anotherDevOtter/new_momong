@@ -273,8 +273,8 @@ function PickText({ label, on, onClick }: { label: string; on: boolean; onClick:
       aria-pressed={on}
       className={`inline-flex items-center justify-center gap-1 min-h-[40px] min-w-[72px] px-4 rounded-full border text-[15px] tracking-[0.04em] transition-colors ${
         on
-          ? 'bg-[#111111] border-[#111111] text-white font-semibold'
-          : 'bg-white border-[#D5D5D5] text-[#555555] hover:border-[#111111] hover:text-[#111111]'
+          ? 'bg-transparent border-[#111111] shadow-[inset_0_0_0_0.5px_#111111] text-[#111111] font-semibold'
+          : 'bg-transparent border-[#D5D5D5] text-[#555555] hover:border-[#111111] hover:text-[#111111]'
       }`}
     >
       {on && <span aria-hidden>✓</span>}
