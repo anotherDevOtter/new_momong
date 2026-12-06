@@ -14,6 +14,8 @@ import {
 } from './HairConsulting';
 
 const COVER_IMAGE = '/new/report-cover.png';
+/** 남자 고객 리포트 표지 (2026-12-06) */
+const MALE_COVER_IMAGE = '/new/male/report-cover.jpg';
 
 /** 코스 코드 → 리포트에 인쇄할 이름 */
 const COURSE_TITLE: Record<string, string> = { '1way': '1WAY', '3way': '3WAY', fit: 'FIT', new: '1WAY' };
@@ -433,13 +435,13 @@ function ReportHeader({ page, onBack, onPrev, onNext }: { page: number; onBack: 
 
 // ── COVER ──────────────────────────────────────────────────────────
 
-function Cover({ onStart, session }: { onStart: () => void; session: CustomerSession }) {
+function Cover({ onStart, session, male = false }: { onStart: () => void; session: CustomerSession; male?: boolean }) {
   return (
     <motion.div key="cover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
       {/* 표지에 목차를 같이 얹는다 — 무엇이 담겼는지 첫 장에서 보이게 (2026-09-12).
           사진 위에 글을 두 단으로 올리므로 전체를 조금 어둡게 깐다. */}
       <div className="max-w-5xl mx-auto" style={{ position: 'relative', height: 'calc(100vh - 60px)', minHeight: 560, overflow: 'hidden' }}>
-        <img src={COVER_IMAGE} alt="MERCI MOMONG Personal Hair Report" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
+        <img src={male ? MALE_COVER_IMAGE : COVER_IMAGE} alt="MERCI MOMONG Personal Hair Report" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,8,6,0.80) 0%, rgba(10,8,6,0.42) 55%, rgba(10,8,6,0.30) 100%)' }} />
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
           <div className="max-w-5xl mx-auto px-5 lg:px-10 grid grid-cols-1 sm:grid-cols-[2.4fr_1fr] gap-8 sm:gap-10 items-end" style={{ paddingBottom: 56 }}>
@@ -1587,7 +1589,7 @@ export function PremiumReport({
         onNext={() => { if (page > 0 && page < 3) goTo(page + 1); else if (page === 3) onBack(); }}
       />
       <AnimatePresence mode="wait">
-        {page === 0 && <Cover key="cover" onStart={() => goTo(1)} session={session} />}
+        {page === 0 && <Cover key="cover" onStart={() => goTo(1)} session={session} male={IMAP === MALE_IMAP} />}
         {page === 1 && <Page01 key="p1" session={session} IMAP={IMAP} />}
         {page === 2 && <Page02 key="p2" session={session} hairStyle={hairStyle} guideStyles={guideStyles} IMAP={IMAP} male={IMAP === MALE_IMAP} />}
         {page === 3 && <Page03 key="p3" session={session} cycleData={cycleData} subSel={subSel} setSubSel={setSubSel} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} onBeforePhotoChange={onBeforePhotoChange} onAfterPhotoChange={onAfterPhotoChange} />}
