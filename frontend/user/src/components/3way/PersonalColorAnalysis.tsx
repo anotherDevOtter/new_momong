@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Check } from 'lucide-react';
 import { NavigationButtons } from './NavigationButtons';
 
 // 디자이너가 선택한 퍼스널컬러 결과 — 부모로 끌어올려 저장 (B1)
 export interface PersonalColorData {
   season: string; // spring | summer | autumn | winter
   seasonName: string; // Spring | Summer | Autumn | Winter
-  // ↓ 체크 표(showToneTable)에서 고른 값. 표를 안 쓰는 코스는 비어 있다.
+  // ↓ 2WAY(신규) 화면(showToneTable)에서 고른 값. 다른 코스는 비어 있다.
   /** TYPE 표 — 어울리는 메탈 */
   metal?: 'gold' | 'silver' | null;
   /** TYPE 표 — 베이스 톤 */
@@ -154,60 +153,15 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
             transition={{ delay: 0.1, duration: 0.6 }}
             className="space-y-6 mb-12"
           >
-            <div className={ROW}>
-            <table className={TABLE}>
-              <tbody>
-                <tr>
-                  <th className={HEAD}>TYPE</th>
-                  {(['gold', 'silver'] as const).map((m) => (
-                    <ToneCell key={m} label={m.toUpperCase()} on={metal === m} onClick={() => setMetal(metal === m ? null : m)} />
-                  ))}
-                </tr>
-                <tr>
-                  <th className={HEAD}>TONE</th>
-                  {(['warm', 'cool'] as const).map((t) => (
-                    <ToneCell key={t} label={t.toUpperCase()} on={baseTone === t} onClick={() => setBaseTone(baseTone === t ? null : t)} />
-                  ))}
-                </tr>
-              </tbody>
-            </table>
-            <TypeVisual metal={metal} baseTone={baseTone} />
-            </div>
+            {/* 표 대신 시각 자료가 곧 선택지다 — 그림 아래 글자를 눌러 고른다 */}
+            <TypePicker metal={metal} baseTone={baseTone} onMetal={setMetal} onTone={setBaseTone} />
 
-            <table className={TABLE}>
-              <tbody>
-                <tr>
-                  <th className={HEAD}>TYPE</th>
-                  {SEASON_ORDER.map((id) => (
-                    <ToneCell key={id} label={id.toUpperCase()} on={selectedSeason === id} onClick={() => pickSeason(id)} />
-                  ))}
-                </tr>
-                {[0, 1, 2].map((row) => (
-                  <tr key={row}>
-                    {row === 0 && <th className={HEAD} rowSpan={3}>TONE</th>}
-                    {SEASON_ORDER.map((id) => (
-                      <ToneCell
-                        key={id}
-                        small
-                        label={SEASON_TONES[id][row]}
-                        on={selectedSeason === id && toneRows.includes(row)}
-                        onClick={() => toggleTone(id, row)}
-                      />
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="text-xs text-[#999999]">
-              TYPE 은 한 칸씩 고릅니다. 계절 아래 TONE 칸은 여러 개 체크할 수 있고, 다른 계절 칸을 누르면 계절이 함께 바뀝니다.
-            </p>
-
-            <SeasonBoard season={selectedSeason} toneRows={toneRows} photo={facePhotoUrl} onPick={pickSeason} />
+            <SeasonBoard season={selectedSeason} toneRows={toneRows} photo={facePhotoUrl} onPick={pickSeason} onTone={toggleTone} />
           </motion.div>
         )}
 
-        {/* 계절별 컬러 차트 */}
-        <div className="space-y-12 mb-20">
+        {/* 계절별 컬러 차트 — 계절 보드를 쓰는 화면에서는 보드가 이 역할을 한다 */}
+        <div className={`space-y-12 mb-20 ${showToneTable ? 'hidden' : ''}`}>
           {seasons.map((season, index) => (
             <motion.div
               key={season.id}
@@ -299,35 +253,8 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
   );
 }
 
-// ── 체크 표 ──────────────────────────────────────────────────────────────
-const TABLE = 'w-full table-fixed border-collapse border border-[#EBEBEB] text-[#111111]';
-const HEAD = 'w-[22%] bg-[#F2F0EC] border border-[#EBEBEB] text-[17px] font-normal tracking-[0.02em] py-6';
-
-function ToneCell({ label, on, onClick, small = false }: { label: string; on: boolean; onClick: () => void; small?: boolean }) {
-  return (
-    <td className="border border-[#EBEBEB] p-0 h-px">
-      <button
-        type="button"
-        onClick={onClick}
-        aria-pressed={on}
-        className={`relative w-full flex items-center justify-center transition-colors h-full ${small ? 'min-h-[72px] text-[16px]' : 'min-h-[88px] text-[17px] tracking-[0.02em]'} ${
-          on ? 'bg-[rgba(26,26,26,0.06)] font-semibold' : 'bg-white font-light hover:bg-[#FAFAFA]'
-        }`}
-      >
-        {label}
-        {on && (
-          <span className="absolute top-2 right-2 w-4 h-4 bg-[#111111] flex items-center justify-center">
-            <Check size={10} color="#FFFFFF" strokeWidth={3} />
-          </span>
-        )}
-      </button>
-    </td>
-  );
-}
-
-// ── TYPE 표 옆 시각 자료 ───────────────────────────────────────────────────
-const ROW = 'grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_200px] gap-4 items-stretch';
-const PANEL = 'border border-[#EBEBEB] bg-white p-5 flex flex-col justify-center gap-5';
+// ── TYPE 선택 (메탈 · 베이스 톤) ─────────────────────────────────────────────
+// 그림 아래 글자가 선택지. 같은 걸 다시 누르면 풀린다.
 const CAPTION = 'text-[11px] tracking-[0.18em] text-[#999999]';
 
 const METAL_FILL = {
@@ -335,48 +262,72 @@ const METAL_FILL = {
   silver: 'linear-gradient(135deg, #FFFFFF 0%, #D3D6DA 38%, #9EA3A9 62%, #ECEDEF 100%)',
 } as const;
 
-function TypeVisual({ metal, baseTone }: { metal: 'gold' | 'silver' | null; baseTone: 'warm' | 'cool' | null }) {
+/** 그림 아래 놓이는 글자 선택지. 고르면 굵게 + 밑줄 */
+function PickText({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); onClick(); }}
+      aria-pressed={on}
+      className={`min-h-[36px] px-2 text-[13px] tracking-[0.08em] underline-offset-[6px] transition-colors ${
+        on ? 'font-semibold text-[#111111] underline decoration-[1.5px]' : 'text-[#AAAAAA] hover:text-[#111111]'
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
+function TypePicker({ metal, baseTone, onMetal, onTone }: {
+  metal: 'gold' | 'silver' | null; baseTone: 'warm' | 'cool' | null;
+  onMetal: (m: 'gold' | 'silver' | null) => void; onTone: (t: 'warm' | 'cool' | null) => void;
+}) {
   // 톤 막대 위 점: 웜은 왼쪽, 쿨은 오른쪽, 안 골랐으면 가운데(흐리게)
   const dot = baseTone === 'warm' ? '12%' : baseTone === 'cool' ? '88%' : '50%';
   return (
-    <div className={PANEL} aria-hidden>
-      <div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 border border-[#EBEBEB] bg-white">
+      <div className="p-6 sm:border-r border-b sm:border-b-0 border-[#EBEBEB]">
         <p className={CAPTION}>METAL</p>
-        <div className="mt-3 flex items-center justify-around">
+        <div className="mt-4 flex items-start justify-around">
           {(['gold', 'silver'] as const).map((m) => {
             const on = metal === m;
             return (
-              <div key={m} className="flex flex-col items-center gap-2 transition-opacity" style={{ opacity: metal && !on ? 0.3 : 1 }}>
-                <span
-                  className="block w-12 h-12 rounded-full"
+              <div key={m} className="flex flex-col items-center gap-2 transition-opacity" style={{ opacity: metal && !on ? 0.35 : 1 }}>
+                <button
+                  type="button"
+                  aria-label={m}
+                  onClick={() => onMetal(on ? null : m)}
+                  className="block w-16 h-16 rounded-full"
                   style={{
                     background: METAL_FILL[m],
-                    boxShadow: on ? '0 0 0 2px #FFFFFF, 0 0 0 3px #111111' : 'inset 0 0 0 1px rgba(0,0,0,0.06)',
+                    boxShadow: on ? '0 0 0 3px #FFFFFF, 0 0 0 4.5px #111111' : 'inset 0 0 0 1px rgba(0,0,0,0.06)',
                   }}
                 />
-                <span className={`text-[11px] ${on ? 'font-semibold text-[#111111]' : 'text-[#999999]'}`}>{m.toUpperCase()}</span>
+                <PickText label={m.toUpperCase()} on={on} onClick={() => onMetal(on ? null : m)} />
               </div>
             );
           })}
         </div>
       </div>
-      <div>
+      <div className="p-6 flex flex-col">
         <p className={CAPTION}>TONE</p>
-        <div className="relative mt-3 h-3 rounded-full" style={{ background: 'linear-gradient(90deg, #E8955A 0%, #F2D3B3 48%, #CBD6E6 52%, #7F9CC6 100%)' }}>
-          <span
-            className="absolute top-1/2 w-4 h-4 rounded-full bg-white border-2 border-[#111111] transition-all"
-            style={{ left: dot, transform: 'translate(-50%, -50%)', opacity: baseTone ? 1 : 0.25 }}
-          />
+        <div className="flex-1 flex items-center">
+          <div className="relative w-full h-4 rounded-full" style={{ background: 'linear-gradient(90deg, #E8955A 0%, #F2D3B3 48%, #CBD6E6 52%, #7F9CC6 100%)' }}>
+            <span
+              className="absolute top-1/2 w-5 h-5 rounded-full bg-white border-2 border-[#111111] transition-all"
+              style={{ left: dot, transform: 'translate(-50%, -50%)', opacity: baseTone ? 1 : 0.25 }}
+            />
+          </div>
         </div>
-        <div className="mt-2 flex justify-between text-[11px]">
-          <span className={baseTone === 'warm' ? 'font-semibold text-[#111111]' : 'text-[#999999]'}>WARM</span>
-          <span className={baseTone === 'cool' ? 'font-semibold text-[#111111]' : 'text-[#999999]'}>COOL</span>
+        <div className="flex justify-between -mx-2">
+          {(['warm', 'cool'] as const).map((t) => (
+            <PickText key={t} label={t.toUpperCase()} on={baseTone === t} onClick={() => onTone(baseTone === t ? null : t)} />
+          ))}
         </div>
       </div>
     </div>
   );
 }
-
 
 // ── 계절 보드 ─────────────────────────────────────────────────────────────
 // 계절 카드 4장(2×2). 가운데 고객 얼굴, 양옆에 그 계절의 컬러칩 9개씩.
@@ -411,24 +362,26 @@ const SEASON_BOARD: Record<string, { name: string; accent: string; core: string;
   },
 };
 
-function SeasonBoard({ season, toneRows, photo, onPick }: {
-  season: string; toneRows: number[]; photo: string | null; onPick: (id: string) => void;
+function SeasonBoard({ season, toneRows, photo, onPick, onTone }: {
+  season: string; toneRows: number[]; photo: string | null;
+  onPick: (id: string) => void; onTone: (id: string, row: number) => void;
 }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F7F5F2] p-3">
       {SEASON_ORDER.map((id) => {
         const b = SEASON_BOARD[id];
         const active = season === id;
-        const tones = active && toneRows.length ? toneRows.map((r) => SEASON_TONES[id][r]).join(' · ') : '';
         return (
-          <button
+          <div
             key={id}
-            type="button"
+            role="button"
+            tabIndex={0}
             onClick={() => onPick(id)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(id); } }}
             aria-pressed={active}
-            className="text-left bg-white p-3 transition-all duration-300"
+            className="cursor-pointer text-left bg-white p-3 transition-all duration-300"
             style={{
-              opacity: season && !active ? 0.4 : 1,
+              opacity: season && !active ? 0.45 : 1,
               boxShadow: active ? 'inset 0 0 0 1.5px #111111' : 'inset 0 0 0 1px #EBEBEB',
             }}
           >
@@ -443,8 +396,13 @@ function SeasonBoard({ season, toneRows, photo, onPick }: {
               <img src={photo || FALLBACK_PHOTO} alt="" className="w-full aspect-[3/4] object-cover bg-[#EEEEEE]" />
               <Chips colors={b.right} />
             </div>
-            <p className="mt-2 h-4 text-[11px] text-[#111111]">{tones && `TONE · ${tones}`}</p>
-          </button>
+            {/* 사진 아래 TONE — 표의 세 줄과 같은 순서. 누르면 그 계절도 함께 골라진다 */}
+            <div className="mt-2 flex items-center justify-center gap-1">
+              {SEASON_TONES[id].map((t, row) => (
+                <PickText key={row} label={t} on={active && toneRows.includes(row)} onClick={() => onTone(id, row)} />
+              ))}
+            </div>
+          </div>
         );
       })}
     </div>
