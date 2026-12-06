@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { Check } from 'lucide-react';
 import { NavigationButtons } from './NavigationButtons';
@@ -325,98 +325,91 @@ function ToneCell({ label, on, onClick, small = false }: { label: string; on: bo
 }
 
 // ── 표 옆 시각 자료 ────────────────────────────────────────────────────────
-// 표에서 고른 값을 색으로 바로 보여준다. 고르지 않은 쪽은 흐리게 둔다.
+// 무드보드 느낌: 어두운 바탕 위에 색 막대를 쌓고, 막대 왼쪽 아래에 HEX 를 작게 적는다.
+// 고른 값이 막대로 올라오고, 고르지 않은 자리는 흐린 빈 막대로 남는다.
 const ROW = 'grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_200px] gap-4 items-stretch';
-const PANEL = 'border border-[#EBEBEB] bg-white p-5 flex flex-col justify-center gap-5';
-const CAPTION = 'text-[11px] tracking-[0.18em] text-[#999999]';
+const MONO = 'ui-monospace, SFMono-Regular, Menlo, "Courier New", monospace';
 
-const METAL_FILL = {
-  gold: 'linear-gradient(135deg, #FBEFC4 0%, #E2BE5E 38%, #B88A2A 62%, #F3DC8C 100%)',
-  silver: 'linear-gradient(135deg, #FFFFFF 0%, #D3D6DA 38%, #9EA3A9 62%, #ECEDEF 100%)',
-} as const;
+const METAL_HEX = { gold: '#C8A45A', silver: '#C3C7CC' } as const;
+const BASE_HEX = { warm: '#D9976B', cool: '#B5C5D4' } as const;
 
-function TypeVisual({ metal, baseTone }: { metal: 'gold' | 'silver' | null; baseTone: 'warm' | 'cool' | null }) {
-  // 톤 막대 위 점: 웜은 왼쪽, 쿨은 오른쪽, 안 골랐으면 가운데(흐리게)
-  const dot = baseTone === 'warm' ? '12%' : baseTone === 'cool' ? '88%' : '50%';
+// 계절 × 톤 칸마다의 대표색. 표의 칸 배치와 똑같다 (열 = 계절, 줄 = TONE 1~3).
+const SEASON_TONE_COLORS: Record<string, [string, string, string]> = {
+  spring: ['#F27A54', '#E3A25C', '#F6D9BE'],   // bright · warm · light
+  summer: ['#C9D6E6', '#8EA6C8', '#A9A4BC'],   // light · cool · mute
+  autumn: ['#A8937A', '#B5652E', '#5E3A25'],   // mute · warm · deep
+  winter: ['#401F28', '#4A6C9E', '#C8264A'],   // deep · cool · bright
+};
+// 패널 바탕 — 계절마다 깊은 색. 안 골랐으면 중립 다크.
+const SEASON_GROUND: Record<string, string> = {
+  spring: '#4A3328', summer: '#2F3644', autumn: '#33241B', winter: '#1B1A24',
+};
+const NEUTRAL_GROUND = '#2B2627';
+
+/** 밝은 막대 위에는 어두운 글씨, 어두운 막대 위에는 흰 글씨 */
+function inkOn(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const l = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return l > 0.6 ? 'rgba(17,17,17,0.75)' : 'rgba(255,255,255,0.85)';
+}
+
+function Board({ ground, title, footer, children }: { ground: string; title: string; footer: string; children: ReactNode }) {
   return (
-    <div className={PANEL} aria-hidden>
-      <div>
-        <p className={CAPTION}>METAL</p>
-        <div className="mt-3 flex items-center justify-around">
-          {(['gold', 'silver'] as const).map((m) => {
-            const on = metal === m;
-            return (
-              <div key={m} className="flex flex-col items-center gap-2 transition-opacity" style={{ opacity: metal && !on ? 0.3 : 1 }}>
-                <span
-                  className="block w-12 h-12 rounded-full"
-                  style={{
-                    background: METAL_FILL[m],
-                    boxShadow: on ? '0 0 0 2px #FFFFFF, 0 0 0 3px #111111' : 'inset 0 0 0 1px rgba(0,0,0,0.06)',
-                  }}
-                />
-                <span className={`text-[11px] ${on ? 'font-semibold text-[#111111]' : 'text-[#999999]'}`}>{m.toUpperCase()}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <div>
-        <p className={CAPTION}>TONE</p>
-        <div className="relative mt-3 h-3 rounded-full" style={{ background: 'linear-gradient(90deg, #E8955A 0%, #F2D3B3 48%, #CBD6E6 52%, #7F9CC6 100%)' }}>
-          <span
-            className="absolute top-1/2 w-4 h-4 rounded-full bg-white border-2 border-[#111111] transition-all"
-            style={{ left: dot, transform: 'translate(-50%, -50%)', opacity: baseTone ? 1 : 0.25 }}
-          />
-        </div>
-        <div className="mt-2 flex justify-between text-[11px]">
-          <span className={baseTone === 'warm' ? 'font-semibold text-[#111111]' : 'text-[#999999]'}>WARM</span>
-          <span className={baseTone === 'cool' ? 'font-semibold text-[#111111]' : 'text-[#999999]'}>COOL</span>
-        </div>
-      </div>
+    <div
+      aria-hidden
+      className="flex flex-col justify-between gap-4 px-4 py-5 transition-colors duration-500"
+      style={{ background: ground, fontFamily: MONO }}
+    >
+      <p className="text-center text-[12px] text-white/90">({title})</p>
+      <div className="flex-1 flex flex-col justify-center gap-3">{children}</div>
+      <p className="text-center text-[11px] text-white/60">({footer})</p>
     </div>
   );
 }
 
-// 계절 × 톤 칸마다의 대표색. 표의 칸 배치와 똑같이 놓는다 (열 = 계절, 줄 = TONE 1~3).
-const SEASON_TONE_COLORS: Record<string, [string, string, string]> = {
-  spring: ['#FF8A5B', '#F2A65A', '#FFDDB8'],   // bright · warm · light
-  summer: ['#C8D7EE', '#8FAACF', '#A9A6C4'],   // light · cool · mute
-  autumn: ['#B39B7C', '#C2672C', '#6E4026'],   // mute · warm · deep
-  winter: ['#1E2A4A', '#4F78B8', '#D3264A'],   // deep · cool · bright
-};
+function Swatch({ hex, on = true, tall = false }: { hex: string | null; on?: boolean; tall?: boolean }) {
+  if (!hex) {
+    // 아직 고르지 않은 자리
+    return <div className={`${tall ? 'h-14' : 'h-11'} border border-dashed border-white/25`} />;
+  }
+  return (
+    <div
+      className={`relative ${tall ? 'h-14' : 'h-11'} transition-opacity duration-300`}
+      style={{ background: hex, opacity: on ? 1 : 0.28 }}
+    >
+      <span className="absolute left-2 bottom-1.5 text-[9px] tracking-[0.04em]" style={{ color: inkOn(hex) }}>
+        {hex.slice(1).toUpperCase()}
+      </span>
+    </div>
+  );
+}
+
+function TypeVisual({ metal, baseTone }: { metal: 'gold' | 'silver' | null; baseTone: 'warm' | 'cool' | null }) {
+  const title = [metal, baseTone].filter(Boolean).join(' · ') || 'type';
+  return (
+    <Board ground={NEUTRAL_GROUND} title={title} footer="metal / tone">
+      <Swatch tall hex={metal ? METAL_HEX[metal] : null} />
+      <Swatch tall hex={baseTone ? BASE_HEX[baseTone] : null} />
+    </Board>
+  );
+}
 
 function SeasonVisual({ season, toneRows }: { season: string; toneRows: number[] }) {
+  if (!season) {
+    return (
+      <Board ground={NEUTRAL_GROUND} title="season" footer="personal color">
+        <Swatch hex={null} /><Swatch hex={null} /><Swatch hex={null} />
+      </Board>
+    );
+  }
+  const tones = SEASON_TONES[season];
+  const picked = toneRows.length ? toneRows.map((r) => tones[r]).join(' · ') : 'personal color';
   return (
-    <div className={PANEL} aria-hidden>
-      <p className={CAPTION}>PALETTE</p>
-      <div className="grid grid-cols-4 gap-2">
-        {SEASON_ORDER.map((id) => {
-          const active = season === id;
-          return (
-            <div key={id} className="flex flex-col items-center gap-2 transition-opacity" style={{ opacity: season && !active ? 0.25 : 1 }}>
-              {SEASON_TONE_COLORS[id].map((c, row) => {
-                const picked = active && toneRows.includes(row);
-                return (
-                  <span
-                    key={row}
-                    className="block w-full aspect-square rounded-full"
-                    style={{
-                      background: c,
-                      boxShadow: picked ? '0 0 0 2px #FFFFFF, 0 0 0 3px #111111' : 'inset 0 0 0 1px rgba(0,0,0,0.06)',
-                    }}
-                  />
-                );
-              })}
-              <span className={`text-[10px] ${active ? 'font-semibold text-[#111111]' : 'text-[#999999]'}`}>{id.slice(0, 3).toUpperCase()}</span>
-            </div>
-          );
-        })}
-      </div>
-      <p className="text-[12px] text-[#111111] min-h-[18px]">
-        {season
-          ? `${season.toUpperCase()}${toneRows.length ? ' · ' + toneRows.map((r) => SEASON_TONES[season][r]).join(' · ') : ''}`
-          : <span className="text-[#999999]">계절을 고르면 표시됩니다</span>}
-      </p>
-    </div>
+    <Board ground={SEASON_GROUND[season]} title={season} footer={picked}>
+      {SEASON_TONE_COLORS[season].map((hex, row) => (
+        // 톤을 하나도 안 골랐으면 셋 다 선명하게, 골랐으면 고른 것만 선명하게
+        <Swatch key={row} hex={hex} on={!toneRows.length || toneRows.includes(row)} />
+      ))}
+    </Board>
   );
 }
