@@ -253,7 +253,9 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
 
 // ── TYPE 선택 (메탈 · 베이스 톤) ─────────────────────────────────────────────
 // 그림 아래 글자가 선택지. 같은 걸 다시 누르면 풀린다.
-const CAPTION = 'text-[11px] tracking-[0.18em] text-[#999999]';
+// TYPE · TONE 타이틀 — 예전 체크 표의 머리칸 이름을 그대로 쓴다
+const CAPTION = 'text-[15px] font-medium tracking-[0.14em] text-[#111111]';
+const CARD_LABEL = 'text-[11px] font-medium tracking-[0.16em] text-[#111111]';
 
 const METAL_FILL = {
   gold: 'linear-gradient(135deg, #FBEFC4 0%, #E2BE5E 38%, #B88A2A 62%, #F3DC8C 100%)',
@@ -285,7 +287,7 @@ function TypePicker({ metal, baseTone, onMetal, onTone }: {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 border border-[#EBEBEB] bg-white">
       <div className="p-6 sm:border-r border-b sm:border-b-0 border-[#EBEBEB]">
-        <p className={CAPTION}>METAL</p>
+        <p className={CAPTION}>TYPE</p>
         <div className="mt-4 flex items-start justify-around">
           {(['gold', 'silver'] as const).map((m) => {
             const on = metal === m;
@@ -383,7 +385,7 @@ function SeasonBoard({ season, toneRows, onPick, onTone }: {
             }}
           >
             <div className="flex items-end justify-between gap-2">
-              <span className="text-[9px] tracking-[0.2em] text-[#B5B5B5] pb-1">MERCI MOMONG</span>
+              <span className={`${CARD_LABEL} pb-1`}>TYPE</span>
               <span className="text-[26px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
             </div>
             <p className="mt-2 mb-3 text-[10px] text-[#999999] truncate">핵심 컬러 · {b.core}</p>
@@ -394,7 +396,8 @@ function SeasonBoard({ season, toneRows, onPick, onTone }: {
               <Chips colors={b.right} />
             </div>
             {/* 사진 아래 TONE — 표의 세 줄과 같은 순서. 누르면 그 계절도 함께 골라진다 */}
-            <div className="mt-2 flex items-center justify-center gap-1">
+            <div className="mt-2 flex items-center gap-1">
+              <span className={`${CARD_LABEL} mr-auto`}>TONE</span>
               {SEASON_TONES[id].map((t, row) => (
                 <PickText key={row} label={t} on={active && toneRows.includes(row)} onClick={() => onTone(id, row)} />
               ))}
