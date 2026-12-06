@@ -27,7 +27,7 @@ def strand_noise(rng, n):
     return v
 
 for (s,i), base in cols.items():
-    rng = np.random.default_rng(abs(hash(s)) % 1000 * 10 + i)
+    rng = np.random.default_rng(list(COLORS).index(s) * 10 + i)
     yy, xx = np.mgrid[0:h, 0:w].astype(float)
     u = xx/w; t = yy/h
     # 살짝 흐르는 결 (아래로 갈수록 흔들림)
