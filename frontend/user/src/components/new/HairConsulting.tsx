@@ -9,6 +9,7 @@ import { recommendedOptions } from './hairPrescription';
 // 남자 고객은 /new/style/male/<축>-<옵션id>.jpg 를 쓴다. 남자 사진이 아직 없는 칸은
 // 여자 사진을 그대로 보여준다 — 받은 사진부터 채워 넣는 중이다. (2026-12-02)
 const MALE_STYLE_PHOTOS: Record<string, string[]> = {
+  bangs: ['part', 'down', 'pomade'],
   curl: ['straight', 'ccurl', 'wave'],
   parting: ['55', '64', '73'],
   length: ['short', 'medium', 'long'],
@@ -18,9 +19,10 @@ const stylePhoto = (axis: string, id: string, male = false) =>
     ? `/new/style/male/${axis}-${id}.jpg`
     : `/new/style/${axis}-${id}.png`;
 /** 남자 사진이 들어온 축은 남자 시안에 있는 옵션만 보여준다 (예: 컬은 스트레이트·C컬·웨이브 3개) */
-function optionsFor<T extends { id: string }>(axis: string, opts: readonly T[], male: boolean): T[] {
+function optionsFor<T extends { id: string; male?: boolean }>(axis: string, opts: readonly T[], male: boolean): T[] {
   const ids = male ? MALE_STYLE_PHOTOS[axis] : undefined;
-  return ids ? opts.filter(o => ids.includes(o.id)) : [...opts];
+  // 남자 전용 선택지(male: true)는 여자 고객에게 보이지 않는다
+  return ids ? opts.filter(o => ids.includes(o.id)) : opts.filter(o => !o.male);
 }
 
 const imgHairMap = '/new/hair-map.png';
@@ -114,7 +116,11 @@ export const BANGS_OPTIONS = [
   { id: 'side',       label: '사이드뱅', tags: ['여성스러운', '화려한'] },
   { id: 'wispy',      label: '잔머리',  tags: ['발랄한', '세련된'] },
   { id: 'stick',      label: '스틱뱅',  tags: ['시크한', '유니크한'] },
-];
+  // 남자 전용 — 남자 고객 화면에만 나온다 (2026-12-06)
+  { id: 'part',       label: '가르마',   tags: ['깔끔한', '지적인'], male: true },
+  { id: 'down',       label: '내린머리', tags: ['부드러운', '귀여운'], male: true },
+  { id: 'pomade',     label: '포마드',   tags: ['세련된', '남성스러운'], male: true },
+] as { id: string; label: string; tags: string[]; male?: boolean }[];
 
 export const PARTING_OPTIONS = [
   { id: '55', label: '5:5 가르마', tags: ['내추럴한', '깔끔한'] },
@@ -1389,8 +1395,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
         {/* ── SECTION 01: 앞머리 ───────────────────────────────────── */}
         {activeStyle === 'bangs' && <motion.div key="bangs" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
           {/* 6-card grid */}
-          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 10 }}>
-            {BANGS_OPTIONS.map(opt => {
+          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: `repeat(${isMale ? 4 : 6}, 1fr)`, gap: 10 }}>
+            {optionsFor('bangs', BANGS_OPTIONS, isMale).map(opt => {
               const isSel = selectedBangs.includes(opt.id);
               const photo = stylePhoto('bangs', opt.id, isMale);
               return (
