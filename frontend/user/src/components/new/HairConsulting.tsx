@@ -108,6 +108,12 @@ interface Props {
   initial?: HairConsultingData | null;
   /** 고객 성별 — 남자면 스타일 제안 사진을 남자 사진으로 바꾼다 */
   gender?: 'female' | 'male';
+  /**
+   * 'fit' — FIT-NEW 의 'FIT 헤어스타일 제안' 화면 (2026-10-28).
+   * 얼굴 분석이 없는 흐름이라 이미지맵·헤어스타일 가이드를 빼고 모질 + 스타일 제안만 보인다.
+   * posMap 은 {} 로 넘긴다 — 판정이 없으면 얼굴 기반 추천 뱃지도 뜨지 않는다.
+   */
+  variant?: 'full' | 'fit';
 }
 
 // ── Option data ───────────────────────────────────────────────────────
@@ -396,7 +402,8 @@ function MapLegend({
   );
 }
 
-export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gender }: Props) {
+export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gender, variant = 'full' }: Props) {
+  const fit = variant === 'fit';
   const isMale = gender === 'male';
   // 3×3 이미지타입 — 남자 고객은 남자용 이름·키워드 (칸 위치는 같다)
   const IMAP = imapFor(gender);
@@ -512,9 +519,9 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
 
         {/* ── Header ─────────────────────────────────────────────── */}
         <div className="mb-6">
-          <p className="text-[10px] tracking-[0.22em] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO }}>HAIR CONSULTING</p>
+          <p className="text-[10px] tracking-[0.22em] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO }}>{fit ? 'FIT HAIR STYLE' : 'HAIR CONSULTING'}</p>
           <div className="flex items-end justify-between">
-            <h1 className="text-[1.5rem] font-light text-[#111111] tracking-tight">헤어컨설팅</h1>
+            <h1 className="text-[1.5rem] font-light text-[#111111] tracking-tight">{fit ? 'FIT 헤어스타일 제안' : '헤어컨설팅'}</h1>
             <div className="flex items-center gap-2 mb-0.5">
               {onBack && (
                 <button onClick={onBack}
@@ -533,6 +540,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           <div className="mt-4 h-px bg-[#E8E8E4]" />
         </div>
 
+        {/* FIT 은 얼굴 분석이 없어 이미지맵·가이드를 쓰지 않는다 */}
+        {!fit && (<>
         {/* ── Image Map / Hair Map ─────────────────────────────────── */}
         <div className="mb-12">
 
@@ -1087,6 +1096,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             ))}
           </AnimatePresence>
         </motion.div>
+        </>)}
 
         {/* ── Hair Condition (toggled) ─────────────────────────────── */}
         <motion.div

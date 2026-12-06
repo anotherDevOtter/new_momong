@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Camera, Eye, Sun, Minus, Circle, Lock, MoveLeft, Upload, X } from 'lucide-react';
+import { Camera, Eye, Sun, Minus, Circle, Lock, MoveLeft, SwitchCamera, Upload, X } from 'lucide-react';
 import { NavigationButtons } from './NavigationButtons';
-import { useFaceDetector, isFaceInsideOval } from './useFaceDetector';
+import { useFaceDetector, isFaceInsideOval, type FaceDelegate } from './useFaceDetector';
 import {
   requestUploadUrl,
   uploadToS3,
@@ -11,6 +11,8 @@ import {
   AnalyzeResponse,
 } from '@/utils/face-analysis-api';
 import { prepareImageForAnalysis } from '@/utils/image-resize';
+import { measureFaceFromFile } from '@/lib/face-measure/browser';
+import { ENGINE } from '@/lib/face-measure';
 
 /** 촬영 영역 배경 — 기존 회색(#F6F6F4) 대신 밝은 단색 (2026-09-06) */
 const CAPTURE_BG = '#F7F7F5';
@@ -19,6 +21,8 @@ interface FaceAnalysisCaptureProps {
   onBack: () => void;
   onNext: (result: AnalyzeResponse, faceImageUrl: string) => void;
 }
+
+type CameraFacing = 'user' | 'environment';
 
 const OVAL_RATIO = { cx: 0.5, cy: 0.44, rx: 0.3, ry: 0.32 };
 
@@ -76,6 +80,10 @@ function friendlyAnalyzeError(raw: string): string {
   if (m.includes('detectmultiscale') || m.includes('!empty()') || m.includes('cascade')) {
     return '얼굴 분석 서버에 문제가 있어 분석하지 못했습니다. 잠시 후 다시 시도하거나 담당자에게 알려주세요.';
   }
+  // 브라우저 측정 모델(MediaPipe wasm · 모델 파일)을 못 불러온 경우
+  if (m.includes('wasm') || m.includes('.task') || m.includes('facelandmarker') || m.includes('emscripten')) {
+    return '얼굴 측정 모델을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해주세요.';
+  }
   if (m.includes('얼굴을 감지') || m.includes('no face') || m.includes('face not')) {
     return '사진에서 얼굴을 찾지 못했습니다. 정면으로, 얼굴이 화면에 크게 담기도록 다시 촬영해주세요.';
   }
@@ -105,6 +113,12 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
   const previewRef = useRef<HTMLDivElement>(null);
   const uploadedImgRef = useRef<HTMLImageElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  // 전면(셀카)·후면 카메라. 검출 루프가 최신 값을 읽도록 ref 도 같이 둔다.
+  const [facing, setFacing] = useState<CameraFacing>('user');
+  const facingRef = useRef<CameraFacing>('user');
+  const [canSwitchCamera, setCanSwitchCamera] = useState(false);
+  // 전환을 연달아 누르면 늦게 끝난 요청의 스트림이 남는다 — 마지막 요청만 살린다
+  const cameraRequestRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const rafRef = useRef<number | null>(null);
   // 업로드된 새 파일에 대해 한 번만 얼굴 자동 크롭 수행
@@ -114,7 +128,36 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
   const dragRef = useRef<{ startX: number; startY: number; startTx: number; startTy: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  const faceDetector = useFaceDetector();
+  // ── 진단 모드 (?debug=1) ─────────────────────────────────────────
+  // 안드로이드 크롬에서 미리보기가 반전돼 보이지 않고 얼굴을 못 찾는다는 보고 (2026-10-23).
+  // 실기기에서 검출 방식(GPU/CPU)과 미리보기 반전을 바꿔 보며 원인을 가리려고 둔다.
+  // 이 화면은 페이지가 불러온 뒤 클라이언트에서만 그려지므로 주소를 바로 읽어도 된다.
+  // 켜는 방법: /3way?debug=1 로 들어오기, 또는 이 화면 제목을 5번 연속 누르기.
+  // QR 로 열면 별도 탭이 되는 경우가 있어 탭과 무관한 localStorage 에 둔다.
+  const [debug, setDebug] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    if (new URLSearchParams(window.location.search).get('debug') === '1') return true;
+    try { return localStorage.getItem('momong_debug') === '1'; } catch { return false; }
+  });
+  const titleTapsRef = useRef<number[]>([]);
+  const handleTitleTap = () => {
+    const now = Date.now();
+    titleTapsRef.current = [...titleTapsRef.current.filter((t) => now - t < 2000), now];
+    if (titleTapsRef.current.length < 5) return;
+    titleTapsRef.current = [];
+    setDebug((on) => {
+      try {
+        if (on) localStorage.removeItem('momong_debug');
+        else localStorage.setItem('momong_debug', '1');
+      } catch { /* 저장 불가면 이 화면에서만 켠다 */ }
+      return !on;
+    });
+  };
+  const [delegate, setDelegate] = useState<FaceDelegate>('CPU');   // 기본 CPU — useFaceDetector 참고
+  const [mirrorPreview, setMirrorPreview] = useState(true);
+  const statsRef = useRef({ frames: 0, withFace: 0, lastFaces: 0, lastError: '' });
+  const [debugInfo, setDebugInfo] = useState('');
+  const faceDetector = useFaceDetector(delegate);
 
   const stopCamera = () => {
     if (streamRef.current) {
@@ -159,7 +202,10 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
     if (cameraStarted) startCamera();
   };
 
-  const startCamera = async () => {
+  const startCamera = async (nextFacing: CameraFacing = facingRef.current) => {
+    const requestId = ++cameraRequestRef.current;
+    facingRef.current = nextFacing;
+    setFacing(nextFacing);
     setCameraStarted(true);
     setCameraError(false);
     setCameraErrorMessage('');
@@ -181,8 +227,13 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
 
     try {
       const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: 1280, height: 720 },
+        video: { facingMode: nextFacing, width: 1280, height: 720 },
       });
+
+      if (requestId !== cameraRequestRef.current) {
+        mediaStream.getTracks().forEach((track) => track.stop());
+        return;
+      }
 
       if (videoRef.current) {
         videoRef.current.srcObject = mediaStream;
@@ -190,7 +241,12 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
         setIsCameraReady(true);
         setCameraError(false);
       }
+
+      // 기기 목록은 권한을 받은 뒤에야 온전히 나온다. 카메라가 하나면 전환 버튼을 숨긴다.
+      const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+      setCanSwitchCamera(devices.filter((d) => d.kind === 'videoinput').length > 1);
     } catch (error) {
+      if (requestId !== cameraRequestRef.current) return;
       console.error('카메라 시작 실패', error);
       setCameraError(true);
       setIsCameraReady(true);
@@ -210,6 +266,13 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
     }
   };
 
+  const handleSwitchCamera = () => {
+    stopCamera();
+    setFaceInOval(false);
+    setDetectionHint('얼굴을 원 안에 맞춰주세요');
+    startCamera(facingRef.current === 'user' ? 'environment' : 'user');
+  };
+
   // 컴포넌트 언마운트 시에만 스트림 정리 (자동 시작 X — 사용자가 버튼 클릭 시 시작)
   useEffect(() => {
     return () => {
@@ -219,6 +282,27 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
   }, []);
 
   // 비디오 프레임마다 얼굴 검출
+  useEffect(() => {
+    if (!debug) return;
+    const id = setInterval(() => {
+      const st = statsRef.current;
+      const video = videoRef.current;
+      const settings = streamRef.current?.getVideoTracks()[0]?.getSettings();
+      setDebugInfo([
+        `카메라: ${settings?.facingMode ?? '(정보 없음)'} ${settings?.width ?? '?'}x${settings?.height ?? '?'}`,
+        `영상: ${video?.videoWidth ?? 0}x${video?.videoHeight ?? 0}`,
+        `검출: ${faceDetector.delegate} ${faceDetector.ready ? '준비됨' : '로딩 중'}${faceDetector.error ? ' · ' + faceDetector.error : ''}`,
+        `1초간 검출 ${st.frames}회 · 얼굴 찾은 횟수 ${st.withFace} · 마지막 ${st.lastFaces}개`,
+        st.lastError ? `오류: ${st.lastError.slice(0, 80)}` : '오류: 없음',
+        `미리보기 반전: ${mirrorPreview ? '켬' : '끔'}`,
+        `UA: ${navigator.userAgent.slice(0, 90)}`,
+      ].join('\n'));
+      st.frames = 0;
+      st.withFace = 0;
+    }, 1000);
+    return () => clearInterval(id);
+  }, [debug, faceDetector.delegate, faceDetector.ready, faceDetector.error, mirrorPreview]);
+
   const detectLoop = useCallback(() => {
     const video = videoRef.current;
     const preview = previewRef.current;
@@ -229,10 +313,15 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
     if (video.readyState >= 2 && video.videoWidth > 0) {
       try {
         const detections = faceDetector.detectInVideo(video, performance.now());
+        const st = statsRef.current;
+        st.frames += 1;
+        st.lastFaces = detections.length;
+        if (detections.length > 0) st.withFace += 1;
         const rect = preview.getBoundingClientRect();
-        evaluateDetections(detections, rect, video.videoWidth, video.videoHeight, true);
+        evaluateDetections(detections, rect, video.videoWidth, video.videoHeight, facingRef.current === 'user');
       } catch (e) {
-        // ignore transient errors
+        // ignore transient errors (진단 모드에서는 마지막 오류를 보여준다)
+        statsRef.current.lastError = e instanceof Error ? e.message : String(e);
       }
     }
     rafRef.current = requestAnimationFrame(detectLoop);
@@ -324,6 +413,7 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
       const rect = preview.getBoundingClientRect();
       evaluateDetections(detections, rect, img.naturalWidth, img.naturalHeight, false);
     } catch (e) {
+      statsRef.current.lastError = e instanceof Error ? e.message : String(e);
       setFaceInOval(false);
       setDetectionHint('얼굴 검출에 실패했습니다');
     }
@@ -359,8 +449,10 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.save();
-    ctx.translate(canvas.width, 0);
-    ctx.scale(-1, 1); // 셀카처럼 좌우 반전 보정
+    if (facing === 'user') {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1); // 셀카처럼 좌우 반전 보정. 후면은 보이는 그대로 저장한다.
+    }
     ctx.drawImage(video, srcX, srcY, srcW, srcH, 0, 0, canvas.width, canvas.height);
     ctx.restore();
     const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
@@ -387,16 +479,27 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
       // 1-1) 3MB / 2048px 초과 시 자동 리사이즈 (재압축 최소화)
       const { file } = await prepareImageForAnalysis(rawFile);
 
-      // 2) S3 presigned URL 발급 (백엔드가 3MB 한도 확인)
+      // 2) 브라우저에서 얼굴 자동 측정 — 업로드할 파일 그대로 (2026-10-10, 예전에는 서버 Python)
+      //    얼굴을 못 찾으면 올리지 않고 바로 다시 찍게 한다
+      const measured = await measureFaceFromFile(file);
+      if (!measured) throw new Error('얼굴을 감지할 수 없습니다');
+
+      // 3) S3 presigned URL 발급 (백엔드가 3MB 한도 확인)
       const { uploadUrl, publicUrl } = await requestUploadUrl(file.type, undefined, file.size);
 
-      // 3) S3 에 직접 업로드
+      // 4) S3 에 직접 업로드
       await uploadToS3(uploadUrl, file, file.type);
 
-      // 4) 분석 호출
-      const result = await analyzeFace({ faceImageUrl: publicUrl });
+      // 5) 측정 결과 저장 (서버는 검증 후 저장만 한다)
+      const result = await analyzeFace({
+        faceImageUrl: publicUrl,
+        wnc: measured.result.wnc,
+        snh: measured.result.snh,
+        engine: ENGINE,
+      });
+      result.clientTiming = { landmarkMs: measured.landmarkMs, measureMs: measured.measureMs };
 
-      // 5) 결과 + 업로드된 S3 URL 을 상위로 전달 → consultation 저장 시 함께 보관
+      // 6) 결과 + 업로드된 S3 URL 을 상위로 전달 → consultation 저장 시 함께 보관
       onNext(result, publicUrl);
     } catch (e) {
       // 서버·라이브러리 원문(OpenCV assertion 등)을 그대로 띄우면 고객 앞에서 보게 된다.
@@ -513,7 +616,7 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
             className="text-center mb-8"
           >
           
-            <h2 className="text-2xl font-bold text-[#111111] tracking-[-0.01em] mb-3">
+            <h2 onClick={handleTitleTap} className="text-2xl font-bold text-[#111111] tracking-[-0.01em] mb-3 select-none">
               Face Precision Analysis
             </h2>
             <p className="text-sm text-[#999999] leading-relaxed">
@@ -600,7 +703,7 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
                     아래에서 파일을 업로드하세요
                   </p>
                   <button
-                    onClick={startCamera}
+                    onClick={() => startCamera()}
                     className="px-6 py-2.5 bg-black text-white text-sm font-normal rounded-full hover:bg-gray-800 transition-colors"
                   >
                     카메라 시작
@@ -616,7 +719,7 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
                       playsInline
                       muted
                       className="absolute inset-0 w-full h-full object-cover"
-                      style={{ transform: 'scale(1.5)' }}
+                      style={{ transform: facing === 'user' && mirrorPreview ? 'scaleX(-1) scale(1.5)' : 'scale(1.5)' }}
                     />
                   )}
 
@@ -632,7 +735,7 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
                         {cameraErrorMessage || '알 수 없는 오류가 발생했습니다.'}
                       </p>
                       <button
-                        onClick={startCamera}
+                        onClick={() => startCamera()}
                         className="px-4 py-2 bg-black text-white text-xs font-normal rounded-full hover:bg-gray-800 transition-colors"
                       >
                         다시 시도
@@ -664,7 +767,7 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
                   rx="120"
                   ry="160"
                   fill="none"
-                  stroke={faceInOval ? 'rgba(74, 222, 128, 0.9)' : 'rgba(255, 255, 255, 0.45)'}
+                  stroke={faceInOval ? 'rgba(255, 255, 255, 1)' : 'rgba(255, 255, 255, 0.6)'}
                   initial={{ strokeWidth: 1 }}
                   animate={{ strokeWidth: faceInOval ? 2.5 : 1.2 }}
                   transition={{ duration: 0.25 }}
@@ -710,6 +813,17 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
                   strokeWidth="0.5"
                 />
               </svg>
+              )}
+
+              {/* 전면·후면 전환 (카메라가 둘 이상일 때만) */}
+              {cameraStarted && !previewImage && !cameraError && canSwitchCamera && (
+                <button
+                  onClick={handleSwitchCamera}
+                  className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center hover:bg-black/80 transition-colors"
+                  aria-label={facing === 'user' ? '후면 카메라로 전환' : '전면 카메라로 전환'}
+                >
+                  <SwitchCamera className="w-4 h-4 text-white" strokeWidth={2} />
+                </button>
               )}
 
               {/* 상단 상태 뱃지 - 카메라/프리뷰 활성 시에만 */}
@@ -772,7 +886,7 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
 
                   {/* 프리뷰 모드: 분석 / 다시 (촬영 또는 파일 선택)
                       - 카메라: 가이드 안에 얼굴 들어와야 분석 가능
-                      - 업로드: MediaPipe 검출 실패해도 분석 가능 (Python Face Mesh 가 더 견고) */}
+                      - 업로드: 미리보기 검출이 실패해도 분석은 시도한다 (측정 단계에서 얼굴을 못 찾으면 안내) */}
                   <button
                     onClick={handleConfirm}
                     disabled={(imageSource === 'camera' && !faceInOval) || isAnalyzing}
@@ -827,6 +941,26 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
           <NavigationButtons onBack={onBack} showNext={false} backLabel="이전" />
         </div>
       </div>
+
+      {debug && (
+        <div className="fixed left-2 right-2 bottom-2 z-[9999] rounded-lg bg-black/85 text-white p-3 text-[11px] leading-snug">
+          <pre className="whitespace-pre-wrap break-all font-mono mb-2">{debugInfo || '진단 정보 수집 중…'}</pre>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setDelegate((d) => (d === 'GPU' ? 'CPU' : 'GPU'))}
+              className="flex-1 rounded bg-white text-black py-2 font-medium"
+            >
+              검출 방식 → {delegate === 'GPU' ? 'CPU' : 'GPU'}
+            </button>
+            <button
+              onClick={() => setMirrorPreview((m) => !m)}
+              className="flex-1 rounded bg-white text-black py-2 font-medium"
+            >
+              반전 {mirrorPreview ? '끄기' : '켜기'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

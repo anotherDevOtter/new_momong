@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { FaceDetector } from '@mediapipe/tasks-vision';
+import { silenceMediapipeInfoLog } from '@/lib/mediapipeLog';
 
 // 운영에서 갑자기 깨지지 않도록 npm 설치 버전과 동일한 픽스 버전 사용
 const WASM_URL =
@@ -13,12 +14,14 @@ const WASM_URL =
 const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
 
+// CPU 로 돈다 — 안드로이드 크롬 실기기에서 GPU 는 오류 없이 빈 결과만 돌려줬다 (user 쪽과 같이, 2026-10-24)
 let videoDetector: FaceDetector | null = null;
 let imageDetector: FaceDetector | null = null;
 let loadPromise: Promise<void> | null = null;
 
 async function loadDetectors() {
   if (loadPromise) return loadPromise;
+  silenceMediapipeInfoLog();   // wasm 을 불러오기 전에 걸어야 한다 (INFO 로그가 개발 오버레이에 오류로 뜬다)
   loadPromise = (async () => {
     const { FilesetResolver, FaceDetector: FaceDetectorClass } = await import(
       '@mediapipe/tasks-vision'
@@ -26,11 +29,11 @@ async function loadDetectors() {
     const vision = await FilesetResolver.forVisionTasks(WASM_URL);
     [videoDetector, imageDetector] = await Promise.all([
       FaceDetectorClass.createFromOptions(vision, {
-        baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
+        baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' },
         runningMode: 'VIDEO',
       }),
       FaceDetectorClass.createFromOptions(vision, {
-        baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
+        baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' },
         runningMode: 'IMAGE',
       }),
     ]);

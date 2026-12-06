@@ -1,8 +1,8 @@
-import { Controller, Post, Get, Patch, Body, Param, UseGuards, HttpCode, HttpStatus, Req } from '@nestjs/common';
+import { Controller, Post, Get, Patch, Body, Param, Query, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
-import { Request } from 'express';
 import { AdminService } from './admin.service';
 import { AdminGuard } from './admin.guard';
+import { RateLimit } from '../common/decorators/rate-limit.decorator';
 
 @ApiTags('admin')
 @Controller('admin')
@@ -10,21 +10,12 @@ export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
   @Post('auth/login')
+  @RateLimit(10, 1)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: '어드민 로그인' })
   @ApiBody({ schema: { properties: { email: { type: 'string' }, password: { type: 'string' } } } })
   async login(@Body('email') email: string, @Body('password') password: string) {
     const result = await this.adminService.login(email, password);
-    return { data: result };
-  }
-
-  @Post('auth/register')
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '어드민 계정 추가 (관리자 없으면 인증 불필요, 있으면 Bearer 토큰 필요)' })
-  @ApiBody({ schema: { properties: { email: { type: 'string' }, password: { type: 'string' } } } })
-  async register(@Body('email') email: string, @Body('password') password: string, @Req() req: Request) {
-    const authHeader = req.headers['authorization'];
-    const result = await this.adminService.register(email, password, authHeader);
     return { data: result };
   }
 
@@ -51,6 +42,15 @@ export class AdminController {
   @ApiOperation({ summary: '유저 거절' })
   async rejectUser(@Param('id') id: string) {
     return this.adminService.updateStatus(id, 'rejected');
+  }
+
+  @Get('treatment-photos')
+  @UseGuards(AdminGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '시술 전후 사진 목록 — 보정본과 원본 (어드민)' })
+  async getTreatmentPhotos(@Query('page') page?: string) {
+    const result = await this.adminService.getTreatmentPhotos(Number(page) || 1);
+    return { data: result };
   }
 
   @Get('stats')

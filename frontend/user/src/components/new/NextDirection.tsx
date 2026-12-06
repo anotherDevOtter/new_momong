@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Edit3, ChevronDown } from 'lucide-react';
 import { BrandHeader } from './BrandHeader';
+import { TreatmentPhotoCamera } from './TreatmentPhotoCamera';
 import { MONO } from './faceAnalysisData';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -89,7 +90,7 @@ type ServiceMeta = {
   noAutoRepeat?: boolean;
 };
 
-const SERVICES: Record<ServiceKey, ServiceMeta> = {
+export const SERVICES: Record<ServiceKey, ServiceMeta> = {
   CUT:        { label: 'CUT',        ko: '커트',           type: 'DESIGN', femaleWeeks: [7, 9],   maleWeeks: [3, 4],   nextLabel: 'CUT CHECK' },
   BANG:       { label: 'BANG',       ko: '앞머리',          type: 'DESIGN', weeks: [3, 4],                               nextLabel: 'BANG CHECK' },
   PERM:       { label: 'PERM',       ko: '펌',              type: 'DESIGN', femaleWeeks: [18, 22], maleWeeks: [12, 14], nextLabel: 'PERM CHECK' },
@@ -102,7 +103,7 @@ const SERVICES: Record<ServiceKey, ServiceMeta> = {
   SCALP:      { label: 'SCALP',      ko: '두피 관리',       type: 'CARE',   weeks: [0, 0],                               nextLabel: 'SCALP CHECK' },
 };
 
-const SERVICE_ORDER: ServiceKey[] = [
+export const SERVICE_ORDER: ServiceKey[] = [
   'CUT', 'BANG', 'PERM', 'ROOT_PERM', 'STRAIGHT',
   'COLOR', 'ROOT_COLOR', 'BLEACH', 'CLINIC', 'SCALP',
 ];
@@ -153,14 +154,14 @@ function weekToKoLabel(week: number): string {
   return `약 ${months}개월 후`;
 }
 
-function weekToMonthHint(week: number): string {
+export function weekToMonthHint(week: number): string {
   const d = new Date();
   d.setDate(d.getDate() + week * 7);
   return `${d.getMonth() + 1}월`;
 }
 
 // 매장에서 실제로 쓰는 말로 바꿨다. 원장님이 글자로 넘긴 목록 그대로다. (2026-09-12)
-const SERVICE_DETAILS: Partial<Record<ServiceKey, string[]>> = {
+export const SERVICE_DETAILS: Partial<Record<ServiceKey, string[]>> = {
   CUT:       ['전체 커트', '앞머리 커트', '레이어', '길이 조정', '숱 조절'],
   PERM:      ['C컬', 'S컬', 'C + S', '웨이브', '스트레이트'],
   ROOT_PERM: ['윗볼륨', '옆볼륨', '뒷볼륨'],
@@ -291,7 +292,7 @@ function getServiceWeeks(key: ServiceKey, gender: 'female' | 'male'): [number, n
   return meta.weeks ?? [0, 0];
 }
 
-function computeNextCare(services: ServiceKey[], gender: 'female' | 'male') {
+export function computeNextCare(services: ServiceKey[], gender: 'female' | 'male') {
   const care = services.filter(s => SERVICES[s].type === 'CARE');
   if (!care.length) return null;
   let minW = Infinity, maxW = Infinity;
@@ -306,7 +307,7 @@ function computeNextCare(services: ServiceKey[], gender: 'female' | 'male') {
   return minW === Infinity ? null : { minWeeks: minW, maxWeeks: maxW, services: labels };
 }
 
-function computeNextDesign(services: ServiceKey[], gender: 'female' | 'male') {
+export function computeNextDesign(services: ServiceKey[], gender: 'female' | 'male') {
   const design = services.filter(s => SERVICES[s].type === 'DESIGN');
   if (!design.length) return null;
   let minW = Infinity, maxW = Infinity;
@@ -321,7 +322,7 @@ function computeNextDesign(services: ServiceKey[], gender: 'female' | 'male') {
   return minW === Infinity ? null : { minWeeks: minW, maxWeeks: maxW, services: labels };
 }
 
-function computeCycleEvents(services: ServiceKey[], gender: 'female' | 'male'): CycleEvent[] {
+export function computeCycleEvents(services: ServiceKey[], gender: 'female' | 'male'): CycleEvent[] {
   const MAX_WEEKS = 26;
 
   // Raw events with key + iteration number
@@ -502,6 +503,7 @@ export function NextDirection({
   // Photo input refs
   const beforeInputRef = useRef<HTMLInputElement>(null);
   const afterInputRef = useRef<HTMLInputElement>(null);
+  const [cameraSlot, setCameraSlot] = useState<'before' | 'after' | null>(null);
 
   // Computed
   const nextCareAuto = useMemo(() => computeNextCare(todayServices, gender), [todayServices, gender]);
@@ -706,10 +708,25 @@ export function NextDirection({
           <input type="file" accept="image/*" ref={beforeInputRef} style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) onBeforePhotoChange?.(URL.createObjectURL(f)); e.target.value = ''; }} />
           <input type="file" accept="image/*" ref={afterInputRef} style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) onAfterPhotoChange?.(URL.createObjectURL(f)); e.target.value = ''; }} />
 
+          {cameraSlot && (
+            <TreatmentPhotoCamera
+              title={cameraSlot === 'before' ? '시술 전 사진' : '시술 후 사진'}
+              onCapture={(url) => {
+                (cameraSlot === 'before' ? onBeforePhotoChange : onAfterPhotoChange)?.(url);
+                setCameraSlot(null);
+              }}
+              onPickFile={() => {
+                (cameraSlot === 'before' ? beforeInputRef : afterInputRef).current?.click();
+                setCameraSlot(null);
+              }}
+              onClose={() => setCameraSlot(null)}
+            />
+          )}
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             {([
-              { label: 'BEFORE', sub: '시술 전', photo: beforePhoto ?? null, onClick: () => beforeInputRef.current?.click(), onRemove: () => onBeforePhotoChange?.(null) },
-              { label: 'AFTER',  sub: '시술 후', photo: afterPhoto ?? null,  onClick: () => afterInputRef.current?.click(),  onRemove: () => onAfterPhotoChange?.(null) },
+              { label: 'BEFORE', sub: '시술 전', photo: beforePhoto ?? null, onClick: () => setCameraSlot('before'), onRemove: () => onBeforePhotoChange?.(null) },
+              { label: 'AFTER',  sub: '시술 후', photo: afterPhoto ?? null,  onClick: () => setCameraSlot('after'),  onRemove: () => onAfterPhotoChange?.(null) },
             ] as const).map(({ label, sub, photo, onClick, onRemove }) => (
               <div key={label} style={{ position: 'relative' }}>
                 <button onClick={onClick} style={{ display: 'block', width: '100%', aspectRatio: '3/4', overflow: 'hidden', border: '1px solid #E8E8E4', background: photo ? 'none' : '#F8F8F5', cursor: 'pointer', padding: 0, position: 'relative' }}>

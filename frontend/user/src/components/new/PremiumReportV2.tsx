@@ -4,7 +4,8 @@ import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, ArrowLeft, ChevronDown, Download, Share2, Home } from 'lucide-react';
 import { CycleData, ServiceKey, SERVICE_KO, AFTER_CARE, HOME_CARE_TIPS } from './NextDirection';
-import { MONO, IMAP as IMAP_DEFAULT, MALE_IMAP, FORM, PROP, dominantIdx, dominantOf, imapFor } from './faceAnalysisData';
+import { TreatmentPhotoCamera } from './TreatmentPhotoCamera';
+import { MONO, IMAP as IMAP_DEFAULT, MALE_IMAP, FORM, PROP, dominantIdx, dominantOf, imapFor, sideText } from './faceAnalysisData';
 import { AREA_ITEMS, areaScores } from './AIFaceResultDerived';
 import type { MItem } from './faceAnalysisData';
 import {
@@ -267,8 +268,8 @@ function buildSession({
       label: area,
       score: value,
       result: item ? `${item.title} ${side}` : '측정값 없음',
-      interpretation: item?.desc ?? '',
-      keywords: item?.tags ?? [],
+      interpretation: item && lead ? sideText(item, lead.pos).desc : '',
+      keywords: item && lead ? sideText(item, lead.pos).tags : [],
     };
   });
 
@@ -982,8 +983,17 @@ function PhotoSlot({ label, sub, photo, setPhoto, inputRef }: {
   inputRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const isBefore = label === 'BEFORE';
+  const [cameraOpen, setCameraOpen] = useState(false);
   return (
     <div>
+      {cameraOpen && (
+        <TreatmentPhotoCamera
+          title={`${sub} 사진`}
+          onCapture={(url) => { setPhoto(url); setCameraOpen(false); }}
+          onPickFile={() => { inputRef.current?.click(); setCameraOpen(false); }}
+          onClose={() => setCameraOpen(false)}
+        />
+      )}
       <input type="file" accept="image/*" ref={inputRef} style={{ display: 'none' }}
         onChange={e => {
           const f = e.target.files?.[0];
@@ -991,7 +1001,7 @@ function PhotoSlot({ label, sub, photo, setPhoto, inputRef }: {
           e.target.value = '';
         }}
       />
-      <button onClick={() => inputRef.current?.click()}
+      <button onClick={() => setCameraOpen(true)}
         style={{ display: 'block', width: '100%', border: `1px solid ${G7}`, background: photo ? 'none' : G9, cursor: 'pointer', position: 'relative', aspectRatio: '3/4', overflow: 'hidden', padding: 0 }}>
         {photo ? (
           <>
@@ -1378,9 +1388,13 @@ function Page03({ session, cycleData = null, subSel, setSubSel, memos = {}, befo
 }
 
 interface PremiumReportProps {
+  /** 끝까지 보고 '완료' — 상담을 마무리한다 */
   onBack: () => void;
   /** 고객 성별 — 남자면 남자용 3×3 이미지타입 이름·키워드로 그린다 */
   gender?: string | null;
+  /** 표지의 '돌아가기' — 완료하지 않고 리포트만 닫는다. 없으면 onBack 과 같다.
+   *  시술 후 사진처럼 리포트를 본 뒤에 고칠 것이 있어 따로 둔다. */
+  onExit?: () => void;
   /** 완료 화면의 'PDF 다운로드' 로 열린 경우. 바로 내보내고 스스로 닫는다 */
   autoPdf?: boolean;
   customerName: string;
@@ -1409,7 +1423,7 @@ interface PremiumReportProps {
 }
 
 export function PremiumReport({
-  onBack, customerName, consultDate, designerName, cycleData,
+  onBack, onExit, customerName, consultDate, designerName, cycleData,
   guideStyles = [],
   initialDesigns = {},
   initialSubSel = {},
@@ -1568,7 +1582,7 @@ export function PremiumReport({
     <div style={{ minHeight: '100vh', background: '#FFFFFF', ...FF }}>
       <ReportHeader
         page={page}
-        onBack={page === 0 ? onBack : () => { if (page === 1) { setPage(0); toTop(); } else goTo(page - 1); }}
+        onBack={page === 0 ? (onExit ?? onBack) : () => { if (page === 1) { setPage(0); toTop(); } else goTo(page - 1); }}
         onPrev={() => { if (page > 1) goTo(page - 1); else { setPage(0); toTop(); } }}
         onNext={() => { if (page > 0 && page < 3) goTo(page + 1); else if (page === 3) onBack(); }}
       />
