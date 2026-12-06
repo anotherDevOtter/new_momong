@@ -11,6 +11,7 @@ import {
   CONDITION_AXES, conditionOptionOf, styleIds, type HairConsultingData,
   BANGS_OPTIONS, PARTING_OPTIONS, LENGTH_OPTIONS, CURL_OPTIONS, COLOR_OPTIONS,
 } from './HairConsulting';
+import HAIR_COLOR_PIECES from './hairColorPieces.json';
 
 const COVER_IMAGE = '/new/report-cover.png';
 
@@ -672,16 +673,21 @@ export type ReportPersonalColor = {
   metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'cool' | null; seasonTones?: string[];
 } | null;
 
-const HAIR_COLOR: Record<string, { en: string; ko: string; names: string[] }> = {
-  spring: { en: 'SPRING', ko: '봄 웜톤',   names: ['브라운', '라이트브라운', '코랄브라운', '골든브라운'] },
-  summer: { en: 'SUMMER', ko: '여름 쿨톤', names: ['애쉬브라운', '회갈색', '로즈브라운', '에쉬그레이', '자연모'] },
-  autumn: { en: 'AUTUMN', ko: '가을 웜톤', names: ['브라운', '다크브라운', '카키브라운', '다크쿠퍼브라운'] },
-  winter: { en: 'WINTER', ko: '겨울 쿨톤', names: ['내추럴블랙', '다크브라운', '퍼펙트 블랙', '블루블랙', '백발'] },
+const HAIR_COLOR: Record<string, { en: string; ko: string }> = {
+  spring: { en: 'SPRING', ko: '봄 웜톤' },
+  summer: { en: 'SUMMER', ko: '여름 쿨톤' },
+  autumn: { en: 'AUTUMN', ko: '가을 웜톤' },
+  winter: { en: 'WINTER', ko: '겨울 쿨톤' },
 };
+
+/** 계절 → 톤 3개(봄 라이트·웜·브라이트 / 여름 라이트·뮤트·쿨 / 가을 뮤트·웜·다크 / 겨울 브라이트·쿨·딥) → 추천 컬러 4개 [이름, 색] */
+type HairTone = { key: string; en: string; ko: string; colors: [string, string][] };
+const HAIR_TONES = HAIR_COLOR_PIECES as unknown as Record<string, HairTone[]>;
 
 function HairColorSection({ pc }: { pc: ReportPersonalColor }) {
   const hc = pc?.season ? HAIR_COLOR[pc.season] : undefined;
-  if (!pc || !hc) return null;
+  const tones = pc?.season ? HAIR_TONES[pc.season] : undefined;
+  if (!pc || !hc || !tones) return null;
   const meta = [
     pc.metal && pc.metal.toUpperCase(),
     pc.baseTone && pc.baseTone.toUpperCase(),
@@ -700,17 +706,25 @@ function HairColorSection({ pc }: { pc: ReportPersonalColor }) {
           </div>
           {meta && <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.14em', color: G4 }}>{meta}</span>}
         </div>
-        {/* 실사 모발 피스(동그랗게 접은 염색약 차트 모양). 색은 계절 성격 — 봄 라이트·웜·브라이트 / 여름 라이트·뮤트·쿨 /
-            가을 뮤트·웜·다크 / 겨울 브라이트·쿨·딥 — 에 맞췄다. 이미지: scripts/gen-haircolor-pieces.py (2026-12-07) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, padding: '24px 16px 16px' }}>
-          {[1, 2, 3, 4, 5].map(i => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={i} src={`/new/haircolor/${pc.season}-${i}.png`} alt="" style={{ width: '100%', maxWidth: 150, margin: '0 auto', aspectRatio: '1 / 1', objectFit: 'contain', display: 'block' }} />
-          ))}
-        </div>
-        <div style={{ padding: '0 20px 22px', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {hc.names.map(n => <Chip key={n} label={n} />)}
-        </div>
+        {/* 톤 하나에 한 줄 — 실사 모발 피스(염색약 차트 모양) 4개와 컬러 이름.
+            이미지: scripts/gen-haircolor-pieces.py 가 hairColorPieces.json 으로 생성 (2026-12-07) */}
+        {tones.map((tone, ti) => (
+          <div key={tone.key} style={{ padding: '22px 16px 18px', borderTop: ti ? `1px solid ${G7}` : undefined }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '0 4px', marginBottom: 10 }}>
+              <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.16em', color: G2 }}>{tone.en}</span>
+              <span style={{ fontSize: 12, color: G4 }}>{tone.ko}</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+              {tone.colors.map(([name], i) => (
+                <div key={name} style={{ textAlign: 'center' }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/new/haircolor/${pc.season}-${tone.key}-${i + 1}.png`} alt={name} style={{ width: '100%', maxWidth: 130, margin: '0 auto', aspectRatio: '1 / 1', objectFit: 'contain', display: 'block' }} />
+                  <div style={{ fontSize: 12, color: G2, marginTop: 6, wordBreak: 'keep-all' }}>{name}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
       <div style={{ height: 72 }} />
     </div>
