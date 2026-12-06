@@ -4,12 +4,12 @@ import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, ArrowLeft, ChevronDown, Download, Share2, Home } from 'lucide-react';
 import { CycleData, ServiceKey, SERVICE_KO, AFTER_CARE, HOME_CARE_TIPS } from './NextDirection';
-import { MONO, IMAP as IMAP_DEFAULT, FORM, PROP, dominantIdx, dominantOf, imapFor } from './faceAnalysisData';
+import { MONO, IMAP as IMAP_DEFAULT, MALE_IMAP, FORM, PROP, dominantIdx, dominantOf, imapFor } from './faceAnalysisData';
 import { AREA_ITEMS, areaScores } from './AIFaceResultDerived';
 import type { MItem } from './faceAnalysisData';
 import {
   CONDITION_AXES, conditionOptionOf, styleIds, type HairConsultingData,
-  BANGS_OPTIONS, PARTING_OPTIONS, LENGTH_OPTIONS, CURL_OPTIONS, COLOR_OPTIONS, WEIGHT_OPTIONS,
+  BANGS_OPTIONS, PARTING_OPTIONS, LENGTH_OPTIONS, CURL_OPTIONS, COLOR_OPTIONS, WEIGHT_OPTIONS, tagsFor,
 } from './HairConsulting';
 
 const COVER_IMAGE = '/new/report-cover.png';
@@ -666,7 +666,9 @@ function Page01({ session, IMAP }: { session: CustomerSession; IMAP: typeof IMAP
 
 // ── PAGE 02: YOUR HAIR DIRECTION ───────────────────────────────────
 
-function Page02({ session, hairStyle, guideStyles = [], IMAP }: {
+function Page02({ session, hairStyle, guideStyles = [], IMAP, male = false }: {
+  /** 남자 고객 — 스타일 태그를 남자 문구로 */
+  male?: boolean;
   session: CustomerSession;
   /** 고객 성별에 맞는 3×3 표 (imapFor) */
   IMAP: typeof IMAP_DEFAULT;
@@ -924,7 +926,7 @@ function Page02({ session, hairStyle, guideStyles = [], IMAP }: {
             const picked = styleIds(hairStyle?.[key])
               .map(id => opts.find(o => o.id === id))
               .filter((o): o is NonNullable<typeof o> => !!o);
-            const tags = [...new Set(picked.flatMap(o => o.tags))];
+            const tags = [...new Set(picked.flatMap(o => tagsFor(key, o, male)))];
             if (key === 'weight' && !picked.length) return null;
             return (
               <div key={key} style={{ background: '#FFFFFF', display: 'grid', gridTemplateColumns: '88px 1fr' }}>
@@ -1573,14 +1575,14 @@ export function PremiumReport({
       <AnimatePresence mode="wait">
         {page === 0 && <Cover key="cover" onStart={() => goTo(1)} session={session} />}
         {page === 1 && <Page01 key="p1" session={session} IMAP={IMAP} />}
-        {page === 2 && <Page02 key="p2" session={session} hairStyle={hairStyle} guideStyles={guideStyles} IMAP={IMAP} />}
+        {page === 2 && <Page02 key="p2" session={session} hairStyle={hairStyle} guideStyles={guideStyles} IMAP={IMAP} male={IMAP === MALE_IMAP} />}
         {page === 3 && <Page03 key="p3" session={session} cycleData={cycleData} subSel={subSel} setSubSel={setSubSel} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} onBeforePhotoChange={onBeforePhotoChange} onAfterPhotoChange={onAfterPhotoChange} />}
       </AnimatePresence>
       {/* PDF 캡쳐용 — 화면에는 안 보이지만 레이아웃은 잡혀 있어야 한다 */}
       <div aria-hidden style={{ position: 'fixed', left: -99999, top: 0, width: 900 }}>
         <div ref={printRef}>
           <div style={{ background: '#FFFFFF' }}><Page01 session={session} IMAP={IMAP} /></div>
-          <div style={{ background: '#FFFFFF' }}><Page02 session={session} hairStyle={hairStyle} guideStyles={guideStyles} IMAP={IMAP} /></div>
+          <div style={{ background: '#FFFFFF' }}><Page02 session={session} hairStyle={hairStyle} guideStyles={guideStyles} IMAP={IMAP} male={IMAP === MALE_IMAP} /></div>
           <div style={{ background: '#FFFFFF' }}><Page03 session={session} cycleData={cycleData} subSel={subSel} setSubSel={() => {}} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} forPrint /></div>
         </div>
       </div>

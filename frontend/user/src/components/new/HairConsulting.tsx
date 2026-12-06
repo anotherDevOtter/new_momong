@@ -125,6 +125,23 @@ export const BANGS_OPTIONS = [
   { id: 'pomade',     label: '포마드',   tags: ['세련된', '남성스러운'], male: true },
 ] as { id: string; label: string; tags: string[]; male?: boolean }[];
 
+/** 남자 고객 화면·리포트에서 쓰는 태그 — 여자 문구(여성스러운 · 섹시한 …) 대신 (2026-12-06) */
+const MALE_TAGS: Record<string, string[]> = {
+  'parting:55': ['내추럴한', '깔끔한'],
+  'parting:64': ['단정한', '지적인'],
+  'parting:73': ['세련된', '남성스러운'],
+  'length:short': ['깔끔한', '시원한', '스포티한'],
+  'length:medium': ['내추럴한', '부드러운', '트렌디한'],
+  'length:long': ['자유로운', '개성있는', '분위기있는'],
+  'curl:straight': ['깔끔한', '단정한', '시크한'],
+  'curl:ccurl': ['자연스러운', '부드러운'],
+  'curl:wave': ['볼륨감있는', '트렌디한', '멋스러운'],
+};
+/** 성별에 맞는 태그 */
+export function tagsFor(axis: string, opt: { id: string; tags: readonly string[] }, male: boolean): string[] {
+  return [...((male && MALE_TAGS[`${axis}:${opt.id}`]) || opt.tags)];
+}
+
 export const PARTING_OPTIONS = [
   { id: '55', label: '5:5 가르마', tags: ['내추럴한', '깔끔한'] },
   { id: '64', label: '6:4 가르마', tags: ['여성스러운', '깔끔한'] },
@@ -1512,7 +1529,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                   </div>
                   <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 6, letterSpacing: '-0.01em' }}>{opt.label}</p>
                   <div style={{ width: 18, height: 1, background: '#D8D4CE', margin: '0 auto 6px' }} />
-                  {opt.tags.map(t => (
+                  {tagsFor('parting', opt, isMale).map(t => (
                     <p key={t} style={{ fontSize: 10, lineHeight: 1.75, color: isSel ? '#555555' : '#AAAAAA', fontWeight: 300 }}>{t}</p>
                   ))}
                 </button>
@@ -1565,7 +1582,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                   </div>
                   <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 6, letterSpacing: '-0.01em' }}>{opt.label}</p>
                   <div style={{ width: 18, height: 1, background: '#D8D4CE', margin: '0 auto 6px' }} />
-                  {opt.tags.map(t => (
+                  {tagsFor('length', opt, isMale).map(t => (
                     <p key={t} style={{ fontSize: 10, lineHeight: 1.75, color: isSel ? '#555555' : '#AAAAAA', fontWeight: 300 }}>{t}</p>
                   ))}
                 </button>
@@ -1618,7 +1635,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                   </div>
                   <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 6, letterSpacing: '-0.01em' }}>{opt.label}</p>
                   <div style={{ width: 18, height: 1, background: '#D8D4CE', margin: '0 auto 6px' }} />
-                  {opt.tags.map(t => (
+                  {tagsFor('curl', opt, isMale).map(t => (
                     <p key={t} style={{ fontSize: 10, lineHeight: 1.75, color: isSel ? '#555555' : '#AAAAAA', fontWeight: 300 }}>{t}</p>
                   ))}
                 </button>
