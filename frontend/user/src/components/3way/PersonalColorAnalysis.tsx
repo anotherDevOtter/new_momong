@@ -253,7 +253,9 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
 
 // ── TYPE 선택 (메탈 · 베이스 톤) ─────────────────────────────────────────────
 // 그림 아래 글자가 선택지. 같은 걸 다시 누르면 풀린다.
-const CAPTION = 'text-[11px] tracking-[0.18em] text-[#999999]';
+// 화면 분위기 — 원장님이 준 무드보드(버건디 · 크림 · 아이스 블루) 세 색으로 맞춘다
+const MOOD = { wine: '#401F28', cream: '#E9E2DA', ice: '#B5C5D4', mute: '#8C7F78' } as const;
+const CAPTION = 'text-[11px] tracking-[0.18em] text-[#8C7F78]';
 
 const METAL_FILL = {
   gold: 'linear-gradient(135deg, #FBEFC4 0%, #E2BE5E 38%, #B88A2A 62%, #F3DC8C 100%)',
@@ -268,7 +270,7 @@ function PickText({ label, on, onClick }: { label: string; on: boolean; onClick:
       onClick={(e) => { e.stopPropagation(); onClick(); }}
       aria-pressed={on}
       className={`min-h-[36px] px-2 text-[13px] tracking-[0.08em] underline-offset-[6px] transition-colors ${
-        on ? 'font-semibold text-[#111111] underline decoration-[1.5px]' : 'text-[#AAAAAA] hover:text-[#111111]'
+        on ? 'font-semibold text-[#401F28] underline decoration-[1.5px]' : 'text-[#A3958D] hover:text-[#401F28]'
       }`}
     >
       {label}
@@ -283,8 +285,8 @@ function TypePicker({ metal, baseTone, onMetal, onTone }: {
   // 톤 막대 위 점: 웜은 왼쪽, 쿨은 오른쪽, 안 골랐으면 가운데(흐리게)
   const dot = baseTone === 'warm' ? '12%' : baseTone === 'cool' ? '88%' : '50%';
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 border border-[#EBEBEB] bg-white">
-      <div className="p-6 sm:border-r border-b sm:border-b-0 border-[#EBEBEB]">
+    <div className="grid grid-cols-1 sm:grid-cols-2" style={{ background: MOOD.cream }}>
+      <div className="p-6 sm:border-r border-b sm:border-b-0 border-[#D8CFC6]">
         <p className={CAPTION}>METAL</p>
         <div className="mt-4 flex items-start justify-around">
           {(['gold', 'silver'] as const).map((m) => {
@@ -298,7 +300,7 @@ function TypePicker({ metal, baseTone, onMetal, onTone }: {
                   className="block w-16 h-16 rounded-full"
                   style={{
                     background: METAL_FILL[m],
-                    boxShadow: on ? '0 0 0 3px #FFFFFF, 0 0 0 4.5px #111111' : 'inset 0 0 0 1px rgba(0,0,0,0.06)',
+                    boxShadow: on ? `0 0 0 3px ${MOOD.cream}, 0 0 0 4.5px ${MOOD.wine}` : 'inset 0 0 0 1px rgba(0,0,0,0.06)',
                   }}
                 />
                 <PickText label={m.toUpperCase()} on={on} onClick={() => onMetal(on ? null : m)} />
@@ -312,7 +314,7 @@ function TypePicker({ metal, baseTone, onMetal, onTone }: {
         <div className="flex-1 flex items-center">
           <div className="relative w-full h-4 rounded-full" style={{ background: 'linear-gradient(90deg, #E8955A 0%, #F2D3B3 48%, #CBD6E6 52%, #7F9CC6 100%)' }}>
             <span
-              className="absolute top-1/2 w-5 h-5 rounded-full bg-white border-2 border-[#111111] transition-all"
+              className="absolute top-1/2 w-5 h-5 rounded-full bg-white border-2 border-[#401F28] transition-all"
               style={{ left: dot, transform: 'translate(-50%, -50%)', opacity: baseTone ? 1 : 0.25 }}
             />
           </div>
@@ -329,7 +331,7 @@ function TypePicker({ metal, baseTone, onMetal, onTone }: {
 
 // ── 계절 보드 ─────────────────────────────────────────────────────────────
 // 계절 카드 4장(2×2). 가운데 그 계절의 레퍼런스 얼굴, 양옆에 컬러칩 9개씩.
-// 고른 계절은 테두리, 나머지는 흐리게. 카드를 눌러도 계절이 골라진다.
+// 고른 계절은 아이스 블루 테두리. 카드를 눌러도 계절이 골라진다.
 // 레퍼런스 사진(public/new/season/*.jpg)은 원장님이 준 무드 이미지에서 잘라 온 내부 테스트용이다.
 
 const SEASON_BOARD: Record<string, { name: string; accent: string; photo: string; core: string; left: string[]; right: string[] }> = {
@@ -364,7 +366,7 @@ function SeasonBoard({ season, toneRows, onPick, onTone }: {
   onPick: (id: string) => void; onTone: (id: string, row: number) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F7F5F2] p-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4" style={{ background: MOOD.wine }}>
       {SEASON_ORDER.map((id) => {
         const b = SEASON_BOARD[id];
         const active = season === id;
@@ -376,17 +378,19 @@ function SeasonBoard({ season, toneRows, onPick, onTone }: {
             onClick={() => onPick(id)}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(id); } }}
             aria-pressed={active}
-            className="cursor-pointer text-left bg-white p-3 transition-all duration-300"
+            className="cursor-pointer text-left p-3 transition-all duration-300"
             style={{
-              opacity: season && !active ? 0.45 : 1,
-              boxShadow: active ? 'inset 0 0 0 1.5px #111111' : 'inset 0 0 0 1px #EBEBEB',
+              background: MOOD.cream,
+              // 버건디 바탕 위에서 흐리게 하면 탁해 보여 흐리지 않는다 — 고른 카드만 아이스 블루 테두리
+              boxShadow: active ? `0 0 0 4px ${MOOD.ice}` : 'none',
+              transform: active ? 'translateY(-2px)' : 'none',
             }}
           >
             <div className="flex items-end justify-between gap-2">
-              <span className="text-[9px] tracking-[0.2em] text-[#B5B5B5] pb-1">MERCI MOMONG</span>
+              <span className="text-[9px] tracking-[0.2em] text-[#8C7F78] pb-1">MERCI MOMONG</span>
               <span className="text-[26px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
             </div>
-            <p className="mt-2 mb-3 text-[10px] text-[#999999] truncate">핵심 컬러 · {b.core}</p>
+            <p className="mt-2 mb-3 text-[10px] text-[#8C7F78] truncate">핵심 컬러 · {b.core}</p>
             <div className="grid grid-cols-[28px_minmax(0,1fr)_28px] gap-2">
               <Chips colors={b.left} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
