@@ -666,7 +666,7 @@ function Page01({ session }: { session: CustomerSession }) {
 
 
 // ── 퍼스널컬러 · 어울리는 헤어 컬러 ─────────────────────────────────────
-// 2WAY(신규) 퍼스널컬러 분석에서 고른 계절의 추천 헤어 컬러 5칩. (2026-12-06)
+// 2WAY(신규) 퍼스널컬러 분석에서 고른 계절의 추천 헤어 컬러를 가발 피스 5개로 보여준다. (2026-12-06)
 export type ReportPersonalColor = {
   season?: string; seasonName?: string;
   metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'cool' | null; seasonTones?: string[];
@@ -700,10 +700,10 @@ function HairColorSection({ pc }: { pc: ReportPersonalColor }) {
           </div>
           {meta && <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.14em', color: G4 }}>{meta}</span>}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, padding: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 16, padding: '28px 20px 20px' }}>
           {[1, 2, 3, 4, 5].map(i => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={i} src={`/new/haircolor/${pc.season}-${i}.jpg`} alt="" style={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', display: 'block', background: G9 }} />
+            <img key={i} src={`/new/haircolor/${pc.season}-${i}.png`} alt="" style={{ width: '100%', maxWidth: 112, margin: '0 auto', aspectRatio: '240 / 560', objectFit: 'contain', display: 'block' }} />
           ))}
         </div>
         <div style={{ padding: '0 20px 22px', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
