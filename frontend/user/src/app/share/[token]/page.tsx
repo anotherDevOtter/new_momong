@@ -365,6 +365,10 @@ function AfterNoteView({ data }: { data: ConsultationData }) {
         </div>
       )}
 
+      {/* 퍼스널컬러 톤 — 예전 흐름(2WAY 퍼스널컬러 등)으로 저장한 상담도 고른 톤을 보여 준다.
+          고른 톤이 없는 기록은 아무것도 그리지 않으므로 이미 나간 링크는 그대로다. */}
+      <SharedToneSection three={(data.clientInfo as unknown as { threeWay?: SharedThreeWay })?.threeWay ?? {}} />
+
       {/* 푸터 */}
       <div className="max-w-2xl mx-auto px-12 py-8 text-center border-t border-[#EAEAEA]">
         <p className="text-[10px] text-[#CCCCCC] leading-relaxed mb-2">

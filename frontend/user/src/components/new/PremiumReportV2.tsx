@@ -456,7 +456,7 @@ function Cover({ onStart, session, male = false }: { onStart: () => void; sessio
                 <p style={{ fontSize: 22, fontWeight: 300, color: 'rgba(255,255,255,0.88)', letterSpacing: '0.04em', lineHeight: 1.2 }}>{session.customer.name}</p>
               </div>
             )}
-            <p style={{ fontSize: 32, fontWeight: 200, color: '#FFFFFF', letterSpacing: '-0.01em', lineHeight: 1.35, marginBottom: 10 }} className="text-[26px] lg:text-[32px]">'Be yourself'</p>
+            <p style={{ fontSize: 32, fontWeight: 200, color: '#FFFFFF', letterSpacing: '-0.01em', lineHeight: 1.35, marginBottom: 10 }} className="text-[26px] lg:text-[32px]">&apos;Be yourself&apos;</p>
             <p style={{ fontSize: 13, fontWeight: 300, color: 'rgba(255,255,255,0.55)', lineHeight: 1.7, marginBottom: 36 }}>모든 사람들이 자신의 아름다움을 발견하고<br />스스로를 사랑할 수 있도록 돕습니다.</p>
             <button onClick={onStart} style={{ display: 'inline-flex', alignItems: 'center', gap: 12, padding: '14px 28px', background: '#FFFFFF', border: 'none', cursor: 'pointer', minHeight: 52 }}>
               <span style={{ fontFamily: MONO, fontSize: 11, color: G1, letterSpacing: '0.14em' }}>리포트 시작하기</span>
@@ -1087,7 +1087,7 @@ function Page03({ session, cycleData = null, subSel, setSubSel, memos = {}, befo
   return (
     <motion.div key="p3" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
       <Wrap>
-        <SectionLabel>WHAT'S NEXT?</SectionLabel>
+        <SectionLabel>WHAT&apos;S NEXT?</SectionLabel>
         <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, marginBottom: 48 }}>NEXT DIRECTION</h2>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
           <div>
@@ -1153,7 +1153,7 @@ function Page03({ session, cycleData = null, subSel, setSubSel, memos = {}, befo
               </motion.div>
             )}
             <div style={{ padding: '24px', background: G9, border: `1px solid ${G7}` }}>
-              <p style={{ fontFamily: MONO, fontSize: 8, color: G5, marginBottom: 8 }}>TODAY'S DESIGN</p>
+              <p style={{ fontFamily: MONO, fontSize: 8, color: G5, marginBottom: 8 }}>TODAY&apos;S DESIGN</p>
               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 12 }}>
                 {todayDesign.services.length > 0
                   ? todayDesign.services.map(s => <span key={s} style={{ fontFamily: MONO, fontSize: 8, padding: '3px 10px', background: G1, color: '#FFFFFF', letterSpacing: '0.08em' }}>{s}</span>)
