@@ -980,7 +980,21 @@ function Inner() {
       );
     }
     if (currentPage === 'completion') {
-      return <CompletionPage onDownloadPDF={handleDownloadPDF} onShareLink={handleShareLink} onGoHome={handleGoHome} />;
+      return (
+        <>
+          <CompletionPage onDownloadPDF={handleDownloadPDF} onShareLink={handleShareLink} onGoHome={handleGoHome} />
+          {/* 기존 코스(1WAY·2WAY·3WAY) 완료 화면에도 공유 창을 단다 — 빠져 있어 '링크 공유' 가 아무 반응이 없었다 */}
+          {shareModalOpen && savedConsultId && (
+            <ShareLinkModal
+              consultationId={savedConsultId}
+              clientName={customerData.name}
+              visitDate={new Date().toLocaleDateString('ko-KR')}
+              designerName={customerData.designerName || undefined}
+              onClose={() => setShareModalOpen(false)}
+            />
+          )}
+        </>
+      );
     }
     return null;
   };
