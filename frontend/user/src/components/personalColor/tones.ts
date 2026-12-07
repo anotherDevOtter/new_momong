@@ -1770,9 +1770,99 @@ export const TONES: ToneData[] = [
 export const TONE_BY_KEY: Record<string, ToneData> = Object.fromEntries(TONES.map(t => [t.key, t]));
 
 /**
- * 남자 고객용 톤별 무드보드 (메르시모몽 남자 무드보드 1920×1080 → 1600 폭으로 줄임).
- * 이미지: public/personal-color/male/<key>/fashion.jpg · hair.jpg
- * 패션 무드보드는 12톤 모두 있다. 헤어 스타일 무드보드는 여름 트루 · 여름 뮤트가 아직 없다 → 그 두 톤은 헤어 칸을 숨긴다.
+ * 남자 고객용 스타일링 무드 — 톤마다 5장 (메르시모몽 남자 패션 무드보드에서 한 명씩 잘라 400×600).
+ * 이미지: public/personal-color/male/<key>/style-0~4.jpg
+ */
+export const MALE_STYLE: Record<ToneKey, ToneData['style']> = {
+  'spring-light': [
+    { src: '/personal-color/male/spring-light/style-0.jpg', dot: '#8DB24A', label: '그린 브이넥 니트' },
+    { src: '/personal-color/male/spring-light/style-1.jpg', dot: '#4F7CA3', label: '스틸 블루 셔츠' },
+    { src: '/personal-color/male/spring-light/style-2.jpg', dot: '#B5BE98', label: '세이지 팬츠' },
+    { src: '/personal-color/male/spring-light/style-3.jpg', dot: '#B6C58E', label: '피스타치오 카디건' },
+    { src: '/personal-color/male/spring-light/style-4.jpg', dot: '#9CC3EB', label: '스카이 블루 셔츠' },
+  ],
+  'spring-true': [
+    { src: '/personal-color/male/spring-true/style-0.jpg', dot: '#C9A97A', label: '베이지 하프집 니트' },
+    { src: '/personal-color/male/spring-true/style-1.jpg', dot: '#A7B27A', label: '피스타치오 니트' },
+    { src: '/personal-color/male/spring-true/style-2.jpg', dot: '#D9A586', label: '피치 카디건' },
+    { src: '/personal-color/male/spring-true/style-3.jpg', dot: '#5E6B3E', label: '카키 필드 재킷' },
+    { src: '/personal-color/male/spring-true/style-4.jpg', dot: '#2E3E63', label: '데님 재킷' },
+  ],
+  'spring-bright': [
+    { src: '/personal-color/male/spring-bright/style-0.jpg', dot: '#1E4DC8', label: '코발트 후디' },
+    { src: '/personal-color/male/spring-bright/style-1.jpg', dot: '#F3D21C', label: '옐로 니트' },
+    { src: '/personal-color/male/spring-bright/style-2.jpg', dot: '#D9201E', label: '레드 카디건' },
+    { src: '/personal-color/male/spring-bright/style-3.jpg', dot: '#13924B', label: '그린 후디' },
+    { src: '/personal-color/male/spring-bright/style-4.jpg', dot: '#1F5A3B', label: '포레스트 그린 니트' },
+  ],
+  'summer-light': [
+    { src: '/personal-color/male/summer-light/style-0.jpg', dot: '#E8B4C4', label: '핑크 스트라이프 셔츠' },
+    { src: '/personal-color/male/summer-light/style-1.jpg', dot: '#9DB2D8', label: '스카이 블루 니트' },
+    { src: '/personal-color/male/summer-light/style-2.jpg', dot: '#F3E3A1', label: '버터 옐로 셔츠' },
+    { src: '/personal-color/male/summer-light/style-3.jpg', dot: '#A9C2EC', label: '라이트 블루 셔츠' },
+    { src: '/personal-color/male/summer-light/style-4.jpg', dot: '#8FB0D9', label: '블루 체크 셔츠' },
+  ],
+  'summer-true': [
+    { src: '/personal-color/male/summer-true/style-0.jpg', dot: '#6E7684', label: '그레이 스트라이프 셔츠' },
+    { src: '/personal-color/male/summer-true/style-1.jpg', dot: '#6C7A8F', label: '슬레이트 스웨이드 재킷' },
+    { src: '/personal-color/male/summer-true/style-2.jpg', dot: '#7FB6EA', label: '스카이 블루 셔츠' },
+    { src: '/personal-color/male/summer-true/style-3.jpg', dot: '#D9D8D2', label: '라이트 그레이 셋업' },
+    { src: '/personal-color/male/summer-true/style-4.jpg', dot: '#8FA0E0', label: '페리윙클 셔츠' },
+  ],
+  'summer-mute': [
+    { src: '/personal-color/male/summer-mute/style-0.jpg', dot: '#7D93A8', label: '블루 그레이 니트' },
+    { src: '/personal-color/male/summer-mute/style-1.jpg', dot: '#5B8486', label: '틸 데님 셔츠' },
+    { src: '/personal-color/male/summer-mute/style-2.jpg', dot: '#8E8F7A', label: '카키 셔츠' },
+    { src: '/personal-color/male/summer-mute/style-3.jpg', dot: '#9C5552', label: '브릭 레드 재킷' },
+    { src: '/personal-color/male/summer-mute/style-4.jpg', dot: '#CFC3D3', label: '라벤더 셔츠' },
+  ],
+  'autumn-true': [
+    { src: '/personal-color/male/autumn-true/style-0.jpg', dot: '#C8B99A', label: '베이지 블루종' },
+    { src: '/personal-color/male/autumn-true/style-1.jpg', dot: '#7FA25B', label: '그린 니트' },
+    { src: '/personal-color/male/autumn-true/style-2.jpg', dot: '#9A5A33', label: '카멜 코트' },
+    { src: '/personal-color/male/autumn-true/style-3.jpg', dot: '#EDE3CC', label: '크림 집업 니트' },
+    { src: '/personal-color/male/autumn-true/style-4.jpg', dot: '#5A2E1C', label: '브라운 골지 니트' },
+  ],
+  'autumn-mute': [
+    { src: '/personal-color/male/autumn-mute/style-0.jpg', dot: '#D8CFB4', label: '베이지 셔츠' },
+    { src: '/personal-color/male/autumn-mute/style-1.jpg', dot: '#5E6066', label: '차콜 스웨트셔츠' },
+    { src: '/personal-color/male/autumn-mute/style-2.jpg', dot: '#283A66', label: '네이비 케이블 니트' },
+    { src: '/personal-color/male/autumn-mute/style-3.jpg', dot: '#6B5546', label: '브라운 후디' },
+    { src: '/personal-color/male/autumn-mute/style-4.jpg', dot: '#6E1E24', label: '버건디 바시티 재킷' },
+  ],
+  'autumn-dark': [
+    { src: '/personal-color/male/autumn-dark/style-0.jpg', dot: '#6A5A47', label: '브라운 스웨이드 재킷' },
+    { src: '/personal-color/male/autumn-dark/style-1.jpg', dot: '#B3B08C', label: '세이지 니트' },
+    { src: '/personal-color/male/autumn-dark/style-2.jpg', dot: '#C4A47A', label: '카멜 블레이저' },
+    { src: '/personal-color/male/autumn-dark/style-3.jpg', dot: '#432A33', label: '플럼 셔츠 재킷' },
+    { src: '/personal-color/male/autumn-dark/style-4.jpg', dot: '#8A5530', label: '브라운 린넨 셔츠' },
+  ],
+  'winter-bright': [
+    { src: '/personal-color/male/winter-bright/style-0.jpg', dot: '#4B2486', label: '퍼플 후디' },
+    { src: '/personal-color/male/winter-bright/style-1.jpg', dot: '#B0202E', label: '레드 브이넥 니트' },
+    { src: '/personal-color/male/winter-bright/style-2.jpg', dot: '#1B2547', label: '네이비 재킷' },
+    { src: '/personal-color/male/winter-bright/style-3.jpg', dot: '#9A9A96', label: '그레이 니트 재킷' },
+    { src: '/personal-color/male/winter-bright/style-4.jpg', dot: '#8C8A86', label: '그레이 수트' },
+  ],
+  'winter-true': [
+    { src: '/personal-color/male/winter-true/style-0.jpg', dot: '#A3231E', label: '레드 레더 재킷' },
+    { src: '/personal-color/male/winter-true/style-1.jpg', dot: '#1D3FB0', label: '로열 블루 니트' },
+    { src: '/personal-color/male/winter-true/style-2.jpg', dot: '#B9C0C8', label: '그레이 카디건' },
+    { src: '/personal-color/male/winter-true/style-3.jpg', dot: '#22654E', label: '그린 셔츠 재킷' },
+    { src: '/personal-color/male/winter-true/style-4.jpg', dot: '#1B2347', label: '네이비 니트' },
+  ],
+  'winter-dark': [
+    { src: '/personal-color/male/winter-dark/style-0.jpg', dot: '#262B3A', label: '네이비 셔츠 재킷' },
+    { src: '/personal-color/male/winter-dark/style-1.jpg', dot: '#4F2A8C', label: '퍼플 패딩' },
+    { src: '/personal-color/male/winter-dark/style-2.jpg', dot: '#1C1D24', label: '블랙 롱코트' },
+    { src: '/personal-color/male/winter-dark/style-3.jpg', dot: '#151515', label: '블랙 니트 레이어드' },
+    { src: '/personal-color/male/winter-dark/style-4.jpg', dot: '#2B5458', label: '틸 그린 니트' },
+  ],
+};
+
+/**
+ * 남자 고객용 헤어 스타일 무드보드 (1600 폭). 이미지: public/personal-color/male/<key>/hair.jpg
+ * 여름 트루 · 여름 뮤트는 아직 사진이 없다 → 그 두 톤은 헤어 칸을 숨긴다.
  */
 const MALE_HAIR_KEYS: ToneKey[] = [
   'spring-light', 'spring-true', 'spring-bright',
@@ -1781,11 +1871,8 @@ const MALE_HAIR_KEYS: ToneKey[] = [
   'winter-bright', 'winter-true', 'winter-dark',
 ];
 
-export function maleBoards(key: ToneKey): { fashion: string; hair: string | null } {
-  return {
-    fashion: `/personal-color/male/${key}/fashion.jpg`,
-    hair: MALE_HAIR_KEYS.includes(key) ? `/personal-color/male/${key}/hair.jpg` : null,
-  };
+export function maleHairBoard(key: ToneKey): string | null {
+  return MALE_HAIR_KEYS.includes(key) ? `/personal-color/male/${key}/hair.jpg` : null;
 }
 
 /** 'male' · '남자' 둘 다 남자로 본다 */

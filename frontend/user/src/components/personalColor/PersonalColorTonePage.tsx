@@ -2,7 +2,7 @@
 
 import React from 'react';
 import type { ToneData } from './tones';
-import { maleBoards, isMaleGender } from './tones';
+import { MALE_STYLE, maleHairBoard, isMaleGender } from './tones';
 
 // 리포트(PremiumReportV2)와 같은 톤 — 흰 바탕 · 모노 라벨 · 회색 단계
 const G1 = '#111111';
@@ -39,11 +39,12 @@ function Axis({ left, right, value }: { left: string; right: string; value: numb
 }
 
 /** 진단된 톤 하나를 그리는 리포트 한 장. 팔레트 → 스타일링 무드 → 추천 헤어 컬러
- *  남자 고객이면 스타일링 무드를 남자 무드보드(패션 · 헤어 스타일) 두 장으로 바꾼다. */
+ *  남자 고객이면 스타일링 무드 사진을 남자 코디로 바꾸고, 헤어 스타일 무드보드를 덧붙인다. */
 export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender?: string | null }) {
   const [first, ...rest] = tone.name.split(' ');
   const isMale = isMaleGender(gender);
-  const boards = isMale ? maleBoards(tone.key) : null;
+  const style = isMale ? MALE_STYLE[tone.key] : tone.style;
+  const hairBoard = isMale ? maleHairBoard(tone.key) : null;
   return (
     <div style={{ background: '#FFFFFF', color: G1 }}>
       {/* 톤 이름 */}
@@ -89,31 +90,12 @@ export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender
         ))}
       </section>
 
-      {/* 02 스타일링 무드 — 남자: 패션 무드보드 + 헤어 스타일 무드보드 (헤어 사진이 아직 없는 톤은 헤어 칸만 숨긴다) */}
-      {boards && (
-        <section style={{ paddingTop: 40 }}>
-          <Label>02 · STYLE MOOD</Label>
-          <h3 style={{ fontSize: 20, fontWeight: 400, marginBottom: 14 }}>스타일링 무드</h3>
-          <img src={boards.fashion} alt={`${tone.name} 패션 무드보드`} style={{ width: '100%', display: 'block', border: `1px solid ${G8}` }} />
-          <div style={{ background: G9, padding: '14px 18px', marginTop: 16, fontSize: 12, color: G3 }}>
-            <b style={{ color: G1 }}>TIP</b>&nbsp;&nbsp;{tone.tip}
-          </div>
-          {boards.hair && (
-            <>
-              <h3 style={{ fontSize: 20, fontWeight: 400, margin: '32px 0 14px' }}>헤어 스타일 무드</h3>
-              <img src={boards.hair} alt={`${tone.name} 헤어 무드보드`} style={{ width: '100%', display: 'block', border: `1px solid ${G8}` }} />
-            </>
-          )}
-        </section>
-      )}
-
-      {/* 02 스타일링 무드 — 여자 */}
-      {!isMale && (
+      {/* 02 스타일링 무드 — 남자 고객이면 남자 코디 사진 */}
       <section style={{ paddingTop: 40 }}>
         <Label>02 · STYLE MOOD</Label>
         <h3 style={{ fontSize: 20, fontWeight: 400, marginBottom: 14 }}>스타일링 무드</h3>
         <div className="grid grid-cols-3 md:grid-cols-5" style={{ gap: 8 }}>
-          {tone.style.map(s => (
+          {style.map(s => (
             <div key={s.src}>
               <div style={{ aspectRatio: '2 / 3', backgroundImage: `url(${s.src})`, backgroundSize: 'cover', backgroundPosition: 'center top' }} />
               <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: G3, marginTop: 7 }}>
@@ -126,8 +108,14 @@ export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender
         <div style={{ background: G9, padding: '14px 18px', marginTop: 16, fontSize: 12, color: G3 }}>
           <b style={{ color: G1 }}>TIP</b>&nbsp;&nbsp;{tone.tip}
         </div>
+        {/* 남자: 헤어 스타일 무드보드 (사진이 아직 없는 톤은 숨긴다) */}
+        {hairBoard && (
+          <>
+            <h3 style={{ fontSize: 20, fontWeight: 400, margin: '32px 0 14px' }}>헤어 스타일 무드</h3>
+            <img src={hairBoard} alt={`${tone.name} 헤어 무드보드`} style={{ width: '100%', display: 'block', border: `1px solid ${G8}` }} />
+          </>
+        )}
       </section>
-      )}
 
       {/* 03 추천 헤어 컬러 */}
       <section style={{ paddingTop: 40 }}>
