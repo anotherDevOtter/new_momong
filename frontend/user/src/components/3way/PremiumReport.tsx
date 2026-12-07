@@ -4,6 +4,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
 import { CycleData } from './NextDirection';
 import { saveConsult } from '@/utils/3way-api';
+import { TONE_BY_KEY } from '@/components/personalColor/tones';
+import { PersonalColorTonePage } from '@/components/personalColor/PersonalColorTonePage';
 
 interface ReportImageType {
   warmCool: 'W' | 'N' | 'C';
@@ -26,6 +28,8 @@ interface PremiumReportProps {
   // 얼굴 분석에서 도출된 이미지 타입 / 비율 (디자이너 수정 반영)
   imageType?: ReportImageType;
   ratios?: ReportRatios;
+  /** 퍼스널컬러 화면에서 고른 12톤 키. 톤마다 한 장씩 들어간다 */
+  personalColorTones?: string[];
 }
 
 const TONE_LABEL: Record<'W' | 'N' | 'C', string> = { W: 'Warm', N: 'Neutral', C: 'Cool' };
@@ -41,6 +45,7 @@ export function PremiumReport({
   customerPhone,
   imageType = { warmCool: 'N', softHard: 'N' },
   ratios,
+  personalColorTones = [],
 }: PremiumReportProps) {
   const [currentPage, setCurrentPage] = useState(0);
   const [editedDesignerName, setEditedDesignerName] = useState(designerName);
@@ -53,7 +58,9 @@ export function PremiumReport({
     <CoverPage key="cover" pageNumber={0} customerName={customerName} consultDate={consultDate} designerName={editedDesignerName} onDesignerNameChange={setEditedDesignerName} />,
     <FaceStructurePage key="face-structure" pageNumber={0} ratios={ratios} />,
     <ImageAxisPage key="image-axis" pageNumber={0} imageType={imageType} />,
-    ...(showPersonalColor ? [<PersonalColorPage key="personal-color" pageNumber={0} />] : []),
+    ...(showPersonalColor
+      ? personalColorTones.filter(k => TONE_BY_KEY[k]).map(k => <PersonalColorPage key={`personal-color-${k}`} pageNumber={0} toneKey={k} />)
+      : []),
     <HairTexturePage key="hair-texture" pageNumber={0} />,
     <TodayDesignPage key="today-design" pageNumber={0} />,
     <ImageMovementPage key="image-movement" pageNumber={0} />,
@@ -363,67 +370,20 @@ function ImageAxisPage({ pageNumber, imageType = { warmCool: 'N', softHard: 'N' 
   );
 }
 
-function PersonalColorPage({ pageNumber }: { pageNumber: number }) {
+function PersonalColorPage({ pageNumber, toneKey }: { pageNumber: number; toneKey: string }) {
+  const tone = TONE_BY_KEY[toneKey];
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
-      className="bg-white rounded-2xl shadow-sm p-12 min-h-[600px]"
+      className="bg-white rounded-2xl shadow-sm p-6 md:p-12 min-h-[600px]"
     >
       {/* 페이지 번호 */}
       <div className="text-right mb-4">
         <span className="text-xs text-gray-400 font-light">Page {pageNumber}</span>
       </div>
-      
-      <h2 className="text-2xl font-light tracking-[0.05em] text-black mb-8 pb-4 border-b border-gray-200">
-        PERSONAL COLOR ANALYSIS
-      </h2>
-
-      <div className="grid grid-cols-2 gap-8 mb-10">
-        <div className="space-y-4">
-          <DataRow label="피부톤" value="Neutral Warm" status="—" />
-          <DataRow label="명도" value="중간" status="—" />
-          <DataRow label="채도" value="중저" status="—" />
-          <DataRow label="대비" value="낮음" status="—" />
-        </div>
-
-        {/* 컬러 팔레트 */}
-        <div>
-          <p className="text-xs text-gray-500 font-light mb-3">추천 컬러 팔레트</p>
-          <div className="grid grid-cols-5 gap-2">
-            <div className="aspect-square bg-gray-700 rounded-lg"></div>
-            <div className="aspect-square bg-gray-600 rounded-lg"></div>
-            <div className="aspect-square bg-gray-500 rounded-lg"></div>
-            <div className="aspect-square bg-gray-400 rounded-lg"></div>
-            <div className="aspect-square bg-gray-300 rounded-lg"></div>
-            <div className="aspect-square bg-amber-800 rounded-lg"></div>
-            <div className="aspect-square bg-amber-700 rounded-lg"></div>
-            <div className="aspect-square bg-amber-600 rounded-lg"></div>
-            <div className="aspect-square bg-amber-500 rounded-lg"></div>
-            <div className="aspect-square bg-amber-400 rounded-lg"></div>
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-3 mb-8">
-        <h3 className="text-sm font-light text-black mb-4">추천 컬러 전략</h3>
-        <div className="flex items-start gap-3">
-          <div className="w-1.5 h-1.5 bg-black rounded-full mt-2"></div>
-          <p className="text-sm font-light text-gray-700">명도 중심 조절</p>
-        </div>
-        <div className="flex items-start gap-3">
-          <div className="w-1.5 h-1.5 bg-black rounded-full mt-2"></div>
-          <p className="text-sm font-light text-gray-700">과한 채도 변화 지양</p>
-        </div>
-      </div>
-
-      <div className="bg-blue-50/50 rounded-xl p-6 border border-blue-100">
-        <p className="text-sm font-light text-gray-700 leading-relaxed">
-          명도 조절을 통한 이미지 조율이 가장 효과적입니다. 과도한 채도 변화는 피부톤과 부조화를
-          일으킬 수 있습니다.
-        </p>
-      </div>
+      <PersonalColorTonePage tone={tone} />
     </motion.div>
   );
 }

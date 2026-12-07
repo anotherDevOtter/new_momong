@@ -8,6 +8,8 @@ import { PremiumReport as NewPremiumReport } from '@/components/new/PremiumRepor
 // 시안3 구조. 오늘 이후에 만든 기록만 이걸로 그린다 — 아래 주석 참고.
 import { PremiumReport as NewPremiumReportV2 } from '@/components/new/PremiumReportV2';
 import { Lock, Eye, EyeOff } from 'lucide-react';
+import { TONE_BY_KEY } from '@/components/personalColor/tones';
+import { PersonalColorTonePage } from '@/components/personalColor/PersonalColorTonePage';
 
 export default function SharePage() {
   const params = useParams();
@@ -96,6 +98,8 @@ export default function SharePage() {
 
 /** 개편 코스가 저장하는 값 (client_info.threeWay) 중 리포트를 그리는 데 쓰는 것들 */
 type SharedThreeWay = {
+  /** 퍼스널컬러 화면에서 고른 12톤 키 */
+  personalColor?: { tones?: string[] } | null;
   faceItemPositions?: Record<string, number>;
   faceValues?: Record<string, string>;
   faceNumbers?: Record<string, number>;
@@ -115,6 +119,21 @@ type SharedThreeWay = {
  * 공유 링크로 열리는 리포트.
  * 로그인 없이 열리므로 분석을 다시 조회할 수 없다 → 저장해 둔 값만으로 그린다.
  */
+/** 상담에서 고른 퍼스널컬러 톤 페이지들. 고른 톤이 없으면 아무것도 그리지 않는다 */
+function SharedToneSection({ three }: { three: SharedThreeWay }) {
+  const tones = (three.personalColor?.tones ?? []).map(k => TONE_BY_KEY[k]).filter(Boolean);
+  if (!tones.length) return null;
+  return (
+    <div className="max-w-3xl mx-auto mt-8 space-y-8">
+      {tones.map(t => (
+        <div key={t.key} className="bg-white p-6 md:p-12">
+          <PersonalColorTonePage tone={t} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function SharedReportView({ data, three }: { data: ConsultationData; three: SharedThreeWay }) {
   // 리포트를 시안3 구조(표지+4장)로 바꿨지만, 그 전에 만든 기록에는 '오늘의 시술'
   // 같은 값이 아예 없다. 그런 기록을 새 리포트로 그리면 절반이 빈 채로 나가므로,
@@ -146,6 +165,7 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
           facePosMap={three.faceItemPositions ?? {}}
           initialSubSel={three.cycleData?.subSelections ?? {}}
         />
+        <SharedToneSection three={three} />
       </div>
     );
   }
@@ -168,6 +188,7 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
         faceNumbers={three.faceNumbers ?? {}}
         facePosMap={three.faceItemPositions ?? {}}
       />
+      <SharedToneSection three={three} />
     </div>
   );
 }
