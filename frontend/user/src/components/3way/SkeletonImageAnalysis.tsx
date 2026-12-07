@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { NavigationButtons } from './NavigationButtons';
+import { BalanceCheck } from '@/components/new/BodyTypeReport';
+import type { BalanceSel } from '@/components/new/bodyTypeData';
 
 // 디자이너가 선택한 골격 타입 결과 — 부모로 끌어올려 저장 (B1)
 export interface SkeletonData {
@@ -11,6 +13,8 @@ export interface SkeletonData {
   types?: string[];
   /** 타입별로 체크한 포인트 */
   pointMap?: Record<string, string[]>;
+  /** 밸런스 체크 — 부위(어깨·가슴·허리·골반·다리·몸 중심)별로 고른 타입. 리포트 BODY TYPE 장이 그린다 */
+  balance?: BalanceSel;
 }
 
 interface SkeletonImageAnalysisProps {
@@ -28,6 +32,7 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
   // 차트 화면은 타입 여러 개 · 타입마다 포인트 여러 개
   const [typeList, setTypeList] = useState<string[]>([]);
   const [points, setPoints] = useState<Record<string, string[]>>({});
+  const [balance, setBalance] = useState<BalanceSel>({});
   const selectedType = typeList[0] ?? '';
   const setSelectedType = (id: string) => setTypeList([id]);
   const toggleType = (id: string) => {
@@ -121,12 +126,12 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
       type: selectedType,
       typeName: name,
       ...(showChart
-        ? { types: typeList, pointMap: Object.fromEntries(typeList.map((id) => [id, points[id] ?? []])) }
+        ? { types: typeList, pointMap: Object.fromEntries(typeList.map((id) => [id, points[id] ?? []])), balance }
         : {}),
     });
     // skeletonTypes 는 컴포넌트 내 상수라 deps 불필요
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typeList, points]);
+  }, [typeList, points, balance]);
 
   return (
     <div className="min-h-screen bg-white px-8 pt-24 pb-40">
@@ -148,6 +153,18 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
         {showChart && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1, duration: 0.6 }} className="mb-12">
             <SkeletonBoard types={typeList} points={points} onPick={toggleType} onPoint={togglePoint} />
+          </motion.div>
+        )}
+
+        {/* 밸런스 체크 — 부위별 그림을 골라 타입을 확인한다 (Canva 골격 차트의 밸런스 분석) */}
+        {showChart && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2, duration: 0.6 }} className="mb-12">
+            <BalanceCheck
+              value={balance}
+              onChange={setBalance}
+              picked={typeList}
+              onSuggest={(t) => { if (!typeList.includes(t)) toggleType(t); }}
+            />
           </motion.div>
         )}
 

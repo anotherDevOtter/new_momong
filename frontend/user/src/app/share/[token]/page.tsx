@@ -110,6 +110,8 @@ type SharedThreeWay = {
   hairTexture?: Record<string, string | null> | null;
   /** 2WAY(신규) 퍼스널컬러 결과 — 리포트의 '어울리는 헤어 컬러' */
   personalColor?: { season?: string; seasonName?: string; metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'neutral' | 'cool' | null; seasonTones?: string[]; metals?: string[]; baseTones?: string[]; seasons?: string[]; toneMap?: Record<string, string[]> } | null;
+  /** 골격 진단 (타입 · 밸런스 체크) — 리포트 BODY TYPE 장 */
+  skeleton?: unknown;
   cycleData?: { selectedMonths?: unknown[]; directions?: string[]; changeLevel?: number; todayServices?: string[]; subSelections?: Record<string, string> } | null;
 };
 
@@ -119,6 +121,7 @@ type SharedThreeWay = {
  */
 function courseIdOf(data: ConsultationData): string {
   const course = ((data.clientInfo as unknown as { course?: string })?.course || '').toUpperCase();
+  if (course.startsWith('3WAY') && course.includes('신규')) return 'new3';
   if (course.startsWith('2WAY')) return course.includes('SKELETON') ? 'new2-skeleton' : 'new2-personal';
   return 'new';
 }
@@ -155,6 +158,7 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
           facePosMap={three.faceItemPositions ?? {}}
           initialSubSel={three.cycleData?.subSelections ?? {}}
           personalColor={three.personalColor ?? null}
+          skeleton={three.skeleton ?? null}
         />
       </div>
     );

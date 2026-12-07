@@ -44,6 +44,7 @@ const COURSE_TITLE: Record<string, string> = {
   'new': '1WAY',
   'new2-personal': '2WAY',
   'new2-skeleton': '2WAY',
+  'new3': '3WAY',
   '2way-personal': '2WAY',
   '2way-skeleton': '2WAY',
   '3way': '3WAY',

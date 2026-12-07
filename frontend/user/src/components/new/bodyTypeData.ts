@@ -93,13 +93,14 @@ export const STYLING: Record<BodyType, { emphasize: string[]; avoid: string[]; m
 // ── 저장 형태 ─────────────────────────────────────────────────────────
 
 /**
- * 상담 저장(consultData.skeleton)에 그대로 들어가는 값.
- * type·typeName 은 기존 SkeletonData 와 같은 이름이라 옛 코스 기록과 섞여도 읽힌다.
+ * 리포트가 그리는 체형 값. 상담 저장의 consultData.skeleton(SkeletonData)에서 만든다.
+ *   type   — 대표 타입 (골격 차트에서 처음 고른 것)
+ *   others — 함께 고른 타입 (골격 차트는 여러 개를 고를 수 있다)
+ *   balance — 밸런스 체크 (없을 수 있다)
  */
 export interface BodyTypeData {
   type: BodyType;
-  /** 'Straight' | 'Wave' | 'Natural' — 옛 SkeletonData 호환 */
-  typeName: string;
+  others: BodyType[];
   balance: BalanceSel;
 }
 
@@ -110,7 +111,7 @@ export function tally(balance: BalanceSel): Record<BodyType, number> {
   return t;
 }
 
-/** 가장 표가 많은 타입. 동점이면 null — 디자이너가 직접 고른다. */
+/** 가장 표가 많은 타입. 동점이면 null. */
 export function suggestType(balance: BalanceSel): BodyType | null {
   const t = tally(balance);
   const max = Math.max(...Object.values(t));
@@ -119,12 +120,20 @@ export function suggestType(balance: BalanceSel): BodyType | null {
   return top.length === 1 ? top[0] : null;
 }
 
-export function typeNameOf(t: BodyType): string {
-  return t.charAt(0).toUpperCase() + t.slice(1);
+function isBodyType(v: unknown): v is BodyType {
+  return typeof v === 'string' && (BODY_TYPES as string[]).includes(v);
 }
 
-/** 저장된 값이 우리 형태인지 — 옛 코스 SkeletonData 는 balance 가 없다 */
-export function isBodyTypeData(v: unknown): v is BodyTypeData {
-  const o = v as BodyTypeData | null;
-  return !!o && typeof o === 'object' && BODY_TYPES.includes(o.type) && typeof o.balance === 'object';
+/** 저장된 골격 값(SkeletonData) → 리포트용. 타입이 없으면 null. */
+export function bodyTypeOf(skeleton: unknown): BodyTypeData | null {
+  const o = skeleton as { type?: unknown; types?: unknown[]; balance?: BalanceSel } | null | undefined;
+  if (!o || typeof o !== 'object') return null;
+  const list = (Array.isArray(o.types) ? o.types : [o.type]).filter(isBodyType);
+  const type = isBodyType(o.type) ? o.type : list[0];
+  if (!type) return null;
+  return {
+    type,
+    others: list.filter((t) => t !== type),
+    balance: o.balance && typeof o.balance === 'object' ? o.balance : {},
+  };
 }

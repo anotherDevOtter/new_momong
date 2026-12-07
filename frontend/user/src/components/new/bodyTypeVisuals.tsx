@@ -1,0 +1,298 @@
+'use client';
+
+// 체형 진단 시각자료 — 전부 SVG 로 직접 그린다.
+// 이미지 파일을 쓰지 않는 이유: 흑백 라인 톤을 화면·리포트·PDF 에서 똑같이 유지하고,
+// html2canvas(PDF) 가 필터 없이도 그대로 찍을 수 있게. 그래서 feTurbulence 같은 필터는 쓰지 않는다.
+
+import React, { useId } from 'react';
+import type { BalanceKey, BodyType } from './bodyTypeData';
+
+const INK = '#111111';
+const LINE = '#BBBBB6';
+const SOFT = '#F2F2EE';
+
+// ── 체형 실루엣 ─────────────────────────────────────────────────────
+
+/** 오른쪽 반쪽 윤곽 [반폭, y] — 위(목)에서 아래(허벅지)로. 왼쪽은 좌우 대칭으로 만든다. */
+const SHAPES: Record<BodyType, [number, number][]> = {
+  // 넓고 곧은 어깨 · 입체적인 가슴 · 굴곡 적은 허리 · 매끈한 골반
+  straight: [[7, 6], [7, 14], [30, 20], [35, 26], [31, 46], [28, 62], [25, 80], [28, 100], [29, 116], [26, 150]],
+  // 좁고 경사진 어깨 · 잘록한 허리 · 둥근 골반
+  wave: [[6, 6], [6, 15], [22, 22], [28, 30], [25, 46], [22, 62], [18, 78], [27, 100], [31, 114], [27, 150]],
+  // 넓고 각진 어깨 · 굴곡 적은 박스형 · 긴 프레임
+  natural: [[7.5, 6], [7.5, 13], [34, 17], [39, 22], [33, 44], [30, 62], [28, 80], [30, 100], [30, 116], [27, 150]],
+};
+
+/** 점들을 지나는 부드러운 곡선 (Catmull-Rom → 3차 베지어) */
+function smooth(pts: [number, number][]): string {
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] ?? p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+
+const CX = 50;
+function outline(type: BodyType): string {
+  const half = SHAPES[type];
+  const right = half.map(([w, y]) => [CX + w, y] as [number, number]);
+  const left = [...half].reverse().map(([w, y]) => [CX - w, y] as [number, number]);
+  // 오른쪽 위→아래, 밑단 가로질러, 왼쪽 아래→위
+  return `${smooth(right)} L${left[0][0]},${left[0][1]} ${smooth(left).replace(/^M[^C]+/, '')} Z`;
+}
+
+/** 부위별 표시 위치 (실루엣 좌표계) */
+const PART_Y: Record<BalanceKey, number> = {
+  shoulder: 24, chest: 44, waist: 78, pelvis: 108, leg: 146, center: 0,
+};
+
+/** 몸 중심 — 체형마다 무게가 실리는 구간 */
+const CENTER_BAND: Record<BodyType, [number, number]> = {
+  straight: [22, 70], wave: [70, 120], natural: [16, 150],
+};
+
+function halfWidthAt(type: BodyType, y: number): number {
+  const s = SHAPES[type];
+  for (let i = 0; i < s.length - 1; i++) {
+    const [w1, y1] = s[i];
+    const [w2, y2] = s[i + 1];
+    if (y >= y1 && y <= y2) return w1 + ((w2 - w1) * (y - y1)) / (y2 - y1);
+  }
+  return s[s.length - 1][0];
+}
+
+/**
+ * 토르소 실루엣. highlight 를 주면 그 부위에 굵은 가로선을 긋는다.
+ * center 는 해당 체형의 몸 중심 구간을 옅게 칠한다.
+ */
+export function BodySilhouette({
+  type, highlight, size = 80, inverted = false, centerOf,
+}: {
+  type: BodyType;
+  highlight?: BalanceKey;
+  /** 세로 길이(px) */
+  size?: number;
+  /** 검정 배경 위에 그릴 때 */
+  inverted?: boolean;
+  /** highlight='center' 일 때 칠할 구간의 기준 체형 (없으면 type) */
+  centerOf?: BodyType;
+}) {
+  const clip = useId();
+  const stroke = inverted ? '#FFFFFF' : highlight ? LINE : INK;
+  const accent = inverted ? '#FFFFFF' : INK;
+  const d = outline(type);
+  const w = (size * 100) / 156;
+  return (
+    <svg width={w} height={size} viewBox="0 0 100 156" aria-hidden style={{ display: 'block', flexShrink: 0 }}>
+      <defs>
+        <clipPath id={clip}><path d={d} /></clipPath>
+      </defs>
+      {highlight === 'center' && (() => {
+        const [a, b] = CENTER_BAND[centerOf ?? type];
+        return <rect x={0} y={a} width={100} height={b - a} fill={inverted ? 'rgba(255,255,255,0.25)' : '#DADAD5'} clipPath={`url(#${clip})`} />;
+      })()}
+      <path d={d} fill="none" stroke={stroke} strokeWidth={highlight ? 2.2 : 1.6} strokeLinejoin="round" />
+      {highlight && highlight !== 'center' && (() => {
+        const y = PART_Y[highlight];
+        const hw = halfWidthAt(type, y) + 6;
+        return <line x1={CX - hw} x2={CX + hw} y1={y} y2={y} stroke={accent} strokeWidth={5} strokeLinecap="round" />;
+      })()}
+    </svg>
+  );
+}
+
+// ── 핏 흐름 ─────────────────────────────────────────────────────────
+
+/** 핏 흐름 — 직선 / 곡선 / 루즈 를 세 줄로 */
+export function FlowIcon({ type, size = 40 }: { type: BodyType; size?: number }) {
+  const paths: Record<BodyType, string[]> = {
+    straight: ['M12 6 L12 34', 'M20 6 L20 34', 'M28 6 L28 34'],
+    wave: ['M12 6 C4 16 20 24 12 34', 'M20 6 C12 16 28 24 20 34', 'M28 6 C20 16 36 24 28 34'],
+    natural: ['M14 6 C10 18 8 26 6 34', 'M20 6 L20 34', 'M26 6 C30 18 32 26 34 34'],
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden style={{ display: 'block', flexShrink: 0 }}>
+      {paths[type].map((p) => <path key={p} d={p} fill="none" stroke={INK} strokeWidth={1.6} strokeLinecap="round" />)}
+    </svg>
+  );
+}
+
+// ── 넥라인 ─────────────────────────────────────────────────────────
+
+const NECK: Record<string, string> = {
+  '브이': 'M4 10 L15 10 L20 24 L25 10 L36 10',
+  '유': 'M4 10 L14 10 L14 17 Q20 27 26 17 L26 10 L36 10',
+  '라운드': 'M4 10 L13 10 Q20 21 27 10 L36 10',
+  '스퀘어': 'M4 10 L13 10 L13 19 L27 19 L27 10 L36 10',
+  '보트': 'M4 13 L7 10 Q20 15 33 10 L36 13',
+  '오프숄더': 'M4 17 Q20 22 36 17',
+};
+
+export function NecklineIcon({ name, size = 40 }: { name: string; size?: number }) {
+  const d = NECK[name];
+  if (!d) return null;
+  return (
+    <svg width={size} height={size * 0.8} viewBox="0 0 40 32" aria-hidden style={{ display: 'block' }}>
+      {/* 몸판 */}
+      <path d="M4 10 L4 30 M36 10 L36 30" stroke={LINE} strokeWidth={1.2} fill="none" />
+      {name === '오프숄더' && <path d="M4 10 Q8 6 12 8 M36 10 Q32 6 28 8" stroke={LINE} strokeWidth={1.2} fill="none" strokeDasharray="2 2" />}
+      <path d={d} stroke={INK} strokeWidth={1.8} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// ── 옷 실루엣 ─────────────────────────────────────────────────────
+
+export type GarmentKind = 'top' | 'bottom' | 'dress';
+
+const GARMENT: Record<GarmentKind, Record<BodyType, string>> = {
+  top: {
+    // 직각 어깨 베이직 핏
+    straight: 'M15 10 L25 8 Q30 12 35 8 L45 10 L53 24 L46 27 L44 21 L44 52 L16 52 L16 21 L14 27 L7 24 Z',
+    // 허리 강조 곡선 흐름
+    wave: 'M19 11 L25 8 Q30 13 35 8 L41 11 L49 23 L43 26 L40 20 Q37 34 42 50 L18 50 Q23 34 20 20 L17 26 L11 23 Z',
+    // 오버핏 드롭숄더
+    natural: 'M9 13 L24 8 Q30 12 36 8 L51 13 L58 36 L49 38 L46 27 L48 54 L12 54 L14 27 L11 38 L2 36 Z',
+  },
+  bottom: {
+    // 일자 슬랙스
+    straight: 'M18 6 L42 6 L44 54 L33 54 L30 20 L27 54 L16 54 Z',
+    // 하이웨스트 플레어 스커트
+    wave: 'M22 6 L38 6 L39 12 L52 50 Q30 55 8 50 L21 12 Z',
+    // 와이드 팬츠
+    natural: 'M17 6 L43 6 L53 54 L34 54 L30 22 L26 54 L7 54 Z',
+  },
+  dress: {
+    // 심플 스트레이트 미디
+    straight: 'M22 6 L27 6 Q30 10 33 6 L38 6 L41 18 L38 22 L40 54 L20 54 L22 22 L19 18 Z',
+    // 허리라인 강조 플레어
+    wave: 'M23 6 L27 6 Q30 10 33 6 L37 6 L39 17 L35 25 L50 52 Q30 57 10 52 L25 25 L21 17 Z',
+    // 루즈핏 셔츠원피스
+    natural: 'M15 7 L25 5 L30 11 L35 5 L45 7 L49 22 L46 54 L14 54 L11 22 Z',
+  },
+};
+
+export function GarmentIcon({ kind, type, size = 44 }: { kind: GarmentKind; type: BodyType; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 60 60" aria-hidden style={{ display: 'block', flexShrink: 0 }}>
+      <path d={GARMENT[kind][type]} fill="#FFFFFF" stroke={INK} strokeWidth={1.5} strokeLinejoin="round" />
+      {kind === 'bottom' && type === 'wave' && <line x1={21} x2={39} y1={12} y2={12} stroke={INK} strokeWidth={1.2} />}
+      {kind === 'dress' && type === 'wave' && <line x1={25} x2={35} y1={25} y2={25} stroke={INK} strokeWidth={1.2} />}
+      {kind === 'dress' && type === 'natural' && <line x1={30} x2={30} y1={11} y2={54} stroke={LINE} strokeWidth={1} strokeDasharray="2 2.5" />}
+    </svg>
+  );
+}
+
+// ── 소재 스와치 ─────────────────────────────────────────────────────
+
+type Swatch = { bg: string; draw: (id: string) => React.ReactNode; fill: (id: string) => string };
+
+/** 각 소재의 질감을 단순한 반복 패턴으로 */
+const FABRIC: Record<string, Swatch> = {
+  '캐시미어': {
+    bg: '#CDBBA1',
+    draw: (id) => (
+      <pattern id={id} width={8} height={8} patternUnits="userSpaceOnUse">
+        <path d="M1 3 q2 -1 3 1 M5 7 q2 -1 3 1" stroke="#E2D5C2" strokeWidth={0.8} fill="none" />
+      </pattern>
+    ),
+    fill: (id) => `url(#${id})`,
+  },
+  '울': {
+    bg: '#2F2F2F',
+    draw: (id) => (
+      <pattern id={id} width={8} height={7} patternUnits="userSpaceOnUse">
+        <path d="M0 1 L4 6 L8 1" stroke="#5A5A5A" strokeWidth={1.1} fill="none" />
+      </pattern>
+    ),
+    fill: (id) => `url(#${id})`,
+  },
+  '면': {
+    bg: '#F1ECE3',
+    draw: (id) => (
+      <pattern id={id} width={4} height={4} patternUnits="userSpaceOnUse">
+        <path d="M0 0.5 H4 M0.5 0 V4" stroke="#DCD4C6" strokeWidth={0.6} />
+      </pattern>
+    ),
+    fill: (id) => `url(#${id})`,
+  },
+  '트위드': {
+    bg: '#B8B0A3',
+    draw: (id) => (
+      <pattern id={id} width={10} height={10} patternUnits="userSpaceOnUse">
+        <path d="M0 2 H4 M6 2 H9" stroke="#6E655A" strokeWidth={1.2} />
+        <path d="M2 5 V9 M7 4 V8" stroke="#EDE8DF" strokeWidth={1.2} />
+        <path d="M3 7 H6" stroke="#9A4A3C" strokeWidth={1} />
+      </pattern>
+    ),
+    fill: (id) => `url(#${id})`,
+  },
+  '폴리': {
+    bg: '#E9DDD2',
+    draw: (id) => (
+      <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#E9DDD2" />
+        <stop offset="0.45" stopColor="#F8F2EC" />
+        <stop offset="0.6" stopColor="#E3D5C8" />
+        <stop offset="1" stopColor="#EEE4DA" />
+      </linearGradient>
+    ),
+    fill: (id) => `url(#${id})`,
+  },
+  '데님': {
+    bg: '#3C4D6B',
+    draw: (id) => (
+      <pattern id={id} width={5} height={5} patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+        <path d="M0 0 V5" stroke="#6A7A98" strokeWidth={1.2} />
+      </pattern>
+    ),
+    fill: (id) => `url(#${id})`,
+  },
+  '골덴': {
+    bg: '#8A683F',
+    draw: (id) => (
+      <pattern id={id} width={5} height={10} patternUnits="userSpaceOnUse">
+        <rect x={0} y={0} width={2.6} height={10} fill="#A27E52" />
+      </pattern>
+    ),
+    fill: (id) => `url(#${id})`,
+  },
+  '린넨': {
+    bg: '#DCD3C2',
+    draw: (id) => (
+      <pattern id={id} width={12} height={12} patternUnits="userSpaceOnUse">
+        <path d="M0 2 H12 M0 7 H5 M7 7 H12 M0 10 H12" stroke="#C7BCA7" strokeWidth={0.7} />
+        <path d="M3 0 V12 M9 0 V5 M9 7 V12" stroke="#E9E2D5" strokeWidth={0.7} />
+      </pattern>
+    ),
+    fill: (id) => `url(#${id})`,
+  },
+};
+
+export function FabricSwatch({ name, size = 56 }: { name: string; size?: number }) {
+  const raw = useId();
+  const id = `fab${raw.replace(/[^a-zA-Z0-9]/g, '')}`;
+  const f = FABRIC[name];
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, width: size }}>
+      <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden style={{ display: 'block', border: `1px solid ${SOFT}` }}>
+        {f ? (
+          <>
+            <defs>{f.draw(id)}</defs>
+            <rect width={56} height={56} fill={f.bg} />
+            <rect width={56} height={56} fill={f.fill(id)} />
+          </>
+        ) : (
+          <rect width={56} height={56} fill={SOFT} />
+        )}
+      </svg>
+      <span style={{ fontSize: 11.5, color: '#555550' }}>{name}</span>
+    </div>
+  );
+}

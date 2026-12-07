@@ -67,6 +67,13 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
       description: '개편 시안 적용본 — 내부 테스트용',
       services: '1WAY (신규) 흐름 + 퍼스널컬러 또는 골격 이미지 진단',
     },
+    // 3WAY 시안 이식본 — 'new' 흐름 + 진단 2축(퍼스널컬러 → 골격). 2WAY(신규) 두 화면을 모두 거친다.
+    {
+      id: 'new3',
+      title: '3WAY 헤어컨설팅 (신규)',
+      description: '개편 시안 적용본 — 내부 테스트용',
+      services: '1WAY (신규) 흐름 + 퍼스널컬러 + 골격 이미지 진단 · 리포트 BODY TYPE 장',
+    },
   ];
 
   // 옵션 A/B(퍼스널컬러·골격)를 고르는 코스. 선택 결과는 `${코스}-${옵션}` 으로 넘어간다
@@ -122,6 +129,7 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
               if (course.id === '1way') return features.courses['1way'];
               if (course.id === 'new') return devCourse;   // 개발 모드에서만
               if (course.id === 'new2') return devCourse && twoWayAvailable;
+              if (course.id === 'new3') return devCourse && features.courses['3way'];
               return true;
             })
             .map((course, index) => (

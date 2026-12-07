@@ -76,6 +76,7 @@ function ConsultingStartInner() {
     'new': '1WAY · 신규',
     'new2-personal': '2WAY 퍼스널컬러 · 신규',
     'new2-skeleton': '2WAY 골격 · 신규',
+    'new3': '3WAY · 신규',
   };
   const title =
     type === 'fit' ? 'FIT 컨설팅 시작' : `${COURSE_TITLE[course] || '3WAY'} 컨설팅 시작`;

@@ -136,20 +136,29 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
   // ───────────────────────────────────────────────────────────────────
   'new2-personal': withAxis('personalColor'),
   'new2-skeleton': withAxis('skeletonImage'),
+
+  // 'new3' — 3WAY 시안 이식본. 2WAY(신규) 의 두 축을 모두 거친다 (퍼스널컬러 → 골격).
+  //   접속: /3way/consulting?course=new3&customerId=<고객 UUID>
+  'new3': withAxes(['personalColor', 'skeletonImage']),
 };
 
 /** 'new'(1WAY 신규) 흐름에 진단 축 화면 하나를 이미지타입 결과 바로 뒤에 끼운다. */
 function withAxis(axis: PageKey): PageKey[] {
+  return withAxes([axis]);
+}
+
+/** 진단 축 화면 여러 개를 순서대로 이미지타입 결과 바로 뒤에 끼운다. */
+function withAxes(axes: PageKey[]): PageKey[] {
   const out: PageKey[] = [];
   for (const s of NEW_STEPS) {
     out.push(s);
-    if (s === 'aiFaceResultDerived') out.push(axis);
+    if (s === 'aiFaceResultDerived') out.push(...axes);
   }
   return out;
 }
 
 /** 시안 이식 흐름(사전설문 요약 · 이목구비 · 헤어컨설팅 · 새 리포트)을 쓰는 코스 */
-const NEW_FLOW_COURSES = ['new', 'new2-personal', 'new2-skeleton'];
+const NEW_FLOW_COURSES = ['new', 'new2-personal', 'new2-skeleton', 'new3'];
 function isNewFlowCourse(course: string): boolean {
   return NEW_FLOW_COURSES.includes(course);
 }
@@ -500,6 +509,7 @@ function Inner() {
         'new': '1WAY (신규 이식 · 개발)',
         'new2-personal': '2WAY (Personal Color) (신규 이식 · 개발)',
         'new2-skeleton': '2WAY (Skeleton Image) (신규 이식 · 개발)',
+        'new3': '3WAY (신규 이식 · 개발)',
       };
       // F6: 알 수 없는 코스는 '1WAY' 로 단정하지 않고 받은 값 그대로 보존
       const courseName = COURSE_NAMES[selectedCourse] || selectedCourse;
@@ -728,6 +738,7 @@ function Inner() {
               hairCondition={hairConsultingData?.condition ?? null}
               hairStyle={hairConsultingData?.style ?? null}
               personalColor={personalColorData}
+              skeleton={skeletonData}
               facePosMap={faceResultPosMap}
               facePhotoUrl={faceImageUrl}
               beforePhoto={beforePhoto}
@@ -772,6 +783,7 @@ function Inner() {
               hairCondition={hairConsultingData?.condition ?? null}
               hairStyle={hairConsultingData?.style ?? null}
               personalColor={personalColorData}
+              skeleton={skeletonData}
               facePosMap={faceResultPosMap}
               facePhotoUrl={faceImageUrl}
               beforePhoto={beforePhoto}
@@ -869,6 +881,7 @@ function Inner() {
     'new': '1WAY · 신규',
     'new2-personal': '2WAY 퍼스널컬러 · 신규',
     'new2-skeleton': '2WAY 골격 · 신규',
+    'new3': '3WAY · 신규',
   };
   const courseChipLabel = COURSE_CHIP[selectedCourse] || selectedCourse;
 
