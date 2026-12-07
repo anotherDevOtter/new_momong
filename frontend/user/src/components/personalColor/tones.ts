@@ -1772,18 +1772,20 @@ export const TONE_BY_KEY: Record<string, ToneData> = Object.fromEntries(TONES.ma
 /**
  * 남자 고객용 톤별 무드보드 (메르시모몽 남자 무드보드 1920×1080 → 1600 폭으로 줄임).
  * 이미지: public/personal-color/male/<key>/fashion.jpg · hair.jpg
- * 여름 트루 · 여름 뮤트는 아직 사진이 없다 → 남자 고객이면 스타일 무드 칸을 비워 둔다.
+ * 패션 무드보드는 12톤 모두 있다. 헤어 스타일 무드보드는 여름 트루 · 여름 뮤트가 아직 없다 → 그 두 톤은 헤어 칸을 숨긴다.
  */
-export const MALE_BOARD_KEYS: ToneKey[] = [
+const MALE_HAIR_KEYS: ToneKey[] = [
   'spring-light', 'spring-true', 'spring-bright',
   'summer-light',
   'autumn-true', 'autumn-mute', 'autumn-dark',
   'winter-bright', 'winter-true', 'winter-dark',
 ];
 
-export function maleBoards(key: ToneKey): { fashion: string; hair: string } | null {
-  if (!MALE_BOARD_KEYS.includes(key)) return null;
-  return { fashion: `/personal-color/male/${key}/fashion.jpg`, hair: `/personal-color/male/${key}/hair.jpg` };
+export function maleBoards(key: ToneKey): { fashion: string; hair: string | null } {
+  return {
+    fashion: `/personal-color/male/${key}/fashion.jpg`,
+    hair: MALE_HAIR_KEYS.includes(key) ? `/personal-color/male/${key}/hair.jpg` : null,
+  };
 }
 
 /** 'male' · '남자' 둘 다 남자로 본다 */

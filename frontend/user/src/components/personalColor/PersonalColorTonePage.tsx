@@ -89,7 +89,7 @@ export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender
         ))}
       </section>
 
-      {/* 02 스타일링 무드 — 남자: 무드보드 두 장 (사진이 아직 없는 톤은 칸을 비운다) */}
+      {/* 02 스타일링 무드 — 남자: 패션 무드보드 + 헤어 스타일 무드보드 (헤어 사진이 아직 없는 톤은 헤어 칸만 숨긴다) */}
       {boards && (
         <section style={{ paddingTop: 40 }}>
           <Label>02 · STYLE MOOD</Label>
@@ -98,8 +98,12 @@ export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender
           <div style={{ background: G9, padding: '14px 18px', marginTop: 16, fontSize: 12, color: G3 }}>
             <b style={{ color: G1 }}>TIP</b>&nbsp;&nbsp;{tone.tip}
           </div>
-          <h3 style={{ fontSize: 20, fontWeight: 400, margin: '32px 0 14px' }}>헤어 스타일 무드</h3>
-          <img src={boards.hair} alt={`${tone.name} 헤어 무드보드`} style={{ width: '100%', display: 'block', border: `1px solid ${G8}` }} />
+          {boards.hair && (
+            <>
+              <h3 style={{ fontSize: 20, fontWeight: 400, margin: '32px 0 14px' }}>헤어 스타일 무드</h3>
+              <img src={boards.hair} alt={`${tone.name} 헤어 무드보드`} style={{ width: '100%', display: 'block', border: `1px solid ${G8}` }} />
+            </>
+          )}
         </section>
       )}
 
