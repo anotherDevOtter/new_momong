@@ -438,7 +438,8 @@ AllowedMethods: ["PUT", "POST", "GET", "HEAD"]
 
 ### 8-2. Frontend (자동)
 - user: Amplify `new_momong-user` 가 `main` 을 watch
-- admin: Amplify `new_momong-admin` 은 **`admin` 브랜치**를 watch — `main` 반영 후 `git push origin origin/main:admin` 필요 (2026-10-18 정리 때 `main` 으로 바꿀 예정)
+- admin: Amplify `new_momong-admin` 도 `main` 을 watch (2026-10-21 `admin` 브랜치에서 변경 · `admin` 브랜치 삭제)
+- 브랜치는 `dev` · `main` 두 개. PR 은 `dev` 로 받고, `dev` 를 `main` 에 빨리감기로 반영한다 (`dev` 는 Amplify 에 연결되지 않아 배포되지 않음)
 - `amplify.yml` 에 각 앱의 appRoot 정의 (`frontend/user`, `frontend/admin`)
 - 빌드 시간: 각 3-5분
 

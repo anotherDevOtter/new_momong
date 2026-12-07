@@ -427,7 +427,7 @@ backend / frontend / Python 서버 변경분 운영 배포 시 매번 확인.
 ### Push (자동 배포 트리거)
 - [ ] `git push origin main`
 - [ ] GitHub Actions backend deploy 성공 확인 ([Actions](https://github.com/anotherDevOtter/new_momong/actions))
-- [ ] Amplify user/admin 빌드 성공 확인 (Amplify 콘솔) — admin 은 `git push origin origin/main:admin` 해야 빌드된다 (브랜치를 `main` 으로 바꾸기 전까지)
+- [ ] Amplify user/admin 빌드 성공 확인 (Amplify 콘솔) — 둘 다 `main` 을 본다
 
 ### 검증 (배포 직후)
 - [ ] backend `/api/docs` 접근 (새 endpoint `pre-surveys/*`, `module-configs` 보이는지)

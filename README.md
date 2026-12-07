@@ -153,8 +153,8 @@ user 얼굴분석 결과 표가 이 설정대로 렌더된다. 처음 보는 측
 - dev: 로컬 `momong_dev` 에 psql 로 실행 / 운영: 서버(`3.36.224.81`)에서 psql 18 로 `momong_prod` 에 실행
 
 ### 운영 배포
-- `git push origin main` → GitHub Actions (backend → Lightsail) + Amplify user **자동 트리거**
-- admin 은 Amplify 가 `admin` 브랜치를 보고 있어 `git push origin origin/main:admin` 도 필요 (2026-10-18 정리 때 `main` 으로 바꿀 예정)
+- 브랜치는 `dev` · `main` 두 개. PR 은 `dev` 로 받고 `git push origin dev:main` (빨리감기) 으로 반영
+- `main` push → GitHub Actions (backend → Lightsail, `backend/` · `deploy/lightsail/` 가 바뀐 경우만) + Amplify user · admin **자동 트리거**
 - DB 마이그레이션 필요 시 push 전에 운영 DB 에 수동 실행
 - 자세한 흐름: [ARCHITECTURE.md §8](./ARCHITECTURE.md#8-배포-흐름)
 
