@@ -802,6 +802,7 @@ function Inner() {
               selectedCourse={selectedCourse}
               imageType={currentImageType}
               ratios={faceResultData?.ratios}
+              personalColorTones={personalColorData?.tones ?? []}
             />
           )}
         </>
