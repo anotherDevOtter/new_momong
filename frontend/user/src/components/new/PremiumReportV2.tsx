@@ -670,7 +670,7 @@ function Page01({ session }: { session: CustomerSession }) {
 // 2WAY(신규) 퍼스널컬러 분석에서 고른 계절의 추천 헤어 컬러를 염색약 차트 피스 5개로 보여준다. (2026-12-06)
 export type ReportPersonalColor = {
   season?: string; seasonName?: string;
-  metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'cool' | null; seasonTones?: string[];
+  metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'neutral' | 'cool' | null; seasonTones?: string[];
   /** 중복 선택 (2026-12-07) — 있으면 이쪽을 쓴다. 없으면(예전 기록) 위 단일 값으로 그린다 */
   metals?: string[]; baseTones?: string[]; seasons?: string[]; toneMap?: Record<string, string[]>;
 } | null;

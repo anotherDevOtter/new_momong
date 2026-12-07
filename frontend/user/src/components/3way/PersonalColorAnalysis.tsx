@@ -9,13 +9,11 @@ export interface PersonalColorData {
   // ↓ 2WAY(신규) 화면(showToneTable)에서 고른 값. 다른 코스는 비어 있다.
   /** TYPE 표 — 어울리는 메탈 */
   metal?: 'gold' | 'silver' | null;
-  /** TYPE 표 — 베이스 톤 */
-  baseTone?: 'warm' | 'cool' | null;
+  /** TYPE 표 — 베이스 톤 (가운데 뉴트럴 포함) */
+  baseTone?: 'warm' | 'neutral' | 'cool' | null;
   /** 계절 표 — 첫 번째로 고른 계절 칸 안에서 체크한 톤 (bright · light · mute · deep · warm · cool) */
   seasonTones?: string[];
-  // ↓ 중복 선택 (2026-12-07). 위 metal · baseTone · season · seasonTones 는 이 목록의 첫 값이다 (예전 기록·리포트 호환)
-  metals?: ('gold' | 'silver')[];
-  baseTones?: ('warm' | 'cool')[];
+  // ↓ 계절 · 계절별 톤 중복 선택 (2026-12-07). 위 season · seasonTones 는 첫 계절 값이다 (예전 기록·리포트 호환)
   /** 고른 계절들 — 고른 순서 */
   seasons?: string[];
   /** 계절별로 체크한 톤 */
@@ -43,10 +41,10 @@ interface PersonalColorAnalysisProps {
 }
 
 export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable = false }: PersonalColorAnalysisProps) {
-  // 2WAY(신규) 화면은 모두 중복 선택 — TYPE 둘 다, TONE 둘 다, 계절 여러 개, 계절마다 톤 여러 개 (2026-12-07)
+  // 2WAY(신규) 화면: TYPE · TONE 은 하나만, 계절과 계절별 톤은 여러 개 (2026-12-07)
   const [seasonList, setSeasonList] = useState<string[]>([]);
-  const [metals, setMetals] = useState<('gold' | 'silver')[]>([]);
-  const [baseTones, setBaseTones] = useState<('warm' | 'cool')[]>([]);
+  const [metal, setMetal] = useState<'gold' | 'silver' | null>(null);
+  const [baseTone, setBaseTone] = useState<'warm' | 'neutral' | 'cool' | null>(null);
   // 계절별로 체크한 톤. 줄 번호로 들고 있다 (칸을 정확히 가리키려고)
   const [toneRows, setToneRows] = useState<Record<string, number[]>>({});
   const selectedSeason = seasonList[0] ?? '';
@@ -123,7 +121,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
 
   // 선택값 변경 시 부모로 전달 (B1: 저장 누락 방지)
   useEffect(() => {
-    if (!selectedSeason && !metals.length && !baseTones.length) return;
+    if (!selectedSeason && !metal && !baseTone) return;
     const name = seasons.find((s) => s.id === selectedSeason)?.name ?? '';
     const toneMap = Object.fromEntries(
       seasonList.map((id) => [id, (toneRows[id] ?? []).map((r) => SEASON_TONES[id][r])]),
@@ -133,11 +131,9 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
       seasonName: name,
       ...(showToneTable
         ? {
-            metal: metals[0] ?? null,
-            baseTone: baseTones[0] ?? null,
+            metal,
+            baseTone,
             seasonTones: selectedSeason ? toneMap[selectedSeason] : [],
-            metals,
-            baseTones,
             seasons: seasonList,
             toneMap,
           }
@@ -145,7 +141,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
     });
     // seasons 는 컴포넌트 내 상수라 deps 불필요
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seasonList, metals, baseTones, toneRows]);
+  }, [seasonList, metal, baseTone, toneRows]);
 
   return (
     <div className="min-h-screen bg-white px-8 pt-24 pb-40">
@@ -173,10 +169,10 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
           >
             {/* 표 대신 시각 자료가 곧 선택지다 — 그림 아래 글자를 눌러 고른다 */}
             <TypePicker
-              metals={metals}
-              baseTones={baseTones}
-              onMetal={(m) => setMetals((prev) => toggleIn(prev, m))}
-              onTone={(t) => setBaseTones((prev) => toggleIn(prev, t))}
+              metal={metal}
+              baseTone={baseTone}
+              onMetal={(m) => setMetal((prev) => (prev === m ? null : m))}
+              onTone={(t) => setBaseTone((prev) => (prev === t ? null : t))}
             />
 
             <SeasonBoard seasons={seasonList} toneRows={toneRows} onPick={toggleSeason} onTone={toggleTone} />
@@ -308,21 +304,21 @@ function PickText({ label, on, onClick }: { label: string; on: boolean; onClick:
   );
 }
 
-function TypePicker({ metals, baseTones, onMetal, onTone }: {
-  metals: ('gold' | 'silver')[]; baseTones: ('warm' | 'cool')[];
-  onMetal: (m: 'gold' | 'silver') => void; onTone: (t: 'warm' | 'cool') => void;
+function TypePicker({ metal, baseTone, onMetal, onTone }: {
+  metal: 'gold' | 'silver' | null; baseTone: 'warm' | 'neutral' | 'cool' | null;
+  onMetal: (m: 'gold' | 'silver') => void; onTone: (t: 'warm' | 'neutral' | 'cool') => void;
 }) {
-  // 톤 막대 위 점: 웜은 왼쪽, 쿨은 오른쪽 — 둘 다 고르면 점도 둘. 안 골랐으면 가운데(흐리게)
-  const dots = baseTones.length ? baseTones.map((t) => (t === 'warm' ? '12%' : '88%')) : ['50%'];
+  // 톤 막대 위 점: 웜은 왼쪽, 뉴트럴은 가운데, 쿨은 오른쪽. 안 골랐으면 가운데(흐리게)
+  const dot = baseTone === 'warm' ? '12%' : baseTone === 'cool' ? '88%' : '50%';
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 border border-[#EBEBEB] bg-white">
       <div className="p-6 sm:border-r border-b sm:border-b-0 border-[#EBEBEB]">
         <p className={CAPTION}>TYPE</p>
         <div className="mt-4 flex items-start justify-around">
           {(['gold', 'silver'] as const).map((m) => {
-            const on = metals.includes(m);
+            const on = metal === m;
             return (
-              <div key={m} className="flex flex-col items-center gap-2 transition-opacity" style={{ opacity: metals.length && !on ? 0.6 : 1 }}>
+              <div key={m} className="flex flex-col items-center gap-2 transition-opacity" style={{ opacity: metal && !on ? 0.6 : 1 }}>
                 <button
                   type="button"
                   aria-label={m}
@@ -343,18 +339,15 @@ function TypePicker({ metals, baseTones, onMetal, onTone }: {
         <p className={CAPTION}>TONE</p>
         <div className="flex-1 flex items-center">
           <div className="relative w-full h-4 rounded-full" style={{ background: 'linear-gradient(90deg, #E8955A 0%, #F2D3B3 48%, #CBD6E6 52%, #7F9CC6 100%)' }}>
-            {dots.map((left) => (
-              <span
-                key={left}
-                className="absolute top-1/2 w-5 h-5 rounded-full bg-white border-2 border-[#111111] transition-all"
-                style={{ left, transform: 'translate(-50%, -50%)', opacity: baseTones.length ? 1 : 0.25 }}
-              />
-            ))}
+            <span
+              className="absolute top-1/2 w-5 h-5 rounded-full bg-white border-2 border-[#111111] transition-all"
+              style={{ left: dot, transform: 'translate(-50%, -50%)', opacity: baseTone ? 1 : 0.25 }}
+            />
           </div>
         </div>
         <div className="flex justify-between gap-2">
-          {(['warm', 'cool'] as const).map((t) => (
-            <PickText key={t} label={t.toUpperCase()} on={baseTones.includes(t)} onClick={() => onTone(t)} />
+          {(['warm', 'neutral', 'cool'] as const).map((t) => (
+            <PickText key={t} label={t.toUpperCase()} on={baseTone === t} onClick={() => onTone(t)} />
           ))}
         </div>
       </div>

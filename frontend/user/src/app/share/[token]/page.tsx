@@ -109,7 +109,7 @@ type SharedThreeWay = {
   /** 예전 '헤어질감' 화면이 저장하던 값. 화면을 뺀 뒤로는 새로 안 쌓인다 */
   hairTexture?: Record<string, string | null> | null;
   /** 2WAY(신규) 퍼스널컬러 결과 — 리포트의 '어울리는 헤어 컬러' */
-  personalColor?: { season?: string; seasonName?: string; metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'cool' | null; seasonTones?: string[]; metals?: string[]; baseTones?: string[]; seasons?: string[]; toneMap?: Record<string, string[]> } | null;
+  personalColor?: { season?: string; seasonName?: string; metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'neutral' | 'cool' | null; seasonTones?: string[]; metals?: string[]; baseTones?: string[]; seasons?: string[]; toneMap?: Record<string, string[]> } | null;
   cycleData?: { selectedMonths?: unknown[]; directions?: string[]; changeLevel?: number; todayServices?: string[]; subSelections?: Record<string, string> } | null;
 };
 
