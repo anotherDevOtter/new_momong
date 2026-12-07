@@ -1,12 +1,14 @@
 'use client';
 
-// 체형 진단 시각자료 — 전부 SVG 로 직접 그린다.
+// 체형 진단 시각자료 — 기본은 SVG 로 직접 그린다. 타입·실루엣·소재는
+// public/new/body/ 에 이미지가 있으면 그걸 쓴다 (bodyAssets.tsx).
 // 이미지 파일을 쓰지 않는 이유: 흑백 라인 톤을 화면·리포트·PDF 에서 똑같이 유지하고,
 // html2canvas(PDF) 가 필터 없이도 그대로 찍을 수 있게. 그래서 feTurbulence 같은 필터는 쓰지 않는다.
 
 import React, { useId } from 'react';
 import type { BalanceKey, BodyType } from './bodyTypeData';
 import type { SilhouetteId } from './bodyTypeGuide';
+import { AssetImage, bodyAsset } from './bodyAssets';
 
 const INK = '#111111';
 const LINE = '#BBBBB6';
@@ -315,7 +317,9 @@ export function FabricSwatch({ name, size = 56 }: { name: string; size?: number 
   const f = FABRIC[ALIAS[name] ?? name];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, minWidth: size }}>
-      <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden style={{ display: 'block', border: `1px solid ${SOFT}` }}>
+      <div style={{ border: `1px solid ${SOFT}` }}>
+      <AssetImage src={bodyAsset.fabric(name)} alt={name} width={size} height={size}>
+      <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden style={{ display: 'block' }}>
         {f ? (
           <>
             <defs>{f.draw(id)}</defs>
@@ -326,6 +330,8 @@ export function FabricSwatch({ name, size = 56 }: { name: string; size?: number 
           <rect width={56} height={56} fill={SOFT} />
         )}
       </svg>
+      </AssetImage>
+      </div>
       <span style={{ fontSize: 11.5, color: '#555550', whiteSpace: 'nowrap' }}>{name}</span>
     </div>
   );
@@ -350,6 +356,7 @@ const SHAPE_BODY: Record<SilhouetteId, React.ReactNode> = {
 export function SilhouetteShape({ id, active = true, size = 96 }: { id: SilhouetteId; active?: boolean; size?: number }) {
   const stroke = active ? INK : '#C9C9C4';
   return (
+    <AssetImage src={bodyAsset.silhouette(id)} alt={`${id}형 실루엣`} width={(size * 100) / 200} height={size} dim={!active}>
     <svg width={(size * 100) / 200} height={size} viewBox="0 0 100 200" aria-hidden style={{ display: 'block' }}>
       <circle cx={50} cy={16} r={10} fill="none" stroke={stroke} strokeWidth={1.6} />
       <line x1={50} y1={26} x2={50} y2={34} stroke={stroke} strokeWidth={1.6} />
@@ -358,5 +365,6 @@ export function SilhouetteShape({ id, active = true, size = 96 }: { id: Silhouet
       </g>
       <path d="M42 130 L41 196 M58 130 L59 196" stroke={stroke} strokeWidth={1.6} strokeLinecap="round" />
     </svg>
+    </AssetImage>
   );
 }

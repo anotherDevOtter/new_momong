@@ -11,6 +11,7 @@ import {
   type BalanceKey, type BalanceSel, type BodyType, type BodyTypeData,
 } from './bodyTypeData';
 import { BodySilhouette, FabricSwatch, FlowIcon, GarmentIcon, NecklineIcon, SilhouetteShape, type GarmentKind } from './bodyTypeVisuals';
+import { AssetImage, bodyAsset } from './bodyAssets';
 import { BODY_TAGLINE, SILHOUETTE_NOTE, TYPE_GUIDE, silhouetteOf } from './bodyTypeGuide';
 
 const G1 = '#111111';
@@ -305,7 +306,9 @@ export function BodyTypeHeadline({ data }: { data: BodyTypeData }) {
         )}
       </div>
       <div className="justify-self-center sm:justify-self-end" style={{ background: G9, padding: '22px 26px' }}>
-        <BodySilhouette type={data.type} size={170} />
+        <AssetImage src={bodyAsset.type(data.type)} alt={`${BODY_TYPE_INFO[data.type].ko} 체형`} width={150} height={200}>
+          <BodySilhouette type={data.type} size={170} />
+        </AssetImage>
       </div>
     </div>
   );
