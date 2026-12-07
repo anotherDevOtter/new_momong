@@ -120,14 +120,14 @@ type SharedThreeWay = {
  * 로그인 없이 열리므로 분석을 다시 조회할 수 없다 → 저장해 둔 값만으로 그린다.
  */
 /** 상담에서 고른 퍼스널컬러 톤 페이지들. 고른 톤이 없으면 아무것도 그리지 않는다 */
-function SharedToneSection({ three }: { three: SharedThreeWay }) {
+function SharedToneSection({ three, gender }: { three: SharedThreeWay; gender?: string | null }) {
   const tones = (three.personalColor?.tones ?? []).map(k => TONE_BY_KEY[k]).filter(Boolean);
   if (!tones.length) return null;
   return (
     <div className="max-w-3xl mx-auto mt-8 space-y-8">
       {tones.map(t => (
         <div key={t.key} className="bg-white p-6 md:p-12">
-          <PersonalColorTonePage tone={t} />
+          <PersonalColorTonePage tone={t} gender={gender} />
         </div>
       ))}
     </div>
@@ -165,7 +165,7 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
           facePosMap={three.faceItemPositions ?? {}}
           initialSubSel={three.cycleData?.subSelections ?? {}}
         />
-        <SharedToneSection three={three} />
+        <SharedToneSection three={three} gender={data.clientInfo?.gender} />
       </div>
     );
   }
@@ -188,7 +188,7 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
         faceNumbers={three.faceNumbers ?? {}}
         facePosMap={three.faceItemPositions ?? {}}
       />
-      <SharedToneSection three={three} />
+      <SharedToneSection three={three} gender={data.clientInfo?.gender} />
     </div>
   );
 }
