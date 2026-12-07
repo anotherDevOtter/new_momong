@@ -6,6 +6,7 @@
 
 import React, { useId } from 'react';
 import type { BalanceKey, BodyType } from './bodyTypeData';
+import type { SilhouetteId } from './bodyTypeGuide';
 
 const INK = '#111111';
 const LINE = '#BBBBB6';
@@ -275,12 +276,45 @@ const FABRIC: Record<string, Swatch> = {
   },
 };
 
+function pat(w: number, h: number, body: React.ReactNode, rotate?: number) {
+  return function drawPattern(id: string) {
+    return <pattern id={id} width={w} height={h} patternUnits="userSpaceOnUse" patternTransform={rotate ? `rotate(${rotate})` : undefined}>{body}</pattern>;
+  };
+}
+function grad(stops: [number, string][], x2 = 1, y2 = 1) {
+  return function drawGradient(id: string) {
+    return (
+      <linearGradient id={id} x1="0" y1="0" x2={x2} y2={y2}>
+        {stops.map(([o, c]) => <stop key={o} offset={o} stopColor={c} />)}
+      </linearGradient>
+    );
+  };
+}
+const url = (id: string) => `url(#${id})`;
+
+Object.assign(FABRIC, {
+  '실크': { bg: '#EFE3D6', draw: grad([[0, '#E8D9C8'], [0.4, '#FBF5EE'], [0.55, '#E2D0BC'], [1, '#F1E6DA']], 1, 0.6), fill: url },
+  '가죽': { bg: '#3A2A22', draw: pat(6, 6, <><circle cx={1.5} cy={1.5} r={0.7} fill="#4E3A2F" /><circle cx={4.5} cy={4} r={0.6} fill="#2E211B" /></>), fill: url },
+  '하드한 가죽': { bg: '#1E1B1A', draw: pat(6, 6, <><circle cx={1.5} cy={1.5} r={0.7} fill="#33302E" /><circle cx={4.5} cy={4} r={0.6} fill="#111" /></>), fill: url },
+  '레이스': { bg: '#F4F2EE', draw: pat(12, 12, <><circle cx={6} cy={6} r={3.2} stroke="#BDB8AF" strokeWidth={0.8} fill="none" /><circle cx={0} cy={0} r={2} stroke="#BDB8AF" strokeWidth={0.8} fill="none" /><circle cx={12} cy={12} r={2} stroke="#BDB8AF" strokeWidth={0.8} fill="none" /></>), fill: url },
+  '퍼': { bg: '#D9CFC2', draw: pat(6, 6, <path d="M1 5 L2 1 M4 6 L5 2" stroke="#F0EAE2" strokeWidth={1} strokeLinecap="round" />, 15), fill: url },
+  '쉬폰': { bg: '#DDEBE6', draw: grad([[0, '#D3E6DF'], [0.5, '#F1F8F5'], [1, '#CFE2DA']], 0.2, 1), fill: url },
+  '오간자': { bg: '#F2ECEA', draw: pat(4, 4, <path d="M0 0 L4 4 M4 0 L0 4" stroke="#E0D4CF" strokeWidth={0.5} />), fill: url },
+  '로우게이지': { bg: '#E6DDCB', draw: pat(12, 10, <path d="M0 1 L6 9 L12 1" stroke="#C9BCA3" strokeWidth={2.4} fill="none" />), fill: url },
+  '로우게이지 니트': { bg: '#BFB6AA', draw: pat(12, 10, <path d="M0 1 L6 9 L12 1" stroke="#A39A8D" strokeWidth={2.4} fill="none" />), fill: url },
+  '앙고라': { bg: '#EBD7D3', draw: pat(6, 6, <path d="M1 4 q1.5 -2 3 0" stroke="#F7ECEA" strokeWidth={0.9} fill="none" />), fill: url },
+  '무스탕': { bg: '#8A6440', draw: pat(8, 8, <><circle cx={2} cy={2} r={1.6} fill="#E9DCC8" /><circle cx={6} cy={6} r={1.6} fill="#E9DCC8" /></>), fill: url },
+  '마': { bg: '#CFC3A8', draw: pat(10, 10, <path d="M0 2 H10 M0 6 H4 M6 6 H10 M2 0 V10 M7 0 V4 M7 6 V10" stroke="#B9AB8D" strokeWidth={0.8} />), fill: url },
+  '스웨이드': { bg: '#B07A44', draw: grad([[0, '#B98450'], [0.5, '#A66F3A'], [1, '#B88552']]), fill: url },
+});
+const ALIAS: Record<string, string> = { '폴리에스테르': '폴리', '코듀로이': '골덴' };
+
 export function FabricSwatch({ name, size = 56 }: { name: string; size?: number }) {
   const raw = useId();
   const id = `fab${raw.replace(/[^a-zA-Z0-9]/g, '')}`;
-  const f = FABRIC[name];
+  const f = FABRIC[ALIAS[name] ?? name];
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, width: size }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, minWidth: size }}>
       <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden style={{ display: 'block', border: `1px solid ${SOFT}` }}>
         {f ? (
           <>
@@ -292,7 +326,37 @@ export function FabricSwatch({ name, size = 56 }: { name: string; size?: number 
           <rect width={56} height={56} fill={SOFT} />
         )}
       </svg>
-      <span style={{ fontSize: 11.5, color: '#555550' }}>{name}</span>
+      <span style={{ fontSize: 11.5, color: '#555550', whiteSpace: 'nowrap' }}>{name}</span>
     </div>
+  );
+}
+
+// ── 실루엣 9유형 ───────────────────────────────────────────────────────
+// 골격 타입마다 3가지 실루엣(S·M·O / I·A·Q / T·Y·W). 자료의 2D 그림처럼
+// 사람 형태 위에 도형을 얹는 대신, 몸통 자체를 그 도형으로 그려 한눈에 비교하게 한다.
+
+const SHAPE_BODY: Record<SilhouetteId, React.ReactNode> = {
+  S: <path d="M27 34 L73 34 C67 56 58 68 58 80 C58 92 70 108 75 130 L25 130 C30 108 42 92 42 80 C42 68 33 56 27 34 Z" />,
+  M: <rect x={30} y={34} width={40} height={96} rx={3} />,
+  O: <ellipse cx={50} cy={82} rx={29} ry={49} />,
+  I: <rect x={37} y={34} width={26} height={96} rx={4} />,
+  A: <path d="M40 34 L60 34 L76 130 L24 130 Z" />,
+  Q: <path d="M40 34 L60 34 C62 70 82 98 76 130 L24 130 C18 98 38 70 40 34 Z" />,
+  T: <path d="M21 34 L79 34 L62 130 L38 130 Z" />,
+  Y: <path d="M23 34 L77 34 L59 84 L61 130 L39 130 L41 84 Z" />,
+  W: <rect x={25} y={34} width={50} height={96} rx={1} />,
+};
+
+export function SilhouetteShape({ id, active = true, size = 96 }: { id: SilhouetteId; active?: boolean; size?: number }) {
+  const stroke = active ? INK : '#C9C9C4';
+  return (
+    <svg width={(size * 100) / 200} height={size} viewBox="0 0 100 200" aria-hidden style={{ display: 'block' }}>
+      <circle cx={50} cy={16} r={10} fill="none" stroke={stroke} strokeWidth={1.6} />
+      <line x1={50} y1={26} x2={50} y2={34} stroke={stroke} strokeWidth={1.6} />
+      <g fill={active ? 'rgba(17,17,17,0.10)' : 'none'} stroke={stroke} strokeWidth={1.8} strokeLinejoin="round">
+        {SHAPE_BODY[id]}
+      </g>
+      <path d="M42 130 L41 196 M58 130 L59 196" stroke={stroke} strokeWidth={1.6} strokeLinecap="round" />
+    </svg>
   );
 }

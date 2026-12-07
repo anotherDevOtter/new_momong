@@ -102,6 +102,8 @@ export interface BodyTypeData {
   type: BodyType;
   others: BodyType[];
   balance: BalanceSel;
+  /** 세부 실루엣 (S·M·O / I·A·Q / T·Y·W). 대표 타입 기준 */
+  silhouette: string | null;
 }
 
 /** 부위별 표를 세어 타입별 점수로. */
@@ -126,7 +128,7 @@ function isBodyType(v: unknown): v is BodyType {
 
 /** 저장된 골격 값(SkeletonData) → 리포트용. 타입이 없으면 null. */
 export function bodyTypeOf(skeleton: unknown): BodyTypeData | null {
-  const o = skeleton as { type?: unknown; types?: unknown[]; balance?: BalanceSel } | null | undefined;
+  const o = skeleton as { type?: unknown; types?: unknown[]; balance?: BalanceSel; silhouette?: unknown } | null | undefined;
   if (!o || typeof o !== 'object') return null;
   const list = (Array.isArray(o.types) ? o.types : [o.type]).filter(isBodyType);
   const type = isBodyType(o.type) ? o.type : list[0];
@@ -135,5 +137,6 @@ export function bodyTypeOf(skeleton: unknown): BodyTypeData | null {
     type,
     others: list.filter((t) => t !== type),
     balance: o.balance && typeof o.balance === 'object' ? o.balance : {},
+    silhouette: typeof o.silhouette === 'string' ? o.silhouette : null,
   };
 }

@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { NavigationButtons } from './NavigationButtons';
-import { BalanceCheck } from '@/components/new/BodyTypeReport';
-import type { BalanceSel } from '@/components/new/bodyTypeData';
+import { BalanceCheck, SilhouettePicker } from '@/components/new/BodyTypeReport';
+import type { BalanceSel, BodyType } from '@/components/new/bodyTypeData';
 
 // 디자이너가 선택한 골격 타입 결과 — 부모로 끌어올려 저장 (B1)
 export interface SkeletonData {
@@ -15,6 +15,8 @@ export interface SkeletonData {
   pointMap?: Record<string, string[]>;
   /** 밸런스 체크 — 부위(어깨·가슴·허리·골반·다리·몸 중심)별로 고른 타입. 리포트 BODY TYPE 장이 그린다 */
   balance?: BalanceSel;
+  /** 대표 타입의 세부 실루엣 (S·M·O / I·A·Q / T·Y·W) */
+  silhouette?: string | null;
 }
 
 interface SkeletonImageAnalysisProps {
@@ -33,7 +35,10 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
   const [typeList, setTypeList] = useState<string[]>([]);
   const [points, setPoints] = useState<Record<string, string[]>>({});
   const [balance, setBalance] = useState<BalanceSel>({});
+  // 세부 실루엣은 대표 타입(처음 고른 타입)에 딸린다 — 대표가 바뀌면 다시 고른다
+  const [silhouette, setSilhouette] = useState<{ of: string; id: string | null }>({ of: '', id: null });
   const selectedType = typeList[0] ?? '';
+  const silhouetteId = silhouette.of === selectedType ? silhouette.id : null;
   const setSelectedType = (id: string) => setTypeList([id]);
   const toggleType = (id: string) => {
     if (typeList.includes(id)) {
@@ -126,12 +131,12 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
       type: selectedType,
       typeName: name,
       ...(showChart
-        ? { types: typeList, pointMap: Object.fromEntries(typeList.map((id) => [id, points[id] ?? []])), balance }
+        ? { types: typeList, pointMap: Object.fromEntries(typeList.map((id) => [id, points[id] ?? []])), balance, silhouette: silhouetteId }
         : {}),
     });
     // skeletonTypes 는 컴포넌트 내 상수라 deps 불필요
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typeList, points, balance]);
+  }, [typeList, points, balance, silhouetteId]);
 
   return (
     <div className="min-h-screen bg-white px-8 pt-24 pb-40">
@@ -153,6 +158,17 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
         {showChart && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1, duration: 0.6 }} className="mb-12">
             <SkeletonBoard types={typeList} points={points} onPick={toggleType} onPoint={togglePoint} />
+          </motion.div>
+        )}
+
+ {/* 세부 실루엣 — 대표 타입 기준 (Canva '체형/골격' 의 2D 실루엣) */}
+        {showChart && selectedType && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }} className="mb-12">
+            <SilhouettePicker
+              type={selectedType as BodyType}
+              value={silhouetteId}
+              onChange={(id) => setSilhouette({ of: selectedType, id })}
+            />
           </motion.div>
         )}
 

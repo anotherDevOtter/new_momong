@@ -10,7 +10,8 @@ import {
   BALANCE_ITEMS, BODY_TYPES, BODY_TYPE_INFO, FIT_GUIDE, STYLING, suggestType, tally,
   type BalanceKey, type BalanceSel, type BodyType, type BodyTypeData,
 } from './bodyTypeData';
-import { BodySilhouette, FabricSwatch, FlowIcon, GarmentIcon, NecklineIcon, type GarmentKind } from './bodyTypeVisuals';
+import { BodySilhouette, FabricSwatch, FlowIcon, GarmentIcon, NecklineIcon, SilhouetteShape, type GarmentKind } from './bodyTypeVisuals';
+import { BODY_TAGLINE, SILHOUETTE_NOTE, TYPE_GUIDE, silhouetteOf } from './bodyTypeGuide';
 
 const G1 = '#111111';
 const G3 = '#555550';
@@ -217,62 +218,157 @@ function FitGuide({ type }: { type: BodyType }) {
   );
 }
 
-/** 확정한 타입의 핏 가이드 + 스타일링 포인트 + 소재 */
-export function BodyTypeResult({ type }: { type: BodyType }) {
-  const info = BODY_TYPE_INFO[type];
-  const styling = STYLING[type];
+// ── 상담 화면: 실루엣 선택 ────────────────────────────────────────────
+
+/** 대표 골격 타입의 세부 실루엣 3가지 중 하나를 고른다 (S·M·O / I·A·Q / T·Y·W) */
+export function SilhouettePicker({ type, value, onChange }: { type: BodyType; value: string | null; onChange: (id: string | null) => void }) {
+  const guide = TYPE_GUIDE[type];
+  const sel = silhouetteOf(type, value);
   return (
     <div>
-      <Eyebrow>FIT GUIDE</Eyebrow>
-      <div style={{ marginBottom: 48 }}><FitGuide type={type} /></div>
-
-      <Eyebrow>STYLING POINT</Eyebrow>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-6" style={{ marginBottom: 48 }}>
-        {[
-          { title: '살릴 부위', tags: styling.emphasize, kind: 'strong' as const },
-          { title: '피할 스타일링', tags: styling.avoid, kind: 'muted' as const },
-          { title: '스타일 키워드', tags: styling.mood, kind: 'plain' as const },
-        ].map((g) => (
-          <div key={g.title}>
-            <p style={{ fontSize: 12, color: G1, fontWeight: 600, marginBottom: 12 }}>{g.title}</p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {g.tags.map((t) => (
-                <Tag key={t} strong={g.kind === 'strong'} muted={g.kind === 'muted'}>{g.kind === 'plain' ? `#${t}` : t}</Tag>
-              ))}
-            </div>
-          </div>
-        ))}
+      <div className="flex items-baseline justify-between mb-2">
+        <h3 className="text-[17px] font-semibold text-[#111111] tracking-[-0.01em]">실루엣</h3>
+        <span style={{ fontFamily: MONO, fontSize: 11, color: G4 }}>{BODY_TYPE_INFO[type].en}</span>
       </div>
+      <p className="text-[13px] text-[#888888] mb-5">{SILHOUETTE_NOTE}</p>
+      <div className="grid grid-cols-3 gap-2">
+        {guide.silhouettes.map((sh) => {
+          const on = value === sh.id;
+          return (
+            <button
+              key={sh.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(on ? null : sh.id)}
+              className={`flex flex-col items-center gap-3 pt-5 pb-4 px-2 border transition-colors ${on ? 'border-[#111111] shadow-[inset_0_0_0_1px_#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'}`}
+            >
+              <SilhouetteShape id={sh.id} active={on || !value} size={110} />
+              <span className="text-[15px] font-semibold text-[#111111]">{sh.label}</span>
+              <span className="text-[12px] text-[#888888] -mt-2">{sh.shape}</span>
+            </button>
+          );
+        })}
+      </div>
+      {sel && (
+        <div className="mt-4 border border-[#EEEEEE] p-4 sm:p-5">
+          <p className="text-[13px] text-[#555555] leading-relaxed mb-4">{sel.desc}</p>
+          {/* 상담 중 바로 짚어 줄 수 있게 — 리포트 ITEM 칸과 같은 내용 */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[
+              { title: 'Best 아이템', items: sel.best, good: true },
+              { title: 'Worst 아이템', items: sel.worst, good: false },
+            ].map((g) => (
+              <div key={g.title}>
+                <p className={`text-[12px] font-semibold mb-2 ${g.good ? 'text-[#111111]' : 'text-[#999999]'}`}>{g.title}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {g.items.map((it) => (
+                    <span key={it} className={`text-[12px] px-2 py-1 border ${g.good ? 'border-[#111111] text-[#111111]' : 'border-[#E5E5E5] text-[#999999]'}`}>
+                      {g.good ? '' : '× '}{it}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
-      <Eyebrow>FABRIC</Eyebrow>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
-        {info.fabrics.map((f) => <FabricSwatch key={f} name={f} size={64} />)}
+// ── 리포트 본문 ──────────────────────────────────────────────────────
+
+/** 타입 머리 — 영문명 · 실루엣 · 2D 특징 목록 + 토르소 그림 */
+export function BodyTypeHeadline({ data }: { data: BodyTypeData }) {
+  const info = BODY_TYPE_INFO[data.type];
+  const guide = TYPE_GUIDE[data.type];
+  const sh = silhouetteOf(data.type, data.silhouette);
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-8 sm:gap-12 items-start">
+      <div>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 8, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 44, fontWeight: 200, color: G1, letterSpacing: '0.02em', lineHeight: 1 }}>{info.en}</span>
+          <span style={{ fontSize: 15, color: G3 }}>{info.ko}{sh ? ` ${sh.label}` : ''}</span>
+        </div>
+        {sh && <p style={{ fontSize: 13, color: G4, marginBottom: 18 }}>{sh.shape}</p>}
+        <ul style={{ listStyle: 'none', padding: 0, margin: '18px 0 0' }}>
+          {guide.traits.map((t, i) => (
+            <li key={t} style={{ display: 'flex', gap: 10, fontSize: 13.5, color: i === 0 ? G1 : G3, fontWeight: i === 0 ? 600 : 400, lineHeight: 1.7, padding: '3px 0' }}>
+              <span style={{ color: G6 }}>—</span>{t}
+            </li>
+          ))}
+        </ul>
+        {data.others.length > 0 && (
+          <p style={{ fontSize: 12, color: G4, marginTop: 14 }}>
+            함께 보이는 타입 · {data.others.map((t) => BODY_TYPE_INFO[t].ko).join(', ')}
+          </p>
+        )}
+      </div>
+      <div className="justify-self-center sm:justify-self-end" style={{ background: G9, padding: '22px 26px' }}>
+        <BodySilhouette type={data.type} size={170} />
       </div>
     </div>
   );
 }
 
-/** 타입 머리 — 실루엣 + 큰 영문명 + 한 줄 요약 + 키워드 */
-export function BodyTypeHeadline({ type, others = [] }: { type: BodyType; others?: BodyType[] }) {
-  const info = BODY_TYPE_INFO[type];
+/** 실루엣 3종 비교 — 고른 것만 진하게 */
+function SilhouetteRow({ data }: { data: BodyTypeData }) {
+  const guide = TYPE_GUIDE[data.type];
+  const sel = silhouetteOf(data.type, data.silhouette);
   return (
-    <div className="grid grid-cols-[1fr_auto] gap-6 sm:gap-10 items-center">
-      <div>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 40, fontWeight: 200, color: G1, letterSpacing: '0.02em', lineHeight: 1 }}>{info.en}</span>
-          <span style={{ fontSize: 14, color: G4 }}>{info.ko}</span>
+    <div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+        {guide.silhouettes.map((sh) => {
+          const on = !sel || sel.id === sh.id;
+          const picked = sel?.id === sh.id;
+          return (
+            <div key={sh.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '20px 8px 16px', border: `1px solid ${picked ? G1 : G7}`, background: picked ? '#FFFFFF' : G9 }}>
+              <SilhouetteShape id={sh.id} active={on} size={120} />
+              <span style={{ fontSize: 15, fontWeight: 600, color: on ? G1 : G5 }}>{sh.label}</span>
+              <span style={{ fontSize: 11.5, color: on ? G4 : G6, marginTop: -6 }}>{sh.shape}</span>
+            </div>
+          );
+        })}
+      </div>
+      {sel ? (
+        <div style={{ marginTop: 20 }}>
+          <p style={{ fontSize: 14, color: G1, lineHeight: 1.75 }}>{sel.desc}</p>
+          <p style={{ fontSize: 12, color: G4, marginTop: 8 }}>대표 연예인 · {sel.celebs.join(' / ')}</p>
         </div>
-        <p style={{ fontSize: 14, color: G3, lineHeight: 1.75, marginBottom: 16, maxWidth: 460 }}>{info.summary}</p>
-        <p style={{ fontSize: 12, color: G4 }}>{info.keywords.map((k) => `#${k}`).join('  ')}</p>
-        {others.length > 0 && (
-          <p style={{ fontSize: 12, color: G4, marginTop: 10 }}>
-            함께 보이는 타입 · {others.map((t) => BODY_TYPE_INFO[t].ko).join(', ')}
-          </p>
-        )}
+      ) : null}
+      <p style={{ fontSize: 11.5, color: G5, marginTop: 14 }}>{SILHOUETTE_NOTE}</p>
+    </div>
+  );
+}
+
+/** Best / Worst — 두 줄 목록. Worst 는 취소선 없이 × 로만 구분해 읽기 쉽게 */
+function BestWorst({ best, worst, bestNote, worstNote, render }: {
+  best: string[]; worst: string[]; bestNote?: string; worstNote?: string;
+  render?: (name: string, good: boolean) => React.ReactNode;
+}) {
+  const col = (title: string, note: string | undefined, items: string[], good: boolean) => (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, paddingBottom: 10, borderBottom: `1px solid ${good ? G1 : G6}`, marginBottom: 12 }}>
+        <span style={{ fontSize: 15, fontWeight: 700, color: good ? G1 : G4, letterSpacing: '0.02em' }}>{title}</span>
+        {note && <span style={{ fontSize: 12, color: G4 }}>{note}</span>}
       </div>
-      <div style={{ background: G9, padding: '18px 22px' }}>
-        <BodySilhouette type={type} size={150} />
-      </div>
+      {render ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>{items.map((n) => <React.Fragment key={n}>{render(n, good)}</React.Fragment>)}</div>
+      ) : (
+        <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+          {items.map((n) => (
+            <li key={n} style={{ display: 'flex', alignItems: 'baseline', gap: 10, fontSize: 14, lineHeight: 1.6, padding: '5px 0', color: good ? G1 : G4 }}>
+              <span style={{ fontFamily: MONO, fontSize: 11, color: good ? G1 : G5, width: 10 }}>{good ? '○' : '×'}</span>{n}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-10 sm:gap-12">
+      {col('Best', bestNote, best, true)}
+      {col('Worst', worstNote, worst, false)}
     </div>
   );
 }
@@ -280,26 +376,64 @@ export function BodyTypeHeadline({ type, others = [] }: { type: BodyType; others
 /** 리포트 한 장 — BODY TYPE */
 export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
   const hasBalance = Object.keys(data.balance).length > 0;
+  const guide = TYPE_GUIDE[data.type];
+  const sh = silhouetteOf(data.type, data.silhouette);
+  const styling = STYLING[data.type];
+  const gap = { marginBottom: 64 };
   return (
     <motion.div key="body" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
       <div className="max-w-3xl mx-auto px-5 lg:px-10" style={{ paddingTop: 64, paddingBottom: 80 }}>
         <p className="text-center" style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.26em', color: G4, marginBottom: 12 }}>BODY TYPE</p>
-        <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, letterSpacing: '-0.01em', marginBottom: 48 }}>체형 진단과 핏 가이드</h2>
+        <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, letterSpacing: '-0.01em', marginBottom: 8 }}>체형 진단과 핏 가이드</h2>
+        <p style={{ fontSize: 13, color: G4, marginBottom: 48 }}>{BODY_TAGLINE}</p>
 
-        <div style={{ paddingBottom: 48, marginBottom: 48, borderBottom: `1px solid ${G7}` }}>
-          <BodyTypeHeadline type={data.type} others={data.others} />
+        <div style={{ paddingBottom: 48, marginBottom: 56, borderBottom: `1px solid ${G7}` }}>
+          <BodyTypeHeadline data={data} />
         </div>
+
+        <Eyebrow>SILHOUETTE</Eyebrow>
+        <div style={gap}><SilhouetteRow data={data} /></div>
 
         {hasBalance && (
           <>
             <Eyebrow>BALANCE</Eyebrow>
-            <div style={{ marginBottom: 56 }}>
-              <BalanceProfile balance={data.balance} type={data.type} />
-            </div>
+            <div style={gap}><BalanceProfile balance={data.balance} type={data.type} /></div>
           </>
         )}
 
-        <BodyTypeResult type={data.type} />
+        {sh && (
+          <>
+            <Eyebrow>{`ITEM · ${BODY_TYPE_INFO[data.type].ko} ${sh.label}`}</Eyebrow>
+            <div style={gap}><BestWorst best={sh.best} worst={sh.worst} /></div>
+          </>
+        )}
+
+        <Eyebrow>FABRIC</Eyebrow>
+        <p style={{ fontSize: 14, color: G1, marginBottom: 22 }}>{`< ${guide.fabric.mood} >`}</p>
+        <div style={gap}>
+          <BestWorst
+            best={guide.fabric.best} worst={guide.fabric.worst}
+            bestNote={guide.fabric.bestNote} worstNote={guide.fabric.worstNote}
+            render={(n, good) => (
+              <div style={{ opacity: good ? 1 : 0.55 }}><FabricSwatch name={n} size={60} /></div>
+            )}
+          />
+        </div>
+
+        <Eyebrow>FIT GUIDE</Eyebrow>
+        <div style={gap}><FitGuide type={data.type} /></div>
+
+        <Eyebrow>STYLING POINT</Eyebrow>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+          <div>
+            <p style={{ fontSize: 12, color: G1, fontWeight: 600, marginBottom: 12 }}>살릴 부위</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{styling.emphasize.map((t) => <Tag key={t} strong>{t}</Tag>)}</div>
+          </div>
+          <div>
+            <p style={{ fontSize: 12, color: G1, fontWeight: 600, marginBottom: 12 }}>스타일 키워드</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{styling.mood.map((t) => <Tag key={t}>{`#${t}`}</Tag>)}</div>
+          </div>
+        </div>
       </div>
     </motion.div>
   );
