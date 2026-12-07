@@ -60,27 +60,38 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
       description: '개편 시안 적용본 — 내부 테스트용',
       services: '사전인터뷰 통합 · 이목구비/이미지타입 분리 · 헤어컨설팅 통합',
     },
+    // 2WAY 시안 이식본 — 'new' 흐름 + 진단 1축(퍼스널컬러 또는 골격). 옵션 A/B 는 기존 2WAY 와 같다.
+    {
+      id: 'new2',
+      title: '2WAY 헤어컨설팅 (신규)',
+      description: '개편 시안 적용본 — 내부 테스트용',
+      services: '1WAY (신규) 흐름 + 퍼스널컬러 또는 골격 이미지 진단',
+    },
   ];
+
+  // 옵션 A/B(퍼스널컬러·골격)를 고르는 코스. 선택 결과는 `${코스}-${옵션}` 으로 넘어간다
+  //   2way → 2way-personal / 2way-skeleton,  new2 → new2-personal / new2-skeleton
+  const hasOptions = (id: string | null) => id === '2way' || id === 'new2';
 
   const handleCourseSelect = (courseId: string) => {
     setSelectedCourse(courseId);
-    if (courseId !== '2way') {
+    if (courseId !== selectedCourse) {
       setSelected2WayOption(null);
     }
   };
 
   const handleNext = () => {
     if (selectedCourse) {
-      if (selectedCourse === '2way' && selected2WayOption) {
-        onNext(`2way-${selected2WayOption}`);
-      } else if (selectedCourse !== '2way') {
+      if (hasOptions(selectedCourse) && selected2WayOption) {
+        onNext(`${selectedCourse}-${selected2WayOption}`);
+      } else if (!hasOptions(selectedCourse)) {
         onNext(selectedCourse);
       }
     }
   };
 
   const isNextEnabled = () => {
-    if (selectedCourse === '2way') {
+    if (hasOptions(selectedCourse)) {
       return selected2WayOption !== null;
     }
     return selectedCourse !== null;
@@ -110,6 +121,7 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
               if (course.id === '2way') return twoWayAvailable;
               if (course.id === '1way') return features.courses['1way'];
               if (course.id === 'new') return devCourse;   // 개발 모드에서만
+              if (course.id === 'new2') return devCourse && twoWayAvailable;
               return true;
             })
             .map((course, index) => (
@@ -126,7 +138,7 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
               />
               
               {/* 2WAY 서브 옵션 선택 */}
-              {course.id === '2way' && selectedCourse === '2way' && (
+              {hasOptions(course.id) && selectedCourse === course.id && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}

@@ -6,16 +6,67 @@ import { NavigationButtons } from './NavigationButtons';
 export interface PersonalColorData {
   season: string; // spring | summer | autumn | winter
   seasonName: string; // Spring | Summer | Autumn | Winter
+  // ↓ 2WAY(신규) 화면(showToneTable)에서 고른 값. 다른 코스는 비어 있다.
+  /** TYPE 표 — 어울리는 메탈 */
+  metal?: 'gold' | 'silver' | null;
+  /** TYPE 표 — 베이스 톤 (가운데 뉴트럴 포함) */
+  baseTone?: 'warm' | 'neutral' | 'cool' | null;
+  /** 계절 표 — 첫 번째로 고른 계절 칸 안에서 체크한 톤 (bright · light · mute · deep · warm · cool) */
+  seasonTones?: string[];
+  // ↓ 계절 · 계절별 톤 중복 선택 (2026-12-07). 위 season · seasonTones 는 첫 계절 값이다 (예전 기록·리포트 호환)
+  /** 고른 계절들 — 고른 순서 */
+  seasons?: string[];
+  /** 계절별로 체크한 톤 */
+  toneMap?: Record<string, string[]>;
 }
+
+// 계절 표의 TONE 세 줄. 열 = 계절, 줄 순서는 시안 그대로.
+const SEASON_TONES: Record<string, [string, string, string]> = {
+  spring: ['bright', 'warm', 'light'],
+  summer: ['light', 'cool', 'mute'],
+  autumn: ['mute', 'warm', 'deep'],
+  winter: ['deep', 'cool', 'bright'],
+};
+const SEASON_ORDER = ['spring', 'summer', 'autumn', 'winter'] as const;
 
 interface PersonalColorAnalysisProps {
   onBack: () => void;
   onNext: () => void;
   onChange?: (data: PersonalColorData) => void;
+  /**
+   * TYPE(GOLD/SILVER · WARM/COOL) 표와 계절 × TONE 표를 체크할 수 있게 띄운다.
+   * 2WAY(신규) 에서만 켠다 — 기존 3WAY·2WAY 화면은 그대로 둔다.
+   */
+  showToneTable?: boolean;
 }
 
-export function PersonalColorAnalysis({ onBack, onNext, onChange }: PersonalColorAnalysisProps) {
-  const [selectedSeason, setSelectedSeason] = useState<string>('');
+export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable = false }: PersonalColorAnalysisProps) {
+  // 2WAY(신규) 화면: TYPE · TONE 은 하나만, 계절과 계절별 톤은 여러 개 (2026-12-07)
+  const [seasonList, setSeasonList] = useState<string[]>([]);
+  const [metal, setMetal] = useState<'gold' | 'silver' | null>(null);
+  const [baseTone, setBaseTone] = useState<'warm' | 'neutral' | 'cool' | null>(null);
+  // 계절별로 체크한 톤. 줄 번호로 들고 있다 (칸을 정확히 가리키려고)
+  const [toneRows, setToneRows] = useState<Record<string, number[]>>({});
+  const selectedSeason = seasonList[0] ?? '';
+
+  const toggleIn = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+
+  // 예전 화면(계절 카드 목록)은 하나만 고른다
+  const pickSeason = (id: string) => setSeasonList([id]);
+  // 계절 보드: 카드를 누르면 켜고 끈다. 끄면 그 계절에 찍어 둔 톤도 지운다
+  const toggleSeason = (id: string) => {
+    if (seasonList.includes(id)) {
+      setSeasonList((prev) => prev.filter((x) => x !== id));
+      setToneRows((prev) => { const next = { ...prev }; delete next[id]; return next; });
+    } else {
+      setSeasonList((prev) => [...prev, id]);
+    }
+  };
+  // 톤 칸을 누르면 그 계절도 함께 골라지고, 칸은 켜고 끈다
+  const toggleTone = (season: string, row: number) => {
+    if (!seasonList.includes(season)) setSeasonList((prev) => [...prev, season]);
+    setToneRows((prev) => ({ ...prev, [season]: toggleIn(prev[season] ?? [], row).sort() }));
+  };
 
   const seasons = [
     {
@@ -70,12 +121,27 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange }: PersonalColo
 
   // 선택값 변경 시 부모로 전달 (B1: 저장 누락 방지)
   useEffect(() => {
-    if (!selectedSeason) return;
+    if (!selectedSeason && !metal && !baseTone) return;
     const name = seasons.find((s) => s.id === selectedSeason)?.name ?? '';
-    onChange?.({ season: selectedSeason, seasonName: name });
+    const toneMap = Object.fromEntries(
+      seasonList.map((id) => [id, (toneRows[id] ?? []).map((r) => SEASON_TONES[id][r])]),
+    );
+    onChange?.({
+      season: selectedSeason,
+      seasonName: name,
+      ...(showToneTable
+        ? {
+            metal,
+            baseTone,
+            seasonTones: selectedSeason ? toneMap[selectedSeason] : [],
+            seasons: seasonList,
+            toneMap,
+          }
+        : {}),
+    });
     // seasons 는 컴포넌트 내 상수라 deps 불필요
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedSeason]);
+  }, [seasonList, metal, baseTone, toneRows]);
 
   return (
     <div className="min-h-screen bg-white px-8 pt-24 pb-40">
@@ -93,15 +159,35 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange }: PersonalColo
           <p className="text-sm text-[#999999]">당신에게 어울리는 퍼스널컬러를 분석합니다</p>
         </motion.div>
 
-        {/* 계절별 컬러 차트 */}
-        <div className="space-y-12 mb-20">
+        {/* 체크 표 — TYPE · 계절 × TONE (2WAY 신규) */}
+        {showToneTable && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.1, duration: 0.6 }}
+            className="space-y-6 mb-12"
+          >
+            {/* 표 대신 시각 자료가 곧 선택지다 — 그림 아래 글자를 눌러 고른다 */}
+            <TypePicker
+              metal={metal}
+              baseTone={baseTone}
+              onMetal={(m) => setMetal((prev) => (prev === m ? null : m))}
+              onTone={(t) => setBaseTone((prev) => (prev === t ? null : t))}
+            />
+
+            <SeasonBoard seasons={seasonList} toneRows={toneRows} onPick={toggleSeason} onTone={toggleTone} />
+          </motion.div>
+        )}
+
+        {/* 계절별 컬러 차트 — 계절 보드를 쓰는 화면에서는 보드가 이 역할을 한다 */}
+        <div className={`space-y-12 mb-20 ${showToneTable ? 'hidden' : ''}`}>
           {seasons.map((season, index) => (
             <motion.div
               key={season.id}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.2 + index * 0.1, duration: 0.6 }}
-              onClick={() => setSelectedSeason(season.id)}
+              onClick={() => pickSeason(season.id)}
               className={`cursor-pointer bg-white text-[#111111] border transition-colors ${
                 selectedSeason === season.id ? 'border-[#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'
               }`}
@@ -152,7 +238,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange }: PersonalColo
         </div>
 
         {/* 추천 헤어 컬러 섹션 */}
-        {selectedSeason && (
+        {selectedSeason && !showToneTable && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
@@ -182,6 +268,180 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange }: PersonalColo
           showNext={true}
         />
       </div>
+    </div>
+  );
+}
+
+// ── TYPE 선택 (메탈 · 베이스 톤) ─────────────────────────────────────────────
+// 그림 아래 글자가 선택지. 같은 걸 다시 누르면 풀린다.
+// TYPE · TONE 타이틀 — 예전 체크 표의 머리칸 이름을 그대로 쓴다
+const CAPTION = 'text-[15px] font-medium tracking-[0.14em] text-[#111111]';
+
+const METAL_FILL = {
+  gold: 'linear-gradient(135deg, #FBEFC4 0%, #E2BE5E 38%, #B88A2A 62%, #F3DC8C 100%)',
+  silver: 'linear-gradient(135deg, #FFFFFF 0%, #D3D6DA 38%, #9EA3A9 62%, #ECEDEF 100%)',
+} as const;
+
+/**
+ * 그림 아래 놓이는 선택 버튼. 고객과 같이 보는 화면이라 '눌리는 것'이 한눈에 보이게
+ * 알약 모양 버튼으로 둔다 — 고르면 검정 채움 + 체크, 안 고르면 테두리만.
+ */
+function PickText({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); onClick(); }}
+      aria-pressed={on}
+      className={`inline-flex items-center justify-center gap-1 min-h-[40px] min-w-[72px] px-4 rounded-full border text-[15px] tracking-[0.04em] transition-colors ${
+        on
+          ? 'bg-transparent border-[#111111] shadow-[inset_0_0_0_0.5px_#111111] text-[#111111] font-semibold'
+          : 'bg-transparent border-[#D5D5D5] text-[#555555] hover:border-[#111111] hover:text-[#111111]'
+      }`}
+    >
+      {on && <span aria-hidden>✓</span>}
+      {label}
+    </button>
+  );
+}
+
+function TypePicker({ metal, baseTone, onMetal, onTone }: {
+  metal: 'gold' | 'silver' | null; baseTone: 'warm' | 'neutral' | 'cool' | null;
+  onMetal: (m: 'gold' | 'silver') => void; onTone: (t: 'warm' | 'neutral' | 'cool') => void;
+}) {
+  // 톤 막대 위 점: 웜은 왼쪽, 뉴트럴은 가운데, 쿨은 오른쪽. 안 골랐으면 가운데(흐리게)
+  const dot = baseTone === 'warm' ? '12%' : baseTone === 'cool' ? '88%' : '50%';
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 border border-[#EBEBEB] bg-white">
+      <div className="p-6 sm:border-r border-b sm:border-b-0 border-[#EBEBEB]">
+        <p className={CAPTION}>TYPE</p>
+        <div className="mt-4 flex items-start justify-around">
+          {(['gold', 'silver'] as const).map((m) => {
+            const on = metal === m;
+            return (
+              <div key={m} className="flex flex-col items-center gap-2 transition-opacity" style={{ opacity: metal && !on ? 0.6 : 1 }}>
+                <button
+                  type="button"
+                  aria-label={m}
+                  onClick={() => onMetal(m)}
+                  className="block w-16 h-16 rounded-full"
+                  style={{
+                    background: METAL_FILL[m],
+                    boxShadow: on ? '0 0 0 3px #FFFFFF, 0 0 0 4.5px #111111' : 'inset 0 0 0 1px rgba(0,0,0,0.06)',
+                  }}
+                />
+                <PickText label={m.toUpperCase()} on={on} onClick={() => onMetal(m)} />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="p-6 flex flex-col">
+        <p className={CAPTION}>TONE</p>
+        <div className="flex-1 flex items-center">
+          <div className="relative w-full h-4 rounded-full" style={{ background: 'linear-gradient(90deg, #E8955A 0%, #F2D3B3 48%, #CBD6E6 52%, #7F9CC6 100%)' }}>
+            <span
+              className="absolute top-1/2 w-5 h-5 rounded-full bg-white border-2 border-[#111111] transition-all"
+              style={{ left: dot, transform: 'translate(-50%, -50%)', opacity: baseTone ? 1 : 0.25 }}
+            />
+          </div>
+        </div>
+        <div className="flex justify-between gap-2">
+          {(['warm', 'neutral', 'cool'] as const).map((t) => (
+            <PickText key={t} label={t.toUpperCase()} on={baseTone === t} onClick={() => onTone(t)} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── 계절 보드 ─────────────────────────────────────────────────────────────
+// 계절 카드 4장(2×2). 가운데 그 계절의 레퍼런스 얼굴, 양옆에 컬러칩 9개씩.
+// 고른 계절은 테두리, 나머지는 흐리게. 카드를 누르면 켜고 끈다 — 여러 계절을 함께 고를 수 있다.
+// 레퍼런스 사진(public/new/season/*.jpg)은 원장님이 준 무드 이미지에서 잘라 온 내부 테스트용이다.
+
+const SEASON_BOARD: Record<string, { name: string; ko: string; accent: string; photo: string; core: string; left: string[]; right: string[] }> = {
+  spring: {
+    name: 'SPRING', ko: '봄 웜톤', photo: '/new/season/spring.jpg', accent: '#F09A9C',
+    core: '코랄 핑크 · 피치 · 레몬 옐로 · 애플 그린 · 아쿠아',
+    left: ['#F7A1A1', '#D9A3A6', '#C9C3C8', '#D6E7F5', '#C2C6C6', '#EDD3A2', '#B9D3E6', '#9ED38E', '#7FCFC6'],
+    right: ['#F9E3B5', '#D8EB8F', '#E9C5E6', '#E8E8F7', '#F6E1C2', '#A8D49B', '#E3B7A3', '#D8C9E6', '#BFC8D6'],
+  },
+  summer: {
+    name: 'SUMMER', ko: '여름 쿨톤', photo: '/new/season/summer.jpg', accent: '#5E9A94',
+    core: '라벤더 · 그레이시 블루 · 로즈 · 민트 · 오프화이트',
+    left: ['#D3E0E0', '#79A9A3', '#A9A6C8', '#8F9AAE', '#A893B5', '#EE8E93', '#EFC6CB', '#E6E7C4', '#B8E3D0'],
+    right: ['#C6B3E3', '#A5CFC0', '#CFCBB9', '#9C9CB3', '#A89BB7', '#B9A39A', '#F1D9CF', '#8F8E82', '#EFE0B8'],
+  },
+  autumn: {
+    name: 'AUTUMN', ko: '가을 웜톤', photo: '/new/season/autumn.jpg', accent: '#D9A07A',
+    core: '브릭 · 카멜 · 올리브 · 버건디 브라운 · 딥 틸',
+    left: ['#6E3A2E', '#A88378', '#C76A4E', '#4A3F3C', '#B28A85', '#8BB27A', '#B86E68', '#5A3328', '#3C3A1E'],
+    right: ['#2F3035', '#CDB8A8', '#C9834A', '#6B5A4B', '#4F6366', '#2E4A50', '#6E6E62', '#4A3A4E', '#3A3A40'],
+  },
+  winter: {
+    name: 'WINTER', ko: '겨울 쿨톤', photo: '/new/season/winter.jpg', accent: '#A49BC8',
+    core: '퓨어 화이트 · 블랙 · 로열 퍼플 · 네이비 · 와인',
+    left: ['#6A5A8E', '#9A7CC4', '#8F96BE', '#4E4044', '#7A7E92', '#5A5E6A', '#8A82A8', '#3E3646', '#4A2470'],
+    right: ['#A7A6CF', '#4E4B66', '#3A3138', '#6F6F72', '#4F3E6A', '#6D6F8A', '#2E3044', '#747C94', '#3D6A72'],
+  },
+};
+
+function SeasonBoard({ seasons, toneRows, onPick, onTone }: {
+  seasons: string[]; toneRows: Record<string, number[]>;
+  onPick: (id: string) => void; onTone: (id: string, row: number) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6 bg-[#F5F5F5] p-4 pt-6">
+      {SEASON_ORDER.map((id) => {
+        const b = SEASON_BOARD[id];
+        const active = seasons.includes(id);
+        return (
+          <div
+            key={id}
+            role="button"
+            tabIndex={0}
+            onClick={() => onPick(id)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(id); } }}
+            aria-pressed={active}
+            className="relative cursor-pointer text-left bg-white p-4 transition-all duration-300"
+            style={{
+              // 고객과 나란히 비교하는 차트라 안 고른 카드도 또렷하게 둔다 — 아주 살짝만 낮춘다
+              opacity: seasons.length && !active ? 0.7 : 1,
+              boxShadow: active ? 'inset 0 0 0 3px #111111' : 'inset 0 0 0 1px #E3E3E3',
+            }}
+          >
+            {active && (
+              <span className="absolute -top-3 left-4 px-3 py-1 rounded-full bg-[#111111] text-white text-[12px] font-semibold">✓ 선택</span>
+            )}
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[30px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
+              <span className="text-[15px] font-medium text-[#111111]">{b.ko}</span>
+            </div>
+            <p className="mt-2 mb-4 text-[13px] leading-[1.5] text-[#666666]">어울리는 컬러 · {b.core}</p>
+            <div className="grid grid-cols-[34px_minmax(0,1fr)_34px] gap-2.5">
+              <Chips colors={b.left} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={b.photo} alt={`${b.name} 레퍼런스`} className="w-full aspect-[3/4] object-cover bg-[#EEEEEE]" />
+              <Chips colors={b.right} />
+            </div>
+            {/* 사진 아래 TONE — 표의 세 줄과 같은 순서. 누르면 그 계절도 함께 골라진다 */}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {SEASON_TONES[id].map((t, row) => (
+                <PickText key={row} label={t} on={active && (toneRows[id] ?? []).includes(row)} onClick={() => onTone(id, row)} />
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Chips({ colors }: { colors: string[] }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      {colors.map((c, i) => <span key={i} className="flex-1 min-h-[14px] rounded-[2px]" style={{ background: c }} />)}
     </div>
   );
 }

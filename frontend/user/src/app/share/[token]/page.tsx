@@ -7,7 +7,6 @@ import { ConsultationData } from '@/types';
 import { PremiumReport as NewPremiumReport } from '@/components/new/PremiumReport';
 // 시안3 구조. 오늘 이후에 만든 기록만 이걸로 그린다 — 아래 주석 참고.
 import { PremiumReport as NewPremiumReportV2 } from '@/components/new/PremiumReportV2';
-import { isBodyTypeData } from '@/components/new/bodyTypeData';
 import { Lock, Eye, EyeOff } from 'lucide-react';
 
 export default function SharePage() {
@@ -109,11 +108,20 @@ type SharedThreeWay = {
   } | null;
   /** 예전 '헤어질감' 화면이 저장하던 값. 화면을 뺀 뒤로는 새로 안 쌓인다 */
   hairTexture?: Record<string, string | null> | null;
-  /** 2WAY·3WAY 체형 진단 (개편 흐름은 부위 체크까지 들어 있다) */
-  skeleton?: unknown;
-  personalColor?: { season?: string } | null;
+  /** 2WAY(신규) 퍼스널컬러 결과 — 리포트의 '어울리는 헤어 컬러' */
+  personalColor?: { season?: string; seasonName?: string; metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'neutral' | 'cool' | null; seasonTones?: string[]; metals?: string[]; baseTones?: string[]; seasons?: string[]; toneMap?: Record<string, string[]> } | null;
   cycleData?: { selectedMonths?: unknown[]; directions?: string[]; changeLevel?: number; todayServices?: string[]; subSelections?: Record<string, string> } | null;
 };
+
+/**
+ * 리포트 표지에 찍을 코스. 저장된 코스 이름('2WAY (Personal Color) (신규 이식 · 개발)' 등)으로
+ * 2WAY(신규) 를 가려낸다. 그 외(예전 기록 포함)는 지금처럼 1WAY(신규) 로 그린다.
+ */
+function courseIdOf(data: ConsultationData): string {
+  const course = ((data.clientInfo as unknown as { course?: string })?.course || '').toUpperCase();
+  if (course.startsWith('2WAY')) return course.includes('SKELETON') ? 'new2-skeleton' : 'new2-personal';
+  return 'new';
+}
 
 /**
  * 공유 링크로 열리는 리포트.
@@ -125,15 +133,13 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
   // 값이 있는 기록만 새 리포트로 그리고 나머지는 예전 리포트를 그대로 쓴다.
   // (고객이 이미 받아 간 링크가 바뀌면 안 된다) (2026-09-11)
   const isV2Record = (three.cycleData?.todayServices?.length ?? 0) > 0;
-  const bodyType = isBodyTypeData(three.skeleton) ? three.skeleton : null;
 
   const common = {
     embedded: true as const,
     customerName: data.clientInfo?.name || '',
     consultDate: data.visitDate || (data.createdAt ? new Date(data.createdAt).toLocaleDateString('ko-KR') : ''),
     designerName: data.designerName || '디자이너',
-    // 체형 진단이 있으면 2WAY/3WAY — 표지의 코스 이름이 이걸 따른다
-    selectedCourse: bodyType ? (three.personalColor?.season ? 'new-3way' : 'new-2way') : 'new',
+    selectedCourse: courseIdOf(data),
   };
 
   if (isV2Record) {
@@ -148,7 +154,7 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
           hairTargetType={three.hairConsulting?.targetType?.en ?? null}
           facePosMap={three.faceItemPositions ?? {}}
           initialSubSel={three.cycleData?.subSelections ?? {}}
-          bodyType={bodyType}
+          personalColor={three.personalColor ?? null}
         />
       </div>
     );
@@ -162,7 +168,7 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
         customerName={data.clientInfo?.name || ''}
         consultDate={data.visitDate || (data.createdAt ? new Date(data.createdAt).toLocaleDateString('ko-KR') : '')}
         designerName={data.designerName || '디자이너'}
-        selectedCourse="new"
+        selectedCourse={courseIdOf(data)}
         cycleData={(three.cycleData ?? null) as never}
         hairStyle={(three.hairConsulting?.style ?? null) as never}
         hairCondition={(three.hairConsulting?.condition ?? null) as never}
