@@ -671,6 +671,8 @@ function Page01({ session }: { session: CustomerSession }) {
 export type ReportPersonalColor = {
   season?: string; seasonName?: string;
   metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'cool' | null; seasonTones?: string[];
+  /** 중복 선택 (2026-12-07) — 있으면 이쪽을 쓴다. 없으면(예전 기록) 위 단일 값으로 그린다 */
+  metals?: string[]; baseTones?: string[]; seasons?: string[]; toneMap?: Record<string, string[]>;
 } | null;
 
 const HAIR_COLOR: Record<string, { en: string; ko: string }> = {
@@ -685,46 +687,52 @@ type HairTone = { key: string; en: string; ko: string; colors: [string, string][
 const HAIR_TONES = HAIR_COLOR_PIECES as unknown as Record<string, HairTone[]>;
 
 function HairColorSection({ pc }: { pc: ReportPersonalColor }) {
-  const hc = pc?.season ? HAIR_COLOR[pc.season] : undefined;
-  const tones = pc?.season ? HAIR_TONES[pc.season] : undefined;
-  if (!pc || !hc || !tones) return null;
-  const meta = [
-    pc.metal && pc.metal.toUpperCase(),
-    pc.baseTone && pc.baseTone.toUpperCase(),
-    ...(pc.seasonTones ?? []).map(t => t.toUpperCase()),
-  ].filter(Boolean).join(' · ');
+  if (!pc) return null;
+  // 고른 계절이 여럿이면 계절마다 상자 하나씩 (고른 순서)
+  const seasonIds = (pc.seasons?.length ? pc.seasons : pc.season ? [pc.season] : [])
+    .filter(id => HAIR_COLOR[id] && HAIR_TONES[id]);
+  if (!seasonIds.length) return null;
+  const type = [
+    ...(pc.metals ?? (pc.metal ? [pc.metal] : [])),
+    ...(pc.baseTones ?? (pc.baseTone ? [pc.baseTone] : [])),
+  ].map(t => t.toUpperCase());
+  const tonesOf = (id: string) => pc.toneMap?.[id] ?? (id === pc.season ? pc.seasonTones ?? [] : []);
   return (
     <div style={{ paddingTop: 72 }}>
       <SectionLabel>PERSONAL COLOR</SectionLabel>
       <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, marginBottom: 12 }}>어울리는 헤어 컬러</h2>
       <p style={{ fontSize: 15, color: G4, fontWeight: 300, lineHeight: 1.65, marginBottom: 32 }}>퍼스널컬러 분석 결과에 맞춘 추천 헤어 컬러입니다.</p>
-      <div style={{ border: `1px solid ${G7}`, background: '#FFFFFF' }}>
-        <div style={{ padding: '22px 20px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, borderBottom: `1px solid ${G7}` }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-            <span style={{ fontSize: 26, fontWeight: 300, color: G1, letterSpacing: '0.02em' }}>{hc.en}</span>
-            <span style={{ fontSize: 15, color: G2, fontWeight: 500 }}>{hc.ko}</span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+        {seasonIds.map(id => { const hc = HAIR_COLOR[id]; const tones = HAIR_TONES[id]; return (
+        <div key={id} style={{ border: `1px solid ${G7}`, background: '#FFFFFF' }}>
+          <div style={{ padding: '22px 20px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, borderBottom: `1px solid ${G7}` }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+              <span style={{ fontSize: 26, fontWeight: 300, color: G1, letterSpacing: '0.02em' }}>{hc.en}</span>
+              <span style={{ fontSize: 15, color: G2, fontWeight: 500 }}>{hc.ko}</span>
+            </div>
+            {(() => { const meta = [...type, ...tonesOf(id).map(t => t.toUpperCase())].join(' · '); return meta && <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.14em', color: G4 }}>{meta}</span>; })()}
           </div>
-          {meta && <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.14em', color: G4 }}>{meta}</span>}
+          {/* 톤 하나에 한 줄 — 실사 모발 피스(염색약 차트 모양) 4개와 컬러 이름.
+              이미지: scripts/gen-haircolor-pieces.py 가 hairColorPieces.json 으로 생성 (2026-12-07) */}
+          {tones.map((tone, ti) => (
+            <div key={tone.key} style={{ padding: '22px 16px 18px', borderTop: ti ? `1px solid ${G7}` : undefined }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '0 4px', marginBottom: 10 }}>
+                <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.16em', color: G2 }}>{tone.en}</span>
+                <span style={{ fontSize: 12, color: G4 }}>{tone.ko}</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                {tone.colors.map(([name], i) => (
+                  <div key={name} style={{ textAlign: 'center' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/new/haircolor/${id}-${tone.key}-${i + 1}.png`} alt={name} style={{ width: '100%', maxWidth: 130, margin: '0 auto', aspectRatio: '1 / 1', objectFit: 'contain', display: 'block' }} />
+                    <div style={{ fontSize: 12, color: G2, marginTop: 6, wordBreak: 'keep-all' }}>{name}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
-        {/* 톤 하나에 한 줄 — 실사 모발 피스(염색약 차트 모양) 4개와 컬러 이름.
-            이미지: scripts/gen-haircolor-pieces.py 가 hairColorPieces.json 으로 생성 (2026-12-07) */}
-        {tones.map((tone, ti) => (
-          <div key={tone.key} style={{ padding: '22px 16px 18px', borderTop: ti ? `1px solid ${G7}` : undefined }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '0 4px', marginBottom: 10 }}>
-              <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.16em', color: G2 }}>{tone.en}</span>
-              <span style={{ fontSize: 12, color: G4 }}>{tone.ko}</span>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-              {tone.colors.map(([name], i) => (
-                <div key={name} style={{ textAlign: 'center' }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/new/haircolor/${pc.season}-${tone.key}-${i + 1}.png`} alt={name} style={{ width: '100%', maxWidth: 130, margin: '0 auto', aspectRatio: '1 / 1', objectFit: 'contain', display: 'block' }} />
-                  <div style={{ fontSize: 12, color: G2, marginTop: 6, wordBreak: 'keep-all' }}>{name}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
+        ); })}
       </div>
       <div style={{ height: 72 }} />
     </div>
