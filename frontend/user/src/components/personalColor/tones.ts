@@ -1039,7 +1039,7 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/autumn-true/hair-1.jpg",
-        "label": "카키베이지"
+        "label": "카키브라운"
       },
       {
         "src": "/personal-color/autumn-true/hair-2.jpg",
