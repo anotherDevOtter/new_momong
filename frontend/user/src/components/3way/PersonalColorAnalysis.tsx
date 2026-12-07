@@ -217,7 +217,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, showToneTable 
         </div>
 
         {/* 추천 헤어 컬러 섹션 */}
-        {selectedSeason && (
+        {selectedSeason && !showToneTable && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
