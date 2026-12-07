@@ -11,11 +11,13 @@ import {
   CONDITION_AXES, conditionOptionOf, styleIds, type HairConsultingData,
   BANGS_OPTIONS, PARTING_OPTIONS, LENGTH_OPTIONS, CURL_OPTIONS, COLOR_OPTIONS,
 } from './HairConsulting';
+import { BodyTypeReportPage } from './BodyTypeReport';
+import { isBodyTypeData, type BodyTypeData } from './bodyTypeData';
 
 const COVER_IMAGE = '/new/report-cover.png';
 
 /** 코스 코드 → 리포트에 인쇄할 이름 */
-const COURSE_TITLE: Record<string, string> = { '1way': '1WAY', '3way': '3WAY', fit: 'FIT', new: '1WAY' };
+const COURSE_TITLE: Record<string, string> = { '1way': '1WAY', '3way': '3WAY', fit: 'FIT', new: '1WAY', 'new-2way': '2WAY', 'new-3way': '3WAY' };
 const FALLBACK_PHOTO = '/new/face-photo.jpg';
 
 /** 시안이 쓰던 HairStyleKey. 우리 HairConsulting 은 같은 id 를 문자열로 쓴다. */
@@ -133,6 +135,14 @@ export const CHAPTERS = [
   { num: '03', title: 'PERSONAL DESIGN', ko: '퍼스널 디자인',  items: ['앞머리 · 가르마 · 길이', '컬감 · 컬러', '오늘의 시술 · 홈케어'] },
   { num: '04', title: 'NEXT & RESULT',   ko: '다음 방향 & 결과', items: ['Next Direction 선택', '6개월 방문 주기 플랜', 'Before / After 기록'] },
 ];
+
+/** 체형 진단이 있는 코스(2WAY·3WAY)의 표지 목차 — 체형 장이 다음 방향 앞에 들어간다 */
+const BODY_CHAPTER = { title: 'BODY TYPE', ko: '체형 & 핏', items: ['체형 타입', '밸런스 분석', '핏 가이드 · 스타일링'] };
+function chaptersFor(hasBody: boolean) {
+  if (!hasBody) return CHAPTERS;
+  const list = [...CHAPTERS.slice(0, 3), BODY_CHAPTER, CHAPTERS[3]];
+  return list.map((c, i) => ({ ...c, num: String(i + 1).padStart(2, '0') }));
+}
 
 // ── Session helpers ────────────────────────────────────────────────
 
@@ -399,23 +409,23 @@ function Wrap({ children }: { children: React.ReactNode }) {
 
 // ── Sticky report header ───────────────────────────────────────────
 
-function ReportHeader({ page, onBack, onPrev, onNext }: { page: number; onBack: () => void; onPrev: () => void; onNext: () => void }) {
-  const LABELS = ['', 'YOUR IMAGE', 'HAIR DIRECTION', 'NEXT DIRECTION'];
+function ReportHeader({ page, total, labels, onBack, onPrev, onNext }: { page: number; total: number; labels: string[]; onBack: () => void; onPrev: () => void; onNext: () => void }) {
+  const LABELS = ['', ...labels];
   return (
     <div style={{ position: 'sticky', top: 0, zIndex: 20, background: 'rgba(255,255,255,0.97)', borderBottom: `1px solid ${G8}`, backdropFilter: 'blur(8px)' }}>
       <div className="max-w-3xl mx-auto px-5 lg:px-10" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 60 }}>
         <div>
           <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.28em', color: G4 }}>MERCI MOMONG · PERSONAL HAIR REPORT</p>
-          {page > 0 && <p style={{ fontFamily: MONO, fontSize: 10, color: G1, fontWeight: 600, marginTop: 2, letterSpacing: '0.1em' }}>{String(page).padStart(2, '0')} / 03 · {LABELS[page]}</p>}
+          {page > 0 && <p style={{ fontFamily: MONO, fontSize: 10, color: G1, fontWeight: 600, marginTop: 2, letterSpacing: '0.1em' }}>{String(page).padStart(2, '0')} / {String(total).padStart(2, '0')} · {LABELS[page]}</p>}
         </div>
         {page > 0 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button onClick={onPrev} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '8px 10px', fontSize: 13, color: page === 1 ? G6 : G3, fontFamily: MONO, minHeight: 44 }}>← 이전</button>
             <div style={{ display: 'flex', gap: 5 }}>
-              {[1, 2, 3].map(i => <div key={i} style={{ width: i === page ? 20 : 6, height: 5, borderRadius: 3, background: i === page ? G1 : G7, transition: 'all 0.25s' }} />)}
+              {Array.from({ length: total }, (_, k) => k + 1).map(i => <div key={i} style={{ width: i === page ? 20 : 6, height: 5, borderRadius: 3, background: i === page ? G1 : G7, transition: 'all 0.25s' }} />)}
             </div>
             <button onClick={onNext} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '8px 10px', fontSize: 13, color: G1, fontFamily: MONO, fontWeight: 500, minHeight: 44 }}>
-              {page === 3 ? '완료' : '다음 →'}
+              {page === total ? '완료' : '다음 →'}
             </button>
           </div>
         )}
@@ -430,7 +440,7 @@ function ReportHeader({ page, onBack, onPrev, onNext }: { page: number; onBack: 
 
 // ── COVER ──────────────────────────────────────────────────────────
 
-function Cover({ onStart, session }: { onStart: () => void; session: CustomerSession }) {
+function Cover({ onStart, session, chapters = CHAPTERS }: { onStart: () => void; session: CustomerSession; chapters?: typeof CHAPTERS }) {
   return (
     <motion.div key="cover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
       {/* 표지에 목차를 같이 얹는다 — 무엇이 담겼는지 첫 장에서 보이게 (2026-09-12).
@@ -460,8 +470,8 @@ function Cover({ onStart, session }: { onStart: () => void; session: CustomerSes
           <div className="hidden sm:block" style={{ paddingBottom: 6 }}>
             <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.28em', color: 'rgba(255,255,255,0.40)', marginBottom: 14 }}>CONTENTS</p>
             <div style={{ height: 1, background: 'rgba(255,255,255,0.22)', marginBottom: 18 }} />
-            {CHAPTERS.map((ch, i) => (
-              <div key={ch.num} style={{ marginBottom: i === CHAPTERS.length - 1 ? 0 : 22 }}>
+            {chapters.map((ch, i) => (
+              <div key={ch.num} style={{ marginBottom: i === chapters.length - 1 ? 0 : 22 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                   <span style={{ fontFamily: MONO, fontSize: 8, color: 'rgba(255,255,255,0.38)' }}>{ch.num}</span>
                   <span style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: '0.12em', color: 'rgba(255,255,255,0.92)', fontWeight: 500 }}>{ch.title}</span>
@@ -487,7 +497,7 @@ function Cover({ onStart, session }: { onStart: () => void; session: CustomerSes
               { label: 'CLIENT',        value: session.customer.name || '—' },
               { label: 'ANALYSIS DATE', value: session.customer.visitDate || '—' },
               ...(session.customer.designerName ? [{ label: 'DESIGNER', value: session.customer.designerName }] : []),
-              { label: 'REPORT', value: '01 – 03' },
+              { label: 'REPORT', value: `01 – ${String(chapters.length - 1).padStart(2, '0')}` },
             ].map(r => (
               <div key={r.label} style={{ padding: '18px 20px', borderRight: `1px solid ${G7}`, flex: 1 }}>
                 <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.22em', color: G5, marginBottom: 5 }}>{r.label}</p>
@@ -1395,6 +1405,8 @@ interface PremiumReportProps {
   afterPhoto?: string | null;
   onBeforePhotoChange?: (url: string | null) => void;
   onAfterPhotoChange?: (url: string | null) => void;
+  /** 2WAY·3WAY 체형 진단. 있으면 '다음 방향' 앞에 체형 장이 들어간다 */
+  bodyType?: BodyTypeData | null;
 }
 
 export function PremiumReport({
@@ -1406,8 +1418,17 @@ export function PremiumReport({
   onBeforePhotoChange, onAfterPhotoChange,
   facePosMap = {}, hairTargetType = null, hairCondition = null, facePhotoUrl = null,
   hairStyle = null, embedded = false, selectedCourse, autoPdf = false,
+  bodyType = null,
 }: PremiumReportProps) {
   const [page, setPage] = useState(0);
+  // 체형 장이 있으면 4장, 없으면 3장. 다음 방향은 언제나 마지막 장이다.
+  const body = isBodyTypeData(bodyType) ? bodyType : null;
+  const total = body ? 4 : 3;
+  const BODY_PAGE = body ? 3 : -1;
+  const NEXT_PAGE = total;
+  const pageLabels = body
+    ? ['YOUR IMAGE', 'HAIR DIRECTION', 'BODY TYPE', 'NEXT DIRECTION']
+    : ['YOUR IMAGE', 'HAIR DIRECTION', 'NEXT DIRECTION'];
   const [subSel, setSubSel] = useState<Record<string, string>>(initialSubSel);
 
   const session = buildSession({
@@ -1556,21 +1577,25 @@ export function PremiumReport({
     <div style={{ minHeight: '100vh', background: '#FFFFFF', ...FF }}>
       <ReportHeader
         page={page}
+        total={total}
+        labels={pageLabels}
         onBack={page === 0 ? onBack : () => { if (page === 1) { setPage(0); toTop(); } else goTo(page - 1); }}
         onPrev={() => { if (page > 1) goTo(page - 1); else { setPage(0); toTop(); } }}
-        onNext={() => { if (page > 0 && page < 3) goTo(page + 1); else if (page === 3) onBack(); }}
+        onNext={() => { if (page > 0 && page < total) goTo(page + 1); else if (page === total) onBack(); }}
       />
       <AnimatePresence mode="wait">
-        {page === 0 && <Cover key="cover" onStart={() => goTo(1)} session={session} />}
+        {page === 0 && <Cover key="cover" onStart={() => goTo(1)} session={session} chapters={chaptersFor(!!body)} />}
         {page === 1 && <Page01 key="p1" session={session} />}
         {page === 2 && <Page02 key="p2" session={session} hairStyle={hairStyle} guideStyles={guideStyles} />}
-        {page === 3 && <Page03 key="p3" session={session} cycleData={cycleData} subSel={subSel} setSubSel={setSubSel} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} onBeforePhotoChange={onBeforePhotoChange} onAfterPhotoChange={onAfterPhotoChange} />}
+        {body && page === BODY_PAGE && <BodyTypeReportPage key="body" data={body} />}
+        {page === NEXT_PAGE && <Page03 key="p3" session={session} cycleData={cycleData} subSel={subSel} setSubSel={setSubSel} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} onBeforePhotoChange={onBeforePhotoChange} onAfterPhotoChange={onAfterPhotoChange} />}
       </AnimatePresence>
       {/* PDF 캡쳐용 — 화면에는 안 보이지만 레이아웃은 잡혀 있어야 한다 */}
       <div aria-hidden style={{ position: 'fixed', left: -99999, top: 0, width: 900 }}>
         <div ref={printRef}>
           <div style={{ background: '#FFFFFF' }}><Page01 session={session} /></div>
           <div style={{ background: '#FFFFFF' }}><Page02 session={session} hairStyle={hairStyle} guideStyles={guideStyles} /></div>
+          {body && <div style={{ background: '#FFFFFF' }}><BodyTypeReportPage data={body} /></div>}
           <div style={{ background: '#FFFFFF' }}><Page03 session={session} cycleData={cycleData} subSel={subSel} setSubSel={() => {}} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} forPrint /></div>
         </div>
       </div>
@@ -1581,14 +1606,14 @@ export function PremiumReport({
               <ArrowLeft size={14} color={G3} strokeWidth={1.5} />이전
             </button>
             <div style={{ display: 'flex', gap: 8 }}>
-              {[1, 2, 3].map(i => (
+              {Array.from({ length: total }, (_, k) => k + 1).map(i => (
                 <button key={i} onClick={() => goTo(i)} style={{ padding: 4, background: 'none', border: 'none', cursor: 'pointer' }}>
                   <div style={{ width: i === page ? 24 : 6, height: 6, borderRadius: 3, background: i === page ? G1 : G7, transition: 'all 0.25s' }} />
                 </button>
               ))}
             </div>
-            <button onClick={() => { if (page < 3) goTo(page + 1); else onBack(); }} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer', padding: '12px 0', fontSize: 14, color: G1, fontFamily: MONO, letterSpacing: '0.08em', fontWeight: 500, minHeight: 48 }}>
-              {page === 3 ? '완료' : '다음'}{page < 3 && <ArrowRight size={14} color={G1} strokeWidth={1.5} />}
+            <button onClick={() => { if (page < total) goTo(page + 1); else onBack(); }} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer', padding: '12px 0', fontSize: 14, color: G1, fontFamily: MONO, letterSpacing: '0.08em', fontWeight: 500, minHeight: 48 }}>
+              {page === total ? '완료' : '다음'}{page < total && <ArrowRight size={14} color={G1} strokeWidth={1.5} />}
             </button>
           </div>
         </div>

@@ -43,6 +43,8 @@ import { designScreenRecommendation, strategyOf } from '@/components/new/hairPre
 import { FORM, PROP, dominantIdx } from '@/components/new/faceAnalysisData';
 import { listPreSurveysByCustomer, getPreSurvey } from '@/utils/pre-survey-api';
 import { ShareLinkModal } from '@/components/ShareLinkModal';
+import { BodyTypeAnalysis } from '@/components/new/BodyTypeAnalysis';
+import { isBodyTypeData, type BodyTypeData } from '@/components/new/bodyTypeData';
 
 type PageKey =
   | 'preInterview' | 'imagePreference' | 'fashionPreference' | 'summary'
@@ -51,7 +53,9 @@ type PageKey =
   | 'imageDirection' | 'hairDesign' | 'hairTexture'
   | 'nextDirection' | 'preSurveyReview' | 'completion'
   // ↓ 'new' 코스(시안 이식) 전용 화면. 기존 코스는 쓰지 않는다.
-  | 'aiFaceFeature' | 'aiFaceResultDerived' | 'hairConsulting';
+  | 'aiFaceFeature' | 'aiFaceResultDerived' | 'hairConsulting'
+  // ↓ 'new-2way' · 'new-3way' 의 체형 진단 화면
+  | 'bodyType';
 
 // ─────────────────────────────────────────────────────────────────────────
 // 코스별 단계 구성. 배열 순서 = 진행 순서.
@@ -123,7 +127,32 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
     // 사전설문 내용은 첫 화면(요약)이 이미 보여주므로 끝에 다시 확인하지 않는다.
     'nextDirection',
   ],
+
+  // ───────────────────────────────────────────────────────────────────
+  // 'new-2way' · 'new-3way' — 개편(new) 흐름 위에 진단 축을 더한 코스. 개발 전용.
+  //   접속: /3way/consulting?course=new-2way&customerId=<고객 UUID>
+  //
+  // N-WAY = 진단 축 개수 약속 그대로:
+  //   new-2way  얼굴 + 체형(골격)
+  //   new-3way  얼굴 + 퍼스널컬러 + 체형(골격)
+  // 진단 화면은 얼굴 결과 바로 뒤, 헤어컨설팅 앞에 둔다 — 진단을 다 본 뒤 디자인을 정한다.
+  // 체형 화면은 Canva '골격이미지 분석 차트' 를 부위 체크 → 타입 판정 흐름으로 다시 그린 것.
+  // 퍼스널컬러는 아직 새 시안이 없어 기존 화면을 그대로 쓴다.
+  // ───────────────────────────────────────────────────────────────────
 };
+COURSE_STEPS['new-2way'] = withDiagnosis(COURSE_STEPS['new'], ['bodyType']);
+COURSE_STEPS['new-3way'] = withDiagnosis(COURSE_STEPS['new'], ['personalColor', 'bodyType']);
+
+/** 개편 흐름(new·new-2way·new-3way)인가 */
+function isNewCourse(course: string): boolean {
+  return course === 'new' || course.startsWith('new-');
+}
+
+/** 얼굴 결과(aiFaceResultDerived) 바로 뒤에 진단 화면들을 끼운다 */
+function withDiagnosis(base: PageKey[], extra: PageKey[]): PageKey[] {
+  const i = base.indexOf('aiFaceResultDerived');
+  return [...base.slice(0, i + 1), ...extra, ...base.slice(i + 1)];
+}
 
 // 짧은 전환 화면 — 진행률에 세지 않고, "이전" 으로 되돌아가지도 않는다.
 const TRANSIENT_STEPS: PageKey[] = ['faceProcessing'];
@@ -137,7 +166,7 @@ function stepsFor(course: string, opts?: StepOpts): PageKey[] {
   // 알 수 없는 코스는 1WAY 로 떨어뜨린다 — 실제로 열려있는 코스가 1WAY 하나이고,
   // 진단 축이 가장 적어 없는 화면을 요구하지 않는 가장 안전한 기본값이다.
   const base = COURSE_STEPS[course] ?? COURSE_STEPS['1way'];
-  if (course === 'new' && opts?.noPreSurvey) return base.filter((s) => s !== 'summary');
+  if (isNewCourse(course) && opts?.noPreSurvey) return base.filter((s) => s !== 'summary');
   return base;
 }
 
@@ -176,6 +205,8 @@ function Inner() {
   // 코스 선택을 거치면 항상 course 가 붙지만, 주소를 직접 친 경우를 대비한 기본값.
   // 현재 열려있는 코스가 1WAY 하나뿐이라 1way 로 둔다.
   const selectedCourse = searchParams.get('course') || '1way';
+  // 개편 흐름(new 계열) — 화면·저장·리포트가 옛 코스와 갈린다
+  const isNewFlow = isNewCourse(selectedCourse);
   const customerId = searchParams.get('customerId');
   const occupation = searchParams.get('occupation') || '';
 
@@ -187,7 +218,7 @@ function Inner() {
   // 사전설문 조회 결과. 'new' 에서 요약(INFO) 화면을 넣을지 결정한다.
   //   null = 아직 확인 전 · true = 있음 · false = 없음
   const [hasPreSurvey, setHasPreSurvey] = useState<boolean | null>(
-    selectedCourse === 'new' ? null : false,
+    isNewFlow ? null : false,
   );
 
   // 사전설문 유무에 따라 'new' 의 화면 목록이 달라진다 (요약 화면 포함 여부).
@@ -228,6 +259,8 @@ function Inner() {
   const [hairTextureData, setHairTextureData] = useState<HairTextureData | null>(null);
   const [personalColorData, setPersonalColorData] = useState<PersonalColorData | null>(null);
   const [skeletonData, setSkeletonData] = useState<SkeletonData | null>(null);
+  // 'new-2way' · 'new-3way' 체형 진단 (부위 체크 + 확정 타입)
+  const [bodyTypeData, setBodyTypeData] = useState<BodyTypeData | null>(null);
   const [hydrating, setHydrating] = useState(true);
   // 'new' 코스 전용 — 이목구비 분석에서 고른 축 위치를 다음 두 화면이 물려받는다.
   // 개발용 더미 측정값 — 주소에 &demoFace=1 을 붙이면 얼굴을 찍지 않아도
@@ -289,9 +322,9 @@ function Inner() {
   // 같은 날 기록만 되살린다. 재방문 고객의 지난 방문 값을 미리 채워 두면
   // 디자이너가 못 보고 그대로 저장해 엉뚱한 기록이 남는다. (2026-09-11)
   const [restored, setRestored] = useState<Record<string, unknown> | null>(null);
-  const [restoring, setRestoring] = useState(selectedCourse === 'new');
+  const [restoring, setRestoring] = useState(isNewFlow);
   useEffect(() => {
-    if (selectedCourse !== 'new' || !token || !customerId) { setRestoring(false); return; }
+    if (!isNewFlow || !token || !customerId) { setRestoring(false); return; }
     let cancelled = false;
     (async () => {
       try {
@@ -310,6 +343,9 @@ function Inner() {
         if (fa?.faceImageUrl) setFaceImageUrl(fa.faceImageUrl);
         const hc = three.hairConsulting as HairConsultingData | undefined;
         if (hc) setHairConsultingData(hc);
+        if (isBodyTypeData(three.skeleton)) setBodyTypeData(three.skeleton);
+        const pc = three.personalColor as PersonalColorData | undefined;
+        if (pc?.season) setPersonalColorData(pc);
         const cd = three.cycleData as CycleData | undefined;
         if (cd) {
           setNewCycleData(cd);
@@ -322,12 +358,12 @@ function Inner() {
       }
     })();
     return () => { cancelled = true; };
-  }, [selectedCourse, token, customerId]);
+  }, [isNewFlow, token, customerId]);
 
   // 'new' 코스는 사전 인터뷰 화면을 뺐으므로, 고객이 방문 전 작성한 사전설문을 대신 읽는다.
   // 제출된 것 중 가장 최근 1건. 없으면 빈 값으로 두고 화면은 그대로 띄운다.
   useEffect(() => {
-    if (selectedCourse !== 'new' || !token || !customerId) return;
+    if (!isNewFlow || !token || !customerId) return;
     let cancelled = false;
     (async () => {
       try {
@@ -350,7 +386,7 @@ function Inner() {
       }
     })();
     return () => { cancelled = true; };
-  }, [selectedCourse, token, customerId]);
+  }, [isNewFlow, token, customerId]);
 
   // currentPage 는 첫 렌더에 굳는다. 그 시점엔 사전설문 조회가 아직 끝나지 않아
   // 'summary' 로 잡힐 수 있으므로, 조회 결과가 나온 뒤 목록에 없는 화면이면 보정한다.
@@ -367,7 +403,7 @@ function Inner() {
 
   // 'new' 는 사전설문 유무에 따라 첫 화면이 달라진다. 확인 전에 그리면
   // 요약 화면이 잠깐 보였다 사라지므로, 조회가 끝날 때까지 기다린다.
-  if (loading || hydrating || restoring || (selectedCourse === 'new' && hasPreSurvey === null)) {
+  if (loading || hydrating || restoring || (isNewFlow && hasPreSurvey === null)) {
     return <div className="min-h-screen flex items-center justify-center bg-white"><p className="text-sm text-[#999999]">불러오는 중...</p></div>;
   }
   if (!user || !customerData) return null;
@@ -467,6 +503,8 @@ function Inner() {
         '2way-skeleton': '2WAY (Skeleton Image)',
         '1way': '1WAY',
         'new': '1WAY (신규 이식 · 개발)',
+        'new-2way': '2WAY (체형 · 신규)',
+        'new-3way': '3WAY (신규)',
       };
       // F6: 알 수 없는 코스는 '1WAY' 로 단정하지 않고 받은 값 그대로 보존
       const courseName = COURSE_NAMES[selectedCourse] || selectedCourse;
@@ -498,18 +536,20 @@ function Inner() {
             : null,
           // B1: 이전에 저장 누락되던 디자이너 입력값들
           personalColor: personalColorData,
-          skeleton: skeletonData,
+          // 개편 흐름은 체형 진단 값(부위 체크 포함)을 같은 자리에 넣는다.
+          // type·typeName 이름이 같아 옛 기록을 읽는 쪽도 그대로 읽힌다.
+          skeleton: isNewFlow ? bodyTypeData : skeletonData,
           imageDirection: imageDirectionData,
           hairDesign: hairDesignData,
           hairTexture: hairTextureData,
-          cycleData: selectedCourse === 'new' ? newCycleData : cycleData,
+          cycleData: isNewFlow ? newCycleData : cycleData,
           imagePreferenceData,
           fashionPreferenceData,
           preInterviewData,
 
           // ── 'new' 코스 전용 ────────────────────────────────────────
           // 시안 화면들은 값을 자기 안에만 들고 있어 저장되지 않던 것들.
-          ...(selectedCourse === 'new'
+          ...(isNewFlow
             ? {
                 // 사전설문에서 끌어온 값 (사전 인터뷰 화면을 뺐으므로 이게 그 자리)
                 newPreInterview: newPreInterviewData,
@@ -536,7 +576,7 @@ function Inner() {
 
   // 'new' 코스는 리포트 안에 PDF 저장이 들어 있다 → 완료 화면에서는 리포트를 다시 연다.
   const handleDownloadPDF = () => {
-    if (selectedCourse === 'new') { setShowReport(true); return; }
+    if (isNewFlow) { setShowReport(true); return; }
     alert('PDF 다운로드 기능은 추후 연동 예정입니다.');
   };
   /**
@@ -652,6 +692,25 @@ function Inner() {
         />
       );
     }
+    if (currentPage === 'personalColor') {
+      return (
+        <PersonalColorAnalysis
+          onBack={() => goBack('personalColor')}
+          onNext={() => goNext('personalColor')}
+          onChange={setPersonalColorData}
+        />
+      );
+    }
+    if (currentPage === 'bodyType') {
+      return (
+        <BodyTypeAnalysis
+          initial={bodyTypeData}
+          onChange={setBodyTypeData}
+          onBack={() => goBack('bodyType')}
+          onNext={() => goNext('bodyType')}
+        />
+      );
+    }
     if (currentPage === 'hairConsulting') {
       return (
         <HairConsulting
@@ -695,6 +754,7 @@ function Inner() {
               onAfterPhotoChange={setAfterPhoto}
               initialSubSel={directionSubSel}
               selectedCourse={selectedCourse}
+              bodyType={bodyTypeData}
             />
           )}
         </>
@@ -738,6 +798,7 @@ function Inner() {
               onAfterPhotoChange={setAfterPhoto}
               initialSubSel={directionSubSel}
               selectedCourse={selectedCourse}
+              bodyType={bodyTypeData}
             />
           )}
         </>
@@ -747,7 +808,7 @@ function Inner() {
   };
 
   const renderPage = () => {
-    if (selectedCourse === 'new') return renderNewCourse();
+    if (isNewFlow) return renderNewCourse();
     if (currentPage === 'preInterview') return <PreInterview onBack={handlePreInterviewBack} onNext={handlePreInterviewNext} />;
     if (currentPage === 'imagePreference') return <ImagePreferenceDiagnosis onBack={handleImagePreferenceBack} onNext={handleImagePreferenceNext} />;
     if (currentPage === 'fashionPreference') return <FashionPreferenceDiagnosis onBack={handleFashionPreferenceBack} onNext={handleFashionPreferenceNext} />;
@@ -825,6 +886,8 @@ function Inner() {
     '2way-skeleton': '2WAY 골격',
     '1way': '1WAY',
     'new': '1WAY · 신규',
+    'new-2way': '2WAY 체형',
+    'new-3way': '3WAY',
   };
   const courseChipLabel = COURSE_CHIP[selectedCourse] || selectedCourse;
 
