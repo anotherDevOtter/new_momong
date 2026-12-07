@@ -1861,19 +1861,82 @@ export const MALE_STYLE: Record<ToneKey, ToneData['style']> = {
 };
 
 /**
- * 남자 고객용 헤어 스타일 무드보드 (1600 폭). 이미지: public/personal-color/male/<key>/hair.jpg
- * 여름 트루 · 여름 뮤트는 아직 사진이 없다 → 그 두 톤은 헤어 칸을 숨긴다.
+ * 남자 고객용 헤어 스타일 무드 — 톤마다 5장 (메르시모몽 남자 헤어 무드보드에서 한 명씩 잘라 400×400).
+ * 이미지: public/personal-color/male/<key>/hair-0~4.jpg
+ * 여름 트루 · 여름 뮤트는 아직 사진이 없다 → 그 두 톤은 헤어 스타일 무드 칸을 숨긴다.
  */
-const MALE_HAIR_KEYS: ToneKey[] = [
-  'spring-light', 'spring-true', 'spring-bright',
-  'summer-light',
-  'autumn-true', 'autumn-mute', 'autumn-dark',
-  'winter-bright', 'winter-true', 'winter-dark',
-];
-
-export function maleHairBoard(key: ToneKey): string | null {
-  return MALE_HAIR_KEYS.includes(key) ? `/personal-color/male/${key}/hair.jpg` : null;
-}
+export const MALE_HAIR: Partial<Record<ToneKey, ToneData['style']>> = {
+  'spring-light': [
+    { src: '/personal-color/male/spring-light/hair-0.jpg', dot: '#6B4A35', label: '소프트 브라운 쉼표머리' },
+    { src: '/personal-color/male/spring-light/hair-1.jpg', dot: '#8A7563', label: '애쉬 브라운 댄디컷' },
+    { src: '/personal-color/male/spring-light/hair-2.jpg', dot: '#4A3426', label: '다크 브라운 가르마펌' },
+    { src: '/personal-color/male/spring-light/hair-3.jpg', dot: '#6E4C34', label: '밀크 브라운 볼륨펌' },
+    { src: '/personal-color/male/spring-light/hair-4.jpg', dot: '#4F3828', label: '초코 브라운 애즈펌' },
+  ],
+  'spring-true': [
+    { src: '/personal-color/male/spring-true/hair-0.jpg', dot: '#8A6A4A', label: '라이트 브라운 시스루' },
+    { src: '/personal-color/male/spring-true/hair-1.jpg', dot: '#4E3427', label: '모카 브라운 쉐도우펌' },
+    { src: '/personal-color/male/spring-true/hair-2.jpg', dot: '#6B4029', label: '카퍼 브라운 장발' },
+    { src: '/personal-color/male/spring-true/hair-3.jpg', dot: '#8A5A35', label: '골드 브라운 투블럭' },
+    { src: '/personal-color/male/spring-true/hair-4.jpg', dot: '#A04E22', label: '오렌지 브라운 크롭' },
+  ],
+  'spring-bright': [
+    { src: '/personal-color/male/spring-bright/hair-0.jpg', dot: '#3E2E24', label: '다크 브라운 리프컷' },
+    { src: '/personal-color/male/spring-bright/hair-1.jpg', dot: '#6A4029', label: '웜 브라운 가르마' },
+    { src: '/personal-color/male/spring-bright/hair-2.jpg', dot: '#2A2522', label: '내추럴 블랙 시스루' },
+    { src: '/personal-color/male/spring-bright/hair-3.jpg', dot: '#9E1E1E', label: '레드 와인 리프컷' },
+    { src: '/personal-color/male/spring-bright/hair-4.jpg', dot: '#C0652A', label: '오렌지 카퍼' },
+  ],
+  'summer-light': [
+    { src: '/personal-color/male/summer-light/hair-0.jpg', dot: '#E3A0AE', label: '로즈 핑크' },
+    { src: '/personal-color/male/summer-light/hair-1.jpg', dot: '#4B3A33', label: '애쉬 브라운 펌' },
+    { src: '/personal-color/male/summer-light/hair-2.jpg', dot: '#1E1D22', label: '소프트 블랙 장발' },
+    { src: '/personal-color/male/summer-light/hair-3.jpg', dot: '#DCD8CF', label: '화이트 블론드' },
+    { src: '/personal-color/male/summer-light/hair-4.jpg', dot: '#3A2C25', label: '다크 브라운 투블럭' },
+  ],
+  'autumn-true': [
+    { src: '/personal-color/male/autumn-true/hair-0.jpg', dot: '#9A3E1A', label: '카퍼 레드 컬리펌' },
+    { src: '/personal-color/male/autumn-true/hair-1.jpg', dot: '#8A4A25', label: '오렌지 브라운 펌' },
+    { src: '/personal-color/male/autumn-true/hair-2.jpg', dot: '#A89880', label: '애쉬 베이지' },
+    { src: '/personal-color/male/autumn-true/hair-3.jpg', dot: '#7A5236', label: '라이트 브라운 포마드' },
+    { src: '/personal-color/male/autumn-true/hair-4.jpg', dot: '#5E2E22', label: '레드 브라운 장발' },
+  ],
+  'autumn-mute': [
+    { src: '/personal-color/male/autumn-mute/hair-0.jpg', dot: '#3F3029', label: '다크 브라운 댄디' },
+    { src: '/personal-color/male/autumn-mute/hair-1.jpg', dot: '#6E3A22', label: '카퍼 브라운 가르마' },
+    { src: '/personal-color/male/autumn-mute/hair-2.jpg', dot: '#7C6B5C', label: '애쉬 브라운 롱' },
+    { src: '/personal-color/male/autumn-mute/hair-3.jpg', dot: '#3A2A22', label: '다크 초코 컬리펌' },
+    { src: '/personal-color/male/autumn-mute/hair-4.jpg', dot: '#9A7A5A', label: '밀크티 브라운' },
+  ],
+  'autumn-dark': [
+    { src: '/personal-color/male/autumn-dark/hair-0.jpg', dot: '#4E2A22', label: '마호가니 브라운' },
+    { src: '/personal-color/male/autumn-dark/hair-1.jpg', dot: '#1C1A1A', label: '내추럴 블랙 댄디' },
+    { src: '/personal-color/male/autumn-dark/hair-2.jpg', dot: '#3A2620', label: '다크 브라운 포마드' },
+    { src: '/personal-color/male/autumn-dark/hair-3.jpg', dot: '#3B2C26', label: '다크 브라운 가르마펌' },
+    { src: '/personal-color/male/autumn-dark/hair-4.jpg', dot: '#1A1919', label: '블랙 리젠트' },
+  ],
+  'winter-bright': [
+    { src: '/personal-color/male/winter-bright/hair-0.jpg', dot: '#6E1A22', label: '버건디 슬릭백' },
+    { src: '/personal-color/male/winter-bright/hair-1.jpg', dot: '#D9D3C7', label: '플래티넘 컬리' },
+    { src: '/personal-color/male/winter-bright/hair-2.jpg', dot: '#111111', label: '제트 블랙 장발' },
+    { src: '/personal-color/male/winter-bright/hair-3.jpg', dot: '#1A1A3A', label: '블루 블랙 가르마' },
+    { src: '/personal-color/male/winter-bright/hair-4.jpg', dot: '#E3DCC8', label: '플래티넘 블론드' },
+  ],
+  'winter-true': [
+    { src: '/personal-color/male/winter-true/hair-0.jpg', dot: '#D2231F', label: '비비드 레드' },
+    { src: '/personal-color/male/winter-true/hair-1.jpg', dot: '#1F3550', label: '블루 블랙 펌' },
+    { src: '/personal-color/male/winter-true/hair-2.jpg', dot: '#24376B', label: '네이비 블루' },
+    { src: '/personal-color/male/winter-true/hair-3.jpg', dot: '#E4E4E2', label: '실버 화이트' },
+    { src: '/personal-color/male/winter-true/hair-4.jpg', dot: '#5C7CA8', label: '블루 투톤' },
+  ],
+  'winter-dark': [
+    { src: '/personal-color/male/winter-dark/hair-0.jpg', dot: '#1A2633', label: '블루 블랙' },
+    { src: '/personal-color/male/winter-dark/hair-1.jpg', dot: '#3C1E5C', label: '퍼플 블랙' },
+    { src: '/personal-color/male/winter-dark/hair-2.jpg', dot: '#2A2A2E', label: '블랙 + 실버 투톤' },
+    { src: '/personal-color/male/winter-dark/hair-3.jpg', dot: '#BFBFC4', label: '실버 그레이 장발' },
+    { src: '/personal-color/male/winter-dark/hair-4.jpg', dot: '#A7B7C8', label: '아이스 블루 그레이' },
+  ],
+};
 
 /** 'male' · '남자' 둘 다 남자로 본다 */
 export function isMaleGender(gender?: string | null): boolean {

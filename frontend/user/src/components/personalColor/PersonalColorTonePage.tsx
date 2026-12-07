@@ -2,7 +2,7 @@
 
 import React from 'react';
 import type { ToneData } from './tones';
-import { MALE_STYLE, maleHairBoard, isMaleGender } from './tones';
+import { MALE_STYLE, MALE_HAIR, isMaleGender } from './tones';
 
 // 리포트(PremiumReportV2)와 같은 톤 — 흰 바탕 · 모노 라벨 · 회색 단계
 const G1 = '#111111';
@@ -39,12 +39,12 @@ function Axis({ left, right, value }: { left: string; right: string; value: numb
 }
 
 /** 진단된 톤 하나를 그리는 리포트 한 장. 팔레트 → 스타일링 무드 → 추천 헤어 컬러
- *  남자 고객이면 스타일링 무드 사진을 남자 코디로 바꾸고, 헤어 스타일 무드보드를 덧붙인다. */
+ *  남자 고객이면 스타일링 무드 사진을 남자 코디로 바꾸고, 헤어 스타일 무드 카드를 덧붙인다. */
 export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender?: string | null }) {
   const [first, ...rest] = tone.name.split(' ');
   const isMale = isMaleGender(gender);
   const style = isMale ? MALE_STYLE[tone.key] : tone.style;
-  const hairBoard = isMale ? maleHairBoard(tone.key) : null;
+  const hairMood = isMale ? MALE_HAIR[tone.key] : undefined;
   return (
     <div style={{ background: '#FFFFFF', color: G1 }}>
       {/* 톤 이름 */}
@@ -108,11 +108,21 @@ export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender
         <div style={{ background: G9, padding: '14px 18px', marginTop: 16, fontSize: 12, color: G3 }}>
           <b style={{ color: G1 }}>TIP</b>&nbsp;&nbsp;{tone.tip}
         </div>
-        {/* 남자: 헤어 스타일 무드보드 (사진이 아직 없는 톤은 숨긴다) */}
-        {hairBoard && (
+        {/* 남자: 헤어 스타일 무드 (사진이 아직 없는 톤은 숨긴다) */}
+        {hairMood && (
           <>
             <h3 style={{ fontSize: 20, fontWeight: 400, margin: '32px 0 14px' }}>헤어 스타일 무드</h3>
-            <img src={hairBoard} alt={`${tone.name} 헤어 무드보드`} style={{ width: '100%', display: 'block', border: `1px solid ${G8}` }} />
+            <div className="grid grid-cols-3 md:grid-cols-5" style={{ gap: 8 }}>
+              {hairMood.map(h => (
+                <div key={h.src}>
+                  <div style={{ aspectRatio: '1 / 1', backgroundImage: `url(${h.src})`, backgroundSize: 'cover', backgroundPosition: 'center top' }} />
+                  <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: G3, marginTop: 7 }}>
+                    <i style={{ width: 8, height: 8, borderRadius: '50%', background: h.dot, border: isLight(h.dot) ? `1px solid ${G7}` : 'none', flexShrink: 0 }} />
+                    {h.label}
+                  </p>
+                </div>
+              ))}
+            </div>
           </>
         )}
       </section>
