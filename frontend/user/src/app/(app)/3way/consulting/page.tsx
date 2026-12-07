@@ -126,6 +126,17 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
   ],
 };
 
+// 상담 기록(client_info.course)에 남기는 코스 이름. 복원도 이 이름으로 같은 코스 기록을 찾는다.
+const COURSE_NAMES: Record<string, string> = {
+  '3way': '3WAY',
+  '2way-personal': '2WAY (Personal Color)',
+  '2way-skeleton': '2WAY (Skeleton Image)',
+  '1way': '1WAY',
+  'new': '1WAY (신규 이식 · 개발)',
+};
+// F6: 알 수 없는 코스는 '1WAY' 로 단정하지 않고 받은 값 그대로 보존
+const courseLabel = (course: string) => COURSE_NAMES[course] || course;
+
 /** 'new' 화면 흐름을 쓰는 코스 */
 const usesNewFlow = (course: string) => course === 'new';
 
@@ -361,8 +372,12 @@ function Inner() {
       try {
         const list = await getConsultationsByCustomerId(token, customerId);
         const today = new Date().toDateString();
+        // 같은 코스로 저장한 기록만 이어 쓴다. 코스를 가리지 않으면 같은 날 다른 코스
+        // (2WAY 등) 상담을 불러와 이 코스 값으로 덮어쓴다. (2026-12-08)
+        const courseName = courseLabel(selectedCourse);
         const latest = list
           .filter((c) => c.createdAt && new Date(c.createdAt).toDateString() === today)
+          .filter((c) => (c.clientInfo as { course?: string } | undefined)?.course === courseName)
           .sort((a, b) => new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime())[0];
         const three = (latest?.clientInfo as { threeWay?: Record<string, unknown> } | undefined)?.threeWay;
         if (cancelled || !three) return;
@@ -462,15 +477,7 @@ function Inner() {
   const buildSavePayload = (draftStep: PageKey | null): SaveConsultPayload | null => {
     // customerId 는 진입 시 항상 존재(없으면 입장 거부) → 전화번호 유무와 무관하게 저장
     if (!customerId || !customerData) return null;
-    const COURSE_NAMES: Record<string, string> = {
-      '3way': '3WAY',
-      '2way-personal': '2WAY (Personal Color)',
-      '2way-skeleton': '2WAY (Skeleton Image)',
-      '1way': '1WAY',
-      'new': '1WAY (신규 이식 · 개발)',
-    };
-    // F6: 알 수 없는 코스는 '1WAY' 로 단정하지 않고 받은 값 그대로 보존
-    const courseName = COURSE_NAMES[selectedCourse] || selectedCourse;
+    const courseName = courseLabel(selectedCourse);
 
     return {
       customerId,
@@ -830,6 +837,7 @@ function Inner() {
             onNext={() => setShowReport(true)}
             onCycleDataChange={setNewCycleData}
             initial={(restored?.cycleData as CycleData | undefined) ?? null}
+            customerGender={customerData?.gender}
             onSubSelectionsChange={setDirectionSubSel}
             beforePhoto={beforePhoto}
             afterPhoto={afterPhoto}
