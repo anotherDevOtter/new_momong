@@ -522,7 +522,7 @@ function Inner() {
               faceNumbers: faceAnalysisToNumbers(faceAnalysisResult),
               // 위 위치값에서 나온 최종 이미지타입 (화면과 같은 계산)
               finalImageType: Object.keys(faceResultPosMap).length
-                ? deriveImageType(faceResultPosMap)
+                ? deriveImageType(faceResultPosMap, customerData.gender)
                 : null,
               hairConsulting: hairConsultingData,
               // 시술 전·후 사진 (S3 주소, 서명 없이) — 다시 읽을 때 백엔드가 새로 서명해 준다
@@ -720,6 +720,7 @@ function Inner() {
         <NewConsultingSummary
           selectedCourse={selectedCourse}
           preInterviewData={newPreInterviewData ?? EMPTY_PRE_INTERVIEW}
+          gender={customerData.gender}
           onBack={() => goBack('summary')}
           onNext={() => goNext('summary')}
         />
@@ -767,6 +768,7 @@ function Inner() {
     if (currentPage === 'aiFaceResultDerived') {
       return (
         <AIFaceResultDerived
+          gender={customerData.gender}
           facePhotoUrl={displayFaceUrl}
           posMap={faceResultPosMap}
           onNext={() => goNext('aiFaceResultDerived')}
@@ -810,6 +812,7 @@ function Inner() {
       return (
         <HairConsulting
           posMap={faceResultPosMap}
+          gender={customerData.gender === '남자' || customerData.gender === 'male' ? 'male' : 'female'}
           initial={(restored?.hairConsulting as HairConsultingData | undefined) ?? null}
           onChange={setHairConsultingData}
           onNext={() => goNext('hairConsulting')}
@@ -833,6 +836,7 @@ function Inner() {
           />
           {showReport && (
             <NewPremiumReportV2
+              gender={customerData.gender}
               onBack={handleReportClose}
               onExit={() => setShowReport(false)}
               customerName={customerData.name}
@@ -877,6 +881,7 @@ function Inner() {
           {/* 완료 화면에서 'PDF 저장' 을 누르면 리포트를 다시 열어 거기서 내려받는다 */}
           {showReport && (
             <NewPremiumReportV2
+              gender={customerData.gender}
               autoPdf
               onBack={() => setShowReport(false)}
               customerName={customerData.name}

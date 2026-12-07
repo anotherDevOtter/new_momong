@@ -115,6 +115,45 @@ export const IMAP = [
 // Row 0 = Soft, Row 1 = Natural, Row 2 = Hard
 // Col 0 = Warm, Col 1 = Neutral, Col 2 = Cool
 
+/**
+ * 남자 고객용 3×3 이미지타입 — 원장님 시안(남자이미지, 2026-12-03) 그대로.
+ * 칸 위치는 여자 IMAP 과 같다 (소프트 줄: cute · pure · fresh — 시안의 '자리변경' 반영).
+ * 이름이 바뀐 칸: CHIC → SPORTY, FEMININE → GENTLE, MODERN → MASCULINE.
+ * desc 는 시안에 없어 키워드로 지은 초안이다.
+ */
+export const MALE_IMAP: typeof IMAP = [
+  [
+    { en: 'CUTE',      ko: '귀여운',   kw: ['귀여운', '순진한', '사랑스러운'],          desc: '귀엽고 순수한 인상 — 밝고 사랑스러운 에너지가 느껴지는 이미지' },
+    { en: 'PURE',      ko: '퓨어',     kw: ['맑은', '깨끗한', '신선한'],                desc: '맑고 깨끗한 인상 — 투명하고 신선한 분위기를 주는 이미지' },
+    { en: 'FRESH',     ko: '프레시한', kw: ['생기있는', '젊은', '산뜻한'],              desc: '생기 있고 산뜻한 인상 — 젊고 경쾌한 느낌을 주는 이미지' },
+  ],
+  [
+    { en: 'CASUAL',    ko: '캐주얼',   kw: ['발랄한', '명랑한', '활기찬', '편안한'],    desc: '발랄하고 편안한 인상 — 활기차고 친근한 느낌의 이미지' },
+    { en: 'NATURAL',   ko: '내추럴',   kw: ['자연스러운', '수수한', '단정한', '심플한'], desc: '자연스럽고 단정한 인상 — 수수하고 심플한 분위기를 주는 이미지' },
+    { en: 'SPORTY',    ko: '스포티',   kw: ['산뜻한', '세련된', '지적인', '샤프한'],    desc: '산뜻하고 샤프한 인상 — 세련되고 지적인 감각이 돋보이는 이미지' },
+  ],
+  [
+    { en: 'GENTLE',    ko: '젠틀',     kw: ['부드러운', '온화한', '차분한'],            desc: '부드럽고 온화한 인상 — 차분하고 신뢰감 있는 분위기의 이미지' },
+    { en: 'CLASSIC',   ko: '클래식',   kw: ['신사적인', '고전적인', '품위있는'],        desc: '신사적이고 품위 있는 인상 — 고전적이고 정제된 분위기를 주는 이미지' },
+    { en: 'MASCULINE', ko: '매스큘린', kw: ['강인한', '남성스러운', '기품있는'],        desc: '강인하고 남성스러운 인상 — 힘 있고 기품 있는 존재감이 돋보이는 이미지' },
+  ],
+];
+
+/** 고객 성별에 맞는 3×3 이미지타입 표 */
+export function imapFor(gender?: string | null): typeof IMAP {
+  return gender === 'male' || gender === '남자' ? MALE_IMAP : IMAP;
+}
+
+/** 저장된 타입 코드(en)로 칸 위치를 찾는다 — 남녀 표 둘 다 본다 (코드는 서로 겹치지 않는다) */
+export function imapPos(en: string): { row: number; col: number } | null {
+  const u = en.toUpperCase();
+  for (const m of [IMAP, MALE_IMAP])
+    for (let r = 0; r < 3; r++)
+      for (let c = 0; c < 3; c++)
+        if (m[r][c].en.toUpperCase() === u) return { row: r, col: c };
+  return null;
+}
+
 export function computeScores(posMap: Record<string, number>) {
   const formScore = Math.round(FORM.reduce((s, it) => s + (posMap[it.id] ?? it.defaultPos), 0) / FORM.length * 100);
   const propScore = Math.round(PROP.reduce((s, it) => s + (posMap[it.id] ?? it.defaultPos), 0) / PROP.length * 100);

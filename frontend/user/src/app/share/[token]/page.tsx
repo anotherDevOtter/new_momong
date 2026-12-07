@@ -140,6 +140,9 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
           hairStyle={(three.hairConsulting?.style ?? null) as never}
           hairCondition={(three.hairConsulting?.condition ?? null) as never}
           hairTargetType={three.hairConsulting?.targetType?.en ?? null}
+          // 성별이 기록에 없으면, 남자 표에만 있는 타입을 골랐는지로 가린다
+          gender={data.clientInfo?.gender
+            || (['SPORTY', 'GENTLE', 'MASCULINE'].includes(three.hairConsulting?.targetType?.en ?? '') ? 'male' : null)}
           facePosMap={three.faceItemPositions ?? {}}
           initialSubSel={three.cycleData?.subSelections ?? {}}
         />

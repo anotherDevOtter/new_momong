@@ -1,5 +1,5 @@
 import type { AnalyzeResponse, Measurement } from '@/utils/face-analysis-api';
-import { FORM, PROP, IMAP, computeScores, dominantOf, dominantIdx } from './faceAnalysisData';
+import { FORM, PROP, imapFor, computeScores, dominantOf, dominantIdx } from './faceAnalysisData';
 
 // ─────────────────────────────────────────────────────────────────────────
 // 실제 얼굴 측정 결과(브라우저 lib/face-measure)를 시안 화면이 읽는 posMap 으로 옮긴다.
@@ -149,14 +149,15 @@ export const ANALYZED_ITEM_IDS: string[] = [
 /**
  * 항목별 위치값에서 최종 이미지타입을 낸다.
  * AIFaceResultDerived 가 화면에 그리는 것과 같은 계산 — 저장할 때 같은 값을 남기려고 뽑아뒀다.
+ * 남자 고객은 남자 표(SPORTY · GENTLE · MASCULINE …) 이름으로 남긴다 — 화면과 같게 (2026-12-07).
  */
-export function deriveImageType(posMap: Record<string, number>) {
+export function deriveImageType(posMap: Record<string, number>, gender?: string | null) {
   const { formScore, propScore } = computeScores(posMap);
   const col = dominantIdx(FORM, posMap);   // 0=Warm 1=Neutral 2=Cool — 화면과 같은 다수결
   const row = dominantIdx(PROP, posMap);   // 0=Soft 1=Neutral 2=Hard
   // 판정할 근거가 없으면 타입을 만들어내지 않는다 (저장도 안 된다).
   if (col == null || row == null) return null;
-  const cell = IMAP[row][col];
+  const cell = imapFor(gender)[row][col];
   return {
     formScore,
     propScore,

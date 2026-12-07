@@ -1,11 +1,30 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
-import { FORM, PROP, MONO, IMAP, dominantOf, dominantIdx } from './faceAnalysisData';
+import { FORM, PROP, MONO, imapFor, imapPos, dominantOf, dominantIdx } from './faceAnalysisData';
 import { recommendedOptions } from './hairPrescription';
 // 스타일 제안 사진은 옵션 id 로 찾는다 — /new/style/<축>-<옵션id>.png
 // (시안이 준 A4 시트 4장에서 옵션별로 잘라낸 것. 시트 통짜를 쓰면 카드마다 같은 그림이 나온다.)
-const stylePhoto = (axis: string, id: string) => `/new/style/${axis}-${id}.png`;
+//
+// 남자 고객은 /new/style/male/<축>-<옵션id>.jpg 를 쓴다. 남자 사진이 아직 없는 칸은
+// 여자 사진을 그대로 보여준다 — 받은 사진부터 채워 넣는 중이다. (2026-12-02)
+const MALE_STYLE_PHOTOS: Record<string, string[]> = {
+  bangs: ['part', 'down', 'pomade'],
+  weight: ['heavy', 'medium', 'light'],
+  curl: ['straight', 'ccurl', 'wave'],
+  parting: ['55', '64', '73'],
+  length: ['short', 'medium', 'long'],
+};
+const stylePhoto = (axis: string, id: string, male = false) =>
+  male && MALE_STYLE_PHOTOS[axis]?.includes(id)
+    ? `/new/style/male/${axis}-${id}.jpg`
+    : `/new/style/${axis}-${id}.png`;
+/** 남자 사진이 들어온 축은 남자 시안에 있는 옵션만 보여준다 (예: 컬은 스트레이트·C컬·웨이브 3개) */
+function optionsFor<T extends { id: string; male?: boolean }>(axis: string, opts: readonly T[], male: boolean): T[] {
+  const ids = male ? MALE_STYLE_PHOTOS[axis] : undefined;
+  // 남자 전용 선택지(male: true)는 여자 고객에게 보이지 않는다
+  return ids ? opts.filter(o => ids.includes(o.id)) : opts.filter(o => !o.male);
+}
 
 const imgHairMap = '/new/hair-map.png';
 
@@ -21,6 +40,10 @@ const TARGET_COLOR_DARK = '#155048';
 const HAIR_MAP_COLOR = '#7B2E3B';
 const HAIR_MAP_COLOR_DARK = '#5E2230';
 const imgHairMap37 = '/new/hair-map-37.png';
+// 남자 맵은 tools/compose-male-hair-map.py 로 만든다 (여자 맵과 칸·축 위치가 같다).
+// 사분면 4개(WS·CS·WH·CH) 사진이 모두 들어와 켰다 (2026-12-03).
+const MALE_HAIR_MAP_READY = true;
+const imgHairMap37Male = '/new/male/hair-map-37.png';
 
 /**
  * 헤어스타일 가이드 — 이미지타입별 스타일 사진 모음.
@@ -34,6 +57,20 @@ const STYLE_GUIDES = [
   { key: 'fresh',    en: 'FRESH',    img: '/new/style-guide-fresh.png' },
   { key: 'modern',   en: 'MODERN',   img: '/new/style-guide-modern.png' },
 ] as const;
+// 남자 고객 탭 — 남자 3×3 표(MALE_IMAP)에 맞춰 FEMININE→GENTLE, MODERN→MASCULINE.
+// 남자 시트는 tools/compose-male-style-guide.py 로 만든다 (/new/male/style-guide-<key>.png).
+// 사진 8칸이 다 채워진 타입만 READY 에 넣어 켠다 — 그 전엔 같은 자리 여자 시트를 보여준다.
+// 완료: 5종 모두 (2026-12-03)
+const MALE_STYLE_GUIDES = [
+  { key: 'nutral',    en: 'NUTRAL',    img: '/new/style-guide-nutral.png' },
+  { key: 'cute',      en: 'CUTE',      img: '/new/style-guide-cute.png' },
+  { key: 'gentle',    en: 'GENTLE',    img: '/new/style-guide-feminine.png' },
+  { key: 'fresh',     en: 'FRESH',     img: '/new/style-guide-fresh.png' },
+  { key: 'masculine', en: 'MASCULINE', img: '/new/style-guide-modern.png' },
+] as const;
+const MALE_STYLE_GUIDES_READY: string[] = ['fresh', 'gentle', 'masculine', 'nutral', 'cute'];
+const styleGuideImg = (key: string, img: string, male: boolean) =>
+  male && MALE_STYLE_GUIDES_READY.includes(key) ? `/new/male/style-guide-${key}.png` : img;
 const imgDamage1 = '/new/damage-1.png';
 const imgDamage2 = '/new/damage-2.png';
 const imgDamage3 = '/new/damage-3.png';
@@ -54,6 +91,8 @@ export interface HairConsultingData {
     length: StyleSel;
     curl: StyleSel;
     color: StyleSel;
+    /** 무게감 — 남자 고객만 고른다 (2026-12-06). 여자 · 예전 기록에는 없다 */
+    weight?: StyleSel;
   };
   /** 모질 4개 축 (damage · thickness · density · curl) */
   condition: Record<string, string | null>;
@@ -67,6 +106,8 @@ interface Props {
   onChange?: (data: HairConsultingData) => void;
   /** 저장된 상담을 다시 열 때 복원할 값 (같은 날 기록만) */
   initial?: HairConsultingData | null;
+  /** 고객 성별 — 남자면 스타일 제안 사진을 남자 사진으로 바꾼다 */
+  gender?: 'female' | 'male';
   /**
    * 'fit' — FIT-NEW 의 'FIT 헤어스타일 제안' 화면 (2026-10-28).
    * 얼굴 분석이 없는 흐름이라 이미지맵·헤어스타일 가이드를 빼고 모질 + 스타일 제안만 보인다.
@@ -84,7 +125,28 @@ export const BANGS_OPTIONS = [
   { id: 'side',       label: '사이드뱅', tags: ['여성스러운', '화려한'] },
   { id: 'wispy',      label: '잔머리',  tags: ['발랄한', '세련된'] },
   { id: 'stick',      label: '스틱뱅',  tags: ['시크한', '유니크한'] },
-];
+  // 남자 전용 — 남자 고객 화면에만 나온다 (2026-12-06)
+  { id: 'part',       label: '가르마',   tags: ['깔끔한', '지적인'], male: true },
+  { id: 'down',       label: '내린머리', tags: ['부드러운', '귀여운'], male: true },
+  { id: 'pomade',     label: '포마드',   tags: ['세련된', '남성스러운'], male: true },
+] as { id: string; label: string; tags: string[]; male?: boolean }[];
+
+/** 남자 고객 화면·리포트에서 쓰는 태그 — 여자 문구(여성스러운 · 섹시한 …) 대신 (2026-12-06) */
+const MALE_TAGS: Record<string, string[]> = {
+  'parting:55': ['내추럴한', '깔끔한'],
+  'parting:64': ['단정한', '지적인'],
+  'parting:73': ['세련된', '남성스러운'],
+  'length:short': ['깔끔한', '시원한', '스포티한'],
+  'length:medium': ['내추럴한', '부드러운', '트렌디한'],
+  'length:long': ['자유로운', '개성있는', '분위기있는'],
+  'curl:straight': ['깔끔한', '단정한', '시크한'],
+  'curl:ccurl': ['자연스러운', '부드러운'],
+  'curl:wave': ['볼륨감있는', '트렌디한', '멋스러운'],
+};
+/** 성별에 맞는 태그 */
+export function tagsFor(axis: string, opt: { id: string; tags: readonly string[] }, male: boolean): string[] {
+  return [...((male && MALE_TAGS[`${axis}:${opt.id}`]) || opt.tags)];
+}
 
 export const PARTING_OPTIONS = [
   { id: '55', label: '5:5 가르마', tags: ['내추럴한', '깔끔한'] },
@@ -105,6 +167,13 @@ export const CURL_OPTIONS = [
   { id: 'ccurl',    label: 'C컬',       tags: ['차분한', '깔끔한'] },
   { id: 'scurl',    label: 'S컬',       tags: ['여성스러운', '내추럴한'] },
   { id: 'cscurl',   label: 'CS컬',      tags: ['여성스러운', '세련된'] },
+];
+
+// 무게감 — 남자 고객 전용 축 (2026-12-06)
+export const WEIGHT_OPTIONS = [
+  { id: 'heavy',  label: '무거운', tags: ['차분한', '묵직한'] },
+  { id: 'medium', label: '중간',   tags: ['자연스러운', '깔끔한'] },
+  { id: 'light',  label: '가벼운', tags: ['산뜻한', '경쾌한'] },
 ];
 
 export const COLOR_OPTIONS = [
@@ -152,6 +221,7 @@ export const STYLE_AXES = {
   parting: { title: '가르마', options: PARTING_OPTIONS },
   length:  { title: '길이',   options: LENGTH_OPTIONS },
   curl:    { title: '컬',     options: CURL_OPTIONS },
+  weight:  { title: '무게감', options: WEIGHT_OPTIONS },
   color:   { title: '컬러',   options: COLOR_OPTIONS },
 } as const;
 
@@ -332,8 +402,12 @@ function MapLegend({
   );
 }
 
-export function HairConsulting({ posMap, onNext, onBack, onChange, initial, variant = 'full' }: Props) {
+export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gender, variant = 'full' }: Props) {
   const fit = variant === 'fit';
+  const isMale = gender === 'male';
+  // 3×3 이미지타입 — 남자 고객은 남자용 이름·키워드 (칸 위치는 같다)
+  const IMAP = imapFor(gender);
+  const GUIDES = isMale ? MALE_STYLE_GUIDES : STYLE_GUIDES;
   const formDominant = dominantOf(FORM, posMap);
   const propDominant = dominantOf(PROP, posMap);
 
@@ -358,10 +432,9 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
   const [selectedCell, setSelectedCell] = useState<[number, number] | null>(() => {
     const en = initial?.targetType?.en;
     if (!en) return null;
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 3; c++) if (IMAP[r][c].en === en) return [r, c];
-    }
-    return null;
+    // 남녀 표 둘 다에서 찾는다 — 예전 남자 기록에 여자 표 이름이 남아 있어도 같은 칸으로 (2026-12-07)
+    const pos = imapPos(en);
+    return pos ? [pos.row, pos.col] : null;
   });
   // 헤어이미지맵 확대 — 사진이 작아 잘 안 보인다는 요청 (2026-09-11)
   const [mapZoomOpen, setMapZoomOpen] = useState(false);
@@ -391,13 +464,14 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
   const approach = (measured && targetRow != null && targetCol != null) ? getApproach(targetRow, targetCol) : null;
 
   const [showHairMap, setShowHairMap] = useState(false);
-  const [activeStyle, setActiveStyle] = useState<'bangs' | 'parting' | 'length' | 'curl' | 'color'>('bangs');
+  const [activeStyle, setActiveStyle] = useState<'bangs' | 'parting' | 'length' | 'curl' | 'weight' | 'color'>('bangs');
   // 스타일 제안은 축마다 중복선택 (2026-09-12) — 같은 걸 다시 누르면 빠진다
   const [selectedBangs, setSelectedBangs] = useState<string[]>(styleIds(initial?.style?.bangs));
   const [selectedParting, setSelectedParting] = useState<string[]>(styleIds(initial?.style?.parting));
   const [selectedLength, setSelectedLength] = useState<string[]>(styleIds(initial?.style?.length));
   const [selectedCurl, setSelectedCurl] = useState<string[]>(styleIds(initial?.style?.curl));
   const [selectedColor, setSelectedColor] = useState<string[]>(styleIds(initial?.style?.color));
+  const [selectedWeight, setSelectedWeight] = useState<string[]>(styleIds(initial?.style?.weight));
   const toggleIn = (set: React.Dispatch<React.SetStateAction<string[]>>) => (id: string) =>
     set(prev => (prev.includes(id) ? prev.filter(v => v !== id) : [...prev, id]));
   const [activeCondition, setActiveCondition] = useState<'damage' | 'thickness' | 'density' | 'curl'>('damage');
@@ -425,14 +499,16 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
         length: selectedLength,
         curl: selectedCurl,
         color: selectedColor,
+        ...(isMale ? { weight: selectedWeight } : {}),
       },
       condition: selectedConditions,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedBangs, selectedParting, selectedLength, selectedCurl, selectedColor,
+  }, [selectedBangs, selectedParting, selectedLength, selectedCurl, selectedColor, selectedWeight,
       selectedConditions, selectedCell, imageType?.en]);
 
-  const allSelected = [selectedBangs, selectedParting, selectedLength, selectedCurl, selectedColor].every(a => a.length > 0);
+  const allSelected = [selectedBangs, selectedParting, selectedLength, selectedCurl, selectedColor,
+    ...(isMale ? [selectedWeight] : [])].every(a => a.length > 0);
 
   return (
     <div className="min-h-screen bg-white" style={{ fontFamily: "'Pretendard Variable','Inter',-apple-system,sans-serif" }}>
@@ -852,7 +928,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
                 tabIndex={0}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setMapZoomOpen(true); }}
               >
-                <img src={imgHairMap37} alt="헤어이미지맵" className="w-full h-auto block" />
+                <img src={isMale && MALE_HAIR_MAP_READY ? imgHairMap37Male : imgHairMap37} alt="헤어이미지맵" className="w-full h-auto block" />
 
                 {/* 클릭하면 커진다는 안내 */}
                 <div
@@ -951,7 +1027,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
                   </div>
 
                   <div className="relative overflow-auto">
-                    <img src={imgHairMap37} alt="헤어이미지맵 확대" className="w-full h-auto block" />
+                    <img src={isMale && MALE_HAIR_MAP_READY ? imgHairMap37Male : imgHairMap37} alt="헤어이미지맵 확대" className="w-full h-auto block" />
                     {/* 작은 맵과 같은 위치에 표식을 얹는다 */}
                     {measured && (
                       <MapPin left={`${50 + (col - 1) * 30}%`} top={`${47.5 + (row - 1) * 24}%`} tone="own" />
@@ -988,7 +1064,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
               </h2>
             </div>
             <div className="flex items-center justify-center gap-0">
-              {STYLE_GUIDES.map((g, i) => (
+              {GUIDES.map((g, i) => (
                 <span key={g.key} className="flex items-center">
                   {i > 0 && <span className="mx-3" style={{ color: '#DDDDDA', fontSize: 10 }}>|</span>}
                   <button
@@ -1009,12 +1085,12 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
 
           {/* 타입별 사진 — 문구 없이 이미지만 */}
           <AnimatePresence mode="wait">
-            {STYLE_GUIDES.filter(g => g.key === activeGuide).map(g => (
+            {GUIDES.filter(g => g.key === activeGuide).map(g => (
               <motion.div key={g.key}
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
                 style={{ border: '1px solid #E8E8E4' }}
               >
-                <img src={g.img} alt={`${g.en} 헤어스타일 가이드`} className="w-full h-auto block" />
+                <img src={styleGuideImg(g.key, g.img, isMale)} alt={`${g.en} 헤어스타일 가이드`} className="w-full h-auto block" />
               </motion.div>
             ))}
           </AnimatePresence>
@@ -1322,6 +1398,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
                 { key: 'parting', label: '가르마' },
                 { key: 'length',  label: '길이' },
                 { key: 'curl',    label: '컬감' },
+                // 무게감은 남자 고객만 (2026-12-06)
+                ...(isMale ? [{ key: 'weight', label: '무게감' }] as const : []),
                 { key: 'color',   label: '컬러' },
               ] as const).map(({ key, label }, idx) => {
                 const isActive = activeStyle === key;
@@ -1359,10 +1437,10 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
         {/* ── SECTION 01: 앞머리 ───────────────────────────────────── */}
         {activeStyle === 'bangs' && <motion.div key="bangs" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
           {/* 6-card grid */}
-          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 10 }}>
-            {BANGS_OPTIONS.map(opt => {
+          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: `repeat(${isMale ? 3 : 6}, 1fr)`, gap: 10 }}>
+            {optionsFor('bangs', BANGS_OPTIONS, isMale).map(opt => {
               const isSel = selectedBangs.includes(opt.id);
-              const photo = stylePhoto('bangs', opt.id);
+              const photo = stylePhoto('bangs', opt.id, isMale);
               return (
                 <button
                   key={opt.id}
@@ -1448,7 +1526,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
                     position: 'relative', overflow: 'hidden', aspectRatio: '8/9', marginBottom: 10,
                     outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
                   }}>
-                    <img src={stylePhoto('parting', opt.id)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
+                    <img src={stylePhoto('parting', opt.id, isMale)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
                       <>
                         <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.06)' }} />
@@ -1460,7 +1538,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
                   </div>
                   <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 6, letterSpacing: '-0.01em' }}>{opt.label}</p>
                   <div style={{ width: 18, height: 1, background: '#D8D4CE', margin: '0 auto 6px' }} />
-                  {opt.tags.map(t => (
+                  {tagsFor('parting', opt, isMale).map(t => (
                     <p key={t} style={{ fontSize: 10, lineHeight: 1.75, color: isSel ? '#555555' : '#AAAAAA', fontWeight: 300 }}>{t}</p>
                   ))}
                 </button>
@@ -1479,8 +1557,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
 
         {/* ── SECTION 03: 길이 ────────────────────────────────────── */}
         {activeStyle === 'length' && <motion.div key="length" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
-            {LENGTH_OPTIONS.map(opt => {
+          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: `repeat(${isMale ? 3 : 4}, 1fr)`, gap: 10 }}>
+            {optionsFor('length', LENGTH_OPTIONS, isMale).map(opt => {
               const isSel = selectedLength.includes(opt.id);
               return (
                 <button
@@ -1492,7 +1570,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
                     position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10,
                     outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
                   }}>
-                    <img src={stylePhoto('length', opt.id)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
+                    <img src={stylePhoto('length', opt.id, isMale)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
                       <>
                         <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.06)' }} />
@@ -1513,7 +1591,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
                   </div>
                   <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 6, letterSpacing: '-0.01em' }}>{opt.label}</p>
                   <div style={{ width: 18, height: 1, background: '#D8D4CE', margin: '0 auto 6px' }} />
-                  {opt.tags.map(t => (
+                  {tagsFor('length', opt, isMale).map(t => (
                     <p key={t} style={{ fontSize: 10, lineHeight: 1.75, color: isSel ? '#555555' : '#AAAAAA', fontWeight: 300 }}>{t}</p>
                   ))}
                 </button>
@@ -1532,8 +1610,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
 
         {/* ── SECTION 04: 컬 ──────────────────────────────────────── */}
         {activeStyle === 'curl' && <motion.div key="curl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10 }}>
-            {CURL_OPTIONS.map(opt => {
+          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: `repeat(${isMale ? 3 : 5}, 1fr)`, gap: 10 }}>
+            {optionsFor('curl', CURL_OPTIONS, isMale).map(opt => {
               const isSel = selectedCurl.includes(opt.id);
               return (
                 <button
@@ -1545,7 +1623,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
                     position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10,
                     outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
                   }}>
-                    <img src={stylePhoto('curl', opt.id)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
+                    <img src={stylePhoto('curl', opt.id, isMale)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
                       <>
                         <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.06)' }} />
@@ -1566,7 +1644,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
                   </div>
                   <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 6, letterSpacing: '-0.01em' }}>{opt.label}</p>
                   <div style={{ width: 18, height: 1, background: '#D8D4CE', margin: '0 auto 6px' }} />
-                  {opt.tags.map(t => (
+                  {tagsFor('curl', opt, isMale).map(t => (
                     <p key={t} style={{ fontSize: 10, lineHeight: 1.75, color: isSel ? '#555555' : '#AAAAAA', fontWeight: 300 }}>{t}</p>
                   ))}
                 </button>
@@ -1580,6 +1658,42 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
               <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>컬감은 전체적인 분위기와 텍스처를 결정짓는 중요한 요소입니다.</p>
               <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>이미지타입과 개인의 라이프스타일에 맞는 최적의 컬감을 제안해드립니다.</p>
             </div>
+          </div>
+        </motion.div>}
+
+        {/* ── 무게감 (남자 전용) ──────────────────────────────────── */}
+        {activeStyle === 'weight' && isMale && <motion.div key="weight" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+            {WEIGHT_OPTIONS.map(opt => {
+              const isSel = selectedWeight.includes(opt.id);
+              return (
+                <button
+                  key={opt.id}
+                  onClick={() => toggleIn(setSelectedWeight)(opt.id)}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'center', alignSelf: 'start' }}
+                >
+                  <div style={{
+                    position: 'relative', overflow: 'hidden', aspectRatio: '8/9', marginBottom: 10,
+                    outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
+                  }}>
+                    <img src={`/new/style/male/weight-${opt.id}.jpg`} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
+                    {isSel && (
+                      <>
+                        <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.06)' }} />
+                        <div style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, background: '#1A1A1A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <span style={{ color: '#FFF', fontSize: 8, fontWeight: 700 }}>✓</span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 6, letterSpacing: '-0.01em' }}>{opt.label}</p>
+                  <div style={{ width: 18, height: 1, background: '#D8D4CE', margin: '0 auto 6px' }} />
+                  {opt.tags.map(t => (
+                    <p key={t} style={{ fontSize: 10, lineHeight: 1.75, color: isSel ? '#555555' : '#AAAAAA', fontWeight: 300 }}>{t}</p>
+                  ))}
+                </button>
+              );
+            })}
           </div>
         </motion.div>}
 
@@ -1680,6 +1794,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, vari
                 { key: 'parting', label: '가르마', ids: selectedParting, opts: PARTING_OPTIONS },
                 { key: 'length',  label: '길이',   ids: selectedLength,  opts: LENGTH_OPTIONS },
                 { key: 'curl',    label: '컬',     ids: selectedCurl,    opts: CURL_OPTIONS },
+                { key: 'weight',  label: '무게감', ids: isMale ? selectedWeight : [], opts: WEIGHT_OPTIONS },
                 { key: 'color',   label: '컬러',   ids: selectedColor,   opts: COLOR_OPTIONS },
               ].map(({ key, label, ids, opts }) => ids.length ? (
                 <div key={key} className="flex items-center gap-1.5">

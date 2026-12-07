@@ -5,15 +5,17 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, ArrowLeft, ChevronDown, Download, Share2, Home } from 'lucide-react';
 import { CycleData, ServiceKey, SERVICE_KO, AFTER_CARE, HOME_CARE_TIPS } from './NextDirection';
 import { TreatmentPhotoCamera } from './TreatmentPhotoCamera';
-import { MONO, IMAP, FORM, PROP, dominantIdx, dominantOf, sideText } from './faceAnalysisData';
+import { MONO, IMAP as IMAP_DEFAULT, MALE_IMAP, FORM, PROP, dominantIdx, dominantOf, imapFor, imapPos, sideText } from './faceAnalysisData';
 import { AREA_ITEMS, areaScores } from './AIFaceResultDerived';
 import type { MItem } from './faceAnalysisData';
 import {
   CONDITION_AXES, conditionOptionOf, styleIds, type HairConsultingData,
-  BANGS_OPTIONS, PARTING_OPTIONS, LENGTH_OPTIONS, CURL_OPTIONS, COLOR_OPTIONS,
+  BANGS_OPTIONS, PARTING_OPTIONS, LENGTH_OPTIONS, CURL_OPTIONS, COLOR_OPTIONS, WEIGHT_OPTIONS, tagsFor,
 } from './HairConsulting';
 
 const COVER_IMAGE = '/new/report-cover.png';
+/** 남자 고객 리포트 표지 (2026-12-06) */
+const MALE_COVER_IMAGE = '/new/male/report-cover.jpg';
 
 /** 코스 코드 → 리포트에 인쇄할 이름 */
 const COURSE_TITLE: Record<string, string> = { '1way': '1WAY', '3way': '3WAY', fit: 'FIT', new: '1WAY' };
@@ -102,6 +104,8 @@ const TYPE_POS: Record<string, { row: number; col: number }> = {
   CUTE: { row: 0, col: 0 }, PURE: { row: 0, col: 1 }, FRESH: { row: 0, col: 2 },
   CASUAL: { row: 1, col: 0 }, NATURAL: { row: 1, col: 1 }, CHIC: { row: 1, col: 2 },
   FEMININE: { row: 2, col: 0 }, CLASSIC: { row: 2, col: 1 }, MODERN: { row: 2, col: 2 },
+  // 남자 표에서만 이름이 다른 칸 (MALE_IMAP)
+  SPORTY: { row: 1, col: 2 }, GENTLE: { row: 2, col: 0 }, MASCULINE: { row: 2, col: 2 },
 };
 
 // Next visit weeks by service keyword (min, max)
@@ -154,12 +158,15 @@ function monthLabel(d: Date): string {
   return MONTH_NAMES[d.getMonth()];
 }
 
-function imapDataFor(type: string): ImageProfile {
+function imapDataFor(type: string, IMAP: typeof IMAP_DEFAULT): ImageProfile {
   const tones = ['Warm', 'Neutral', 'Cool'];
   const moods = ['Soft', 'Natural', 'Hard'];
+  // 칸 위치는 남녀 표 둘 다에서 찾는다 — 예전 남자 기록에 여자 표 이름(CHIC 등)이 남아 있어도
+  // 같은 칸의 고객 성별 표 이름으로 보인다 (2026-12-07)
+  const pos = imapPos(type);
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
-      if (IMAP[r][c].en.toUpperCase() === type.toUpperCase()) {
+      if (pos ? (pos.row === r && pos.col === c) : IMAP[r][c].en.toUpperCase() === type.toUpperCase()) {
         return {
           type: IMAP[r][c].en.toUpperCase(),
           label: IMAP[r][c].ko,
@@ -233,15 +240,15 @@ interface BuildArgs {
 function buildSession({
   customerName, consultDate, designerName, cycleData,
   facePosMap, hairTargetType, hairCondition, facePhotoUrl, courseLabel, beforePhoto, afterPhoto,
-}: BuildArgs): CustomerSession {
+}: BuildArgs, IMAP: typeof IMAP_DEFAULT): CustomerSession {
   // 고유미 — 이목구비 20항목 다수결. 측정이 하나도 없으면 판정하지 않는다.
   const colIdx = dominantIdx(FORM, facePosMap);  // 0=Warm 1=Neutral 2=Cool
   const rowIdx = dominantIdx(PROP, facePosMap);  // 0=Soft 1=Neutral 2=Hard
   const cell = colIdx != null && rowIdx != null ? IMAP[rowIdx][colIdx] : null;
   const currentType = cell?.en ?? 'NATURAL';
   const desiredType = hairTargetType ?? currentType;
-  const curImg = imapDataFor(currentType);
-  const desImg = imapDataFor(desiredType);
+  const curImg = imapDataFor(currentType, IMAP);
+  const desImg = imapDataFor(desiredType, IMAP);
 
   // 부위별 영향도 — 이목구비 화면의 '이미지를 결정짓는 요소' 와 같은 계산.
   // 측정이 없으면 0 이 되므로 그 부위는 빼고 보여준다. (2026-09-11)
@@ -431,13 +438,13 @@ function ReportHeader({ page, onBack, onPrev, onNext }: { page: number; onBack: 
 
 // ── COVER ──────────────────────────────────────────────────────────
 
-function Cover({ onStart, session }: { onStart: () => void; session: CustomerSession }) {
+function Cover({ onStart, session, male = false }: { onStart: () => void; session: CustomerSession; male?: boolean }) {
   return (
     <motion.div key="cover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
       {/* 표지에 목차를 같이 얹는다 — 무엇이 담겼는지 첫 장에서 보이게 (2026-09-12).
           사진 위에 글을 두 단으로 올리므로 전체를 조금 어둡게 깐다. */}
       <div className="max-w-5xl mx-auto" style={{ position: 'relative', height: 'calc(100vh - 60px)', minHeight: 560, overflow: 'hidden' }}>
-        <img src={COVER_IMAGE} alt="MERCI MOMONG Personal Hair Report" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
+        <img src={male ? MALE_COVER_IMAGE : COVER_IMAGE} alt="MERCI MOMONG Personal Hair Report" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,8,6,0.80) 0%, rgba(10,8,6,0.42) 55%, rgba(10,8,6,0.30) 100%)' }} />
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
           <div className="max-w-5xl mx-auto px-5 lg:px-10 grid grid-cols-1 sm:grid-cols-[2.4fr_1fr] gap-8 sm:gap-10 items-end" style={{ paddingBottom: 56 }}>
@@ -504,7 +511,7 @@ function Cover({ onStart, session }: { onStart: () => void; session: CustomerSes
 
 // ── PAGE 01: YOUR IMAGE ────────────────────────────────────────────
 
-function Page01({ session }: { session: CustomerSession }) {
+function Page01({ session, IMAP }: { session: CustomerSession; IMAP: typeof IMAP_DEFAULT }) {
   const [openFactor, setOpenFactor] = useState<number | null>(null);
   const { imageAnalysis } = session;
   const factors = [...imageAnalysis.influenceFactors].sort((a, b) => b.score - a.score);
@@ -571,7 +578,7 @@ function Page01({ session }: { session: CustomerSession }) {
               {imageAnalysis.keywords.map(k => <Chip key={k} label={k} />)}
             </div>
             <p style={{ fontSize: 15, color: G2, lineHeight: 1.85, fontWeight: 300, marginBottom: 40 }}>
-              {imapDataFor(session.imageAnalysis.finalType).desc}
+              {imapDataFor(session.imageAnalysis.finalType, IMAP).desc}
             </p>
             <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.18em', color: G4, marginBottom: 16 }}>IMAGE POSITION</p>
             {[
@@ -665,8 +672,12 @@ function Page01({ session }: { session: CustomerSession }) {
 
 // ── PAGE 02: YOUR HAIR DIRECTION ───────────────────────────────────
 
-function Page02({ session, hairStyle, guideStyles = [] }: {
+function Page02({ session, hairStyle, guideStyles = [], IMAP, male = false }: {
+  /** 남자 고객 — 스타일 태그를 남자 문구로 */
+  male?: boolean;
   session: CustomerSession;
+  /** 고객 성별에 맞는 3×3 표 (imapFor) */
+  IMAP: typeof IMAP_DEFAULT;
   /** 헤어컨설팅에서 고른 스타일 5축 */
   hairStyle: HairConsultingData['style'] | null;
   guideStyles?: HairStyleKey[];
@@ -921,7 +932,8 @@ function Page02({ session, hairStyle, guideStyles = [] }: {
             const picked = styleIds(hairStyle?.[key])
               .map(id => opts.find(o => o.id === id))
               .filter((o): o is NonNullable<typeof o> => !!o);
-            const tags = [...new Set(picked.flatMap(o => o.tags))];
+            const tags = [...new Set(picked.flatMap(o => tagsFor(key, o, male)))];
+            if (key === 'weight' && !picked.length) return null;
             return (
               <div key={key} style={{ background: '#FFFFFF', display: 'grid', gridTemplateColumns: '88px 1fr' }}>
                 <div style={{ padding: '22px 14px', borderRight: `1px solid ${G7}`, background: G9, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 3 }}>
@@ -961,6 +973,8 @@ const DESIGN_AXES = [
   { key: 'parting' as const, en: 'PART',   label: '가르마', opts: PARTING_OPTIONS },
   { key: 'length'  as const, en: 'LENGTH', label: '길이',   opts: LENGTH_OPTIONS },
   { key: 'curl'    as const, en: 'CURL',   label: '컬감',   opts: CURL_OPTIONS },
+  // 무게감은 남자 고객만 고른다 — 고른 기록이 있을 때만 줄이 나온다
+  { key: 'weight'  as const, en: 'WEIGHT', label: '무게감', opts: WEIGHT_OPTIONS },
   { key: 'color'   as const, en: 'COLOR',  label: '컬러',   opts: COLOR_OPTIONS },
 ];
 
@@ -1381,6 +1395,8 @@ function Page03({ session, cycleData = null, subSel, setSubSel, memos = {}, befo
 interface PremiumReportProps {
   /** 끝까지 보고 '완료' — 상담을 마무리한다 */
   onBack: () => void;
+  /** 고객 성별 — 남자면 남자용 3×3 이미지타입 이름·키워드로 그린다 */
+  gender?: string | null;
   /** 표지의 '돌아가기' — 완료하지 않고 리포트만 닫는다. 없으면 onBack 과 같다.
    *  시술 후 사진처럼 리포트를 본 뒤에 고칠 것이 있어 따로 둔다. */
   onExit?: () => void;
@@ -1419,8 +1435,9 @@ export function PremiumReport({
   beforePhoto = null, afterPhoto = null,
   onBeforePhotoChange, onAfterPhotoChange,
   facePosMap = {}, hairTargetType = null, hairCondition = null, facePhotoUrl = null,
-  hairStyle = null, embedded = false, selectedCourse, autoPdf = false,
+  hairStyle = null, embedded = false, selectedCourse, autoPdf = false, gender = null,
 }: PremiumReportProps) {
+  const IMAP = imapFor(gender);
   const [page, setPage] = useState(0);
   const [subSel, setSubSel] = useState<Record<string, string>>(initialSubSel);
 
@@ -1428,7 +1445,7 @@ export function PremiumReport({
     customerName, consultDate, designerName, cycleData,
     facePosMap, hairTargetType, hairCondition, facePhotoUrl, beforePhoto, afterPhoto,
     courseLabel: COURSE_TITLE[selectedCourse ?? ''] ?? '1WAY',
-  });
+  }, IMAP);
 
   // PDF — 한 장씩 넘기며 캡쳐하면 전환 애니메이션 때문에 반쯤 그려진 화면이 찍힌다.
   // 숨은 영역에 4장을 한꺼번에 그려 놓고 장마다 캡쳐한다. (V1 과 같은 방식) (2026-09-11)
@@ -1575,16 +1592,16 @@ export function PremiumReport({
         onNext={() => { if (page > 0 && page < 3) goTo(page + 1); else if (page === 3) onBack(); }}
       />
       <AnimatePresence mode="wait">
-        {page === 0 && <Cover key="cover" onStart={() => goTo(1)} session={session} />}
-        {page === 1 && <Page01 key="p1" session={session} />}
-        {page === 2 && <Page02 key="p2" session={session} hairStyle={hairStyle} guideStyles={guideStyles} />}
+        {page === 0 && <Cover key="cover" onStart={() => goTo(1)} session={session} male={IMAP === MALE_IMAP} />}
+        {page === 1 && <Page01 key="p1" session={session} IMAP={IMAP} />}
+        {page === 2 && <Page02 key="p2" session={session} hairStyle={hairStyle} guideStyles={guideStyles} IMAP={IMAP} male={IMAP === MALE_IMAP} />}
         {page === 3 && <Page03 key="p3" session={session} cycleData={cycleData} subSel={subSel} setSubSel={setSubSel} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} onBeforePhotoChange={onBeforePhotoChange} onAfterPhotoChange={onAfterPhotoChange} />}
       </AnimatePresence>
       {/* PDF 캡쳐용 — 화면에는 안 보이지만 레이아웃은 잡혀 있어야 한다 */}
       <div aria-hidden style={{ position: 'fixed', left: -99999, top: 0, width: 900 }}>
         <div ref={printRef}>
-          <div style={{ background: '#FFFFFF' }}><Page01 session={session} /></div>
-          <div style={{ background: '#FFFFFF' }}><Page02 session={session} hairStyle={hairStyle} guideStyles={guideStyles} /></div>
+          <div style={{ background: '#FFFFFF' }}><Page01 session={session} IMAP={IMAP} /></div>
+          <div style={{ background: '#FFFFFF' }}><Page02 session={session} hairStyle={hairStyle} guideStyles={guideStyles} IMAP={IMAP} male={IMAP === MALE_IMAP} /></div>
           <div style={{ background: '#FFFFFF' }}><Page03 session={session} cycleData={cycleData} subSel={subSel} setSubSel={() => {}} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} forPrint /></div>
         </div>
       </div>
