@@ -104,7 +104,7 @@ function ConsultingStartInner() {
     const digits = (p: string) => p.replace(/\D/g, '');
     const dup = customers.find((c) => c.phone && digits(c.phone) === digits(data.phone));
     if (dup) {
-      if (window.confirm(`이미 등록된 연락처예요 (${dup.name} 고객).\n이 고객으로 진행할까요?`)) {
+      if (window.confirm(`이미 등록된 연락처예요 (${dup.name} 고객). 이 고객으로 진행할까요?`)) {
         await handleSelectExisting(dup);
       }
       return;
