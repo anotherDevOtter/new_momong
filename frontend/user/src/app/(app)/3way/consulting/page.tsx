@@ -522,7 +522,7 @@ function Inner() {
               faceNumbers: faceAnalysisToNumbers(faceAnalysisResult),
               // 위 위치값에서 나온 최종 이미지타입 (화면과 같은 계산)
               finalImageType: Object.keys(faceResultPosMap).length
-                ? deriveImageType(faceResultPosMap)
+                ? deriveImageType(faceResultPosMap, customerData.gender)
                 : null,
               hairConsulting: hairConsultingData,
               // 시술 전·후 사진 (S3 주소, 서명 없이) — 다시 읽을 때 백엔드가 새로 서명해 준다
@@ -720,6 +720,7 @@ function Inner() {
         <NewConsultingSummary
           selectedCourse={selectedCourse}
           preInterviewData={newPreInterviewData ?? EMPTY_PRE_INTERVIEW}
+          gender={customerData.gender}
           onBack={() => goBack('summary')}
           onNext={() => goNext('summary')}
         />

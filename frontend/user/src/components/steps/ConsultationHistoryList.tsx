@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { Search } from 'lucide-react';
+import { imapFor, imapPos } from '@/components/new/faceAnalysisData';
 import { getAllConsultations } from '@/utils/api';
 import type { ConsultationRecord } from '@/types';
 
@@ -33,7 +34,16 @@ function imageTypeOf(c: ConsultationRecord): string {
     threeWay?: { consultData?: { finalImageType?: { en?: string; ko?: string } } };
   })?.threeWay;
   const t = three?.consultData?.finalImageType;
-  if (t?.en) return `${t.en}${t.ko ? ` · ${t.ko}` : ''}`;
+  if (t?.en) {
+    // 예전에 남자 고객도 여자 표 이름(CHIC · FEMININE · MODERN)으로 저장됐다 —
+    // 같은 칸의 고객 성별 표 이름으로 읽는다 (2026-12-07)
+    const pos = imapPos(t.en);
+    if (pos) {
+      const cell = imapFor(c.clientInfo?.gender)[pos.row][pos.col];
+      return `${cell.en} · ${cell.ko}`;
+    }
+    return `${t.en}${t.ko ? ` · ${t.ko}` : ''}`;
+  }
   return c.faceImageType?.type || '';
 }
 

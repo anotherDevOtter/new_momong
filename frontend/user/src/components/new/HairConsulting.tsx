@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
-import { FORM, PROP, MONO, imapFor, dominantOf, dominantIdx } from './faceAnalysisData';
+import { FORM, PROP, MONO, imapFor, imapPos, dominantOf, dominantIdx } from './faceAnalysisData';
 import { recommendedOptions } from './hairPrescription';
 // 스타일 제안 사진은 옵션 id 로 찾는다 — /new/style/<축>-<옵션id>.png
 // (시안이 준 A4 시트 4장에서 옵션별로 잘라낸 것. 시트 통짜를 쓰면 카드마다 같은 그림이 나온다.)
@@ -432,10 +432,9 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
   const [selectedCell, setSelectedCell] = useState<[number, number] | null>(() => {
     const en = initial?.targetType?.en;
     if (!en) return null;
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 3; c++) if (IMAP[r][c].en === en) return [r, c];
-    }
-    return null;
+    // 남녀 표 둘 다에서 찾는다 — 예전 남자 기록에 여자 표 이름이 남아 있어도 같은 칸으로 (2026-12-07)
+    const pos = imapPos(en);
+    return pos ? [pos.row, pos.col] : null;
   });
   // 헤어이미지맵 확대 — 사진이 작아 잘 안 보인다는 요청 (2026-09-11)
   const [mapZoomOpen, setMapZoomOpen] = useState(false);

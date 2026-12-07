@@ -2,7 +2,7 @@
 
 import { Check, X } from 'lucide-react';
 import { PageLayout } from '../PageLayout';
-import { IMAGE_CARDS } from '@/data/image-keywords';
+import { imageCardsFor, LABEL_TO_IMAGE_ID } from '@/data/image-keywords';
 import { fashionStylesFor } from '@/data/fashion-styles';
 
 interface IntroProps {
@@ -85,21 +85,26 @@ function ImageCardGrid({
   selected,
   onToggle,
   mode,
+  gender,
 }: {
   selected: string[];
   onToggle: (label: string) => void;
   mode: 'prefer' | 'dislike';
+  /** 남자면 남자용 이름·키워드 카드 (칸 위치는 같다) */
+  gender?: string | null;
 }) {
   return (
     <div className="grid grid-cols-3 gap-3 sm:gap-5">
-      {IMAGE_CARDS.map((card) => {
-        const on = selected.includes(card.ko);
+      {imageCardsFor(gender).map((card) => {
+        // 성별을 나중에 바꿔도 고른 칸이 유지되게 라벨이 아니라 칸(id)으로 비교한다
+        const picked = selected.find((l) => LABEL_TO_IMAGE_ID[l] === card.id);
+        const on = picked != null;
         const maxed = selected.length >= MAX && !on;
         return (
           <button
             key={card.id}
             type="button"
-            onClick={() => !maxed && onToggle(card.ko)}
+            onClick={() => !maxed && onToggle(picked ?? card.ko)}
             disabled={maxed}
             className={`relative flex flex-col items-center py-6 px-2 sm:px-4 text-center transition-all duration-200 ${
               on
@@ -317,7 +322,7 @@ export function Intro({
 
           {useImageCards ? (
             <>
-              <ImageCardGrid selected={preferences} onToggle={onTogglePreference} mode="prefer" />
+              <ImageCardGrid selected={preferences} onToggle={onTogglePreference} mode="prefer" gender={effectiveGender} />
 
               {/* 선호 패션 스타일 — 이미지 키워드 바로 아래 (2026-09-10) */}
               <div className="mt-16">
@@ -408,7 +413,7 @@ export function Intro({
 
           {useImageCards ? (
             <>
-              <ImageCardGrid selected={dislikes} onToggle={onToggleDislike} mode="dislike" />
+              <ImageCardGrid selected={dislikes} onToggle={onToggleDislike} mode="dislike" gender={effectiveGender} />
 
               {/* 선호하지 않는 패션 스타일 — 비선호 이미지 키워드 바로 아래 (2026-09-10).
                   이 블록이 생기면서 따로 있던 패션 화면은 'new' 흐름에서 뺐다. */}

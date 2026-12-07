@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, ArrowLeft, ChevronDown, Download, Share2, Home } from 'lucide-react';
 import { CycleData, ServiceKey, SERVICE_KO, AFTER_CARE, HOME_CARE_TIPS } from './NextDirection';
 import { TreatmentPhotoCamera } from './TreatmentPhotoCamera';
-import { MONO, IMAP as IMAP_DEFAULT, MALE_IMAP, FORM, PROP, dominantIdx, dominantOf, imapFor, sideText } from './faceAnalysisData';
+import { MONO, IMAP as IMAP_DEFAULT, MALE_IMAP, FORM, PROP, dominantIdx, dominantOf, imapFor, imapPos, sideText } from './faceAnalysisData';
 import { AREA_ITEMS, areaScores } from './AIFaceResultDerived';
 import type { MItem } from './faceAnalysisData';
 import {
@@ -161,9 +161,12 @@ function monthLabel(d: Date): string {
 function imapDataFor(type: string, IMAP: typeof IMAP_DEFAULT): ImageProfile {
   const tones = ['Warm', 'Neutral', 'Cool'];
   const moods = ['Soft', 'Natural', 'Hard'];
+  // 칸 위치는 남녀 표 둘 다에서 찾는다 — 예전 남자 기록에 여자 표 이름(CHIC 등)이 남아 있어도
+  // 같은 칸의 고객 성별 표 이름으로 보인다 (2026-12-07)
+  const pos = imapPos(type);
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
-      if (IMAP[r][c].en.toUpperCase() === type.toUpperCase()) {
+      if (pos ? (pos.row === r && pos.col === c) : IMAP[r][c].en.toUpperCase() === type.toUpperCase()) {
         return {
           type: IMAP[r][c].en.toUpperCase(),
           label: IMAP[r][c].ko,

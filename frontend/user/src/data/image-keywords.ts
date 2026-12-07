@@ -12,6 +12,8 @@
  * 2026-09-04 이전 사전설문은 라벨 10종을 쓴다 (예: '귀여운 / 사랑스러운').
  * 옛 답변 변환표는 preSurveyToPreInterview.ts 에 있다.
  */
+import { MALE_IMAP } from '@/components/new/faceAnalysisData';
+
 export interface ImageCard {
   id: string;
   en: string;
@@ -32,10 +34,25 @@ export const IMAGE_CARDS: ImageCard[] = [
   { id: 'modern',   en: 'MODERN',   ko: '모던',     keywords: ['지적인', '도회적인', '현대적인'] },
 ];
 
+/**
+ * 남자 고객용 카드 9종 — 남자 3×3 표(MALE_IMAP)의 이름·키워드를 그대로 쓴다 (2026-12-07).
+ * id(칸 위치)는 여자 카드와 같아서 요약 화면·이미지맵 좌표가 그대로 맞는다.
+ * 이름이 바뀌는 칸: 청초한 → 퓨어, 시크한 → 스포티, 페미닌 → 젠틀, 모던 → 매스큘린.
+ */
+export const MALE_IMAGE_CARDS: ImageCard[] = IMAGE_CARDS.map((c, i) => {
+  const cell = MALE_IMAP[Math.floor(i / 3)][i % 3];
+  return { id: c.id, en: cell.en, ko: cell.ko, keywords: cell.kw.slice(0, 3) };
+});
+
+/** 고객 성별에 맞는 카드 9종 */
+export function imageCardsFor(gender?: string | null): ImageCard[] {
+  return gender === 'male' || gender === '남자' ? MALE_IMAGE_CARDS : IMAGE_CARDS;
+}
+
 /** 저장되는 한글 라벨 9종 */
 export const IMAGE_KEYWORD_LABELS: string[] = IMAGE_CARDS.map((c) => c.ko);
 
-/** 한글 라벨 → 이미지맵 id (1:1). 옛 10종 라벨은 여기에 없다 */
+/** 한글 라벨 → 이미지맵 id (1:1). 남자 라벨도 같은 칸으로 읽는다. 옛 10종 라벨은 여기에 없다 */
 export const LABEL_TO_IMAGE_ID: Record<string, string> = Object.fromEntries(
-  IMAGE_CARDS.map((c) => [c.ko, c.id]),
+  [...MALE_IMAGE_CARDS, ...IMAGE_CARDS].map((c) => [c.ko, c.id]),
 );
