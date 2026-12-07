@@ -30,22 +30,12 @@
 **나중에 배포할 때 반드시**: push 전에 운영 DB 에 `backend/migrations/004_create_module_configs.sql`
 선실행. 첫 부팅 때 `ModuleConfigsService.onModuleInit` 이 24개 시드를 자동 삽입한다.
 
-### ⚠️ 운영에 살아있는 데이터 유실 버그
+### ✅ (해결됨) 3WAY 데이터 유실 버그
 
-현재 운영(`origin/main`, 2026-06-09 배포)은 3WAY 컨설팅 데이터를 **저장하지 못한다.**
-
-| 구성요소 | 운영 상태 |
-|---|---|
-| 프론트 `3way-api.ts` | `threeWay` 를 payload **최상위**로 전송 |
-| 백엔드 `main.ts` | `ValidationPipe({ whitelist: true, forbidNonWhitelisted: false })` |
-| 백엔드 `CreateConsultationDto` | `threeWay` 필드 **없음** |
-
-→ whitelist 가 `threeWay` 를 잘라내고 **에러도 나지 않는다.** 프론트는 저장 성공으로 처리.
-얼굴분석·퍼스널컬러·골격·이미지방향·헤어디자인·모질이 전부 버려지고 고객 기본정보만 남는다.
-
-수정은 로컬에 있으나(`8cb8ac1`·`cd1f110`·`70a526a`·`8e62538`) **미배포**.
-→ 실사용 중이라면 admin `/features` 에서 3WAY 토글을 끄면 배포 없이 유실을 멈출 수 있다.
-   실사용 전이라면 무시해도 된다.
+2026-06-09 배포본은 `threeWay` 를 payload 최상위로 보내 `ValidationPipe(whitelist)` 가 에러 없이 잘라냈다.
+수정(`8cb8ac1`·`cd1f110`·`70a526a`·`8e62538` — `client_info.threeWay` 로 저장)은 운영에 반영됐다.
+2026-12-08 확인: 2WAY 흐름으로 저장한 상담에 퍼스널컬러 톤 등 전체 값이 남고, 공유 링크로 다시 읽힌다.
+(근본 원인인 `whitelist` 의 조용한 삭제는 아래 M1 — 그대로 둔다.)
 
 마지막으로 운영에 반영된 것(2026-06-08 배포):
 - 사전설문지 기능 (DB 마이그레이션 `003_create_pre_surveys.sql` 운영 DB 실행 완료)

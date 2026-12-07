@@ -471,6 +471,20 @@ function toMonthPlan(events: CycleEvent[]): MonthCycleData[] {
 
 // ── Component ──────────────────────────────────────────────────────────────
 
+function SectionLabel({ children }: { children: string }) {
+  return <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 20 }}>{children}</p>;
+}
+
+function SectionHeader({ label, title, sub }: { label: string; title: string; sub?: string }) {
+  return (
+    <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
+      <SectionLabel>{label}</SectionLabel>
+      <h2 style={{ fontSize: 27, fontWeight: 300, color: '#111111', letterSpacing: '-0.01em', lineHeight: 1.1 }}>{title}</h2>
+      {sub && <p style={{ fontSize: 12, color: '#AAAAAA', marginTop: 4, fontWeight: 300 }}>{sub}</p>}
+    </div>
+  );
+}
+
 export function NextDirection({
   onBack, onNext, onCycleDataChange, onSubSelectionsChange,
   beforePhoto, afterPhoto, onBeforePhotoChange, onAfterPhotoChange,
@@ -573,18 +587,6 @@ export function NextDirection({
       return { ...prev, [key]: cur.includes(opt) ? cur.filter(o => o !== opt) : [...cur, opt] };
     });
   };
-
-  const SectionLabel = ({ children }: { children: string }) => (
-    <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 20 }}>{children}</p>
-  );
-
-  const SectionHeader = ({ label, title, sub }: { label: string; title: string; sub?: string }) => (
-    <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
-      <SectionLabel>{label}</SectionLabel>
-      <h2 style={{ fontSize: 27, fontWeight: 300, color: '#111111', letterSpacing: '-0.01em', lineHeight: 1.1 }}>{title}</h2>
-      {sub && <p style={{ fontSize: 12, color: '#AAAAAA', marginTop: 4, fontWeight: 300 }}>{sub}</p>}
-    </div>
-  );
 
   return (
     <div className="min-h-screen bg-white" style={{ fontFamily: "'Pretendard Variable','Inter',-apple-system,sans-serif" }}>
