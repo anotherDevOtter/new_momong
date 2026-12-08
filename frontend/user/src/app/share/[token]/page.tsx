@@ -98,8 +98,6 @@ export default function SharePage() {
 
 /** 개편 코스가 저장하는 값 (client_info.threeWay) 중 리포트를 그리는 데 쓰는 것들 */
 type SharedThreeWay = {
-  /** 퍼스널컬러 화면에서 고른 12톤 키 */
-  personalColor?: { tones?: string[] } | null;
   faceItemPositions?: Record<string, number>;
   faceValues?: Record<string, string>;
   faceNumbers?: Record<string, number>;
@@ -112,8 +110,8 @@ type SharedThreeWay = {
   } | null;
   /** 예전 '헤어질감' 화면이 저장하던 값. 화면을 뺀 뒤로는 새로 안 쌓인다 */
   hairTexture?: Record<string, string | null> | null;
-  /** 2WAY(신규) 퍼스널컬러 결과 — 리포트의 '어울리는 헤어 컬러' */
-  personalColor?: { season?: string; seasonName?: string; metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'neutral' | 'cool' | null; seasonTones?: string[]; metals?: string[]; baseTones?: string[]; seasons?: string[]; toneMap?: Record<string, string[]> } | null;
+  /** 퍼스널컬러 결과 — tones: 고른 12톤 키(톤 페이지), 나머지: 2WAY(신규) 리포트의 '어울리는 헤어 컬러' */
+  personalColor?: { tones?: string[]; season?: string; seasonName?: string; metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'neutral' | 'cool' | null; seasonTones?: string[]; metals?: string[]; baseTones?: string[]; seasons?: string[]; toneMap?: Record<string, string[]> } | null;
   /** 골격 진단 (타입 · 밸런스 체크) — 리포트 BODY TYPE 장 */
   skeleton?: unknown;
   cycleData?: { selectedMonths?: unknown[]; directions?: string[]; changeLevel?: number; todayServices?: string[]; subSelections?: Record<string, string> } | null;
