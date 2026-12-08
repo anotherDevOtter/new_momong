@@ -92,11 +92,12 @@ export function BalanceCheck({
                     onClick={() => choose(item.key, t)}
                     aria-pressed={on}
                     className={`flex flex-col items-center gap-2 px-1.5 pt-3 pb-2.5 border transition-colors ${
-                      on ? 'bg-[#111111] border-[#111111]' : 'bg-white border-[#E5E5E5] hover:border-[#111111]'
+                      // 고른 칸 — 검정으로 꽉 채우면 화면이 무거워서 밝은 회색 박스로 표시한다
+                      on ? 'bg-[#EEEEEE] border-[#BBBBBB]' : 'bg-white border-[#E5E5E5] hover:border-[#111111]'
                     }`}
                   >
-                    <BodySilhouette type={t} highlight={item.key} size={64} inverted={on} />
-                    <span className={`text-[12.5px] leading-snug text-center ${on ? 'text-white font-medium' : 'text-[#555555]'}`}>
+                    <BodySilhouette type={t} highlight={item.key} size={64} />
+                    <span className={`text-[12.5px] leading-snug text-center ${on ? 'text-[#111111] font-semibold' : 'text-[#555555]'}`}>
                       {item.options[t]}
                     </span>
                   </button>
