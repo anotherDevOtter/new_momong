@@ -247,19 +247,19 @@ const OVERLAYS: Record<string, React.ReactNode> = {
 const TYPE_EXAMPLES_FEMALE: { zone: string; cols: number; fit?: boolean; types: { label: string; photo: string }[] }[] = [
   { zone: '형태', cols: 2, types: [{ label: '귀여운', photo: '/new/type-form-warm.jpg' }, { label: '세련된', photo: '/new/type-form-cool.jpg' }] },
   { zone: '비율', cols: 2, types: [{ label: '귀여운 · 순진한', photo: '/new/type-prop-left.jpg' }, { label: '부드러운 · 여성스러운', photo: '/new/type-prop-right.jpg' },
-    { label: '산뜻한 · 청초한', photo: '/new/type-prop-left2.jpg' }, { label: '현대적인 · 지적인', photo: '/new/type-prop-right2.jpg' }] },
+    { label: '산뜻한 · 청초한', photo: '/new/type-prop-left2.jpg' }, { label: '시원한 · 샤프한', photo: '/new/type-prop-right2.jpg' }] },
   // 형태/비율은 가로 Warm–Cool, 세로 위 Soft · 아래 Hard 의 2×2
   { zone: '형태/비율', cols: 2, fit: true, types: [
     { label: '귀여운 · 순진한', photo: '/new/type-warm-soft.jpg' }, { label: '청초한 · 산뜻한', photo: '/new/type-cool-soft.jpg' },
-    { label: '부드러운 · 여성스러운', photo: '/new/type-warm-hard.jpg' }, { label: '현대적인 · 지적인', photo: '/new/type-cool-hard.jpg' },
+    { label: '부드러운 · 여성스러운', photo: '/new/type-warm-hard.jpg' }, { label: '시원한 · 샤프한', photo: '/new/type-cool-hard.jpg' },
   ] },
 ];
 
-/** 남자 고객용 — 같은 남자 모델(포마드 머리)로 찍은 같은 구성. '여성스러운'은 '다정한'으로, '청초한'은 '청량한'으로, '현대적인 · 지적인'은 '시원한 · 샤프한'으로 바꿨다. */
+/** 남자 고객용 — 같은 남자 모델(포마드 머리)로 찍은 같은 구성. '여성스러운'은 '다정한'으로, '청초한'은 '청량한'으로 바꿨다. */
 const TYPE_EXAMPLES_MALE: typeof TYPE_EXAMPLES_FEMALE = TYPE_EXAMPLES_FEMALE.map(ex => ({
   ...ex,
   types: ex.types.map(t => ({
-    label: t.label.replace('여성스러운', '다정한').replace('산뜻한 · 청초한', '청량한 · 산뜻한').replace('청초한', '청량한').replace('현대적인 · 지적인', '시원한 · 샤프한'),
+    label: t.label.replace('여성스러운', '다정한').replace('산뜻한 · 청초한', '청량한 · 산뜻한').replace('청초한', '청량한'),
     photo: t.photo.replace('/new/', '/new/male/'),
   })),
 }));
