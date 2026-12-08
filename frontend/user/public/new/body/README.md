@@ -1,0 +1,64 @@
+# 체형 리포트 이미지 (public/new/body/)
+
+파일을 이 폴더에 넣기만 하면 상담 화면·리포트에 바로 나온다.
+없는 파일은 기존 SVG 그림이 대신 나오므로, 하나씩 채워 넣어도 된다.
+
+- 형식: **.webp** (PNG 를 만들었다면 webp 로 변환 — 파일명 확장자까지 똑같이)
+- 공통 톤: 흰/아이보리 배경, 무채색 위주, 미니멀 에디토리얼. 글자·로고·워터마크 없음.
+- 실존 인물·연예인 얼굴 금지 (얼굴은 잘리거나 흐리게).
+
+## 1. 골격 타입 (3장) — 리포트 BODY TYPE 머리 · 3:4 세로, 900×1200
+
+| 파일 | 프롬프트 |
+|---|---|
+| type-straight.webp | Minimal fashion editorial illustration of a woman's upper body to thigh, front view, STRAIGHT body type: thick, three-dimensional ribcage, straight broad shoulders, high bust, short neck, firm and toned, wearing a plain fitted ivory knit top and straight slacks. Face cropped out. Soft beige line drawing with light grey shading on an off-white background, no text. |
+| type-wave.webp | Same style. WAVE body type: thin flat torso, narrow sloping shoulders, long slender neck, low bust, soft curves, lower body weighted hips, wearing a soft fitted blouse tucked into a high-waist flared skirt. Face cropped out. No text. |
+| type-natural.webp | Same style. NATURAL body type: wide angular frame, broad square shoulders, prominent collarbones, long limbs, balanced proportions, wearing an oversized linen shirt and wide trousers. Face cropped out. No text. |
+
+> 세 장은 한 대화에서 연달아 만들어 톤(선 굵기·색)이 같게.
+
+## 2. 실루엣 9유형 — 상담 실루엣 선택 · 리포트 SILHOUETTE · 1:2 세로, 600×1200
+
+공통 프롬프트 앞부분:
+`Minimal flat fashion figure illustration, full body front view, faceless mannequin-like woman in a plain ivory bodysuit, thin black outline with very light grey fill, centered on pure white background, no text, consistent style across a series. Body silhouette: `
+
+| 파일 | 뒷부분 |
+|---|---|
+| sil-s.webp | S — hourglass: full bust, very narrow waist, full hips, toned |
+| sil-m.webp | M — rectangle: straight hip line, short waist, sturdy torso |
+| sil-o.webp | O — round: thick rounded torso, fuller midsection |
+| sil-i.webp | I — straight and slim: flat narrow torso with no curves, delicate |
+| sil-a.webp | A — triangle: narrow shoulders, flat torso, gently wider hips |
+| sil-q.webp | Q — pear: narrow upper body, prominent hips and outer thighs |
+| sil-t.webp | T — inverted triangle: broad bony shoulders, slim hips |
+| sil-y.webp | Y — balanced golden ratio: broad shoulders, defined waist, slim long legs |
+| sil-w.webp | W — straight: shoulders, waist and hips all in one straight line, angular |
+
+## 3. 소재 (20장) — 리포트 FABRIC · 1:1, 600×600
+
+공통: `Extreme close-up macro photo of folded ___ fabric, soft natural daylight, neutral color, fills the frame, no text.`
+
+| 파일 | 소재 | ___ 에 넣을 말 |
+|---|---|---|
+| fabric-cashmere.webp | 캐시미어 | oatmeal cashmere knit |
+| fabric-silk.webp | 실크 | ivory silk satin |
+| fabric-cotton.webp | 면 | white cotton jersey |
+| fabric-wool.webp | 울 | grey wool suiting |
+| fabric-denim.webp | 데님 | indigo denim |
+| fabric-leather.webp | 가죽 | smooth black leather |
+| fabric-hard-leather.webp | 하드한 가죽 | stiff thick brown leather |
+| fabric-suede.webp | 스웨이드 | camel suede |
+| fabric-shearling.webp | 무스탕 | brown shearling with cream fleece |
+| fabric-lace.webp | 레이스 | white floral lace |
+| fabric-fur.webp | 퍼 | beige faux fur |
+| fabric-tweed.webp | 트위드 | pastel bouclé tweed |
+| fabric-chiffon.webp | 쉬폰 | sheer pale chiffon |
+| fabric-organza.webp | 오간자 | translucent blush organza |
+| fabric-angora.webp | 앙고라 | fluffy pink angora knit |
+| fabric-polyester.webp | 폴리에스테르 | glossy smooth polyester |
+| fabric-lowgauge-knit.webp | 로우게이지 니트 | chunky low-gauge cable knit |
+| fabric-hemp.webp | 마 | raw natural hemp weave |
+| fabric-linen.webp | 린넨 | wrinkled natural linen |
+| fabric-corduroy.webp | 코듀로이 | brown corduroy |
+
+크기는 위보다 크게 만들어도 된다(화면에서 맞춰 자른다). 비율만 지켜 주세요.

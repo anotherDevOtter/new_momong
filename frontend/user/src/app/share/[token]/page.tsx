@@ -112,8 +112,23 @@ type SharedThreeWay = {
   } | null;
   /** 예전 '헤어질감' 화면이 저장하던 값. 화면을 뺀 뒤로는 새로 안 쌓인다 */
   hairTexture?: Record<string, string | null> | null;
+  /** 2WAY(신규) 퍼스널컬러 결과 — 리포트의 '어울리는 헤어 컬러' */
+  personalColor?: { season?: string; seasonName?: string; metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'neutral' | 'cool' | null; seasonTones?: string[]; metals?: string[]; baseTones?: string[]; seasons?: string[]; toneMap?: Record<string, string[]> } | null;
+  /** 골격 진단 (타입 · 밸런스 체크) — 리포트 BODY TYPE 장 */
+  skeleton?: unknown;
   cycleData?: { selectedMonths?: unknown[]; directions?: string[]; changeLevel?: number; todayServices?: string[]; subSelections?: Record<string, string> } | null;
 };
+
+/**
+ * 리포트 표지에 찍을 코스. 저장된 코스 이름('2WAY (Personal Color) (신규 이식 · 개발)' 등)으로
+ * 2WAY(신규) 를 가려낸다. 그 외(예전 기록 포함)는 지금처럼 1WAY(신규) 로 그린다.
+ */
+function courseIdOf(data: ConsultationData): string {
+  const course = ((data.clientInfo as unknown as { course?: string })?.course || '').toUpperCase();
+  if (course.startsWith('3WAY') && course.includes('신규')) return 'new3';
+  if (course.startsWith('2WAY')) return course.includes('SKELETON') ? 'new2-skeleton' : 'new2-personal';
+  return 'new';
+}
 
 /**
  * 공유 링크로 열리는 리포트.
@@ -146,7 +161,7 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
     customerName: data.clientInfo?.name || '',
     consultDate: data.visitDate || (data.createdAt ? new Date(data.createdAt).toLocaleDateString('ko-KR') : ''),
     designerName: data.designerName || '디자이너',
-    selectedCourse: 'new',
+    selectedCourse: courseIdOf(data),
   };
 
   if (isV2Record) {
@@ -164,6 +179,8 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
             || (['SPORTY', 'GENTLE', 'MASCULINE'].includes(three.hairConsulting?.targetType?.en ?? '') ? 'male' : null)}
           facePosMap={three.faceItemPositions ?? {}}
           initialSubSel={three.cycleData?.subSelections ?? {}}
+          personalColor={three.personalColor ?? null}
+          skeleton={three.skeleton ?? null}
         />
         <SharedToneSection three={three} gender={data.clientInfo?.gender} />
       </div>
@@ -178,7 +195,7 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
         customerName={data.clientInfo?.name || ''}
         consultDate={data.visitDate || (data.createdAt ? new Date(data.createdAt).toLocaleDateString('ko-KR') : '')}
         designerName={data.designerName || '디자이너'}
-        selectedCourse="new"
+        selectedCourse={courseIdOf(data)}
         cycleData={(three.cycleData ?? null) as never}
         hairStyle={(three.hairConsulting?.style ?? null) as never}
         hairCondition={(three.hairConsulting?.condition ?? null) as never}
