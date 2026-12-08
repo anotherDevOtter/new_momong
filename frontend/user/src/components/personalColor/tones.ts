@@ -1,7 +1,7 @@
 // 퍼스널컬러 12톤 리포트 데이터.
 // 팔레트·스타일 무드·추천 헤어 컬러는 메르시모몽 무드보드(톤별 팔레트·스타일·헤어 컬러 차트)에서 옮겨 왔다.
 // 이미지: public/personal-color/<key>/
-//   style-N.jpg  스타일링 무드 사진 (남자 고객용은 male/style-N.jpg)
+//   style-N.jpg  스타일링 무드 사진
 //   hair-N.jpg   추천 헤어 컬러 샘플 (물방울)
 // desc 는 강조 구간에 <b> 를 쓴다 — PersonalColorTonePage 가 그 부분만 굵게 그린다.
 
@@ -25,8 +25,6 @@ export interface ToneData {
   axes: [number, number, number];
   palette: PaletteRow[];
   style: { src: string; dot: string; label: string }[];
-  /** 남자 고객용 스타일링 무드. 없으면 style 을 쓴다 */
-  styleMale?: { src: string; dot: string; label: string }[];
   tip: string;
   hair: { src: string; label: string }[];
   pick: string;
@@ -148,33 +146,6 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/spring-light/style-4.jpg",
-        "dot": "#C9CDEB",
-        "label": "라벤더 셔츠"
-      }
-    ],
-    "styleMale": [
-      {
-        "src": "/personal-color/spring-light/male/style-0.jpg",
-        "dot": "#F2C9C6",
-        "label": "핑크 스트라이프 셔츠"
-      },
-      {
-        "src": "/personal-color/spring-light/male/style-1.jpg",
-        "dot": "#E3D3BE",
-        "label": "베이지 카디건"
-      },
-      {
-        "src": "/personal-color/spring-light/male/style-2.jpg",
-        "dot": "#B6D3B8",
-        "label": "민트 블레이저"
-      },
-      {
-        "src": "/personal-color/spring-light/male/style-3.jpg",
-        "dot": "#BFD8EE",
-        "label": "스카이 옥스포드 셔츠"
-      },
-      {
-        "src": "/personal-color/spring-light/male/style-4.jpg",
         "dot": "#C9CDEB",
         "label": "라벤더 셔츠"
       }

@@ -974,7 +974,6 @@ function Inner() {
               imageType={currentImageType}
               ratios={faceResultData?.ratios}
               personalColorTones={personalColorData?.tones ?? []}
-              isMale={customerData.gender === '남자' || customerData.gender === 'male'}
             />
           )}
         </>
