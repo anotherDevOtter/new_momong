@@ -15,6 +15,8 @@ import {
 import { BodyTypeReportPage } from './BodyTypeReport';
 import { bodyTypeOf } from './bodyTypeData';
 import HAIR_COLOR_PIECES from './hairColorPieces.json';
+import { TONE_BY_KEY } from '@/components/personalColor/tones';
+import { PersonalColorTonePage } from '@/components/personalColor/PersonalColorTonePage';
 
 const COVER_IMAGE = '/new/report-cover.png';
 /** 남자 고객 리포트 표지 (2026-12-06) */
@@ -144,10 +146,25 @@ export const CHAPTERS = [
 
 /** 골격 진단이 있는 코스(2WAY 골격·3WAY)의 표지 목차 — 체형 장이 다음 방향 앞에 들어간다 */
 const BODY_CHAPTER = { title: 'BODY TYPE', ko: '체형 & 핏', items: ['체형 타입 · 밸런스', '핏 가이드', '스타일링 · 소재'] };
-function chaptersFor(hasBody: boolean) {
-  if (!hasBody) return CHAPTERS;
-  const list = [...CHAPTERS.slice(0, 3), BODY_CHAPTER, CHAPTERS[3]];
+/** 퍼스널컬러 진단이 있는 코스(2WAY 퍼스널컬러·3WAY)의 표지 목차 — 체형 장 앞에 들어간다 */
+const COLOR_CHAPTER = { title: 'PERSONAL COLOR', ko: '퍼스널컬러', items: ['어울리는 톤 · 팔레트', '스타일링 무드', '추천 헤어 컬러'] };
+function chaptersFor(hasBody: boolean, hasColor = false) {
+  if (!hasBody && !hasColor) return CHAPTERS;
+  const list = [...CHAPTERS.slice(0, 3), ...(hasColor ? [COLOR_CHAPTER] : []), ...(hasBody ? [BODY_CHAPTER] : []), CHAPTERS[3]];
   return list.map((c, i) => ({ ...c, num: String(i + 1).padStart(2, '0') }));
+}
+
+/** 퍼스널컬러 장 — 상담에서 고른 12톤마다 팔레트 · 스타일링 무드 · 추천 헤어 컬러 페이지 (예전 3WAY 리포트와 같은 톤 페이지) */
+function PersonalColorReportPage({ toneKeys, gender }: { toneKeys: string[]; gender?: string | null }) {
+  return (
+    <motion.div key="color" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
+      <div className="max-w-3xl mx-auto px-5 lg:px-10" style={{ paddingTop: 64, paddingBottom: 80 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 96 }}>
+          {toneKeys.map(k => <PersonalColorTonePage key={k} tone={TONE_BY_KEY[k]} gender={gender} />)}
+        </div>
+      </div>
+    </motion.div>
+  );
 }
 
 // ── Session helpers ────────────────────────────────────────────────
@@ -691,6 +708,8 @@ export type ReportPersonalColor = {
   metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'neutral' | 'cool' | null; seasonTones?: string[];
   /** 중복 선택 (2026-12-07) — 있으면 이쪽을 쓴다. 없으면(예전 기록) 위 단일 값으로 그린다 */
   metals?: string[]; baseTones?: string[]; seasons?: string[]; toneMap?: Record<string, string[]>;
+  /** 퍼스널컬러 화면에서 고른 12톤 키 — 있으면 리포트에 퍼스널컬러 장이 붙는다 */
+  tones?: string[];
 } | null;
 
 const HAIR_COLOR: Record<string, { en: string; ko: string }> = {
@@ -1534,12 +1553,14 @@ export function PremiumReport({
   const [page, setPage] = useState(0);
   // 체형 장이 있으면 4장, 없으면 3장. 다음 방향은 언제나 마지막 장이다.
   const body = bodyTypeOf(skeleton);
-  const total = body ? 4 : 3;
-  const BODY_PAGE = body ? 3 : -1;
+  // 퍼스널컬러 장 — 고른 톤이 있을 때만. 체형 장 앞에 들어간다.
+  const toneKeys = (personalColor?.tones ?? []).filter(k => TONE_BY_KEY[k]);
+  const hasColor = toneKeys.length > 0;
+  const COLOR_PAGE = hasColor ? 3 : -1;
+  const BODY_PAGE = body ? (hasColor ? 4 : 3) : -1;
+  const total = 3 + (hasColor ? 1 : 0) + (body ? 1 : 0);
   const NEXT_PAGE = total;
-  const pageLabels = body
-    ? ['YOUR IMAGE', 'HAIR DIRECTION', 'BODY TYPE', 'NEXT DIRECTION']
-    : ['YOUR IMAGE', 'HAIR DIRECTION', 'NEXT DIRECTION'];
+  const pageLabels = ['YOUR IMAGE', 'HAIR DIRECTION', ...(hasColor ? ['PERSONAL COLOR'] : []), ...(body ? ['BODY TYPE'] : []), 'NEXT DIRECTION'];
   const [subSel, setSubSel] = useState<Record<string, string>>(initialSubSel);
 
   const session = buildSession({
@@ -1695,9 +1716,10 @@ export function PremiumReport({
         onNext={() => { if (page > 0 && page < total) goTo(page + 1); else if (page === total) onBack(); }}
       />
       <AnimatePresence mode="wait">
-        {page === 0 && <Cover key="cover" onStart={() => goTo(1)} session={session} male={IMAP === MALE_IMAP} chapters={chaptersFor(!!body)} />}
+        {page === 0 && <Cover key="cover" onStart={() => goTo(1)} session={session} male={IMAP === MALE_IMAP} chapters={chaptersFor(!!body, hasColor)} />}
         {page === 1 && <Page01 key="p1" session={session} IMAP={IMAP} />}
         {page === 2 && <Page02 key="p2" session={session} hairStyle={hairStyle} guideStyles={guideStyles} IMAP={IMAP} male={IMAP === MALE_IMAP} personalColor={personalColor} />}
+        {hasColor && page === COLOR_PAGE && <PersonalColorReportPage key="color" toneKeys={toneKeys} gender={gender} />}
         {body && page === BODY_PAGE && <BodyTypeReportPage key="body" data={body} />}
         {page === NEXT_PAGE && <Page03 key="p3" session={session} cycleData={cycleData} subSel={subSel} setSubSel={setSubSel} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} onBeforePhotoChange={onBeforePhotoChange} onAfterPhotoChange={onAfterPhotoChange} />}
       </AnimatePresence>
@@ -1706,6 +1728,7 @@ export function PremiumReport({
         <div ref={printRef}>
           <div style={{ background: '#FFFFFF' }}><Page01 session={session} IMAP={IMAP} /></div>
           <div style={{ background: '#FFFFFF' }}><Page02 session={session} hairStyle={hairStyle} guideStyles={guideStyles} IMAP={IMAP} male={IMAP === MALE_IMAP} personalColor={personalColor} /></div>
+          {hasColor && <div style={{ background: '#FFFFFF' }}><PersonalColorReportPage toneKeys={toneKeys} gender={gender} /></div>}
           {body && <div style={{ background: '#FFFFFF' }}><BodyTypeReportPage data={body} /></div>}
           <div style={{ background: '#FFFFFF' }}><Page03 session={session} cycleData={cycleData} subSel={subSel} setSubSel={() => {}} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} forPrint /></div>
         </div>
