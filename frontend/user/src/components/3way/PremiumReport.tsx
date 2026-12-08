@@ -30,6 +30,8 @@ interface PremiumReportProps {
   ratios?: ReportRatios;
   /** 퍼스널컬러 화면에서 고른 12톤 키. 톤마다 한 장씩 들어간다 */
   personalColorTones?: string[];
+  /** 남자 고객이면 톤 페이지에 남자 스타일링 사진 */
+  isMale?: boolean;
 }
 
 const TONE_LABEL: Record<'W' | 'N' | 'C', string> = { W: 'Warm', N: 'Neutral', C: 'Cool' };
@@ -46,6 +48,7 @@ export function PremiumReport({
   imageType = { warmCool: 'N', softHard: 'N' },
   ratios,
   personalColorTones = [],
+  isMale = false,
 }: PremiumReportProps) {
   const [currentPage, setCurrentPage] = useState(0);
   const [editedDesignerName, setEditedDesignerName] = useState(designerName);
@@ -59,7 +62,7 @@ export function PremiumReport({
     <FaceStructurePage key="face-structure" pageNumber={0} ratios={ratios} />,
     <ImageAxisPage key="image-axis" pageNumber={0} imageType={imageType} />,
     ...(showPersonalColor
-      ? personalColorTones.filter(k => TONE_BY_KEY[k]).map(k => <PersonalColorPage key={`personal-color-${k}`} pageNumber={0} toneKey={k} />)
+      ? personalColorTones.filter(k => TONE_BY_KEY[k]).map(k => <PersonalColorPage key={`personal-color-${k}`} pageNumber={0} toneKey={k} isMale={isMale} />)
       : []),
     <HairTexturePage key="hair-texture" pageNumber={0} />,
     <TodayDesignPage key="today-design" pageNumber={0} />,
@@ -370,7 +373,7 @@ function ImageAxisPage({ pageNumber, imageType = { warmCool: 'N', softHard: 'N' 
   );
 }
 
-function PersonalColorPage({ pageNumber, toneKey }: { pageNumber: number; toneKey: string }) {
+function PersonalColorPage({ pageNumber, toneKey, isMale }: { pageNumber: number; toneKey: string; isMale: boolean }) {
   const tone = TONE_BY_KEY[toneKey];
   return (
     <motion.div
@@ -383,7 +386,7 @@ function PersonalColorPage({ pageNumber, toneKey }: { pageNumber: number; toneKe
       <div className="text-right mb-4">
         <span className="text-xs text-gray-400 font-light">Page {pageNumber}</span>
       </div>
-      <PersonalColorTonePage tone={tone} />
+      <PersonalColorTonePage tone={tone} isMale={isMale} />
     </motion.div>
   );
 }
