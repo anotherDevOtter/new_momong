@@ -64,6 +64,8 @@ interface NextDirectionProps {
   onAfterPhotoChange?: (url: string | null) => void;
   /** 저장된 상담을 다시 열 때 복원할 값 (같은 날 기록만) */
   initial?: CycleData | null;
+  /** 고객 성별 — '오늘의 시술' 성별 선택의 시작값 */
+  customerGender?: string | null;
 }
 
 export type DirectionOption = 'length' | 'color' | 'bangs' | 'perm' | 'recovery' | 'image';
@@ -469,10 +471,24 @@ function toMonthPlan(events: CycleEvent[]): MonthCycleData[] {
 
 // ── Component ──────────────────────────────────────────────────────────────
 
+function SectionLabel({ children }: { children: string }) {
+  return <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 20 }}>{children}</p>;
+}
+
+function SectionHeader({ label, title, sub }: { label: string; title: string; sub?: string }) {
+  return (
+    <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
+      <SectionLabel>{label}</SectionLabel>
+      <h2 style={{ fontSize: 27, fontWeight: 300, color: '#111111', letterSpacing: '-0.01em', lineHeight: 1.1 }}>{title}</h2>
+      {sub && <p style={{ fontSize: 12, color: '#AAAAAA', marginTop: 4, fontWeight: 300 }}>{sub}</p>}
+    </div>
+  );
+}
+
 export function NextDirection({
   onBack, onNext, onCycleDataChange, onSubSelectionsChange,
   beforePhoto, afterPhoto, onBeforePhotoChange, onAfterPhotoChange,
-  initial,
+  initial, customerGender,
 }: NextDirectionProps) {
 
   // Direction select state
@@ -483,7 +499,11 @@ export function NextDirection({
   const [openSubItem, setOpenSubItem] = useState<DirectionOption | null>(null);
 
   // TODAY SERVICE state
-  const [gender, setGender] = useState<'female' | 'male'>(initial?.gender ?? 'female');
+  // 저장된 값이 있으면 그것, 없으면 고객 성별로 시작한다. 디자이너가 바꿀 수 있다.
+  // (예전에는 늘 여성으로 시작해 남자 고객의 다음 방문 주기가 여성 기준으로 계산됐다)
+  const [gender, setGender] = useState<'female' | 'male'>(
+    initial?.gender ?? (customerGender === 'male' || customerGender === '남자' ? 'male' : 'female'),
+  );
   const [todayServices, setTodayServices] = useState<ServiceKey[]>(initial?.todayServices ?? []);
   const [todayDetails, setTodayDetails] = useState<Partial<Record<ServiceKey, string[]>>>((initial?.todayDetails ?? {}) as Partial<Record<ServiceKey, string[]>>);
 
@@ -567,18 +587,6 @@ export function NextDirection({
       return { ...prev, [key]: cur.includes(opt) ? cur.filter(o => o !== opt) : [...cur, opt] };
     });
   };
-
-  const SectionLabel = ({ children }: { children: string }) => (
-    <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 20 }}>{children}</p>
-  );
-
-  const SectionHeader = ({ label, title, sub }: { label: string; title: string; sub?: string }) => (
-    <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
-      <SectionLabel>{label}</SectionLabel>
-      <h2 style={{ fontSize: 27, fontWeight: 300, color: '#111111', letterSpacing: '-0.01em', lineHeight: 1.1 }}>{title}</h2>
-      {sub && <p style={{ fontSize: 12, color: '#AAAAAA', marginTop: 4, fontWeight: 300 }}>{sub}</p>}
-    </div>
-  );
 
   return (
     <div className="min-h-screen bg-white" style={{ fontFamily: "'Pretendard Variable','Inter',-apple-system,sans-serif" }}>

@@ -35,15 +35,14 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
     {
       id: '2way',
       title: '2WAY 헤어컨설팅',
+      // 기능 설정에서 켜진 옵션만 카드에 적는다 — 꺼진 골격 진단이 설명에 보이지 않게 (2026-12-08)
       options: [
-        {
-          label: '옵션 A:',
-          items: ['얼굴 정밀 분석', '퍼스널컬러'],
-        },
-        {
-          label: '옵션 B:',
-          items: ['얼굴 정밀 분석', '골격 이미지 진단'],
-        },
+        ...(features.courses['2way-personal']
+          ? [{ label: '옵션 A:', items: ['얼굴 정밀 분석', '퍼스널컬러'] }]
+          : []),
+        ...(features.courses['2way-skeleton']
+          ? [{ label: '옵션 B:', items: ['얼굴 정밀 분석', '골격 이미지 진단'] }]
+          : []),
       ],
       services: '헤어컨설팅 + CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공',
     },

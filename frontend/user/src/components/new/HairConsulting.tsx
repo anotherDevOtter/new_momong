@@ -371,6 +371,23 @@ function MapPin({
   );
 }
 
+/** 범례 한 줄 — 링 모양 · 이름 · 고른 타입 */
+function MapLegendItem({ tone, label, type }: { tone: 'own' | 'target'; label: string; type: { en: string; ko: string } | null }) {
+  const color = tone === 'own' ? HAIR_MAP_COLOR : HAIR_MAP_COLOR_DARK;
+  return (
+    <div className="flex items-center gap-2">
+      <span
+        className="rounded-full inline-block"
+        style={{ width: 13, height: 13, border: `2px ${tone === 'own' ? 'solid' : 'dashed'} ${color}` }}
+      />
+      <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.18em', color: '#AAAAAA' }}>{label}</span>
+      <span style={{ fontSize: 11, color: type ? '#111111' : '#CCCCCC', fontWeight: 500 }}>
+        {type ? `${type.en} · ${type.ko}` : '미선택'}
+      </span>
+    </div>
+  );
+}
+
 /** 헤어이미지맵 아래 범례 — 어느 링이 무엇인지 여기서 읽는다 */
 function MapLegend({
   own,
@@ -379,25 +396,10 @@ function MapLegend({
   own: { en: string; ko: string } | null;
   target: { en: string; ko: string } | null;
 }) {
-  const Item = ({ tone, label, type }: { tone: 'own' | 'target'; label: string; type: { en: string; ko: string } | null }) => {
-    const color = tone === 'own' ? HAIR_MAP_COLOR : HAIR_MAP_COLOR_DARK;
-    return (
-      <div className="flex items-center gap-2">
-        <span
-          className="rounded-full inline-block"
-          style={{ width: 13, height: 13, border: `2px ${tone === 'own' ? 'solid' : 'dashed'} ${color}` }}
-        />
-        <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.18em', color: '#AAAAAA' }}>{label}</span>
-        <span style={{ fontSize: 11, color: type ? '#111111' : '#CCCCCC', fontWeight: 500 }}>
-          {type ? `${type.en} · ${type.ko}` : '미선택'}
-        </span>
-      </div>
-    );
-  };
   return (
     <div className="flex items-center justify-center gap-7 mt-3">
-      <Item tone="own" label="고유미" type={own} />
-      <Item tone="target" label="추구미" type={target} />
+      <MapLegendItem tone="own" label="고유미" type={own} />
+      <MapLegendItem tone="target" label="추구미" type={target} />
     </div>
   );
 }
@@ -507,8 +509,11 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
   }, [selectedBangs, selectedParting, selectedLength, selectedCurl, selectedColor, selectedWeight,
       selectedConditions, selectedCell, imageType?.en]);
 
-  const allSelected = [selectedBangs, selectedParting, selectedLength, selectedCurl, selectedColor,
-    ...(isMale ? [selectedWeight] : [])].every(a => a.length > 0);
+  // 골라야 하는 항목 — 남자 고객은 무게감까지. 진행 조건과 하단 카운터가 같은 목록을 쓴다.
+  const requiredStyles = [selectedBangs, selectedParting, selectedLength, selectedCurl, selectedColor,
+    ...(isMale ? [selectedWeight] : [])];
+  const selectedCount = requiredStyles.filter(a => a.length > 0).length;
+  const allSelected = selectedCount === requiredStyles.length;
 
   return (
     <div className="min-h-screen bg-white" style={{ fontFamily: "'Pretendard Variable','Inter',-apple-system,sans-serif" }}>
@@ -1825,7 +1830,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             }}>
             {allSelected
               ? '다음 단계로 진행 →'
-              : `선택 완료 후 다음 단계 가능 (${[selectedBangs, selectedParting, selectedLength, selectedCurl, selectedColor].filter(a => a.length > 0).length}/5)`}
+              : `선택 완료 후 다음 단계 가능 (${selectedCount}/${requiredStyles.length})`}
           </button>
         </div>
       </div>

@@ -45,7 +45,7 @@
 
 ## 3. 배포 절차 (실행하지 않음)
 
-> `git push origin main` 이 곧 자동 배포다 — 백엔드 Lightsail(GitHub Actions), 프론트 Amplify (admin 은 `admin` 브랜치도 push).
+> `git push origin main` 이 곧 자동 배포다 — 백엔드 Lightsail(GitHub Actions), 프론트 Amplify (user · admin 모두 `main`).
 > **운영 담당이 판단해서 실행할 것.**
 
 ### 3-1. 커밋 전 점검

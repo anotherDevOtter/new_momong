@@ -126,6 +126,17 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
   ],
 };
 
+// 상담 기록(client_info.course)에 남기는 코스 이름. 복원도 이 이름으로 같은 코스 기록을 찾는다.
+const COURSE_NAMES: Record<string, string> = {
+  '3way': '3WAY',
+  '2way-personal': '2WAY (Personal Color)',
+  '2way-skeleton': '2WAY (Skeleton Image)',
+  '1way': '1WAY',
+  'new': '1WAY (신규 이식 · 개발)',
+};
+// F6: 알 수 없는 코스는 '1WAY' 로 단정하지 않고 받은 값 그대로 보존
+const courseLabel = (course: string) => COURSE_NAMES[course] || course;
+
 /** 'new' 화면 흐름을 쓰는 코스 */
 const usesNewFlow = (course: string) => course === 'new';
 
@@ -322,7 +333,8 @@ function Inner() {
       router.replace('/3way');
       return;
     }
-    setHydrating(true);
+    // hydrating 은 true 로 시작한다. 다시 불러올 때(로그인 정보 갱신 등)는 로딩 화면을
+    // 다시 띄우지 않는다 — 띄우면 진행 중인 화면이 내려가 고른 값이 날아간다.
     getCustomerById(token, customerId)
       .then((c) => {
         setCustomerData({
@@ -351,14 +363,21 @@ function Inner() {
   const completedRef = useRef(false);
   const [restoring, setRestoring] = useState(isNewFlow);
   useEffect(() => {
-    if (!isNewFlow || !token || !customerId) { setRestoring(false); return; }
+    // 'new' 가 아니면 restoring 은 처음부터 false 다. 토큰이 아직 없으면 기다린다 —
+    // 여기서 false 로 내리면 토큰이 온 뒤 복원이 끝나기 전에 화면이 먼저 열린다.
+    // (고객 id 가 없으면 위 effect 가 /3way 로 보낸다)
+    if (!isNewFlow || !token || !customerId) return;
     let cancelled = false;
     (async () => {
       try {
         const list = await getConsultationsByCustomerId(token, customerId);
         const today = new Date().toDateString();
+        // 같은 코스로 저장한 기록만 이어 쓴다. 코스를 가리지 않으면 같은 날 다른 코스
+        // (2WAY 등) 상담을 불러와 이 코스 값으로 덮어쓴다. (2026-12-08)
+        const courseName = courseLabel(selectedCourse);
         const latest = list
           .filter((c) => c.createdAt && new Date(c.createdAt).toDateString() === today)
+          .filter((c) => (c.clientInfo as { course?: string } | undefined)?.course === courseName)
           .sort((a, b) => new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime())[0];
         const three = (latest?.clientInfo as { threeWay?: Record<string, unknown> } | undefined)?.threeWay;
         if (cancelled || !three) return;
@@ -424,6 +443,13 @@ function Inner() {
   useEffect(() => {
     if (!isNewFlow || !token || !customerId) return;
     let cancelled = false;
+    // currentPage 는 첫 렌더에 굳는다. 그 시점엔 사전설문 조회가 아직 끝나지 않아
+    // 'summary' 로 잡힐 수 있으므로, 조회 결과가 나온 뒤 목록에 없는 화면이면 보정한다.
+    const settle = (has: boolean) => {
+      setHasPreSurvey(has);
+      const steps = stepsFor(selectedCourse, { noPreSurvey: !has });
+      setCurrentPage((p) => (p !== 'completion' && !steps.includes(p) ? steps[0] : p));
+    };
     (async () => {
       try {
         const list = await listPreSurveysByCustomer(token, customerId);
@@ -431,44 +457,27 @@ function Inner() {
           .filter((s) => s.filled_at)
           .sort((a, b) => new Date(b.filled_at as string).getTime() - new Date(a.filled_at as string).getTime());
         if (!submitted[0]) {
-          if (!cancelled) setHasPreSurvey(false);
+          if (!cancelled) settle(false);
           return;
         }
         const detail = await getPreSurvey(token, submitted[0].id);
         if (!cancelled) {
           setNewPreInterviewData(preSurveyToPreInterview(detail.answers));
-          setHasPreSurvey(true);
+          settle(true);
         }
       } catch (e) {
         console.error('사전설문 조회 실패', e);
-        if (!cancelled) setHasPreSurvey(false);   // 조회 실패 시에도 흐름은 막지 않는다
+        if (!cancelled) settle(false);   // 조회 실패 시에도 흐름은 막지 않는다
       }
     })();
     return () => { cancelled = true; };
-  }, [isNewFlow, token, customerId]);
-
-  // currentPage 는 첫 렌더에 굳는다. 그 시점엔 사전설문 조회가 아직 끝나지 않아
-  // 'summary' 로 잡힐 수 있으므로, 조회 결과가 나온 뒤 목록에 없는 화면이면 보정한다.
-  useEffect(() => {
-    if (hasPreSurvey === null) return;
-    const steps = stepsFor(selectedCourse, { noPreSurvey: hasPreSurvey === false });
-    if (currentPage !== 'completion' && !steps.includes(currentPage)) setCurrentPage(steps[0]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasPreSurvey, selectedCourse]);
+  }, [isNewFlow, token, customerId, selectedCourse]);
 
   // 상담 저장 내용 만들기. draftStep 이 있으면 임시저장, null 이면 최종 저장.
   const buildSavePayload = (draftStep: PageKey | null): SaveConsultPayload | null => {
     // customerId 는 진입 시 항상 존재(없으면 입장 거부) → 전화번호 유무와 무관하게 저장
     if (!customerId || !customerData) return null;
-    const COURSE_NAMES: Record<string, string> = {
-      '3way': '3WAY',
-      '2way-personal': '2WAY (Personal Color)',
-      '2way-skeleton': '2WAY (Skeleton Image)',
-      '1way': '1WAY',
-      'new': '1WAY (신규 이식 · 개발)',
-    };
-    // F6: 알 수 없는 코스는 '1WAY' 로 단정하지 않고 받은 값 그대로 보존
-    const courseName = COURSE_NAMES[selectedCourse] || selectedCourse;
+    const courseName = courseLabel(selectedCourse);
 
     return {
       customerId,
@@ -828,6 +837,7 @@ function Inner() {
             onNext={() => setShowReport(true)}
             onCycleDataChange={setNewCycleData}
             initial={(restored?.cycleData as CycleData | undefined) ?? null}
+            customerGender={customerData?.gender}
             onSubSelectionsChange={setDirectionSubSel}
             beforePhoto={beforePhoto}
             afterPhoto={afterPhoto}
@@ -971,7 +981,21 @@ function Inner() {
       );
     }
     if (currentPage === 'completion') {
-      return <CompletionPage onDownloadPDF={handleDownloadPDF} onShareLink={handleShareLink} onGoHome={handleGoHome} />;
+      return (
+        <>
+          <CompletionPage onDownloadPDF={handleDownloadPDF} onShareLink={handleShareLink} onGoHome={handleGoHome} />
+          {/* 기존 코스(1WAY·2WAY·3WAY) 완료 화면에도 공유 창을 단다 — 빠져 있어 '링크 공유' 가 아무 반응이 없었다 */}
+          {shareModalOpen && savedConsultId && (
+            <ShareLinkModal
+              consultationId={savedConsultId}
+              clientName={customerData.name}
+              visitDate={new Date().toLocaleDateString('ko-KR')}
+              designerName={customerData.designerName || undefined}
+              onClose={() => setShareModalOpen(false)}
+            />
+          )}
+        </>
+      );
     }
     return null;
   };

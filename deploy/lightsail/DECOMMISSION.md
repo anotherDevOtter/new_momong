@@ -101,9 +101,7 @@ EB 가 배포 파일 · 로그를 넣던 버킷이다. 사진은 없다.
 - DB 칸 이름 `python_analysis_result` 는 그대로 둔다 (이름만 예전 것, 바꾸면 코드 · 데이터 동시 변경이 필요)
 - 🤖 `INFRA-MIGRATION.md` 상태표 "완료" 로, 이 문서 결과 칸 채우기 → 커밋
 - 🧑 `main` push → 사용자 웹 · 백엔드 자동 배포
-- 🧑 **관리자 웹 배포 브랜치 정리:** Amplify → `new_momong-admin` → 앱 설정 → 브랜치 설정에서 프로덕션 브랜치를 `main` 으로
-  - 바꾸기 전까지는 `main` 을 바꿀 때마다 `git push origin origin/main:admin` 을 해야 관리자 웹이 바뀐다
-  - 바꾼 뒤 `admin.merci-momong.com` 도메인 연결 · 환경변수가 그대로인지 확인
+- ✅ **관리자 웹 배포 브랜치 정리 (2026-10-21 완료):** Amplify `new_momong-admin` 프로덕션 브랜치 `main`, `admin.merci-momong.com` → `main`, 로그인 확인, Amplify `admin` 브랜치 분리 · GitHub `admin` 브랜치 삭제
 - 🧑 (선택) Amplify 이름 → `momong-prod-user` · `momong-prod-admin`, 8개월 전 버전인 `momong_web` 은 쓰는 곳이 없으면 삭제
 
 ## 6. 🧑 Lightsail 알람
@@ -146,8 +144,8 @@ Lightsail → 각 리소스 → **지표(Metrics)** → 알람 추가 (알림은
 | 1 EB 종료 | 2026-10-18 | ✅ 환경 2개 종료 · 애플리케이션 삭제. RDS 에 `elasticbeanstalk:` 태그 없음 확인 후 진행 |
 | 2 EB 버킷 | 2026-10-18 | ✅ 삭제 |
 | 3 RDS | 2026-10-18 | ✅ 삭제. 최종 스냅샷 `momong-staging-final-2026-10-18` 보관 (몇 달 뒤 삭제), `migration-backup` 은 최종 스냅샷과 중복이라 삭제 |
-| 4 GitHub · IAM | 2026-10-18 | ✅ `new_momong` AWS 비밀값 3개 삭제, `face_landmark` 배포 워크플로 끔, IAM `momong-github-user` 키 2개 비활성화 → **2~3일 뒤 키 · 사용자 삭제** |
+| 4 GitHub · IAM | 2026-10-18 | ✅ `new_momong` AWS 비밀값 3개 삭제, `face_landmark` 배포 워크플로 끔, IAM `momong-github-user` 키 2개 비활성화 → **2026-11-11 사진 버킷 정리 때 키 · 사용자 삭제** |
 | 5 코드 · 배포 | 2026-10-18 | ✅ `test` 코스 · 비교 화면 · `legacy.ts` · `/dev-screens` · `Procfile` 삭제, 문서 정리. 빈 예전 테이블 4개는 승인 대기 |
-| 6 알람 | | |
+| 6 알람 | 2026-10-19 | ✅ 이메일 알람 4개 (서버 CPU ≥80% 10분 2회 · 서버 상태 확인 실패 · DB CPU ≥80% 10분 2회 · DB 여유 공간 ≤2GB). SMS 는 서울 리전 미지원. 서버 자동 스냅샷 매일 00:00 KST, 7개 보관 |
 | 7 사진 버킷 | | 2026-11-11 예정 |
 | 8 청구서 | | 2026-11 청구서 |
