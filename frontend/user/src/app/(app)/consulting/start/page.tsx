@@ -99,6 +99,16 @@ function ConsultingStartInner() {
 
   const handleCreateNew = async (data: NewCustomerData) => {
     if (!token) return;
+    // 같은 연락처의 고객이 이미 있으면 새로 만들지 않고 그 고객으로 진행한다
+    // (같은 연락처는 서버가 등록을 거부한다 — 예전엔 "고객 등록 실패"만 떴다)
+    const digits = (p: string) => p.replace(/\D/g, '');
+    const dup = customers.find((c) => c.phone && digits(c.phone) === digits(data.phone));
+    if (dup) {
+      if (window.confirm(`이미 등록된 연락처예요 (${dup.name} 고객). 이 고객으로 진행할까요?`)) {
+        await handleSelectExisting(dup);
+      }
+      return;
+    }
     try {
       const created = await createCustomer(token, {
         name: data.name,

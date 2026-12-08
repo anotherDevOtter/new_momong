@@ -36,7 +36,11 @@ export const createCustomer = async (token: string, data: Partial<Customer>): Pr
     headers: authHeaders(token),
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error('고객 등록 실패');
+  if (!res.ok) {
+    // 서버가 알려준 이유(예: 이미 등록된 연락처)를 그대로 보여준다
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.message ? `고객 등록 실패: ${err.message}` : `고객 등록 실패 (${res.status})`);
+  }
   const json = await res.json();
   return json.data;
 };
