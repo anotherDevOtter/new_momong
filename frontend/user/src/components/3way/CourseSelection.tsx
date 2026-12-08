@@ -59,6 +59,13 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
       description: '개편 시안 적용본 — 내부 테스트용',
       services: '사전인터뷰 통합 · 이목구비/이미지타입 분리 · 헤어컨설팅 통합',
     },
+    // 3WAY 시안 이식본 — 'new' 흐름 + 퍼스널컬러 → 골격 이미지 진단. 리포트에 BODY TYPE 장이 붙는다.
+    {
+      id: 'new3',
+      title: '3WAY 헤어컨설팅 (신규)',
+      description: '개편 시안 적용본 — 내부 테스트용',
+      services: '1WAY (신규) 흐름 + 퍼스널컬러 + 골격 이미지 진단 · 리포트 BODY TYPE 장',
+    },
     // 테스트 전용 — FIT 수정본 (2026-10-28). 3WAY 코스가 아니라 /fit-new 로 들어간다.
     // 기존 FIT 을 이것으로 교체하는 시점에 이 카드를 지운다.
     {
@@ -117,6 +124,7 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
               if (course.id === '2way') return twoWayAvailable;
               if (course.id === '1way') return features.courses['1way'];
               if (course.id === 'new') return devCourse;   // 개발 모드에서만
+              if (course.id === 'new3') return devCourse && features.courses['3way'];
               if (course.id === 'fit-new') return devCourse;
               return true;
             })

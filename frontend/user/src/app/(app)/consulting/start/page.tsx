@@ -74,6 +74,7 @@ function ConsultingStartInner() {
     '2way-skeleton': '2WAY 골격',
     '3way': '3WAY',
     'new': '1WAY · 신규',
+    'new3': '3WAY · 신규',
   };
   const title =
     type === 'fit' ? 'FIT 컨설팅 시작'

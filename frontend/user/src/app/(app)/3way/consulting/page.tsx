@@ -126,6 +126,13 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
   ],
 };
 
+// 'new3' — 3WAY 시안 이식본. 'new'(1WAY 신규) 흐름에 진단 두 축(퍼스널컬러 → 골격)을
+// 이미지타입 결과 바로 뒤에 끼운다. 리포트에 BODY TYPE 장이 붙는다. 개발 전용.
+//   접속: /3way/consulting?course=new3&customerId=<고객 UUID>
+COURSE_STEPS['new3'] = COURSE_STEPS['new'].flatMap((s): PageKey[] =>
+  s === 'aiFaceResultDerived' ? [s, 'personalColor', 'skeletonImage'] : [s],
+);
+
 // 상담 기록(client_info.course)에 남기는 코스 이름. 복원도 이 이름으로 같은 코스 기록을 찾는다.
 const COURSE_NAMES: Record<string, string> = {
   '3way': '3WAY',
@@ -133,12 +140,13 @@ const COURSE_NAMES: Record<string, string> = {
   '2way-skeleton': '2WAY (Skeleton Image)',
   '1way': '1WAY',
   'new': '1WAY (신규 이식 · 개발)',
+  'new3': '3WAY (신규 이식 · 개발)',
 };
 // F6: 알 수 없는 코스는 '1WAY' 로 단정하지 않고 받은 값 그대로 보존
 const courseLabel = (course: string) => COURSE_NAMES[course] || course;
 
 /** 'new' 화면 흐름을 쓰는 코스 */
-const usesNewFlow = (course: string) => course === 'new';
+const usesNewFlow = (course: string) => course === 'new' || course === 'new3';
 
 // 짧은 전환 화면 — 진행률에 세지 않고, "이전" 으로 되돌아가지도 않는다.
 const TRANSIENT_STEPS: PageKey[] = ['faceProcessing'];
@@ -785,6 +793,13 @@ function Inner() {
         />
       );
     }
+    // 3WAY(신규) 진단 축 — 퍼스널컬러는 기존 12톤 화면 그대로, 골격은 차트(실루엣 · 밸런스 체크)로 띄운다
+    if (currentPage === 'personalColor') {
+      return <PersonalColorAnalysis onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} />;
+    }
+    if (currentPage === 'skeletonImage') {
+      return <SkeletonImageAnalysis onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} showChart />;
+    }
     if (currentPage === 'hairDesign') {
       // 8.10 헤어 처방 — 이목구비 판정 좌표에서 바로 나온다. 촬영 전이면 null 이라 추천이 안 뜬다.
       const col = dominantIdx(FORM, faceResultPosMap);
@@ -856,6 +871,7 @@ function Inner() {
               hairTargetType={hairConsultingData?.targetType?.en ?? null}
               hairCondition={hairConsultingData?.condition ?? null}
               hairStyle={hairConsultingData?.style ?? null}
+              skeleton={skeletonData}
               facePosMap={faceResultPosMap}
               facePhotoUrl={displayFaceUrl}
               beforePhoto={beforePhoto}
@@ -901,6 +917,7 @@ function Inner() {
               hairTargetType={hairConsultingData?.targetType?.en ?? null}
               hairCondition={hairConsultingData?.condition ?? null}
               hairStyle={hairConsultingData?.style ?? null}
+              skeleton={skeletonData}
               facePosMap={faceResultPosMap}
               facePhotoUrl={displayFaceUrl}
               beforePhoto={beforePhoto}
@@ -1012,6 +1029,7 @@ function Inner() {
     '2way-skeleton': '2WAY 골격',
     '1way': '1WAY',
     'new': '1WAY · 신규',
+    'new3': '3WAY · 신규',
   };
   const courseChipLabel = COURSE_CHIP[selectedCourse] || selectedCourse;
 
