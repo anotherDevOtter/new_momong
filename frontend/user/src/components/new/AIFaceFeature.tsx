@@ -255,11 +255,11 @@ const TYPE_EXAMPLES_FEMALE: { zone: string; cols: number; fit?: boolean; types: 
   ] },
 ];
 
-/** 남자 고객용 — 같은 남자 모델(포마드 머리)로 찍은 같은 구성. '여성스러운'은 '다정한'으로, '청초한'은 '청량한'으로, '지적인'은 '시원한'으로 바꿨다. */
+/** 남자 고객용 — 같은 남자 모델(포마드 머리)로 찍은 같은 구성. '여성스러운'은 '다정한'으로, '청초한'은 '청량한'으로, '현대적인 · 지적인'은 '시원한 · 샤프한'으로 바꿨다. */
 const TYPE_EXAMPLES_MALE: typeof TYPE_EXAMPLES_FEMALE = TYPE_EXAMPLES_FEMALE.map(ex => ({
   ...ex,
   types: ex.types.map(t => ({
-    label: t.label.replace('여성스러운', '다정한').replace('산뜻한 · 청초한', '청량한 · 산뜻한').replace('청초한', '청량한').replace('현대적인 · 지적인', '현대적인 · 시원한'),
+    label: t.label.replace('여성스러운', '다정한').replace('산뜻한 · 청초한', '청량한 · 산뜻한').replace('청초한', '청량한').replace('현대적인 · 지적인', '시원한 · 샤프한'),
     photo: t.photo.replace('/new/', '/new/male/'),
   })),
 }));
