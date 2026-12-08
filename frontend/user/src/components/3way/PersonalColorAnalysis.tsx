@@ -24,6 +24,8 @@ interface PersonalColorAnalysisProps {
   onChange?: (data: PersonalColorData) => void;
   /** 남자 고객이면 계절 카드에 남자 모델 사진을 보여준다 */
   isMale?: boolean;
+  /** 2WAY(신규) 가 넘기던 옵션. 지금 화면은 모든 코스가 같은 12톤 화면이라 쓰지 않는다 */
+  showToneTable?: boolean;
 }
 
 type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
