@@ -974,6 +974,7 @@ function Inner() {
               imageType={currentImageType}
               ratios={faceResultData?.ratios}
               personalColorTones={personalColorData?.tones ?? []}
+              gender={customerData.gender}
             />
           )}
         </>
