@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { ToneData } from './tones';
+import { MALE_STYLE, isMaleGender } from './tones';
 
 // 리포트(PremiumReportV2)와 같은 톤 — 흰 바탕 · 모노 라벨 · 회색 단계
 const G1 = '#111111';
@@ -37,9 +38,12 @@ function Axis({ left, right, value }: { left: string; right: string; value: numb
   );
 }
 
-/** 진단된 톤 하나를 그리는 리포트 한 장. 팔레트 → 스타일링 무드 → 추천 헤어 컬러 */
-export function PersonalColorTonePage({ tone }: { tone: ToneData }) {
+/** 진단된 톤 하나를 그리는 리포트 한 장. 팔레트 → 스타일링 무드 → 추천 헤어 컬러
+ *  남자 고객이면 스타일링 무드 사진만 남자 코디로 바뀐다. */
+export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender?: string | null }) {
   const [first, ...rest] = tone.name.split(' ');
+  const isMale = isMaleGender(gender);
+  const style = isMale ? MALE_STYLE[tone.key] : tone.style;
   return (
     <div style={{ background: '#FFFFFF', color: G1 }}>
       {/* 톤 이름 */}
@@ -85,12 +89,12 @@ export function PersonalColorTonePage({ tone }: { tone: ToneData }) {
         ))}
       </section>
 
-      {/* 02 스타일링 무드 */}
+      {/* 02 스타일링 무드 — 남자 고객이면 남자 코디 사진 */}
       <section style={{ paddingTop: 40 }}>
         <Label>02 · STYLE MOOD</Label>
         <h3 style={{ fontSize: 20, fontWeight: 400, marginBottom: 14 }}>스타일링 무드</h3>
         <div className="grid grid-cols-3 md:grid-cols-5" style={{ gap: 8 }}>
-          {tone.style.map(s => (
+          {style.map(s => (
             <div key={s.src}>
               <div style={{ aspectRatio: '2 / 3', backgroundImage: `url(${s.src})`, backgroundSize: 'cover', backgroundPosition: 'center top' }} />
               <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: G3, marginTop: 7 }}>

@@ -771,6 +771,7 @@ function Inner() {
           values={faceAnalysisToValues(faceAnalysisResult)}
           onNext={(posMap) => { setFaceResultPosMap(posMap); setCurrentPage('aiFaceResultDerived'); }}
           onBack={() => goBack('aiFaceFeature')}
+          gender={customerData.gender}
         />
       );
     }
@@ -940,7 +941,7 @@ function Inner() {
     if (currentPage === 'faceAnalysis') return <FaceAnalysisCapture onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />;
     if (currentPage === 'faceProcessing') return <FaceAnalysisProcessing onComplete={handleFaceProcessingComplete} />;
     if (currentPage === 'faceResult') return <FaceAnalysisResult analysisResult={faceAnalysisResult} onBack={handleFaceResultBack} onNext={handleFaceResultNext} />;
-    if (currentPage === 'personalColor') return <PersonalColorAnalysis onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} />;
+    if (currentPage === 'personalColor') return <PersonalColorAnalysis onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     if (currentPage === 'skeletonImage') return <SkeletonImageAnalysis onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} />;
     if (currentPage === 'imageDirection') return <ImageDirectionSetting onBack={handleImageDirectionBack} onNext={handleImageDirectionNext} currentType={currentImageType} onChange={setImageDirectionData} />;
     if (currentPage === 'hairDesign') return <HairDesignProposal onBack={handleHairDesignBack} onNext={handleHairDesignNext} imageTypeLabel={imageTypeLabel} onChange={setHairDesignData} />;
@@ -974,6 +975,7 @@ function Inner() {
               imageType={currentImageType}
               ratios={faceResultData?.ratios}
               personalColorTones={personalColorData?.tones ?? []}
+              gender={customerData.gender}
             />
           )}
         </>
