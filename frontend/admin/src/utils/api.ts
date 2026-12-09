@@ -59,6 +59,25 @@ export const rejectUser = async (token: string, userId: string): Promise<void> =
   if (!res.ok) throw new Error('거절 실패');
 };
 
+export const updateStoreName = async (
+  token: string,
+  userId: string,
+  storeName: string,
+): Promise<{ id: string; storeName: string }> => {
+  const res = await fetch(`${API_BASE}/admin/users/${userId}/store-name`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+    body: JSON.stringify({ storeName }),
+  });
+  if (!res.ok) {
+    const json = await res.json().catch(() => null);
+    const msg = json?.message;
+    throw new Error((Array.isArray(msg) ? msg[0] : msg) || '매장명 수정 실패');
+  }
+  const json = await res.json();
+  return json.data;
+};
+
 export const getAdminStats = async (token: string): Promise<AdminStats> => {
   const res = await fetch(`${API_BASE}/admin/stats`, { headers: authHeaders(token) });
   if (!res.ok) throw new Error('통계 조회 실패');

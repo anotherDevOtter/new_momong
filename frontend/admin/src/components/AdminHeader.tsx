@@ -20,7 +20,7 @@ export default function AdminHeader({ currentPath }: AdminHeaderProps) {
 
   const navLinks = [
     { href: '/dashboard', label: '대시보드' },
-    { href: '/users', label: '유저 관리' },
+    { href: '/users', label: '매장 관리' },
     { href: '/treatment-photos', label: '시술 사진' },
     { href: '/features', label: '기능 설정' },
     { href: '/face-modules', label: '얼굴분석 모듈' },

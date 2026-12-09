@@ -83,7 +83,7 @@ export default function DashboardPage() {
 
   const statCards = stats
     ? [
-        { label: '총 유저', value: stats.totalUsers },
+        { label: '총 매장', value: stats.totalUsers },
         { label: '승인 대기', value: stats.pendingUsers },
         { label: '승인됨', value: stats.approvedUsers },
         { label: '총 컨설팅', value: stats.totalConsultations },
@@ -113,10 +113,10 @@ export default function DashboardPage() {
 
             <div>
               <h2 className="text-sm font-medium text-[#111111] mb-4 tracking-wide">
-                승인 대기 유저
+                승인 대기 매장
               </h2>
               {pendingUsers.length === 0 ? (
-                <p className="text-sm text-[#999999]">승인 대기 중인 유저가 없습니다.</p>
+                <p className="text-sm text-[#999999]">승인 대기 중인 매장이 없습니다.</p>
               ) : (
                 <div className="border border-[#E5E5E5] divide-y divide-[#E5E5E5]">
                   {pendingUsers.map((user) => (

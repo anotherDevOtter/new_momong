@@ -100,6 +100,14 @@ export class AdminService implements OnModuleInit {
     return { success: true };
   }
 
+  async updateStoreName(userId: string, storeName: string) {
+    const user = await this.usersRepo.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException('유저를 찾을 수 없습니다');
+    user.store_name = storeName;
+    await this.usersRepo.save(user);
+    return { id: user.id, storeName: user.store_name };
+  }
+
   async getTreatmentPhotos(page: number) {
     const current = Math.max(1, Math.floor(page));
     const [rows, total] = await this.consultationsRepo

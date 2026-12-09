@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 import { AdminService } from './admin.service';
 import { AdminGuard } from './admin.guard';
 import { RateLimit } from '../common/decorators/rate-limit.decorator';
+import { UpdateStoreNameDto } from './dto/update-store-name.dto';
 
 @ApiTags('admin')
 @Controller('admin')
@@ -42,6 +43,15 @@ export class AdminController {
   @ApiOperation({ summary: '유저 거절' })
   async rejectUser(@Param('id') id: string) {
     return this.adminService.updateStatus(id, 'rejected');
+  }
+
+  @Patch('users/:id/store-name')
+  @UseGuards(AdminGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '매장명 수정' })
+  async updateStoreName(@Param('id') id: string, @Body() dto: UpdateStoreNameDto) {
+    const result = await this.adminService.updateStoreName(id, dto.storeName);
+    return { data: result };
   }
 
   @Get('treatment-photos')
