@@ -72,22 +72,14 @@ const UNDERTONES = [
   { id: 'cool', label: 'COOL', pos: 1 },
 ] as const;
 
-const undertoneOf = (p: number): PersonalColorData['undertone'] => (p < 1 / 3 ? 'warm' : p > 2 / 3 ? 'cool' : 'neutral');
+// 메탈 동그라미 — 부드러운 금·은 그라데이션
+const METALS = [
+  { id: 'gold', label: 'GOLD', bg: 'linear-gradient(135deg,#B8862B 0%,#F1D27A 38%,#C9982F 62%,#E9C766 100%)' },
+  { id: 'silver', label: 'SILVER', bg: 'linear-gradient(135deg,#C9CCD1 0%,#FFFFFF 40%,#B9BDC3 70%,#E6E8EB 100%)' },
+] as const;
+const METAL_SHADOW = 'inset 0 1px 3px rgba(0,0,0,0.15)';
 
-function Pill({ on, onClick, children, size = 'md' }: { on: boolean; onClick: () => void; children: React.ReactNode; size?: 'md' | 'sm' }) {
-  return (
-    <button
-      type="button"
-      onClick={e => { e.stopPropagation(); onClick(); }}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-full border transition-colors ${
-        size === 'md' ? 'h-11 px-3.5 md:px-5 text-[14px] md:text-[15px] tracking-[0.06em]' : 'h-10 px-4 text-[15px]'
-      } ${on ? 'border-[#111111] border-2 text-[#111111] font-semibold bg-white' : 'border-[#E2E2E2] text-[#888888] bg-white hover:border-[#BBBBBB]'}`}
-    >
-      {on && <Check size={14} strokeWidth={2.5} />}
-      {children}
-    </button>
-  );
-}
+const undertoneOf = (p: number): PersonalColorData['undertone'] => (p < 1 / 3 ? 'warm' : p > 2 / 3 ? 'cool' : 'neutral');
 
 export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false }: PersonalColorAnalysisProps) {
   const [metal, setMetal] = useState<PersonalColorData['metal']>(null);
@@ -140,50 +132,68 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
         </motion.div>
 
         {/* TYPE · TONE */}
-        <div className="grid grid-cols-1 md:grid-cols-2 border border-[#E8E8E8] mb-8">
-          <div className="p-8 border-b md:border-b-0 md:border-r border-[#E8E8E8]">
-            <p className="text-[15px] font-medium tracking-[0.2em] text-[#111111] mb-6">TYPE</p>
-            <div className="grid grid-cols-2 gap-4">
-              {([
-                { id: 'gold', label: 'GOLD', bg: 'linear-gradient(135deg,#B8862B 0%,#F1D27A 38%,#C9982F 62%,#E9C766 100%)' },
-                { id: 'silver', label: 'SILVER', bg: 'linear-gradient(135deg,#C9CCD1 0%,#FFFFFF 40%,#B9BDC3 70%,#E6E8EB 100%)' },
-              ] as const).map(m => {
+        {/* 2026-12-09 시안 C(측정기) — 두 줄로 쌓고 오른쪽에 결과를 크게 */}
+        <div className="border border-[#E5E5E5] mb-10">
+          {/* TYPE — 금속 동그라미 + 글자. 고르면 동그라미에 검은 테 */}
+          <div className="grid items-center gap-6 px-6 md:px-8 py-6" style={{ gridTemplateColumns: '88px 1fr 150px' }}>
+            <p className="text-[22px] font-light tracking-[0.14em] text-[#111111]">TYPE</p>
+            {/* 골드는 막대 왼쪽 끝(WARM), 실버는 오른쪽 끝(COOL)에 맞춘다 */}
+            <div className="flex items-center justify-between">
+              {METALS.map(m => {
                 const on = metal === m.id;
                 return (
-                  <div key={m.id} onClick={() => setMetal(on ? null : m.id)} className="flex flex-col items-center gap-3 cursor-pointer">
-                    <span className={`rounded-full p-[3px] ${on ? 'border-2 border-[#111111]' : 'border-2 border-transparent'}`}>
-                      <span className="block w-[88px] h-[88px] rounded-full shadow-[inset_0_1px_3px_rgba(0,0,0,0.15)]" style={{ background: m.bg }} />
+                  <button key={m.id} type="button" onClick={() => setMetal(on ? null : m.id)} className="flex items-center gap-3">
+                    <span className={`rounded-full p-[4px] border-[1.5px] transition-colors ${on ? 'border-[#111111]' : 'border-transparent'}`}>
+                      <span className="block w-11 h-11 rounded-full" style={{ background: m.bg, boxShadow: METAL_SHADOW }} />
                     </span>
-                    <Pill on={on} onClick={() => setMetal(on ? null : m.id)}>{m.label}</Pill>
-                  </div>
+                    <span className={`text-[14px] tracking-[0.16em] transition-colors ${on ? 'text-[#111111] font-semibold' : 'text-[#AAAAAA]'}`}>{m.label}</span>
+                  </button>
                 );
               })}
             </div>
+            <p className={`text-right text-[26px] font-light tracking-[0.02em] leading-none ${metal ? 'text-[#111111]' : 'text-[#CCCCCC]'}`}>
+              {metal === 'gold' ? 'Gold' : metal === 'silver' ? 'Silver' : '—'}
+            </p>
           </div>
-          <div className="p-8">
-            <p className="text-[15px] font-medium tracking-[0.2em] text-[#111111] mb-8">TONE</p>
-            <div
-              ref={trackRef}
-              className="relative h-6 mb-10 cursor-pointer touch-none select-none"
-              onPointerDown={e => { (e.target as HTMLElement).setPointerCapture(e.pointerId); setFromPointer(e.clientX); }}
-              onPointerMove={e => { if (e.buttons) setFromPointer(e.clientX); }}
-            >
-              <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[22px] rounded-full" style={{ background: 'linear-gradient(90deg,#E8955A 0%,#F2D2B0 50%,#C9D6E8 62%,#7E9ACB 100%)' }} />
+
+          {/* TONE — 막대를 누르거나 끌어서 위치를 정하고, 아래 글자를 누르면 그 자리로 */}
+          <div className="grid items-center gap-6 px-6 md:px-8 py-6 border-t border-[#EFEFEF]" style={{ gridTemplateColumns: '88px 1fr 150px' }}>
+            <p className="text-[22px] font-light tracking-[0.14em] text-[#111111]">TONE</p>
+            <div>
               <div
-                className="absolute top-1/2 w-7 h-7 -ml-3.5 -mt-3.5 rounded-full bg-white border-[3px] border-[#222222] shadow"
-                style={{ left: `${tonePos * 100}%` }}
-              />
+                ref={trackRef}
+                className="relative h-8 cursor-pointer touch-none select-none"
+                onPointerDown={e => { (e.target as HTMLElement).setPointerCapture(e.pointerId); setFromPointer(e.clientX); }}
+                onPointerMove={e => { if (e.buttons) setFromPointer(e.clientX); }}
+              >
+                <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[10px]" style={{ background: 'linear-gradient(90deg,#E8955A 0%,#F2D2B0 50%,#C9D6E8 62%,#7E9ACB 100%)' }} />
+                {[0, 50, 100].map(p => <span key={p} className="absolute top-0 bottom-0 w-px bg-[#CFCFCF]" style={{ left: `${p}%` }} />)}
+                <span className="absolute top-0 bottom-0 w-[2px] -ml-px bg-[#111111]" style={{ left: `${tonePos * 100}%` }}>
+                  <span className="absolute -top-[2px] left-1/2 -translate-x-1/2 border-x-[7px] border-x-transparent border-t-[9px] border-t-[#111111]" />
+                </span>
+              </div>
+              <div className="flex justify-between mt-1.5">
+                {UNDERTONES.map(u => (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => setTonePos(u.pos)}
+                    className={`h-9 text-[12px] tracking-[0.16em] transition-colors ${undertone === u.id ? 'text-[#111111] font-semibold' : 'text-[#AAAAAA]'}`}
+                  >
+                    {u.label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-3 gap-2 md:gap-4 [&>button]:w-full [&>button]:px-2">
-              {UNDERTONES.map(u => (
-                <Pill key={u.id} on={undertone === u.id} onClick={() => setTonePos(u.pos)}>{u.label}</Pill>
-              ))}
-            </div>
+            <p className="text-right text-[26px] font-light tracking-[0.02em] leading-none text-[#111111]">
+              {undertone === 'warm' ? 'Warm' : undertone === 'cool' ? 'Cool' : 'Neutral'}
+            </p>
           </div>
         </div>
 
         {/* 계절 카드 */}
-        <div className="bg-[#F7F7F7] p-4 md:p-6 grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+        {/* 2026-12-09 미니멀 시안 A(갤러리) — 사진을 크게, 색 18개는 사진 아래 9×2 칸, 세부 톤은 밑줄 글자. 고르면 사진에 검은 테 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-12 mb-14">
           {SEASONS.map((s, i) => {
             const on = seasons.includes(s.id);
             const anyOn = seasons.length > 0;
@@ -194,35 +204,45 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
                 animate={{ opacity: anyOn && !on ? 0.72 : 1 }}
                 transition={{ delay: anyOn ? 0 : 0.2 + i * 0.08, duration: 0.4 }}
                 onClick={() => toggleSeason(s.id)}
-                className={`relative cursor-pointer bg-white p-5 transition-colors ${on ? 'border-[3px] border-[#111111]' : 'border border-[#EEEEEE] hover:border-[#BBBBBB]'}`}
+                className="cursor-pointer"
               >
-                {on && (
-                  <span className="absolute -top-4 left-5 inline-flex items-center gap-1 rounded-full bg-[#111111] text-white text-[13px] font-semibold px-3 py-1">
-                    <Check size={12} strokeWidth={3} />선택
-                  </span>
-                )}
-                <div className="flex items-baseline justify-between">
-                  <p className="text-[40px] font-light tracking-[0.04em] leading-none" style={{ color: s.title }}>{s.en}</p>
-                  <p className="text-[17px] text-[#333333]">{s.ko}</p>
-                </div>
-                <p className="text-[15px] text-[#777777] leading-[1.75] mt-3 mb-6">어울리는 컬러 · {s.colorsText}</p>
-
-                <div className="grid gap-3" style={{ gridTemplateColumns: '46px 1fr 46px' }}>
-                  <div className="flex flex-col gap-1">
-                    {s.left.map((c, j) => <div key={j} className="flex-1 min-h-0" style={{ background: c }} />)}
-                  </div>
-                  <div className="bg-[#EDEDED] overflow-hidden" style={{ aspectRatio: '3 / 4' }}>
-                    <img src={`/personal-color/models/${isMale ? 'male/' : ''}${s.id}.jpg`} alt={`${s.en} 모델`} className="w-full h-full object-cover" />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    {s.right.map((c, j) => <div key={j} className="flex-1 min-h-0" style={{ background: c }} />)}
-                  </div>
+                <div
+                  className={`relative bg-[#EDEDED] transition-[outline-color] outline outline-[1.5px] outline-offset-[6px] ${on ? 'outline-[#111111]' : 'outline-transparent'}`}
+                  style={{ aspectRatio: '4 / 5' }}
+                >
+                  <img src={`/personal-color/models/${isMale ? 'male/' : ''}${s.id}.jpg`} alt={`${s.en} 모델`} className="w-full h-full object-cover" />
+                  <span className="absolute top-3 left-3.5 text-[11px] tracking-[0.2em] text-white/90 font-mono">0{i + 1}</span>
+                  {on && (
+                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white text-[#111111] text-[12px] font-semibold px-2.5 py-1">
+                      <Check size={12} strokeWidth={3} />선택
+                    </span>
+                  )}
                 </div>
 
-                <div className="flex justify-center flex-wrap gap-3 mt-6">
-                  {s.chips.map(c => (
-                    <Pill key={c.key} size="sm" on={tones.includes(c.key)} onClick={() => toggleTone(s.id, c.key)}>{c.label}</Pill>
-                  ))}
+                <div className="grid grid-cols-9 gap-[5px] mt-3.5">
+                  {[...s.left, ...s.right].map((c, j) => <span key={j} className="block rounded-[3px]" style={{ background: c, aspectRatio: '1.5' }} />)}
+                </div>
+
+                <div className="flex items-baseline justify-between mt-4">
+                  <p className="text-[19px] font-medium tracking-[0.18em] text-[#111111]">{s.en}</p>
+                  <p className="text-[13px] text-[#888888]">{s.ko}</p>
+                </div>
+                <p className="text-[13px] text-[#999999] leading-[1.6] mt-1">{s.colorsText}</p>
+
+                <div className="flex gap-6 mt-3 pt-1 border-t border-[#EEEEEE]">
+                  {s.chips.map(c => {
+                    const tOn = tones.includes(c.key);
+                    return (
+                      <button
+                        key={c.key}
+                        type="button"
+                        onClick={e => { e.stopPropagation(); toggleTone(s.id, c.key); }}
+                        className={`h-11 text-[15px] tracking-[0.04em] border-b-[1.5px] transition-colors ${tOn ? 'text-[#111111] font-semibold border-[#111111]' : 'text-[#AAAAAA] border-transparent'}`}
+                      >
+                        {c.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </motion.div>
             );
