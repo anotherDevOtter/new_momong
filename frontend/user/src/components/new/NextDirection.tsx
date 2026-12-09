@@ -439,7 +439,7 @@ export const DIRECTION_ITEMS: DirectionItem[] = [
  * 앞머리 이름은 헤어 컨설팅 화면의 남자 선택지(가르마·내린머리·포마드)와 맞췄다.
  */
 const MALE_DIRECTION_OVERRIDES: Partial<Record<DirectionOption, Pick<DirectionItem, 'sublabel' | 'options'>>> = {
-  length: { sublabel: '숏 / 투블럭 / 미디움 / 장발',        options: ['유지', '숏', '투블럭', '미디움', '장발'] },
+  length: { sublabel: '숏 / 투블럭 / 미디움 / 롱',          options: ['유지', '숏', '투블럭', '미디움', '롱'] },
   bangs:  { sublabel: '내린머리 / 가르마 / 포마드',          options: ['유지', '내린머리', '가르마', '포마드'] },
   perm:   { sublabel: '다운펌 / 가르마펌 / 애즈펌 / 볼륨펌', options: ['유지', '다운펌', '가르마펌', '애즈펌', '볼륨펌', '쉐도우펌'] },
 };
