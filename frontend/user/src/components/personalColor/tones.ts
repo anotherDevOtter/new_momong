@@ -729,8 +729,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/summer-true/style-4.jpg",
-        "dot": "#A98BD6",
-        "label": "라벤더 재킷"
+        "dot": "#C3A9DE",
+        "label": "라벤더 니트 카디건"
       }
     ],
     "tip": "화이트·네이비 베이스에 블루·라벤더·로즈를 포인트로 더하세요.",
