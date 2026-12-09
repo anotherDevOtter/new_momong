@@ -563,8 +563,8 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/summer-light/style-0.jpg",
-        "dot": "#F1F0EA",
-        "label": "화이트 롱스커트"
+        "dot": "#CDB3D6",
+        "label": "라일락 니트"
       },
       {
         "src": "/personal-color/summer-light/style-1.jpg",
@@ -578,8 +578,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/summer-light/style-3.jpg",
-        "dot": "#CDB3D6",
-        "label": "라일락 니트"
+        "dot": "#F1F0EA",
+        "label": "화이트 롱스커트"
       },
       {
         "src": "/personal-color/summer-light/style-4.jpg",
