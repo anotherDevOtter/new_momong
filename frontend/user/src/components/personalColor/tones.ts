@@ -1027,8 +1027,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/autumn-true/style-4.jpg",
-        "dot": "#6E3E22",
-        "label": "브라운 스웨이드 재킷"
+        "dot": "#A8902E",
+        "label": "머스타드 트위드 재킷"
       }
     ],
     "tip": "카멜·브라운 베이스에 버건디·머스타드를 포인트로 더하세요.",
