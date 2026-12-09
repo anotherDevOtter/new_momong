@@ -288,8 +288,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/spring-true/style-2.jpg",
-        "dot": "#2FA6DC",
-        "label": "스카이 블루 모헤어 니트"
+        "dot": "#22A6DF",
+        "label": "스카이 블루 롱슬리브"
       },
       {
         "src": "/personal-color/spring-true/style-3.jpg",
