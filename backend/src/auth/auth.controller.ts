@@ -1,7 +1,7 @@
-import { Controller, Post, Get, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, Post, Get, Patch, Body, UseGuards, Request } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
-import { SignupDto, LoginDto, FindIdDto, ResetPasswordDto } from './dto/auth.dto';
+import { SignupDto, LoginDto, FindIdDto, ResetPasswordDto, UpdateMeDto } from './dto/auth.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { RateLimit } from '../common/decorators/rate-limit.decorator';
 
@@ -48,6 +48,15 @@ export class AuthController {
   @ApiOperation({ summary: '내 정보 조회' })
   async getMe(@Request() req) {
     const result = await this.authService.getMe(req.user.id);
+    return { success: true, data: result };
+  }
+
+  @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '내 정보 수정 - 매장 이름' })
+  async updateMe(@Request() req, @Body() dto: UpdateMeDto) {
+    const result = await this.authService.updateMe(req.user.id, dto);
     return { success: true, data: result };
   }
 }

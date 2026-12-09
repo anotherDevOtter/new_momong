@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { MONO } from '@/components/new/faceAnalysisData';
 import {
-  SERVICES, SERVICE_ORDER, SERVICE_DETAILS, SERVICE_KO,
+  SERVICES, SERVICE_ORDER, SERVICE_DETAILS, SERVICE_KO, serviceDetailsFor,
   computeNextCare, computeNextDesign, computeCycleEvents, weekToMonthHint,
   type ServiceKey,
 } from '@/components/new/NextDirection';
@@ -154,7 +154,7 @@ export function SixMonthPlanInput({ initial, gender: clientGender, onChange }: S
                 <div style={{ padding: '11px 0', borderTop: '1px solid #EEEEE9', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <span style={{ fontFamily: MONO, fontSize: 7.5, letterSpacing: '0.14em', color: '#AAAAAA', flexShrink: 0, minWidth: 62 }}>{SERVICES[key].label}</span>
                   <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                    {SERVICE_DETAILS[key]!.map(opt => {
+                    {serviceDetailsFor(key, gender)!.map(opt => {
                       const active = selected.includes(opt);
                       return (
                         <button key={opt} type="button" onClick={() => toggleDetail(key, opt)} style={{

@@ -6,6 +6,8 @@ import { KeywordCard } from './KeywordCard';
 interface ImagePreferenceDiagnosisProps {
   onBack: () => void;
   onNext: (data: ImagePreferenceData) => void;
+  /** 고객 성별 — 남자면 남자 이미지 키워드를 보여준다 */
+  gender?: string | null;
 }
 
 export interface ImagePreferenceData {
@@ -13,7 +15,8 @@ export interface ImagePreferenceData {
   dislikedKeywords: string[];
 }
 
-export function ImagePreferenceDiagnosis({ onBack, onNext }: ImagePreferenceDiagnosisProps) {
+export function ImagePreferenceDiagnosis({ onBack, onNext, gender }: ImagePreferenceDiagnosisProps) {
+  const isMale = gender === 'male' || gender === '남자';
   const isDev = process.env.NODE_ENV === 'development';
   const [preferredKeywords, setPreferredKeywords] = useState<string[]>(
     isDev ? ['청초한', '단아한', '자연스러운'] : [],
@@ -22,7 +25,22 @@ export function ImagePreferenceDiagnosis({ onBack, onNext }: ImagePreferenceDiag
     isDev ? ['귀여운 / 사랑스러운'] : [],
   );
 
-  const keywords = [
+  // 남자 고객용 — 여자 키워드 자리를 그대로 남자 말로 바꿨다 (2026-12-09)
+  // 사랑스러운→친근한, 청초한→청량한, 여성스러운→다정한, 단아한→단정한, 우아한→댄디한
+  const maleKeywords = [
+    '귀여운 / 친근한',
+    '어려보이는',
+    '프레시한',
+    '청량한',
+    '부드러운 / 다정한',
+    '단정한 / 깔끔한',
+    '시크 / 세련된',
+    '댄디한 / 클래식한',
+    '자연스러운',
+    '지적인 / 현대적인',
+  ];
+
+  const keywords = isMale ? maleKeywords : [
     '귀여운 / 사랑스러운',
     '어려보이는',
     '프레시한',

@@ -971,7 +971,7 @@ function Inner() {
   const renderPage = () => {
     if (isNewFlow) return renderNewCourse();
     if (currentPage === 'preInterview') return <PreInterview onBack={handlePreInterviewBack} onNext={handlePreInterviewNext} />;
-    if (currentPage === 'imagePreference') return <ImagePreferenceDiagnosis onBack={handleImagePreferenceBack} onNext={handleImagePreferenceNext} />;
+    if (currentPage === 'imagePreference') return <ImagePreferenceDiagnosis onBack={handleImagePreferenceBack} onNext={handleImagePreferenceNext} gender={customerData.gender} />;
     if (currentPage === 'fashionPreference') return <FashionPreferenceDiagnosis onBack={handleFashionPreferenceBack} onNext={handleFashionPreferenceNext} />;
     if (currentPage === 'summary') {
       if (!imagePreferenceData || !fashionPreferenceData) {
