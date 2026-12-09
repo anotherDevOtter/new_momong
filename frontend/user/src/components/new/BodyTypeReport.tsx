@@ -10,7 +10,7 @@ import {
   BALANCE_ITEMS, BODY_TYPES, BODY_TYPE_INFO, FIT_GUIDE, STYLING, suggestType, tally,
   type BalanceKey, type BalanceSel, type BodyType, type BodyTypeData,
 } from './bodyTypeData';
-import { BodySilhouette, FabricSwatch, FlowIcon, GarmentIcon, NecklineIcon, SilhouetteShape, type GarmentKind } from './bodyTypeVisuals';
+import { BalanceIcon, BodySilhouette, FabricSwatch, FlowIcon, GarmentIcon, NecklineIcon, SilhouetteShape, type GarmentKind } from './bodyTypeVisuals';
 import { AssetImage, bodyAsset } from './bodyAssets';
 import { BODY_TAGLINE, SILHOUETTE_NOTE, TYPE_GUIDE, silhouetteOf } from './bodyTypeGuide';
 
@@ -96,7 +96,7 @@ export function BalanceCheck({
                       on ? 'bg-[#EEEEEE] border-[#111111]' : 'bg-white border-[#E5E5E5] hover:border-[#111111]'
                     }`}
                   >
-                    <BodySilhouette type={t} highlight={item.key} size={64} />
+                    <BalanceIcon part={item.key} type={t} size={64} />
                     <span className={`text-[12.5px] leading-snug text-center ${on ? 'text-[#111111] font-semibold' : 'text-[#555555]'}`}>
                       {item.options[t]}
                     </span>
@@ -163,7 +163,7 @@ export function BalanceProfile({ balance, type }: { balance: BalanceSel; type: B
         return (
           <div key={item.key} style={{ display: 'grid', gridTemplateColumns: '92px 1fr 1fr 1fr', alignItems: 'center', padding: '10px 0', borderBottom: `1px solid ${G7}` }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <BodySilhouette type={sel ?? type} highlight={item.key} size={44} />
+              <BalanceIcon part={item.key} type={sel ?? type} size={44} />
               <span style={{ fontSize: 13, color: G1, fontWeight: 500 }}>{item.label}</span>
             </span>
             {BODY_TYPES.map((t) => {

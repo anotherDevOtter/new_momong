@@ -110,6 +110,81 @@ export function BodySilhouette({
   );
 }
 
+// ── 밸런스 체크 — 보기 글 그대로 그린 그림 ─────────────────────────────
+// 몸 전체에 줄만 긋던 방식은 '입체적/평평함', '굴곡 뚜렷' 같은 글이 그림에 안 보였다.
+// 그래서 부위마다 그 부위만 크게 잘라, 보기 글이 말하는 차이를 그대로 그린다.
+// 왼쪽 반쪽만 그리고 좌우 대칭으로 뒤집는다. 검정 = 보는 곳, 회색 = 기준선.
+
+const MIRROR = 'translate(100,0) scale(-1,1)';
+
+function Sym({ d, stroke = INK, width = 2.4 }: { d: string; stroke?: string; width?: number }) {
+  const p = { d, fill: 'none', stroke, strokeWidth: width, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  return <><path {...p} /><path {...p} transform={MIRROR} /></>;
+}
+
+const GUIDE = (y: number) => <line x1={6} x2={94} y1={y} y2={y} stroke={LINE} strokeWidth={1} strokeDasharray="3 3" />;
+const SPLIT = <line x1={57} x2={57} y1={10} y2={90} stroke={SOFT} strokeWidth={1.4} />;
+const CROTCH = <path d="M42 92 L50 80 L58 92" fill="none" stroke={LINE} strokeWidth={1.4} />;
+
+const BALANCE_ART: Record<Exclude<BalanceKey, 'center'>, Record<BodyType, React.ReactNode>> = {
+  // 어깨 — 정면. 회색 점선 = 수평 기준
+  shoulder: {
+    straight: <>{GUIDE(40)}<Sym d="M44 16 L44 34 Q44 40 36 40 L22 40 Q13 40 13 50 L13 88" /></>, // 넓고 직선형
+    wave: <>{GUIDE(40)}<Sym d="M45 16 L45 32 Q44 38 37 44 L31 50 Q27 55 27 62 L27 88" /></>,       // 좁거나 경사형
+    natural: <>{GUIDE(40)}<Sym d="M44 16 L44 38 L9 40 L9 88" /></>,                                 // 넓고 각짐
+  },
+  // 가슴 — 왼쪽 정면(너비) · 오른쪽 옆모습(두께)
+  chest: {
+    // 입체적: 보통 너비, 옆에서 앞으로 도톰
+    straight: <>{SPLIT}
+      <path d="M20 14 L13 20 L14 86 L40 86 L41 20 L34 14" fill="none" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M66 14 L66 86 M74 14 Q74 22 80 30 Q92 42 82 56 Q78 64 78 86" fill="none" stroke={INK} strokeWidth={2.2} strokeLinecap="round" />
+    </>,
+    // 평평함: 좁고, 옆에서 얇고 납작
+    wave: <>{SPLIT}
+      <path d="M22 14 L17 20 L18 86 L36 86 L37 20 L32 14" fill="none" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M68 14 L68 86 M75 14 L77 22 L77 86" fill="none" stroke={INK} strokeWidth={2.2} strokeLinecap="round" />
+    </>,
+    // 넓지만 평평: 넓은데, 옆에서 납작
+    natural: <>{SPLIT}
+      <path d="M18 14 L6 18 L6 86 L48 86 L48 18 L36 14" fill="none" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M66 14 L66 86 M74 14 L79 22 L79 86" fill="none" stroke={INK} strokeWidth={2.2} strokeLinecap="round" />
+    </>,
+  },
+  // 허리 — 정면, 갈비뼈 아래~골반 위
+  waist: {
+    straight: <Sym d="M26 10 Q32.5 50 25 92" />, // 굴곡 적음
+    wave: <Sym d="M26 10 Q40.5 50 25 92" />,     // 굴곡 보통
+    natural: <Sym d="M26 10 Q49 50 25 92" />,    // 굴곡 뚜렷
+  },
+  // 골반 — 정면, 허리~허벅지
+  pelvis: {
+    straight: <>{CROTCH}<Sym d="M36 10 Q28 30 28 52 L28 92" /></>,          // 직선형, 매끈
+    wave: <>{CROTCH}<Sym d="M37 10 C18 32 16 64 29 92" /></>,               // 둥근형
+    natural: <>{CROTCH}<Sym d="M36 10 L31 34 L23 39 L28 46 L28 92" /></>,   // 직선형, 뼈 돌출
+  },
+  // 다리 — 정면. 회색 점선 = 다리 시작
+  leg: {
+    // 곧고 탄탄
+    straight: <>{GUIDE(18)}<Sym width={2.2} d="M28 18 C27 34 30 48 31 56 C29 70 32 84 35 94 L43 94 C44 84 46 70 45 56 C46 46 48 32 48 18" /></>,
+    // 가늘고 부드러움
+    wave: <>{GUIDE(18)}<Sym width={2.2} d="M34 18 C32 34 36 50 37 58 C35 72 38 86 40 94 L44 94 C45 86 47 72 46 58 C47 48 48 32 48 18" /></>,
+    // 길고 단단함: 더 길고, 무릎 마디가 각짐
+    natural: <>{GUIDE(4)}<Sym width={2.2} d="M28 4 L31 50 L29 55 L32 60 L35 96 L43 96 L45 60 L47 55 L45 50 L48 4" /></>,
+  },
+};
+
+/** 밸런스 체크 보기 그림 — 보기 글(BALANCE_ITEMS options)이 말하는 모양 그대로. */
+export function BalanceIcon({ part, type, size = 64 }: { part: BalanceKey; type: BodyType; size?: number }) {
+  // 몸 중심은 같은 몸에서 무게가 실리는 구간만 다르게 칠한다
+  if (part === 'center') return <BodySilhouette type="straight" highlight="center" centerOf={type} size={size} />;
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden style={{ display: 'block', flexShrink: 0 }}>
+      {BALANCE_ART[part][type]}
+    </svg>
+  );
+}
+
 // ── 핏 흐름 ─────────────────────────────────────────────────────────
 
 /** 핏 흐름 — 직선 / 곡선 / 루즈 를 세 줄로 */
