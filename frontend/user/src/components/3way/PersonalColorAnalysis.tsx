@@ -22,11 +22,15 @@ interface PersonalColorAnalysisProps {
   onBack: () => void;
   onNext: () => void;
   onChange?: (data: PersonalColorData) => void;
+  /** 남자 고객이면 계절 카드에 남자 모델 사진을 보여준다 */
+  isMale?: boolean;
+  /** 2WAY(신규) 가 넘기던 옵션. 지금 화면은 모든 코스가 같은 12톤 화면이라 쓰지 않는다 */
+  showToneTable?: boolean;
 }
 
 type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
 
-// 계절 카드 — 모델 사진: public/personal-color/models/<season>.jpg
+// 계절 카드 — 모델 사진: public/personal-color/models/<season>.jpg (남자 고객은 models/male/<season>.jpg)
 // chips 는 카드 아래 세부 톤. key 는 리포트 톤 페이지(tones.ts)의 키.
 const SEASONS: {
   id: SeasonId; en: string; ko: string; title: string; colorsText: string;
@@ -85,7 +89,7 @@ function Pill({ on, onClick, children, size = 'md' }: { on: boolean; onClick: ()
   );
 }
 
-export function PersonalColorAnalysis({ onBack, onNext, onChange }: PersonalColorAnalysisProps) {
+export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false }: PersonalColorAnalysisProps) {
   const [metal, setMetal] = useState<PersonalColorData['metal']>(null);
   const [tonePos, setTonePos] = useState(0.5);
   const [seasons, setSeasons] = useState<SeasonId[]>([]);
@@ -208,7 +212,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange }: PersonalColo
                     {s.left.map((c, j) => <div key={j} className="flex-1 min-h-0" style={{ background: c }} />)}
                   </div>
                   <div className="bg-[#EDEDED] overflow-hidden" style={{ aspectRatio: '3 / 4' }}>
-                    <img src={`/personal-color/models/${s.id}.jpg`} alt={`${s.en} 모델`} className="w-full h-full object-cover" />
+                    <img src={`/personal-color/models/${isMale ? 'male/' : ''}${s.id}.jpg`} alt={`${s.en} 모델`} className="w-full h-full object-cover" />
                   </div>
                   <div className="flex flex-col gap-1">
                     {s.right.map((c, j) => <div key={j} className="flex-1 min-h-0" style={{ background: c }} />)}

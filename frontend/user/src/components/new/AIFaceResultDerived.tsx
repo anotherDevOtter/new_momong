@@ -1,13 +1,12 @@
 import { useRef } from 'react';
 import { motion, useInView } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
-import { FORM, PROP, MONO, IMAP as IMAP_DEFAULT, imapFor, computeScores, dominantOf, dominantIdx, sideText } from './faceAnalysisData';
+import { FORM, PROP, MONO, IMAP as IMAP_DEFAULT, imapFor, samplePhotoFor, computeScores, dominantOf, dominantIdx, sideText } from './faceAnalysisData';
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer,
 } from 'recharts';
 
-// 촬영 사진이 없을 때만 쓰는 예시 이미지 (개발 중 건너뛰기로 넘어온 경우)
-const FALLBACK_PHOTO = '/new/face-photo.jpg';
+// 촬영 사진이 없을 때만 쓰는 예시 얼굴은 성별에 맞춰 컴포넌트 안에서 고른다 (samplePhotoFor)
 
 interface Props {
   posMap: Record<string, number>;
@@ -150,6 +149,7 @@ function MiniImageMap({ col, row, IMAP }: { col: number | null; row: number | nu
 
 export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gender }: Props) {
   const IMAP = imapFor(gender);
+  const FALLBACK_PHOTO = samplePhotoFor(gender);
   const { formScore, propScore } = computeScores(posMap);
   const formDominant = dominantOf(FORM, posMap);
   const propDominant = dominantOf(PROP, posMap);

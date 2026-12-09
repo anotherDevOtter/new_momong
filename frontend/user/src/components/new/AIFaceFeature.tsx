@@ -1,15 +1,12 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
-import { FORM, PROP, MONO, dominantOf, type MItem } from './faceAnalysisData';
+import { FORM, PROP, MONO, dominantOf, samplePhotoFor, type MItem } from './faceAnalysisData';
 import { FaceOverlay } from './FaceOverlay';
 import { useFaceLandmarks } from './useFaceLandmarks';
 import { LandmarkGuideImage } from './LandmarkGuideImage';
 import { ANALYZED_ITEM_IDS } from './faceAnalysisToPosMap';
 import type { Measurement } from '@/utils/face-analysis-api';
-
-// 촬영 사진이 없을 때만 쓰는 예시 이미지 (개발 중 건너뛰기로 넘어온 경우)
-const FALLBACK_PHOTO = '/new/face-photo.jpg';
 
 interface Props {
   onNext: (posMap: Record<string, number>) => void;
@@ -22,6 +19,8 @@ interface Props {
   measurements?: Record<string, Measurement | null>;
   /** 항목별 실측 표시값(Python description). 없으면 위치에서 문구를 만든다. */
   values?: Record<string, string>;
+  /** 고객 성별. 남자면 타입 예시 사진을 남자 모델로 보여준다. */
+  gender?: string;
 }
 
 // ── Overlays ──────────────────────────────────────────────────────────
@@ -242,16 +241,27 @@ const OVERLAYS: Record<string, React.ReactNode> = {
  * 형태·비율 타입 예시 사진 슬롯.
  * 사진이 준비되면 photo 에 경로(예: '/new/type-form-warm.jpg')만 넣으면 된다. 비어 있으면 자리만 보인다.
  */
-const TYPE_EXAMPLES: { zone: string; cols: number; fit?: boolean; types: { label: string; photo: string }[] }[] = [
+const TYPE_EXAMPLES_FEMALE: { zone: string; cols: number; fit?: boolean; types: { label: string; photo: string }[] }[] = [
   { zone: '형태', cols: 2, types: [{ label: '귀여운', photo: '/new/type-form-warm.jpg' }, { label: '세련된', photo: '/new/type-form-cool.jpg' }] },
   { zone: '비율', cols: 2, types: [{ label: '귀여운 · 순진한', photo: '/new/type-prop-left.jpg' }, { label: '부드러운 · 여성스러운', photo: '/new/type-prop-right.jpg' },
-    { label: '산뜻한 · 청초한', photo: '/new/type-prop-left2.jpg' }, { label: '현대적인 · 지적인', photo: '/new/type-prop-right2.jpg' }] },
+    { label: '산뜻한 · 청초한', photo: '/new/type-prop-left2.jpg' }, { label: '시원한 · 샤프한', photo: '/new/type-prop-right2.jpg' }] },
   // 형태/비율은 가로 Warm–Cool, 세로 위 Soft · 아래 Hard 의 2×2
   { zone: '형태/비율', cols: 2, fit: true, types: [
     { label: '귀여운 · 순진한', photo: '/new/type-warm-soft.jpg' }, { label: '청초한 · 산뜻한', photo: '/new/type-cool-soft.jpg' },
-    { label: '부드러운 · 여성스러운', photo: '/new/type-warm-hard.jpg' }, { label: '현대적인 · 지적인', photo: '/new/type-cool-hard.jpg' },
+    { label: '부드러운 · 여성스러운', photo: '/new/type-warm-hard.jpg' }, { label: '시원한 · 샤프한', photo: '/new/type-cool-hard.jpg' },
   ] },
 ];
+
+/** 남자 고객용 — 같은 남자 모델(포마드 머리)로 찍은 같은 구성. '여성스러운'은 '다정한'으로, '청초한'은 '청량한'으로 바꿨다. */
+const TYPE_EXAMPLES_MALE: typeof TYPE_EXAMPLES_FEMALE = TYPE_EXAMPLES_FEMALE.map(ex => ({
+  ...ex,
+  types: ex.types.map(t => ({
+    label: t.label.replace('여성스러운', '다정한').replace('산뜻한 · 청초한', '청량한 · 산뜻한').replace('청초한', '청량한'),
+    photo: t.photo.replace('/new/', '/new/male/'),
+  })),
+}));
+
+const isMale = (g?: string) => g === 'male' || g === '남자';
 
 const ZONES = [
   { tag: 'A', name: '형태 분석', count: '10항목', items: FORM },
@@ -318,7 +328,10 @@ function AdjustSlider({ pos, l, r, onChange }: { pos: number; l: string; r: stri
   );
 }
 
-export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, measurements, values }: Props) {
+export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, measurements, values, gender }: Props) {
+  const TYPE_EXAMPLES = isMale(gender) ? TYPE_EXAMPLES_MALE : TYPE_EXAMPLES_FEMALE;
+  // 촬영 사진이 없을 때만 쓰는 예시 얼굴 (개발 중 건너뛰기로 넘어온 경우) — 성별에 맞춘다
+  const FALLBACK_PHOTO = samplePhotoFor(gender);
   const [zoneIdx, setZoneIdx]     = useState(0);
   // 타입 예시 섹션의 상단 바 선택 (위쪽 형태/비율 분석 탭과는 따로 움직인다)
   const [exampleIdx, setExampleIdx] = useState(0);

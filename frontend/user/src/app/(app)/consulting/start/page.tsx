@@ -74,6 +74,8 @@ function ConsultingStartInner() {
     '2way-skeleton': '2WAY 골격',
     '3way': '3WAY',
     'new': '1WAY · 신규',
+    'new2-personal': '2WAY 퍼스널컬러 · 신규',
+    'new2-skeleton': '2WAY 골격 · 신규',
     'new3': '3WAY · 신규',
   };
   const title =
