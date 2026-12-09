@@ -1162,8 +1162,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/autumn-mute/style-3.jpg",
-        "dot": "#8C8175",
-        "label": "토프 헨리넥"
+        "dot": "#8C8E6A",
+        "label": "올리브 셔츠 & 크림 팬츠"
       },
       {
         "src": "/personal-color/autumn-mute/style-4.jpg",
