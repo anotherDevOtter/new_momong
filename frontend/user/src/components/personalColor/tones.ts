@@ -875,8 +875,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/summer-mute/style-4.jpg",
-        "dot": "#D9AEB8",
-        "label": "더스티 핑크 시어 탑"
+        "dot": "#E3A5BC",
+        "label": "핑크 니트 카디건"
       }
     ],
     "tip": "그레이·네이비·데님 베이스에 더스티 핑크나 로즈를 더하세요.",
