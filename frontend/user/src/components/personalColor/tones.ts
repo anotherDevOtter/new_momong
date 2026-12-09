@@ -1147,8 +1147,8 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/autumn-mute/style-0.jpg",
-        "dot": "#D4A39C",
-        "label": "로즈 핑크 카디건"
+        "dot": "#6B5E4C",
+        "label": "브라운 재킷 & 플로럴 스커트"
       },
       {
         "src": "/personal-color/autumn-mute/style-1.jpg",
@@ -1157,8 +1157,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/autumn-mute/style-2.jpg",
-        "dot": "#A9A3A3",
-        "label": "그레이 시어 셔츠"
+        "dot": "#EDE6D2",
+        "label": "아이보리 니트 카디건"
       },
       {
         "src": "/personal-color/autumn-mute/style-3.jpg",
