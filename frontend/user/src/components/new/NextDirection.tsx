@@ -173,6 +173,16 @@ export const SERVICE_DETAILS: Partial<Record<ServiceKey, string[]>> = {
   CLINIC:    ['아윤채', '나노힐', '스페셜', '프리미엄', '포레스파', '릴렉싱스파', '스케일링'],
 };
 
+/** 남자 고객 — 펌 세부를 남자 펌 이름으로. NEXT DIRECTION 의 남자 컬 칸과 같은 이름 (2026-12-09) */
+const MALE_SERVICE_DETAILS: Partial<Record<ServiceKey, string[]>> = {
+  PERM: ['다운펌', '가르마펌', '애즈펌', '볼륨펌', '쉐도우펌'],
+};
+
+/** 성별에 맞는 시술 세부 선택지 */
+export function serviceDetailsFor(key: ServiceKey, gender: 'female' | 'male'): string[] | undefined {
+  return (gender === 'male' && MALE_SERVICE_DETAILS[key]) || SERVICE_DETAILS[key];
+}
+
 // ── After care content ─────────────────────────────────────────────────────
 
 type CareTip = { label: string; text: string };
@@ -434,6 +444,22 @@ export const DIRECTION_ITEMS: DirectionItem[] = [
   { id: 'image',    label: '이미지 변화', sublabel: '새로운 디자인 / 이미지 재분석',       en: 'IMAGE',    impact: 4, options: ['새로운 디자인', '이미지 재분석'] },
   ];
 
+/**
+ * 남자 고객용 — 길이·앞머리·컬 칸을 남자 머리 이름으로 바꾼다. 나머지 칸은 같다 (2026-12-09)
+ * 앞머리 이름은 헤어 컨설팅 화면의 남자 선택지(가르마·내린머리·포마드)와 맞췄다.
+ */
+const MALE_DIRECTION_OVERRIDES: Partial<Record<DirectionOption, Pick<DirectionItem, 'sublabel' | 'options'>>> = {
+  length: { sublabel: '숏 / 투블럭 / 미디움 / 롱',          options: ['유지', '숏', '투블럭', '미디움', '롱'] },
+  bangs:  { sublabel: '내린머리 / 가르마 / 포마드',          options: ['유지', '내린머리', '가르마', '포마드'] },
+  perm:   { sublabel: '다운펌 / 가르마펌 / 애즈펌 / 볼륨펌', options: ['유지', '다운펌', '가르마펌', '애즈펌', '볼륨펌', '쉐도우펌'] },
+};
+
+/** 성별에 맞는 이동 방향 표. 화면과 리포트가 같이 쓴다. */
+export function directionItemsFor(gender?: string | null): DirectionItem[] {
+  const male = gender === 'male' || gender === '남자';
+  return male ? DIRECTION_ITEMS.map(d => ({ ...d, ...MALE_DIRECTION_OVERRIDES[d.id] })) : DIRECTION_ITEMS;
+}
+
 
 /** 변화 강도 1~4. changeLevel 0 은 '아직 안 고름'. */
 export const CHANGE_LEVELS = [
@@ -550,7 +576,7 @@ export function NextDirection({
     });
   }, [todayServices, todayDetails, gender, careOverride, designOverride, selectedDirections, dirSubSel, dirMemo]);
 
-  const directions = DIRECTION_ITEMS;
+  const directions = useMemo(() => directionItemsFor(gender), [gender]);
 
   const toggleDirection = (id: DirectionOption) => {
     setOpenSubItem(prev => prev === id ? null : id);
@@ -821,7 +847,7 @@ export function NextDirection({
           {/* Detail options */}
           <AnimatePresence>
             {todayServices.filter(k => SERVICE_DETAILS[k]).map(key => {
-              const opts = SERVICE_DETAILS[key]!;
+              const opts = serviceDetailsFor(key, gender)!;
               const selected = todayDetails[key] ?? [];
               return (
                 <motion.div key={key} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.18 }} style={{ overflow: 'hidden' }}>

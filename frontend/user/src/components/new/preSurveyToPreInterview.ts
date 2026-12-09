@@ -48,6 +48,13 @@ const IMAGE_KEYWORD_TO_ID: Record<string, string> = {
   '우아한 / 클래식한': 'classic',
   '지적인 / 현대적인': 'modern',
   // '청초한' 은 현행 9종에도 같은 이름으로 있어 위에서 이미 처리된다
+
+  // 남자 10종 라벨 (2026-12-09) — 여자 라벨과 같은 자리의 칸으로 보낸다. 같은 이름인 칸은 위에서 처리된다
+  '귀여운 / 친근한': 'cute',
+  '청량한': 'pure',
+  '부드러운 / 다정한': 'feminine',  // 남자 표에서는 '젠틀' 칸
+  '단정한 / 깔끔한': 'natural',
+  '댄디한 / 클래식한': 'classic',
 };
 
 function toImageIds(labels: string[] | undefined): string[] {

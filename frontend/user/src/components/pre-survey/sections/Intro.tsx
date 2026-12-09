@@ -36,6 +36,9 @@ interface IntroProps {
 const MAX = 2;
 const LEFT = ['귀여운 / 사랑스러운', '프레시한', '부드러운 / 여성스러운', '시크 / 세련된', '자연스러운'];
 const RIGHT = ['어려보이는', '청초한', '단아한', '우아한 / 클래식한', '지적인 / 현대적인'];
+// 남자 고객용 — 3WAY 상담 '이미지 선호도' 화면의 남자 키워드와 같다 (2026-12-09)
+const MALE_LEFT = ['귀여운 / 친근한', '프레시한', '부드러운 / 다정한', '시크 / 세련된', '자연스러운'];
+const MALE_RIGHT = ['어려보이는', '청량한', '단정한 / 깔끔한', '댄디한 / 클래식한', '지적인 / 현대적인'];
 
 function KeywordColumn({
   items,
@@ -247,6 +250,9 @@ export function Intro({
 }: IntroProps) {
   // 고객 정보에 성별이 있으면 그걸 쓰고, 없을 때만 이 화면에서 고른 값을 쓴다.
   const effectiveGender = gender ?? genderFallback ?? null;
+  const isMale = effectiveGender === 'male';
+  const keywordLeft = isMale ? MALE_LEFT : LEFT;
+  const keywordRight = isMale ? MALE_RIGHT : RIGHT;
   const styles = fashionStylesFor(effectiveGender);
   const toggleClamped = (
     keyword: string,
@@ -381,12 +387,12 @@ export function Intro({
           ) : (
             <div className="grid grid-cols-2 gap-x-8">
               <KeywordColumn
-                items={LEFT}
+                items={keywordLeft}
                 selected={preferences}
                 onToggle={(k) => toggleClamped(k, preferences, onTogglePreference)}
               />
               <KeywordColumn
-                items={RIGHT}
+                items={keywordRight}
                 selected={preferences}
                 onToggle={(k) => toggleClamped(k, preferences, onTogglePreference)}
               />
@@ -445,12 +451,12 @@ export function Intro({
           ) : (
             <div className="grid grid-cols-2 gap-x-8">
               <KeywordColumn
-                items={LEFT}
+                items={keywordLeft}
                 selected={dislikes}
                 onToggle={(k) => toggleClamped(k, dislikes, onToggleDislike)}
               />
               <KeywordColumn
-                items={RIGHT}
+                items={keywordRight}
                 selected={dislikes}
                 onToggle={(k) => toggleClamped(k, dislikes, onToggleDislike)}
               />

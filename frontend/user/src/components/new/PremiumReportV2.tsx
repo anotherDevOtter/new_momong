@@ -3,7 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, ArrowLeft, ChevronDown, Download, Share2, Home } from 'lucide-react';
-import { CycleData, ServiceKey, SERVICE_KO, AFTER_CARE, HOME_CARE_TIPS } from './NextDirection';
+import { CycleData, ServiceKey, SERVICE_KO, AFTER_CARE, HOME_CARE_TIPS, directionItemsFor } from './NextDirection';
 import { TreatmentPhotoCamera } from './TreatmentPhotoCamera';
 import { MONO, IMAP as IMAP_DEFAULT, MALE_IMAP, FORM, PROP, dominantIdx, dominantOf, imapFor, imapPos, sideText, samplePhotoFor } from './faceAnalysisData';
 import { AREA_ITEMS, areaScores } from './AIFaceResultDerived';
@@ -1145,15 +1145,9 @@ function PhotoSlot({ label, sub, photo, setPhoto, inputRef }: {
   );
 }
 
-// ── NEXT DIRECTION items (shared by Page03 + Page04) ──────────────
-const NEXT_ITEMS = [
-  { id: 'length',   en: 'LENGTH',   ko: '길이 변화',   options: ['유지', '롱', '미디움', '단발', '숏'] },
-  { id: 'bangs',    en: 'BANG',     ko: '앞머리 변화', options: ['유지', '시스루뱅', '풀뱅', '처피뱅', '사이드뱅', '스틱뱅'] },
-  { id: 'color',    en: 'COLOR',    ko: '컬러 변화',   options: ['유지', '톤업', '톤다운', '컬러변경', '탈색'] },
-  { id: 'perm',     en: 'PERM',     ko: '컬 / 볼륨',   options: ['유지', 'C컬', 'CS컬', '볼륨매직', '웨이브'] },
-  { id: 'recovery', en: 'RECOVERY', ko: '손상 회복',   options: ['홈케어', '클리닉 진행'] },
-  { id: 'image',    en: 'IMAGE',    ko: '이미지 변화', options: ['새로운 디자인', '이미지 재분석'] },
-];
+// ── NEXT DIRECTION items — 화면(NextDirection)과 같은 표. 남자 고객은 남자 머리 이름 (2026-12-09)
+const nextItemsFor = (gender?: string | null) =>
+  directionItemsFor(gender).map(d => ({ id: d.id as string, en: d.en, ko: d.label, options: d.options }));
 
 // ── PAGE 03: NEXT DIRECTION ────────────────────────────────────────
 
@@ -1172,6 +1166,7 @@ function Page03({ session, cycleData = null, subSel, setSubSel, memos = {}, befo
   forPrint?: boolean;
 }) {
   const [openItem, setOpenItem] = useState<string | null>(null);
+  const NEXT_ITEMS = nextItemsFor(cycleData?.gender);
   // 시술별 관리방법 토글 — 화면(NextDirection)과 같은 방식 (2026-09-12)
   const [openCare, setOpenCare] = useState<string | null>(null);
   const beforeInputRef = React.useRef<HTMLInputElement>(null);
