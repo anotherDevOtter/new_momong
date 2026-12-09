@@ -470,11 +470,11 @@ function Cover({ onStart, session, male = false, chapters = CHAPTERS }: { onStar
     <motion.div key="cover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
       {/* 표지에 목차를 같이 얹는다 — 무엇이 담겼는지 첫 장에서 보이게 (2026-09-12).
           사진 위에 글을 두 단으로 올리므로 전체를 조금 어둡게 깐다. */}
-      <div className="max-w-5xl mx-auto" style={{ position: 'relative', height: 'calc(100vh - 60px)', minHeight: 560, overflow: 'hidden' }}>
+      <div className="max-w-3xl mx-auto" style={{ position: 'relative', height: 'calc(100vh - 60px)', minHeight: 560, overflow: 'hidden' }}>
         <img src={male ? MALE_COVER_IMAGE : COVER_IMAGE} alt="MERCI MOMONG Personal Hair Report" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,8,6,0.80) 0%, rgba(10,8,6,0.42) 55%, rgba(10,8,6,0.30) 100%)' }} />
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
-          <div className="max-w-5xl mx-auto px-5 lg:px-10 grid grid-cols-1 sm:grid-cols-[2.4fr_1fr] gap-8 sm:gap-10 items-end" style={{ paddingBottom: 56 }}>
+          <div className="max-w-3xl mx-auto px-5 lg:px-10 grid grid-cols-1 sm:grid-cols-[2.4fr_1fr] gap-8 sm:gap-10 items-end" style={{ paddingBottom: 56 }}>
           <div>
             <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.28em', color: 'rgba(255,255,255,0.45)', marginBottom: 20 }}>YOUR PERSONAL REPORT</p>
             {session.customer.name && (
@@ -516,7 +516,7 @@ function Cover({ onStart, session, male = false, chapters = CHAPTERS }: { onStar
         </div>
       </div>
       <div style={{ borderBottom: `1px solid ${G7}` }}>
-        <div className="max-w-5xl mx-auto px-5 lg:px-10">
+        <div className="max-w-3xl mx-auto px-5 lg:px-10">
           <div style={{ borderLeft: `1px solid ${G7}`, display: 'flex' }}>
             {[
               { label: 'CLIENT',        value: session.customer.name || '—' },
