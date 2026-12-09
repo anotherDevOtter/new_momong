@@ -578,8 +578,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/summer-light/style-3.jpg",
-        "dot": "#F1F0EA",
-        "label": "화이트 롱스커트"
+        "dot": "#F3F4F6",
+        "label": "화이트 티 & 데님"
       },
       {
         "src": "/personal-color/summer-light/style-4.jpg",
