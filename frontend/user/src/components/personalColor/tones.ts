@@ -573,8 +573,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/summer-light/style-2.jpg",
-        "dot": "#A8E3CF",
-        "label": "민트 캐미솔"
+        "dot": "#EEEDE6",
+        "label": "화이트 시어 니트"
       },
       {
         "src": "/personal-color/summer-light/style-3.jpg",
@@ -860,8 +860,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/summer-mute/style-1.jpg",
-        "dot": "#B4BEC2",
-        "label": "그레이 셔링 탑"
+        "dot": "#A9BCD3",
+        "label": "페일 블루 롱슬리브"
       },
       {
         "src": "/personal-color/summer-mute/style-2.jpg",
