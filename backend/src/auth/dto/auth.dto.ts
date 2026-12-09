@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MinLength, IsOptional } from 'class-validator';
+import { IsEmail, IsString, MinLength, MaxLength, IsOptional } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class SignupDto {
@@ -58,4 +58,13 @@ export class ResetPasswordDto {
   @IsString()
   @MinLength(6)
   newPassword: string;
+}
+
+/** 내 정보 수정 — 지금은 매장 이름만. 리포트 DESIGNER 칸에 나오는 이름이다 (2026-12-09) */
+export class UpdateMeDto {
+  @ApiProperty({ example: '메르시모몽 숙대점' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  storeName: string;
 }
