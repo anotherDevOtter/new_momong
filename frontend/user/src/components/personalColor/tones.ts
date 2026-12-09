@@ -283,8 +283,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/spring-true/style-1.jpg",
-        "dot": "#F1E08A",
-        "label": "버터 옐로 니트"
+        "dot": "#F3D46E",
+        "label": "옐로 오버핏 카디건"
       },
       {
         "src": "/personal-color/spring-true/style-2.jpg",
