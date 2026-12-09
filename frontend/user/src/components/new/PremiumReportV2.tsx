@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, ArrowLeft, ChevronDown, Download, Share2, Home } from 'lucide-react';
 import { CycleData, ServiceKey, SERVICE_KO, AFTER_CARE, HOME_CARE_TIPS } from './NextDirection';
 import { TreatmentPhotoCamera } from './TreatmentPhotoCamera';
-import { MONO, IMAP as IMAP_DEFAULT, MALE_IMAP, FORM, PROP, dominantIdx, dominantOf, imapFor, imapPos, sideText } from './faceAnalysisData';
+import { MONO, IMAP as IMAP_DEFAULT, MALE_IMAP, FORM, PROP, dominantIdx, dominantOf, imapFor, imapPos, sideText, samplePhotoFor } from './faceAnalysisData';
 import { AREA_ITEMS, areaScores } from './AIFaceResultDerived';
 import type { MItem } from './faceAnalysisData';
 import {
@@ -24,7 +24,6 @@ const MALE_COVER_IMAGE = '/new/male/report-cover.jpg';
 
 /** 코스 코드 → 리포트에 인쇄할 이름 */
 const COURSE_TITLE: Record<string, string> = { '1way': '1WAY', '3way': '3WAY', fit: 'FIT', new: '1WAY', 'new2-personal': '2WAY', 'new2-skeleton': '2WAY', new3: '3WAY' };
-const FALLBACK_PHOTO = '/new/face-photo.jpg';
 
 /** 시안이 쓰던 HairStyleKey. 우리 HairConsulting 은 같은 id 를 문자열로 쓴다. */
 type HairStyleKey = 'nutral' | 'cute' | 'feminine' | 'fresh' | 'modern';
@@ -594,11 +593,14 @@ function Page01({ session, IMAP }: { session: CustomerSession; IMAP: typeof IMAP
         <SectionLabel>FINAL IMAGE TYPE</SectionLabel>
         <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, letterSpacing: '-0.01em', marginBottom: 48 }}>최종 이미지 타입</h2>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16" style={{ marginBottom: 0, alignItems: 'start' }}>
-          <div style={{ background: G9 }}>
-            <img src={session.facePhotoUrl || FALLBACK_PHOTO} alt="얼굴 분석" style={{ width: '100%', aspectRatio: '4/5', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
+        {/* 사진은 왼쪽, 타입 설명은 오른쪽 — 태블릿에서도 나란히 (2026-12-09)
+            나란히 놓일 때는 사진 높이를 글 높이에 맞춰 위(FRESH TYPE)·아래(YOUR POSITION) 끝선을 맞춘다.
+            좁은 화면에서는 위아래로 쌓이고 사진은 4:5 비율 그대로. */}
+        <div className="grid grid-cols-1 sm:grid-cols-[340px_1fr] lg:grid-cols-[400px_1fr] gap-8 sm:gap-10 lg:gap-14" style={{ marginBottom: 80, alignItems: 'stretch' }}>
+          <div className="w-full max-w-[400px] sm:max-w-none sm:h-full" style={{ background: G9 }}>
+            <img src={session.facePhotoUrl || samplePhotoFor(IMAP === MALE_IMAP ? 'male' : null)} alt="얼굴 분석" className="aspect-[4/5] sm:aspect-auto sm:h-full" style={{ width: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
           </div>
-          <div style={{ paddingTop: 8 }}>
+          <div>
             <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: G4, marginBottom: 8 }}>{imageAnalysis.finalType} TYPE · 고유미</p>
             <p style={{ fontSize: 64, fontWeight: 700, color: G1, letterSpacing: '-0.03em', lineHeight: 1, marginBottom: 6 }}>{imageAnalysis.finalType}</p>
             <p style={{ fontSize: 24, fontWeight: 300, color: G3, marginBottom: 28 }}>{imageAnalysis.finalTypeKo}</p>
@@ -623,9 +625,9 @@ function Page01({ session, IMAP }: { session: CustomerSession; IMAP: typeof IMAP
                 </div>
               </div>
             ))}
-            <div style={{ padding: '16px 0', borderTop: `1px solid ${G8}`, marginTop: 8 }}>
+            <div style={{ paddingTop: 16, borderTop: `1px solid ${G8}`, marginTop: 8 }}>
               <p style={{ fontFamily: MONO, fontSize: 8, color: G5, marginBottom: 4 }}>YOUR POSITION</p>
-              <p style={{ fontSize: 20, fontWeight: 600, color: G1 }}>{imageAnalysis.tonePosition} × {imageAnalysis.moodPosition}</p>
+              <p style={{ fontSize: 20, fontWeight: 600, color: G1, lineHeight: 1.2 }}>{imageAnalysis.tonePosition} × {imageAnalysis.moodPosition}</p>
             </div>
           </div>
         </div>
