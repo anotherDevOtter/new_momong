@@ -22,6 +22,20 @@ export function Cover({ customerName, onNext, gender }: CoverProps) {
             className="object-cover"
             priority
           />
+          {/* 여자 표지 사진에는 About 글자가 사진 안에 들어 있어서, 남자 사진에도 같은 자리에 글자를 얹는다 */}
+          {gender === 'male' && (
+            <div className="absolute left-1/2 bottom-[11%] -translate-x-1/2 text-center text-[#111] pointer-events-none">
+              <p
+                className="text-[46px] leading-none tracking-[-0.02em]"
+                style={{ fontFamily: 'Poppins, Montserrat, "Helvetica Neue", Arial, sans-serif', fontWeight: 800 }}
+              >
+                About
+              </p>
+              <p className="mt-3 text-[11px] tracking-[0.02em]" style={{ fontWeight: 500 }}>
+                MERCI MOMONG
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="bg-white px-7 py-20">
