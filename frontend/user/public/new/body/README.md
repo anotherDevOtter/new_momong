@@ -38,6 +38,11 @@
 | sil-y.webp | Y — balanced golden ratio: broad shoulders, defined waist, slim long legs |
 | sil-w.webp | W — straight: shoulders, waist and hips all in one straight line, angular |
 
+> **현재 들어간 파일 (3D 렌더):** 위 프롬프트 대신 골격 타입 3장과 같은 3D 캐릭터(같은 얼굴·머리·피부톤·검정 수영복·자세, 흰 배경)로
+> 유형별 체형만 바꿔 만들고, 몸 위에 유형 모양(흰색 반투명 채움 + 회색 테두리)을 올렸다.
+> S 모래시계 · M 둥근 직사각형 · O 타원 · I 좁은 직사각형 · A 사다리꼴 · Q 서양배 · T 역삼각형 · Y Y자 · W 직사각형.
+> 2:3 원본(1024×1536)의 가운데를 1:2로 잘라 600×1200으로 맞춤.
+
 ## 3. 소재 (20장) — 리포트 FABRIC · 1:1, 600×600
 
 공통: `Extreme close-up macro photo of folded ___ fabric, soft natural daylight, neutral color, fills the frame, no text.`
