@@ -126,28 +126,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/spring-light/style-0.jpg",
-        "dot": "#F2C9C6",
-        "label": "핑크 스트라이프 셔츠"
+        "dot": "#F4C3C2",
+        "label": "핑크 니트 카디건"
       },
       {
         "src": "/personal-color/spring-light/style-1.jpg",
-        "dot": "#E3D3BE",
-        "label": "베이지 카디건"
+        "dot": "#F1EBDD",
+        "label": "아이보리 레이스 카디건"
       },
       {
         "src": "/personal-color/spring-light/style-2.jpg",
-        "dot": "#B6D3B8",
-        "label": "민트 블레이저"
+        "dot": "#D6E89E",
+        "label": "라임 니트 베스트"
       },
       {
         "src": "/personal-color/spring-light/style-3.jpg",
-        "dot": "#BFD8EE",
-        "label": "스카이 블라우스"
+        "dot": "#B9BF55",
+        "label": "올리브 크로셰 니트"
       },
       {
         "src": "/personal-color/spring-light/style-4.jpg",
-        "dot": "#C9CDEB",
-        "label": "라벤더 셔츠"
+        "dot": "#EBC1BF",
+        "label": "핑크 시어 셔츠"
       }
     ],
     "tip": "아이보리·베이지 베이스에 파스텔 한 가지. 블랙 대신 라이트 베이지나 그레이를 쓰세요.",
