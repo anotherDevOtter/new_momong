@@ -309,9 +309,39 @@ def relabel(im):
             draw_ko(draw, ko, (ko_b[0] + ko_b[2]) / 2, ref[1], ref[3] - ref[1] + 1, ko_col)
 
 
+# 사진 틀(오른쪽)을 다른 시트에서 빌려 올 타입.
+# 여자 FEMININE 시트는 위 'FIND YOUR STYLE' 줄 없이 사진이 맨 위부터 시작해서
+# 남자 GENTLE 만 사진 칸이 위로 튀어나와 보인다 → MASCULINE 바탕(modern)의 틀을 쓴다.
+LAYOUT = {'gentle': 'modern'}
+
+
+def grid(im):
+    slots = find_slots(im)
+    return sorted({c for c, _ in slots}), sorted({r for _, r in slots})
+
+
+def borrow_layout(im, ref_key):
+    """im 의 오른쪽 사진 틀을 ref 시트의 틀(머리글·칸 위치)로 바꾸고, 가운데 글자 칸은 im 것을 옮겨 붙인다"""
+    ref = Image.open(os.path.join(ROOT, 'public', 'new', f'style-guide-{ref_key}.png')).convert('RGB')
+    cols, rows = grid(im)
+    center = im.crop((cols[1][0], rows[1][0], cols[1][1] + 1, rows[1][1] + 1))
+    old_x = cols[0][0] - 12
+    rcols, _ = grid(ref)
+    right = ref.crop((rcols[0][0] - 12, 0, ref.width, ref.height))
+    k = im.height / ref.height
+    right = right.resize((round(right.width * k), im.height), Image.LANCZOS)
+    x = im.width - right.width
+    ImageDraw.Draw(im).rectangle((min(x, old_x), 0, im.width, im.height), fill=im.getpixel((im.width - 3, im.height - 3)))
+    im.paste(right, (x, 0))
+    cols, rows = grid(im)
+    im.paste(center.resize((cols[1][1] - cols[1][0] + 1, rows[1][1] - rows[1][0] + 1), Image.LANCZOS), (cols[1][0], rows[1][0]))
+
+
 def build(key):
     base = BASE[key]
     im = Image.open(os.path.join(ROOT, 'public', 'new', f'style-guide-{base}.png')).convert('RGB')
+    if key in LAYOUT:
+        borrow_layout(im, LAYOUT[key])
     slots = find_slots(im)
     relabel(im)
     filled = 0
