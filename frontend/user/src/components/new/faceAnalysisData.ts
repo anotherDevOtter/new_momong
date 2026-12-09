@@ -144,6 +144,11 @@ export function imapFor(gender?: string | null): typeof IMAP {
   return gender === 'male' || gender === '남자' ? MALE_IMAP : IMAP;
 }
 
+/** 얼굴 사진이 없을 때 대신 보여줄 샘플 얼굴 — 남자 고객이면 남자 사진 */
+export function samplePhotoFor(gender?: string | null): string {
+  return gender === 'male' || gender === '남자' ? '/new/male/face-photo.jpg' : '/new/face-photo.jpg';
+}
+
 /** 저장된 타입 코드(en)로 칸 위치를 찾는다 — 남녀 표 둘 다 본다 (코드는 서로 겹치지 않는다) */
 export function imapPos(en: string): { row: number; col: number } | null {
   const u = en.toUpperCase();
