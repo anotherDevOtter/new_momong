@@ -3,13 +3,14 @@ import {
   ConflictException,
   UnauthorizedException,
   NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { User } from './users.entity';
-import { SignupDto, LoginDto, FindIdDto, ResetPasswordDto } from './dto/auth.dto';
+import { SignupDto, LoginDto, FindIdDto, ResetPasswordDto, UpdateMeDto } from './dto/auth.dto';
 
 @Injectable()
 export class AuthService {
@@ -85,5 +86,16 @@ export class AuthService {
     const user = await this.usersRepo.findOne({ where: { id: userId } });
     if (!user) throw new NotFoundException();
     return { id: user.id, email: user.email, storeName: user.store_name, ownerName: user.owner_name, phone: user.phone };
+  }
+
+  /** 매장 이름 바꾸기. 앞뒤 공백은 지운다. 이미 만든 리포트의 이름은 그대로다 (상담 때 따로 저장됨) */
+  async updateMe(userId: string, dto: UpdateMeDto) {
+    const user = await this.usersRepo.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException();
+    const storeName = dto.storeName.trim();
+    if (!storeName) throw new BadRequestException('매장 이름을 입력해 주세요');
+    user.store_name = storeName;
+    await this.usersRepo.save(user);
+    return this.getMe(userId);
   }
 }
