@@ -1017,8 +1017,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/autumn-true/style-2.jpg",
-        "dot": "#B06A28",
-        "label": "카멜 스웨이드 점퍼"
+        "dot": "#6E4A3E",
+        "label": "브라운 블레이저"
       },
       {
         "src": "/personal-color/autumn-true/style-3.jpg",
@@ -1167,8 +1167,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/autumn-mute/style-4.jpg",
-        "dot": "#A8896A",
-        "label": "카멜 울 재킷"
+        "dot": "#8F8170",
+        "label": "토프 핀스트라이프 재킷"
       }
     ],
     "tip": "베이지·카키 톤온톤으로 맞추고, 포인트는 더스티 핑크나 블루 그레이로.",
