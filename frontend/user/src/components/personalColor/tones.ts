@@ -709,23 +709,23 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/summer-true/style-0.jpg",
-        "dot": "#EEF0F2",
-        "label": "화이트 원피스"
+        "dot": "#6E9FD6",
+        "label": "블루 슬릿 니트"
       },
       {
         "src": "/personal-color/summer-true/style-1.jpg",
-        "dot": "#1F5A3E",
-        "label": "그린 케이블 베스트"
+        "dot": "#E27CC4",
+        "label": "핑크 티 & 데님"
       },
       {
         "src": "/personal-color/summer-true/style-2.jpg",
-        "dot": "#8FB0E0",
-        "label": "블루 셔츠 + 화이트"
+        "dot": "#7FB2E8",
+        "label": "스카이 블루 셔츠"
       },
       {
         "src": "/personal-color/summer-true/style-3.jpg",
-        "dot": "#5E8ACD",
-        "label": "블루 셔츠 + 그레이"
+        "dot": "#E3A5BC",
+        "label": "핑크 니트 카디건"
       },
       {
         "src": "/personal-color/summer-true/style-4.jpg",
