@@ -709,8 +709,8 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/summer-true/style-0.jpg",
-        "dot": "#6E9FD6",
-        "label": "블루 슬릿 니트"
+        "dot": "#5F8FC4",
+        "label": "블루 니트 스웨터"
       },
       {
         "src": "/personal-color/summer-true/style-1.jpg",
@@ -724,8 +724,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/summer-true/style-3.jpg",
-        "dot": "#E3A5BC",
-        "label": "핑크 니트 카디건"
+        "dot": "#6CCBC9",
+        "label": "터콰이즈 니트"
       },
       {
         "src": "/personal-color/summer-true/style-4.jpg",
