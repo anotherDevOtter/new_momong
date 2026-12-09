@@ -6,15 +6,17 @@ import { PageLayout } from '../PageLayout';
 interface CoverProps {
   customerName: string;
   onNext: () => void;
+  /** 고객 성별 — 남자면 리포트 표지와 같은 남자 사진을 쓴다 (2026-12-09) */
+  gender?: 'female' | 'male' | null;
 }
 
-export function Cover({ customerName, onNext }: CoverProps) {
+export function Cover({ customerName, onNext, gender }: CoverProps) {
   return (
     <PageLayout onNext={onNext} showPageNumber={false}>
       <div className="flex flex-col">
         <div className="relative overflow-hidden bg-[#E8E4DF] h-[65vh] min-h-[480px]">
           <Image
-            src="/pre-survey/cover.jpg"
+            src={gender === 'male' ? '/new/male/report-cover.jpg' : '/pre-survey/cover.jpg'}
             alt="Editorial beauty portrait"
             fill
             className="object-cover"

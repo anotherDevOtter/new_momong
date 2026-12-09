@@ -227,7 +227,7 @@ export default function PreSurveyPage() {
   const renderStep = () => {
     switch (step) {
       case 'cover':
-        return <Cover customerName={customerName} onNext={goNext} />;
+        return <Cover customerName={customerName} onNext={goNext} gender={customerGender} />;
       case 'programs':
         return (
           <ConsultingPrograms
