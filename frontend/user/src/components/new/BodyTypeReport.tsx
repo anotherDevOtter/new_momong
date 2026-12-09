@@ -244,7 +244,7 @@ export function SilhouettePicker({ type, value, onChange }: { type: BodyType; va
               onClick={() => onChange(on ? null : sh.id)}
               className={`flex flex-col items-center gap-3 pt-5 pb-4 px-2 border transition-colors ${on ? 'border-[#111111] shadow-[inset_0_0_0_1px_#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'}`}
             >
-              <SilhouetteShape id={sh.id} active={on || !value} size={110} />
+              <SilhouetteShape id={sh.id} active={on || !value} size={240} />
               <span className="text-[15px] font-semibold text-[#111111]">{sh.label}</span>
               <span className="text-[12px] text-[#888888] -mt-2">{sh.shape}</span>
             </button>
@@ -327,7 +327,7 @@ function SilhouetteRow({ data }: { data: BodyTypeData }) {
           const picked = sel?.id === sh.id;
           return (
             <div key={sh.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '20px 8px 16px', border: `1px solid ${picked ? G1 : G7}`, background: picked ? '#FFFFFF' : G9 }}>
-              <SilhouetteShape id={sh.id} active={on} size={120} />
+              <SilhouetteShape id={sh.id} active={on} size={240} />
               <span style={{ fontSize: 15, fontWeight: 600, color: on ? G1 : G5 }}>{sh.label}</span>
               <span style={{ fontSize: 11.5, color: on ? G4 : G6, marginTop: -6 }}>{sh.shape}</span>
             </div>

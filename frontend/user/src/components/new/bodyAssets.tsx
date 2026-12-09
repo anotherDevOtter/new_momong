@@ -30,7 +30,7 @@ export const bodyAsset = {
 };
 
 export function AssetImage({
-  src, alt, width, height, dim = false, children,
+  src, alt, width, height, dim = false, fluid = false, children,
 }: {
   src: string | null;
   alt: string;
@@ -38,6 +38,8 @@ export function AssetImage({
   height: number;
   /** 고르지 않은 항목처럼 흐리게 */
   dim?: boolean;
+  /** 칸보다 크면 비율 그대로 줄이기 (이미지 비율 = width:height 일 때만) */
+  fluid?: boolean;
   /** 이미지가 없을 때 그릴 것 (기존 SVG) */
   children: React.ReactNode;
 }) {
@@ -56,7 +58,8 @@ export function AssetImage({
       width={width}
       height={height}
       onError={() => { missing.add(src); setFailed(true); }}
-      style={{ display: 'block', width, height, objectFit: 'cover', opacity: dim ? 0.4 : 1 }}
+      // fluid: 칸이 좁으면(휴대폰) 비율을 지킨 채 칸 너비에 맞춰 줄어든다.
+      style={{ display: 'block', width, height: fluid ? 'auto' : height, maxWidth: fluid ? '100%' : undefined, objectFit: 'cover', opacity: dim ? 0.4 : 1 }}
     />
   );
 }

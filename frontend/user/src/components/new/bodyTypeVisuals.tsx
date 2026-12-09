@@ -356,8 +356,8 @@ const SHAPE_BODY: Record<SilhouetteId, React.ReactNode> = {
 export function SilhouetteShape({ id, active = true, size = 96 }: { id: SilhouetteId; active?: boolean; size?: number }) {
   const stroke = active ? INK : '#C9C9C4';
   return (
-    <AssetImage src={bodyAsset.silhouette(id)} alt={`${id}형 실루엣`} width={(size * 100) / 200} height={size} dim={!active}>
-    <svg width={(size * 100) / 200} height={size} viewBox="0 0 100 200" aria-hidden style={{ display: 'block' }}>
+    <AssetImage src={bodyAsset.silhouette(id)} alt={`${id}형 실루엣`} width={(size * 100) / 200} height={size} dim={!active} fluid>
+    <svg width={(size * 100) / 200} height={size} viewBox="0 0 100 200" aria-hidden style={{ display: 'block', maxWidth: '100%', height: 'auto' }}>
       <circle cx={50} cy={16} r={10} fill="none" stroke={stroke} strokeWidth={1.6} />
       <line x1={50} y1={26} x2={50} y2={34} stroke={stroke} strokeWidth={1.6} />
       <g fill={active ? 'rgba(17,17,17,0.10)' : 'none'} stroke={stroke} strokeWidth={1.8} strokeLinejoin="round">
