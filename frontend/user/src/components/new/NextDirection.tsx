@@ -173,6 +173,16 @@ export const SERVICE_DETAILS: Partial<Record<ServiceKey, string[]>> = {
   CLINIC:    ['아윤채', '나노힐', '스페셜', '프리미엄', '포레스파', '릴렉싱스파', '스케일링'],
 };
 
+/** 남자 고객 — 펌 세부를 남자 펌 이름으로. NEXT DIRECTION 의 남자 컬 칸과 같은 이름 (2026-12-09) */
+const MALE_SERVICE_DETAILS: Partial<Record<ServiceKey, string[]>> = {
+  PERM: ['다운펌', '가르마펌', '애즈펌', '볼륨펌', '쉐도우펌'],
+};
+
+/** 성별에 맞는 시술 세부 선택지 */
+export function serviceDetailsFor(key: ServiceKey, gender: 'female' | 'male'): string[] | undefined {
+  return (gender === 'male' && MALE_SERVICE_DETAILS[key]) || SERVICE_DETAILS[key];
+}
+
 // ── After care content ─────────────────────────────────────────────────────
 
 type CareTip = { label: string; text: string };
@@ -837,7 +847,7 @@ export function NextDirection({
           {/* Detail options */}
           <AnimatePresence>
             {todayServices.filter(k => SERVICE_DETAILS[k]).map(key => {
-              const opts = SERVICE_DETAILS[key]!;
+              const opts = serviceDetailsFor(key, gender)!;
               const selected = todayDetails[key] ?? [];
               return (
                 <motion.div key={key} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.18 }} style={{ overflow: 'hidden' }}>
