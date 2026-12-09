@@ -1007,28 +1007,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/autumn-true/style-0.jpg",
-        "dot": "#8E2A28",
-        "label": "버건디 니트"
+        "dot": "#7E8A3E",
+        "label": "카키 케이블 집업"
       },
       {
         "src": "/personal-color/autumn-true/style-1.jpg",
-        "dot": "#B8A030",
-        "label": "머스타드 니트"
+        "dot": "#8A2A26",
+        "label": "버건디 퍼지 니트"
       },
       {
         "src": "/personal-color/autumn-true/style-2.jpg",
-        "dot": "#B39A74",
-        "label": "카멜 트렌치"
+        "dot": "#B06A28",
+        "label": "카멜 스웨이드 점퍼"
       },
       {
         "src": "/personal-color/autumn-true/style-3.jpg",
-        "dot": "#E2D8C8",
-        "label": "아이보리 코트"
+        "dot": "#6E6A1C",
+        "label": "올리브 코듀로이 셔츠"
       },
       {
         "src": "/personal-color/autumn-true/style-4.jpg",
-        "dot": "#5E4434",
-        "label": "브라운 수트"
+        "dot": "#6E3E22",
+        "label": "브라운 스웨이드 재킷"
       }
     ],
     "tip": "카멜·브라운 베이스에 버건디·머스타드를 포인트로 더하세요.",
