@@ -855,28 +855,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/summer-mute/style-0.jpg",
-        "dot": "#E8B4BE",
-        "label": "핑크 셔츠 + 화이트"
+        "dot": "#A9B8BE",
+        "label": "블루 그레이 펀칭 니트"
       },
       {
         "src": "/personal-color/summer-mute/style-1.jpg",
-        "dot": "#C8878A",
-        "label": "로즈 케이블 카디건"
+        "dot": "#B4BEC2",
+        "label": "그레이 셔링 탑"
       },
       {
         "src": "/personal-color/summer-mute/style-2.jpg",
-        "dot": "#EDE4D2",
-        "label": "아이보리 베스트"
+        "dot": "#8FA9CC",
+        "label": "더스티 블루 케이블 니트"
       },
       {
         "src": "/personal-color/summer-mute/style-3.jpg",
-        "dot": "#6E6E70",
-        "label": "차콜 카디건"
+        "dot": "#8A8888",
+        "label": "그레이 립 니트"
       },
       {
         "src": "/personal-color/summer-mute/style-4.jpg",
-        "dot": "#2E3A5E",
-        "label": "네이비 스트라이프"
+        "dot": "#A35F7A",
+        "label": "모브 프릴 카디건"
       }
     ],
     "tip": "그레이·네이비·데님 베이스에 더스티 핑크나 로즈를 더하세요.",
