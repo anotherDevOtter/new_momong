@@ -563,28 +563,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/summer-light/style-0.jpg",
-        "dot": "#F2CAD3",
-        "label": "파스텔 핑크 니트"
+        "dot": "#CFE3D6",
+        "label": "민트 탑 & 화이트 롱스커트"
       },
       {
         "src": "/personal-color/summer-light/style-1.jpg",
-        "dot": "#EDE39A",
-        "label": "레몬 카디건"
+        "dot": "#A9B4E6",
+        "label": "라벤더 스트라이프 셔츠"
       },
       {
         "src": "/personal-color/summer-light/style-2.jpg",
-        "dot": "#BCD3B4",
-        "label": "민트 슬립 + 셔츠"
+        "dot": "#A8E3CF",
+        "label": "민트 캐미솔"
       },
       {
         "src": "/personal-color/summer-light/style-3.jpg",
-        "dot": "#A8BDD9",
-        "label": "블루 폴로 셔츠"
+        "dot": "#CDB3D6",
+        "label": "라일락 니트"
       },
       {
         "src": "/personal-color/summer-light/style-4.jpg",
-        "dot": "#C8B4E2",
-        "label": "라벤더 톱"
+        "dot": "#EFB8C8",
+        "label": "베이비 핑크 카디건"
       }
     ],
     "tip": "화이트·라이트 그레이 베이스에 핑크·라벤더·스카이 블루를 더하세요.",
