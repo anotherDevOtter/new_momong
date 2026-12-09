@@ -101,7 +101,7 @@ function FitPageInner() {
               gender: (customer.gender as 'female' | 'male' | '') || '',
               ageGroup: customer.age_group || '',
             },
-            designerName: user?.ownerName || '',
+            designerName: user?.storeName || user?.ownerName || '',
             visitDate: new Date().toLocaleDateString('ko-KR'),
           }));
           setCurrentStep(2);

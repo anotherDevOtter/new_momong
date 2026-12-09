@@ -382,7 +382,7 @@ function Inner() {
           occupation,
           ageGroup: c.age_group || '',
           gender: c.gender === 'male' ? '남자' : '여자',
-          designerName: user?.ownerName || '',
+          designerName: user?.storeName || user?.ownerName || '',
         });
       })
       .catch(() => router.replace('/3way'))
