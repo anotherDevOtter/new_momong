@@ -278,28 +278,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/spring-true/style-0.jpg",
-        "dot": "#E79AA8",
-        "label": "핑크 니트 베스트"
+        "dot": "#2FA9A3",
+        "label": "틸 롱슬리브 티셔츠"
       },
       {
         "src": "/personal-color/spring-true/style-1.jpg",
-        "dot": "#B0642A",
-        "label": "카멜 스웨이드 코트"
+        "dot": "#F1E08A",
+        "label": "버터 옐로 니트"
       },
       {
         "src": "/personal-color/spring-true/style-2.jpg",
-        "dot": "#A8C46A",
-        "label": "라임 그린 블레이저"
+        "dot": "#2FA6DC",
+        "label": "스카이 블루 모헤어 니트"
       },
       {
         "src": "/personal-color/spring-true/style-3.jpg",
-        "dot": "#EBCB4E",
-        "label": "옐로 카디건 + 데님"
+        "dot": "#C6D73A",
+        "label": "라임 카디건"
       },
       {
         "src": "/personal-color/spring-true/style-4.jpg",
-        "dot": "#B08A62",
-        "label": "베이지 린넨 재킷"
+        "dot": "#D9731F",
+        "label": "오렌지 니트 집업"
       }
     ],
     "tip": "카멜·아이보리 베이스에 옐로·그린·코랄을 포인트로 더하세요.",
