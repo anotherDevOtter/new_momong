@@ -1,15 +1,12 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
-import { FORM, PROP, MONO, dominantOf, type MItem } from './faceAnalysisData';
+import { FORM, PROP, MONO, dominantOf, samplePhotoFor, type MItem } from './faceAnalysisData';
 import { FaceOverlay } from './FaceOverlay';
 import { useFaceLandmarks } from './useFaceLandmarks';
 import { LandmarkGuideImage } from './LandmarkGuideImage';
 import { ANALYZED_ITEM_IDS } from './faceAnalysisToPosMap';
 import type { Measurement } from '@/utils/face-analysis-api';
-
-// 촬영 사진이 없을 때만 쓰는 예시 이미지 (개발 중 건너뛰기로 넘어온 경우)
-const FALLBACK_PHOTO = '/new/face-photo.jpg';
 
 interface Props {
   onNext: (posMap: Record<string, number>) => void;
@@ -333,6 +330,8 @@ function AdjustSlider({ pos, l, r, onChange }: { pos: number; l: string; r: stri
 
 export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, measurements, values, gender }: Props) {
   const TYPE_EXAMPLES = isMale(gender) ? TYPE_EXAMPLES_MALE : TYPE_EXAMPLES_FEMALE;
+  // 촬영 사진이 없을 때만 쓰는 예시 얼굴 (개발 중 건너뛰기로 넘어온 경우) — 성별에 맞춘다
+  const FALLBACK_PHOTO = samplePhotoFor(gender);
   const [zoneIdx, setZoneIdx]     = useState(0);
   // 타입 예시 섹션의 상단 바 선택 (위쪽 형태/비율 분석 탭과는 따로 움직인다)
   const [exampleIdx, setExampleIdx] = useState(0);

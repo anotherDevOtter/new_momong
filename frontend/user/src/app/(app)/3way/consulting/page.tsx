@@ -80,6 +80,26 @@ const TAIL_STEPS: PageKey[] = [
   'preSurveyReview',
 ];
 
+// 'new' 코스 화면 구성. 아래 COURSE_STEPS 의 설명 참고.
+const NEW_STEPS: PageKey[] = [
+  // 사전 인터뷰 제외 (2026-09-01) — 고객이 방문 전 /pre-survey 에서 이미 작성한다.
+  'summary',
+  'faceAnalysis',
+  'faceProcessing',
+  'aiFaceFeature',
+  'aiFaceResultDerived',
+  'hairConsulting',
+  // 헤어 디자인(hairDesign) · 헤어 질감(hairTexture) 제외 (2026-09-08 · 2026-09-10)
+  // 두 화면 다 헤어컨설팅 안에 같은 문항이 있다 —
+  //   hairDesign  ↔ '스타일 제안'(앞머리·가르마·길이·컬감·컬러)
+  //   hairTexture ↔ '모질 분석 및 컨디션'(손상도·굵기·숱·곱슬)
+  // 상담 저장의 hairDesign·hairTexture 는 null 로 남고, hairConsulting 이 만드는
+  // style·condition 이 그 자리를 채운다. 리포트는 hairDesign 을 읽지 않는다.
+  // 시안 흐름은 '다음 방향' 에서 바로 리포트가 뜬다.
+  // 사전설문 내용은 첫 화면(요약)이 이미 보여주므로 끝에 다시 확인하지 않는다.
+  'nextDirection',
+];
+
 const COURSE_STEPS: Record<string, PageKey[]> = {
   '1way':          [...BASE_STEPS, ...TAIL_STEPS],
   '2way-personal': [...BASE_STEPS, 'personalColor', ...TAIL_STEPS],
@@ -106,25 +126,43 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
   // faceAnalysis 는 시안 것을 쓰지 않는다 — 우리 쪽에만 카메라·검출·크롭·S3·분석이 있다.
   // preSurveyReview 는 시안에 없지만 우리 기능이라 유지한다.
   // ───────────────────────────────────────────────────────────────────
-  'new': [
-    // 사전 인터뷰 제외 (2026-09-01) — 고객이 방문 전 /pre-survey 에서 이미 작성한다.
-    'summary',
-    'faceAnalysis',
-    'faceProcessing',
-    'aiFaceFeature',
-    'aiFaceResultDerived',
-    'hairConsulting',
-    // 헤어 디자인(hairDesign) · 헤어 질감(hairTexture) 제외 (2026-09-08 · 2026-09-10)
-    // 두 화면 다 헤어컨설팅 안에 같은 문항이 있다 —
-    //   hairDesign  ↔ '스타일 제안'(앞머리·가르마·길이·컬감·컬러)
-    //   hairTexture ↔ '모질 분석 및 컨디션'(손상도·굵기·숱·곱슬)
-    // 상담 저장의 hairDesign·hairTexture 는 null 로 남고, hairConsulting 이 만드는
-    // style·condition 이 그 자리를 채운다. 리포트는 hairDesign 을 읽지 않는다.
-    // 시안 흐름은 '다음 방향' 에서 바로 리포트가 뜬다.
-    // 사전설문 내용은 첫 화면(요약)이 이미 보여주므로 끝에 다시 확인하지 않는다.
-    'nextDirection',
-  ],
+  'new': NEW_STEPS,
+
+  // ───────────────────────────────────────────────────────────────────
+  // 'new2-*' — 2WAY 시안 이식본. 'new'(1WAY 신규) 흐름을 그대로 쓰고
+  // 진단 축 하나(퍼스널컬러 또는 골격)만 얼굴 결과 뒤에 끼운다.
+  // 기존 2WAY 가 1WAY 에 축 하나를 끼우는 것과 같은 약속이다.
+  //   접속: /3way/consulting?course=new2-personal&customerId=<고객 UUID>
+  // 축 화면은 시안에 아직 없어 기존 3WAY 화면(PersonalColorAnalysis·SkeletonImageAnalysis)을 쓴다.
+  // ───────────────────────────────────────────────────────────────────
+  'new2-personal': withAxis('personalColor'),
+  'new2-skeleton': withAxis('skeletonImage'),
+
+  // 'new3' — 3WAY 시안 이식본. 2WAY(신규) 의 두 축을 모두 거친다 (퍼스널컬러 → 골격).
+  //   접속: /3way/consulting?course=new3&customerId=<고객 UUID>
+  'new3': withAxes(['personalColor', 'skeletonImage']),
 };
+
+/** 'new'(1WAY 신규) 흐름에 진단 축 화면 하나를 이미지타입 결과 바로 뒤에 끼운다. */
+function withAxis(axis: PageKey): PageKey[] {
+  return withAxes([axis]);
+}
+
+/** 진단 축 화면 여러 개를 순서대로 이미지타입 결과 바로 뒤에 끼운다. */
+function withAxes(axes: PageKey[]): PageKey[] {
+  const out: PageKey[] = [];
+  for (const s of NEW_STEPS) {
+    out.push(s);
+    if (s === 'aiFaceResultDerived') out.push(...axes);
+  }
+  return out;
+}
+
+/** 시안 이식 흐름(사전설문 요약 · 이목구비 · 헤어컨설팅 · 새 리포트)을 쓰는 코스 */
+const NEW_FLOW_COURSES = ['new', 'new2-personal', 'new2-skeleton', 'new3'];
+function isNewFlowCourse(course: string): boolean {
+  return NEW_FLOW_COURSES.includes(course);
+}
 
 // 상담 기록(client_info.course)에 남기는 코스 이름. 복원도 이 이름으로 같은 코스 기록을 찾는다.
 const COURSE_NAMES: Record<string, string> = {
@@ -133,12 +171,12 @@ const COURSE_NAMES: Record<string, string> = {
   '2way-skeleton': '2WAY (Skeleton Image)',
   '1way': '1WAY',
   'new': '1WAY (신규 이식 · 개발)',
+  'new2-personal': '2WAY (Personal Color) (신규 이식 · 개발)',
+  'new2-skeleton': '2WAY (Skeleton Image) (신규 이식 · 개발)',
+  'new3': '3WAY (신규 이식 · 개발)',
 };
 // F6: 알 수 없는 코스는 '1WAY' 로 단정하지 않고 받은 값 그대로 보존
 const courseLabel = (course: string) => COURSE_NAMES[course] || course;
-
-/** 'new' 화면 흐름을 쓰는 코스 */
-const usesNewFlow = (course: string) => course === 'new';
 
 // 짧은 전환 화면 — 진행률에 세지 않고, "이전" 으로 되돌아가지도 않는다.
 const TRANSIENT_STEPS: PageKey[] = ['faceProcessing'];
@@ -152,7 +190,7 @@ function stepsFor(course: string, opts?: StepOpts): PageKey[] {
   // 알 수 없는 코스는 1WAY 로 떨어뜨린다 — 실제로 열려있는 코스가 1WAY 하나이고,
   // 진단 축이 가장 적어 없는 화면을 요구하지 않는 가장 안전한 기본값이다.
   const base = COURSE_STEPS[course] ?? COURSE_STEPS['1way'];
-  if (usesNewFlow(course) && opts?.noPreSurvey) return base.filter((s) => s !== 'summary');
+  if (isNewFlowCourse(course) && opts?.noPreSurvey) return base.filter((s) => s !== 'summary');
   return base;
 }
 
@@ -191,7 +229,8 @@ function Inner() {
   // 코스 선택을 거치면 항상 course 가 붙지만, 주소를 직접 친 경우를 대비한 기본값.
   // 현재 열려있는 코스가 1WAY 하나뿐이라 1way 로 둔다.
   const selectedCourse = searchParams.get('course') || '1way';
-  const isNewFlow = usesNewFlow(selectedCourse);
+  // 'new' · 'new2-*' 은 같은 시안 이식 흐름을 탄다
+  const isNewFlow = isNewFlowCourse(selectedCourse);
   const customerId = searchParams.get('customerId');
   const occupation = searchParams.get('occupation') || '';
 
@@ -786,6 +825,13 @@ function Inner() {
         />
       );
     }
+    // 2WAY(신규) 의 두 번째 진단 축 — 기존 화면을 그대로 쓴다
+    if (currentPage === 'personalColor') {
+      return <PersonalColorAnalysis onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} showToneTable />;
+    }
+    if (currentPage === 'skeletonImage') {
+      return <SkeletonImageAnalysis onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} showChart />;
+    }
     if (currentPage === 'hairDesign') {
       // 8.10 헤어 처방 — 이목구비 판정 좌표에서 바로 나온다. 촬영 전이면 null 이라 추천이 안 뜬다.
       const col = dominantIdx(FORM, faceResultPosMap);
@@ -857,6 +903,8 @@ function Inner() {
               hairTargetType={hairConsultingData?.targetType?.en ?? null}
               hairCondition={hairConsultingData?.condition ?? null}
               hairStyle={hairConsultingData?.style ?? null}
+              personalColor={personalColorData}
+              skeleton={skeletonData}
               facePosMap={faceResultPosMap}
               facePhotoUrl={displayFaceUrl}
               beforePhoto={beforePhoto}
@@ -902,6 +950,8 @@ function Inner() {
               hairTargetType={hairConsultingData?.targetType?.en ?? null}
               hairCondition={hairConsultingData?.condition ?? null}
               hairStyle={hairConsultingData?.style ?? null}
+              personalColor={personalColorData}
+              skeleton={skeletonData}
               facePosMap={faceResultPosMap}
               facePhotoUrl={displayFaceUrl}
               beforePhoto={beforePhoto}
@@ -1013,6 +1063,9 @@ function Inner() {
     '2way-skeleton': '2WAY 골격',
     '1way': '1WAY',
     'new': '1WAY · 신규',
+    'new2-personal': '2WAY 퍼스널컬러 · 신규',
+    'new2-skeleton': '2WAY 골격 · 신규',
+    'new3': '3WAY · 신규',
   };
   const courseChipLabel = COURSE_CHIP[selectedCourse] || selectedCourse;
 
@@ -1024,7 +1077,7 @@ function Inner() {
           totalSteps={visibleSteps.length + 1}
           leftSlot={
             // 'new' 는 코스 칩을 띄우지 않는다 — 이 코스가 곧 1WAY 가 되므로 구분 표시가 불필요하다.
-            selectedCourse === 'new' ? undefined : (
+            isNewFlow ? undefined : (
               <span className="shrink-0 inline-flex items-center rounded-full bg-[#111111] text-white text-xs font-medium px-3 py-1 tracking-wide">
                 {courseChipLabel}
               </span>
