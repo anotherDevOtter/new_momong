@@ -1147,28 +1147,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/autumn-mute/style-0.jpg",
-        "dot": "#EDE3CC",
-        "label": "체크 셔츠 + 베이지"
+        "dot": "#D4A39C",
+        "label": "로즈 핑크 카디건"
       },
       {
         "src": "/personal-color/autumn-mute/style-1.jpg",
-        "dot": "#A8B07A",
-        "label": "올리브 니트"
+        "dot": "#CDBBA8",
+        "label": "베이지 레이어드 캐미솔"
       },
       {
         "src": "/personal-color/autumn-mute/style-2.jpg",
-        "dot": "#B89894",
-        "label": "로즈 브라운 카디건"
+        "dot": "#A9A3A3",
+        "label": "그레이 시어 셔츠"
       },
       {
         "src": "/personal-color/autumn-mute/style-3.jpg",
-        "dot": "#9AAFC8",
-        "label": "블루 그레이 원피스"
+        "dot": "#8C8175",
+        "label": "토프 헨리넥"
       },
       {
         "src": "/personal-color/autumn-mute/style-4.jpg",
-        "dot": "#8E8466",
-        "label": "카키 스웨트"
+        "dot": "#A8896A",
+        "label": "카멜 울 재킷"
       }
     ],
     "tip": "베이지·카키 톤온톤으로 맞추고, 포인트는 더스티 핑크나 블루 그레이로.",
