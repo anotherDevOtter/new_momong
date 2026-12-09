@@ -136,8 +136,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/spring-light/style-2.jpg",
-        "dot": "#D6E89E",
-        "label": "라임 니트 베스트"
+        "dot": "#B9DDD6",
+        "label": "민트 카디건"
       },
       {
         "src": "/personal-color/spring-light/style-3.jpg",
@@ -146,8 +146,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/spring-light/style-4.jpg",
-        "dot": "#EBC1BF",
-        "label": "핑크 시어 셔츠"
+        "dot": "#F2C6D8",
+        "label": "핑크 모헤어 니트"
       }
     ],
     "tip": "아이보리·베이지 베이스에 파스텔 한 가지. 블랙 대신 라이트 베이지나 그레이를 쓰세요.",
