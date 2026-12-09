@@ -1007,13 +1007,13 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/autumn-true/style-0.jpg",
-        "dot": "#7E8A3E",
-        "label": "카키 케이블 집업"
+        "dot": "#8DB33A",
+        "label": "라임 니트 & 화이트 셔츠"
       },
       {
         "src": "/personal-color/autumn-true/style-1.jpg",
-        "dot": "#8A2A26",
-        "label": "버건디 퍼지 니트"
+        "dot": "#C49A6C",
+        "label": "카멜 퍼지 코트"
       },
       {
         "src": "/personal-color/autumn-true/style-2.jpg",
