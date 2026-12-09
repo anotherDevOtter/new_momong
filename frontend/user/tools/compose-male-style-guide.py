@@ -89,33 +89,39 @@ def fit(photo, w, h):
 
 
 # ── 인물 크기 맞추기 ─────────────────────────────────────────────
-# 사진마다 머리(머리카락 꼭대기 ~ 턱)의 위치를 사진 높이·너비 대비 비율로 적어 둔다:
-#   (머리 꼭대기 y, 턱 y, 얼굴 가운데 x)
-# 적힌 사진은 머리 높이가 칸 높이의 HEAD_RATIO 가 되도록 잘라서 칸마다 인물 크기가 비슷해진다.
-# 적히지 않은 사진은 예전처럼 fit() 으로 가운데를 자른다.
-HEAD = {
-    'fresh-1': (0.07, 0.62, 0.55),
-    'fresh-2': (0.08, 0.48, 0.47),
-    'fresh-3': (0.03, 0.62, 0.46),
-    'fresh-4': (0.07, 0.62, 0.53),
-    'fresh-5': (0.02, 0.80, 0.45),
-    'fresh-7': (0.02, 0.75, 0.55),
-    'fresh-8': (0.04, 0.35, 0.53),
-    'cute-6': (0.04, 0.51, 0.52),
-    'gentle-7': (0.15, 0.62, 0.60),
-    'masculine-7': (0.08, 0.60, 0.50),
-    'masculine-3': (0.15, 0.52, 0.48),
-    'masculine-4': (0.13, 0.55, 0.55),
-    'masculine-5': (0.15, 0.62, 0.47),
-    'masculine-8': (0.07, 0.33, 0.47),
+# 머리카락 양은 사진마다 달라서, 얼굴(눈~턱) 길이로 크기를 맞춘다.
+# 사진마다 (눈 높이 y, 턱 y, 얼굴 가운데 x) 를 사진 높이·너비 대비 비율로 적어 둔다.
+# (눈금 그은 사진을 보고 잰 값 — 사진을 바꾸면 이 줄도 다시 잰다)
+# 모든 시트·모든 칸에서 눈~턱 길이가 FACE_PX 픽셀, 눈 높이가 칸 위에서 EYE_Y 가 되도록 자른다.
+FACE = {
+    'nutral-1': (0.33, 0.58, 0.51), 'nutral-2': (0.33, 0.59, 0.38),
+    'nutral-3': (0.34, 0.56, 0.56), 'nutral-4': (0.32, 0.57, 0.55),
+    'nutral-5': (0.30, 0.54, 0.43), 'nutral-6': (0.32, 0.56, 0.50),
+    'nutral-7': (0.41, 0.625, 0.50), 'nutral-8': (0.345, 0.55, 0.53),
+    'cute-1': (0.44, 0.71, 0.50), 'cute-2': (0.42, 0.68, 0.48),
+    'cute-3': (0.36, 0.58, 0.57), 'cute-4': (0.39, 0.71, 0.54),
+    'cute-5': (0.36, 0.65, 0.49), 'cute-6': (0.31, 0.505, 0.56),
+    'cute-7': (0.39, 0.69, 0.51), 'cute-8': (0.40, 0.68, 0.52),
+    'gentle-1': (0.34, 0.58, 0.53), 'gentle-2': (0.33, 0.48, 0.49),
+    'gentle-3': (0.37, 0.63, 0.40), 'gentle-4': (0.28, 0.52, 0.48),
+    'gentle-5': (0.44, 0.69, 0.38), 'gentle-6': (0.37, 0.74, 0.37),
+    'gentle-7': (0.43, 0.66, 0.66), 'gentle-8': (0.29, 0.56, 0.48),
+    'fresh-1': (0.38, 0.63, 0.52), 'fresh-2': (0.35, 0.52, 0.50),
+    'fresh-3': (0.41, 0.63, 0.42), 'fresh-4': (0.37, 0.595, 0.55),
+    'fresh-5': (0.43, 0.69, 0.46), 'fresh-6': (0.37, 0.68, 0.42),
+    'fresh-7': (0.435, 0.71, 0.55), 'fresh-8': (0.217, 0.315, 0.53),
+    'masculine-1': (0.45, 0.80, 0.50), 'masculine-2': (0.35, 0.49, 0.44),
+    'masculine-3': (0.375, 0.55, 0.45), 'masculine-4': (0.36, 0.535, 0.54),
+    'masculine-5': (0.40, 0.625, 0.40), 'masculine-6': (0.36, 0.595, 0.49),
+    'masculine-7': (0.35, 0.595, 0.52), 'masculine-8': (0.225, 0.324, 0.51),
 }
-HEAD_RATIO = 0.55   # 칸 높이 대비 머리 높이
-HEAD_TOP = 0.08     # 칸 위쪽에서 머리 꼭대기까지
-MAX_ZOOM_OUT = 1.25  # 머리가 큰 사진은 원본보다 이만큼까지만 넓게 (바깥은 벽을 늘려 채운다)
+FACE_PX = 80        # 칸 안에서 눈~턱 길이 (칸 높이 약 265px)
+EYE_Y = 0.45        # 칸 위에서 눈 높이 (칸 높이 대비)
+MAX_ZOOM_OUT = 1.3  # SIDE_PAD 사진은 원본보다 이만큼까지 넓게 자르고, 바깥은 가장자리를 늘려 채운다
 # 눈으로 보고 사진마다 더 손볼 때: 1보다 크면 더 확대, 작으면 더 축소
-ZOOM = {'masculine-4': 1.35, 'masculine-5': 1.3, 'fresh-8': 1.15, 'fresh-7': 0.8}
+ZOOM = {'fresh-3': 0.85}  # 옆모습은 뒤통수까지 커 보여서 조금 작게
 # 옆까지 배경을 늘려 채워도 되는 사진 (옆이 흰 커튼·벽이라 번져도 티가 안 나는 것만)
-SIDE_PAD = {'fresh-7', 'fresh-3'}
+SIDE_PAD = {'fresh-7'}
 
 
 def pad_extend(photo, left, top, right, bottom):
@@ -140,21 +146,23 @@ def pad_extend(photo, left, top, right, bottom):
     return Image.composite(blurred, big, mask)
 
 
-def fit_head(photo, w, h, head, zoom=1.0, side_pad=False):
-    """머리 높이가 칸의 HEAD_RATIO 가 되도록 자르기"""
+def fit_face(photo, w, h, face, zoom=1.0, side_pad=False):
+    """눈~턱 길이가 FACE_PX, 눈 높이가 EYE_Y 가 되도록 자르기"""
     pw, ph = photo.size
-    top, chin, cx = head
-    head_px = (chin - top) * ph
-    # 옆으로는 보통 늘리지 않는다 (옷이 번져 보인다) — 너비는 원본 안에서만, 위쪽만 벽을 늘려 채운다
-    max_w = pw * (MAX_ZOOM_OUT if side_pad else 1)
-    ch = min(head_px / HEAD_RATIO / zoom, ph * MAX_ZOOM_OUT, max_w * h / w)
-    cw = ch * w / h
-    y0 = top * ph - HEAD_TOP * ch
-    if y0 + ch > ph:          # 아래가 모자라면 (몸이 잘리지 않게) 아래를 사진 끝에 맞춘다
-        y0 = ph - ch
+    eye, chin, cx = face
+    scale = FACE_PX * zoom / ((chin - eye) * ph)   # 원본 1px → 칸 몇 px
+    # 옆으로 늘려 채우면 줄무늬가 생겨서, 원본 너비보다 넓게는 자르지 않는다
+    # (얼굴이 아주 큰 사진 몇 장은 그래서 조금 크게 남는다)
+    scale = max(scale, w / (pw * (MAX_ZOOM_OUT if side_pad else 1)), h / (ph * MAX_ZOOM_OUT))
+    cw, ch = w / scale, h / scale
+    y0 = eye * ph - EYE_Y * ch
     x0 = cx * pw - cw / 2
-    if not side_pad:
+    # 원본 안에 들어가면 안으로 밀어 넣는다 — 머리·옷을 늘려 채우면 번져 보인다.
+    # (그만큼 눈 높이가 칸마다 조금 달라질 수 있지만 크기는 그대로다)
+    if cw <= pw:
         x0 = min(max(x0, 0), pw - cw)
+    if ch <= ph:
+        y0 = min(max(y0, 0), ph - ch)
     x0, y0, x1, y1 = round(x0), round(y0), round(x0 + cw), round(y0 + ch)
     pad = (max(0, -x0), max(0, -y0), max(0, x1 - pw), max(0, y1 - ph))
     if any(pad):
@@ -313,9 +321,9 @@ def build(key):
             continue
         photo = ImageOps.exif_transpose(Image.open(p)).convert('RGB')
         name = f'{key}-{n}'
-        head = HEAD.get(name)
+        face = FACE.get(name)
         size = (x1 - x0 + 1, y1 - y0 + 1)
-        cell = fit_head(photo, *size, head, ZOOM.get(name, 1.0), name in SIDE_PAD) if head else fit(photo, *size)
+        cell = fit_face(photo, *size, face, ZOOM.get(name, 1.0), name in SIDE_PAD) if face else fit(photo, *size)
         im.paste(cell, (x0, y0))
         filled += 1
     out = os.path.join(ROOT, 'public', 'new', 'male', f'style-guide-{key}.png')
