@@ -583,8 +583,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/summer-light/style-4.jpg",
-        "dot": "#EFB8C8",
-        "label": "베이비 핑크 카디건"
+        "dot": "#F1CBDD",
+        "label": "베이비 핑크 셔츠"
       }
     ],
     "tip": "화이트·라이트 그레이 베이스에 핑크·라벤더·스카이 블루를 더하세요.",
