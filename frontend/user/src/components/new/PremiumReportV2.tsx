@@ -920,11 +920,11 @@ function Page02({ session, IMAP, hairStyle, male = false, personalColor = null }
               const tags = [...new Set(picked.flatMap(o => tagsFor(key, o, male)))];
               return (
                 <div key={key} style={{ padding: '10px 0', borderBottom: `1px solid ${SOFTLINE}` }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: INK }}>{label}</span>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: INK, flexShrink: 0 }}>{label}</span>
                     <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.12em', color: MUTE }}>{en}</span>
-                    {tags.length > 0 && <span style={{ fontSize: 10.5, color: SUB }}>{tags.map(t => `#${t}`).join(' ')}</span>}
-                    {picked.length > 0 && <span style={{ marginLeft: 'auto', fontSize: 9.5, color: MUTE, border: `1px solid ${LINE}`, borderRadius: 3, padding: '1px 5px' }}>{picked.length}개 선택</span>}
+                    {tags.length > 0 && <span style={{ flex: 1, minWidth: 0, fontSize: 10.5, color: SUB, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tags.map(t => `#${t}`).join(' ')}</span>}
+                    {picked.length > 0 && <span style={{ marginLeft: 'auto', flexShrink: 0, fontSize: 9.5, color: MUTE, border: `1px solid ${LINE}`, borderRadius: 3, padding: '1px 5px' }}>{picked.length}개 선택</span>}
                   </div>
                   {picked.length ? (
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
