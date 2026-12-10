@@ -11,7 +11,7 @@ import {
   type BalanceKey, type BalanceSel, type BodyType, type BodyTypeData,
 } from './bodyTypeData';
 import { BodySilhouette, FabricSwatch, FlowIcon, GarmentIcon, NecklineIcon, SilhouetteShape, type GarmentKind } from './bodyTypeVisuals';
-import { AssetImage, bodyAsset } from './bodyAssets';
+import { AssetImage, bodyAsset, CELEB_PHOTOS } from './bodyAssets';
 import { ItemIcon } from './bodyItemIcons';
 import { BODY_TAGLINE, SILHOUETTE_NOTE, TYPE_GUIDE, silhouetteOf } from './bodyTypeGuide';
 
@@ -403,7 +403,28 @@ function SilhouetteRow({ data }: { data: BodyTypeData }) {
           );
         })}
       </div>
-      {sel && <Note head="CELEB">{sel.celebs.join(' · ')}</Note>}
+      {sel && (CELEB_PHOTOS[sel.id] ? (
+        <div style={{ background: G9, padding: '14px 18px 16px', marginTop: 14 }}>
+          <b style={{ fontSize: 12.5, color: G1 }}>CELEB</b>
+          <span style={{ fontSize: 12, color: G4 }}>&nbsp;&nbsp;{sel.label} 실루엣의 대표 연예인</span>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 12 }}>
+            {sel.celebs.slice(0, CELEB_PHOTOS[sel.id]).map((name, i) => (
+              <div key={name}>
+                <div style={{ aspectRatio: '3 / 4', overflow: 'hidden', borderRadius: 2, background: '#FFFFFF' }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- PDF(html2canvas) 캡처에 그대로 찍히도록 일반 img */}
+                  <img src={bodyAsset.celeb(sel.id, i + 1)} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                </div>
+                <p style={{ fontSize: 12, color: G1, textAlign: 'center', marginTop: 6 }}>{name}</p>
+              </div>
+            ))}
+          </div>
+          {sel.celebs.length > (CELEB_PHOTOS[sel.id] ?? 0) && (
+            <p style={{ fontSize: 12, color: G3, marginTop: 10 }}>{sel.celebs.slice(CELEB_PHOTOS[sel.id]).join(' · ')}</p>
+          )}
+        </div>
+      ) : (
+        <Note head="CELEB">{sel.celebs.join(' · ')}</Note>
+      ))}
       <p style={{ fontSize: 11.5, color: G4, marginTop: 10 }}>{SILHOUETTE_NOTE}</p>
     </div>
   );

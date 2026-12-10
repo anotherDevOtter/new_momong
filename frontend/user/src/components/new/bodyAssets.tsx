@@ -25,11 +25,16 @@ const FABRIC_SLUG: Record<string, string> = {
 
 export const bodyAsset = {
   type: (t: BodyType) => `${BASE}/type-${t}.webp`,
+  /** 실루엣 대표 연예인 사진 — celebs 목록 순서대로 1, 2, 3 … (600×800) */
+  celeb: (id: SilhouetteId, n: number) => `${BASE}/celeb-${id.toLowerCase()}-${n}.webp`,
   /** 같은 사람 옆모습 — 앞모습과 같은 크기·위치 (900×1200) */
   typeSide: (t: BodyType) => `${BASE}/type-${t}-side.webp`,
   silhouette: (id: SilhouetteId) => `${BASE}/sil-${id.toLowerCase()}.webp`,
   fabric: (name: string) => (FABRIC_SLUG[name] ? `${BASE}/fabric-${FABRIC_SLUG[name]}.webp` : null),
 };
+
+/** 연예인 사진을 넣어 둔 실루엣과 장 수. 여기 없는 실루엣은 이름만 글자로 보인다. */
+export const CELEB_PHOTOS: Partial<Record<SilhouetteId, number>> = { S: 4 };
 
 export function AssetImage({
   src, alt, width, height, dim = false, fluid = false, children,
