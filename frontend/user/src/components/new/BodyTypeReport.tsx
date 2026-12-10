@@ -105,7 +105,7 @@ export function BalanceCheck({
 
       <style>{'.balance-fill img, .balance-fill svg { width: 100% !important; height: 100% !important; display: block; } .balance-fill img { object-fit: cover; }'}</style>
       {/* 6개 부위를 두 줄로 나눠(왼쪽 목·가슴·허리 / 오른쪽 골반·다리·몸 중심) 한 화면에 담는다 */}
-      <div className="border-t border-[#111111] grid sm:grid-cols-2 sm:grid-rows-3 sm:grid-flow-col sm:gap-x-6">
+      <div className="border-t border-[#111111] grid sm:grid-cols-2 sm:grid-rows-[auto_auto_auto] sm:grid-flow-col sm:gap-x-6">
         {BALANCE_ITEMS.map((item) => (
           <div key={item.key} className="py-2 border-b border-[#EEEEEE]">
             <span className="block mb-1.5 text-[13px] font-medium text-[#111111]"><PartLabel label={item.label} /></span>
