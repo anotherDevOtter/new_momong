@@ -975,13 +975,16 @@ export function NextDirection({
           디자인은 고정되지 않으며 얼굴 · 이미지 · 컨디션에 따라 매 방문마다 FIT은 달라질 수 있습니다.
         </p>
         <div style={{ display: 'flex', gap: 12, marginTop: 18 }}>
-          <button type="button" onClick={onBack} style={{ flex: 1, height: 50, borderRadius: 4, border: `1px solid ${LINE}`, background: '#FFFFFF', color: SUB, fontSize: 14, cursor: 'pointer' }}>
+          {/* 아래 두 버튼은 다른 상담 화면과 같은 크기 · 모양 (높이 52 · 모서리 8 · 15px) (2026-12-10) */}
+          <button type="button" onClick={onBack}
+            className="bg-white text-[#777777] border border-[#E5E5E5] hover:border-[#111111] hover:text-[#111111] transition-colors"
+            style={{ flex: 1, height: 52, borderRadius: 8, fontSize: 15, fontWeight: 500, cursor: 'pointer' }}>
             ← 이전
           </button>
           {/* 다른 화면 '다음' 버튼과 같은 모양 — 검정 테두리 · 투명, 올리면 검정으로 채움 (2026-12-10) */}
           <button type="button" onClick={onNext}
             className="bg-transparent text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
-            style={{ flex: 1, height: 50, borderRadius: 4, border: `1px solid ${INK}`, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+            style={{ flex: 1, height: 52, borderRadius: 8, border: `1px solid ${INK}`, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
             리포트 완성 →
           </button>
         </div>
