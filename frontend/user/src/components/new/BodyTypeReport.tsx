@@ -46,6 +46,18 @@ function Tag({ children, strong, muted }: { children: string; strong?: boolean; 
 
 // ── 상담 화면: 밸런스 체크 ─────────────────────────────────────────────
 
+/** 부위 이름 — '골반/엉덩이' 처럼 '/' 가 있으면 '/' 뒤에서만 줄을 바꾼다 */
+function PartLabel({ label }: { label: string }) {
+  const parts = label.split('/');
+  return (
+    <>
+      {parts.map((p, i) => (
+        <span key={p} style={{ whiteSpace: 'nowrap', display: 'inline-block' }}>{i < parts.length - 1 ? `${p}/` : p}</span>
+      ))}
+    </>
+  );
+}
+
 /**
  * 부위 6곳 × 3칸. 칸마다 그 체형의 실루엣에 해당 부위를 그어 보여준다 —
  * 글을 읽지 않아도 '어깨가 이렇게 생겼다' 를 그림으로 고른다.
@@ -81,7 +93,7 @@ export function BalanceCheck({
       <div className="border-t border-[#111111]">
         {BALANCE_ITEMS.map((item) => (
           <div key={item.key} className="grid grid-cols-[44px_1fr] sm:grid-cols-[64px_1fr] items-center gap-2 sm:gap-3 py-3 border-b border-[#EEEEEE]">
-            <span className="text-[14px] font-medium text-[#111111] break-keep">{item.label.replace('/', '/​')}</span>
+            <span className="text-[14px] font-medium text-[#111111]"><PartLabel label={item.label} /></span>
             <div className="grid grid-cols-3 gap-1.5">
               {BODY_TYPES.map((t) => {
                 const on = value[item.key] === t;
@@ -164,7 +176,7 @@ export function BalanceProfile({ balance, type }: { balance: BalanceSel; type: B
           <div key={item.key} style={{ display: 'grid', gridTemplateColumns: '92px 1fr 1fr 1fr', alignItems: 'center', padding: '10px 0', borderBottom: `1px solid ${G7}` }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <BalanceIcon part={item.key} type={sel ?? type} size={44} />
-              <span style={{ fontSize: 13, color: G1, fontWeight: 500, wordBreak: 'keep-all' }}>{item.label.replace('/', '/​')}</span>
+              <span style={{ fontSize: 13, color: G1, fontWeight: 500 }}><PartLabel label={item.label} /></span>
             </span>
             {BODY_TYPES.map((t) => {
               const on = sel === t;
