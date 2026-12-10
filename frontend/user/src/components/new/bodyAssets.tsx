@@ -6,7 +6,7 @@
 //   public/new/body/README.md 참고.
 
 import React, { useCallback, useState } from 'react';
-import type { BodyType } from './bodyTypeData';
+import type { BalanceKey, BodyType } from './bodyTypeData';
 import type { SilhouetteId } from './bodyTypeGuide';
 
 const BASE = '/new/body';
@@ -25,6 +25,8 @@ const FABRIC_SLUG: Record<string, string> = {
 
 export const bodyAsset = {
   type: (t: BodyType) => `${BASE}/type-${t}.webp`,
+  /** 밸런스 체크 보기 사진 — 3D 모델에서 그 부위만 잘라낸 정사각형 (240×240) */
+  balance: (part: BalanceKey, t: BodyType) => `${BASE}/balance-${part}-${t}.webp`,
   silhouette: (id: SilhouetteId) => `${BASE}/sil-${id.toLowerCase()}.webp`,
   fabric: (name: string) => (FABRIC_SLUG[name] ? `${BASE}/fabric-${FABRIC_SLUG[name]}.webp` : null),
 };
