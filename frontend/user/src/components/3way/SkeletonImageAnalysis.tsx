@@ -413,7 +413,7 @@ function SkeletonViewer({ selected, onPick }: { selected: string; onPick: (id: s
   const [open, setOpen] = useState<SkeletonKey | null>(null);
   const cur = open ? SKELETON_BOARD[open] : null;
   return (
-    <div className="bg-[#F5F5F5] p-1.5 sm:p-2">
+    <div className="bg-[#F5F5F5] p-1.5 sm:p-2 mx-auto" style={{ maxWidth: 480 }}>
       <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; }'}</style>
       <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-2.5">
         {SKELETON_ORDER.map((id) => {
