@@ -126,8 +126,8 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
     <div className="min-h-screen bg-white px-8 pt-24 pb-40">
       <div className="max-w-3xl mx-auto">
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }} className="text-center mb-14 space-y-3">
-          <h2 className="text-2xl font-semibold text-[#111111] tracking-[-0.01em]">퍼스널컬러 분석</h2>
-          <p className="text-sm text-[#999999]">당신에게 어울리는 퍼스널컬러를 분석합니다</p>
+          <h2 className="text-2xl font-semibold text-[#111111] tracking-[-0.01em]">퍼스널 컬러 분석</h2>
+          <p className="text-sm text-[#999999]">당신에게 어울리는 퍼스널 컬러를 분석합니다</p>
         </motion.div>
 
         {/* 2026-12-10 시안 B(갤러리) — TYPE·TONE 두 상자 나란히 → 사진 4장 한 줄 → 12톤 표에서 세부 톤 선택 */}
