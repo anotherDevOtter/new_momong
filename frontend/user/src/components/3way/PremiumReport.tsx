@@ -28,9 +28,9 @@ interface PremiumReportProps {
   // 얼굴 분석에서 도출된 이미지 타입 / 비율 (디자이너 수정 반영)
   imageType?: ReportImageType;
   ratios?: ReportRatios;
-  /** 퍼스널컬러 화면에서 고른 12톤 키. 톤마다 한 장씩 들어간다 */
+  /** 퍼스널 컬러 화면에서 고른 12톤 키. 톤마다 한 장씩 들어간다 */
   personalColorTones?: string[];
-  /** 고객 성별 — 남자면 퍼스널컬러 페이지에 남자 무드보드를 싣는다 */
+  /** 고객 성별 — 남자면 퍼스널 컬러 페이지에 남자 무드보드를 싣는다 */
   gender?: string | null;
 }
 
@@ -53,7 +53,7 @@ export function PremiumReport({
   const [currentPage, setCurrentPage] = useState(0);
   const [editedDesignerName, setEditedDesignerName] = useState(designerName);
 
-  // Q2: 코스별 노출 페이지 분기. 퍼스널컬러 페이지는 퍼스널컬러를 분석하는 코스에서만.
+  // Q2: 코스별 노출 페이지 분기. 퍼스널 컬러 페이지는 퍼스널 컬러를 분석하는 코스에서만.
   const showPersonalColor = selectedCourse === '3way' || selectedCourse === '2way-personal';
 
   // 노출할 페이지를 순서대로 빌드 → 페이지 번호 / 인디케이터 / 네비게이션이 일관되게 동작

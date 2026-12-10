@@ -62,7 +62,7 @@ type PageKey =
 // 예전처럼 분기 조건이 여러 곳에 흩어져 서로 어긋나는 일이 생기지 않는다.
 //
 // N-WAY = 진단 축의 개수 (코스 선택 카드 문구와 동일한 약속):
-//   1WAY 얼굴 / 2WAY 얼굴+1개 / 3WAY 얼굴+2개(퍼스널컬러·골격)
+//   1WAY 얼굴 / 2WAY 얼굴+1개 / 3WAY 얼굴+2개(퍼스널 컬러·골격)
 // ─────────────────────────────────────────────────────────────────────────
 const BASE_STEPS: PageKey[] = [
   'preInterview',
@@ -131,7 +131,7 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
 
   // ───────────────────────────────────────────────────────────────────
   // 'new2-*' — 2WAY 시안 이식본. 'new'(1WAY 신규) 흐름을 그대로 쓰고
-  // 진단 축 하나(퍼스널컬러 또는 골격)만 얼굴 결과 뒤에 끼운다.
+  // 진단 축 하나(퍼스널 컬러 또는 골격)만 얼굴 결과 뒤에 끼운다.
   // 기존 2WAY 가 1WAY 에 축 하나를 끼우는 것과 같은 약속이다.
   //   접속: /3way/consulting?course=new2-personal&customerId=<고객 UUID>
   // 축 화면은 시안에 아직 없어 기존 3WAY 화면(PersonalColorAnalysis·SkeletonImageAnalysis)을 쓴다.
@@ -139,7 +139,7 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
   'new2-personal': withAxis('personalColor'),
   'new2-skeleton': withAxis('skeletonImage'),
 
-  // 'new3' — 3WAY 시안 이식본. 2WAY(신규) 의 두 축을 모두 거친다 (퍼스널컬러 → 골격).
+  // 'new3' — 3WAY 시안 이식본. 2WAY(신규) 의 두 축을 모두 거친다 (퍼스널 컬러 → 골격).
   //   접속: /3way/consulting?course=new3&customerId=<고객 UUID>
   'new3': withAxes(['personalColor', 'skeletonImage']),
 };
@@ -1065,11 +1065,11 @@ function Inner() {
   // F5: 디자이너가 현재 코스를 인지할 수 있도록 칩 표시
   const COURSE_CHIP: Record<string, string> = {
     '3way': '3WAY',
-    '2way-personal': '2WAY 퍼스널컬러',
+    '2way-personal': '2WAY 퍼스널 컬러',
     '2way-skeleton': '2WAY 골격',
     '1way': '1WAY',
     'new': '1WAY · 신규',
-    'new2-personal': '2WAY 퍼스널컬러 · 신규',
+    'new2-personal': '2WAY 퍼스널 컬러 · 신규',
     'new2-skeleton': '2WAY 골격 · 신규',
     'new3': '3WAY · 신규',
   };
