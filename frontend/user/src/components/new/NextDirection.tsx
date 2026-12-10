@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
 import { BrandHeader } from './BrandHeader';
 import { TreatmentPhotoCamera } from './TreatmentPhotoCamera';
+import { MONO } from './faceAnalysisData';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -517,18 +518,18 @@ function boxStyle(on: boolean): React.CSSProperties {
   };
 }
 
-/** 왼쪽 큰 번호 + 제목, 오른쪽 내용. 좁은 화면에서는 위아래로 쌓인다. */
-function Block({ no, title, en, aside, last, children }: {
-  no: string; title: string; en: string; aside?: React.ReactNode; last?: boolean; children: React.ReactNode;
+/** 섹션 제목(한글 + 영문) 한 줄, 그 아래 내용. */
+function Block({ title, en, aside, last, children }: {
+  title: string; en: string; aside?: React.ReactNode; last?: boolean; children: React.ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : `1px solid ${LINE}` }}>
-      {/* 제목은 내용 위에 한 줄로 (2026-12-10) */}
+      {/* 제목은 내용 위에 한 줄로 (2026-12-10) · 앞의 큰 번호(01~04)는 뺐다 (2026-12-10)
+          글씨는 앞 화면(헤어컨설팅)의 섹션 제목과 같게 — 작은 영문 위, 한글 아래. 한글은 굵게 (2026-12-10) */}
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-        <p style={{ fontSize: 34, fontWeight: 200, letterSpacing: '-0.03em', lineHeight: 1, color: INK }}>{no}</p>
-        <div style={{ paddingBottom: 2 }}>
-          <p style={{ fontSize: 13, fontWeight: 600, color: INK }}>{title}</p>
-          <p style={{ fontSize: 10, letterSpacing: '0.18em', color: MUTE, marginTop: 3 }}>{en}</p>
+        <div>
+          <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
+          <h2 style={{ fontSize: 24, fontWeight: 600, color: INK, letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
         </div>
         {aside && <div className="ml-auto">{aside}</div>}
       </div>
@@ -693,12 +694,13 @@ export function NextDirection({
 
         {/* Page header — 시안 D: 왼쪽 제목, 아래 검정 한 줄 */}
         <div style={{ paddingBottom: 26, borderBottom: `1px solid ${INK}` }}>
-          <p style={{ fontSize: 11, letterSpacing: '0.2em', color: MUTE }}>PERSONAL REPORT</p>
-          <h1 style={{ marginTop: 8, fontSize: 28, fontWeight: 600, color: INK, letterSpacing: '-0.02em', lineHeight: 1.3 }}>퍼스널 리포트</h1>
+          {/* 영문은 앞 화면(헤어컨설팅)과 같게, 한글 제목은 굵게 (2026-12-10) */}
+          <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 6 }}>PERSONAL REPORT</p>
+          <h1 style={{ fontSize: 28, fontWeight: 600, color: INK, letterSpacing: '-0.02em', lineHeight: 1.3 }}>퍼스널 리포트</h1>
         </div>
 
         {/* ── 01 다음 방향 — 표 한 장, 줄마다 선택지 ─────────────────── */}
-        <Block no="01" title="다음 방향" en="NEXT DIRECTION">
+        <Block title="다음 방향" en="NEXT DIRECTION">
           <div>
             {directions.map(dir => {
               const selectedOpt = dirSubSel[dir.id];
@@ -745,7 +747,7 @@ export function NextDirection({
         </Block>
 
         {/* ── 02 시술 전 · 후 사진 ─────────────────────────────────── */}
-        <Block no="02" title="전 · 후 사진" en="BEFORE / AFTER">
+        <Block title="전 · 후 사진" en="BEFORE / AFTER">
           <input type="file" accept="image/*" ref={beforeInputRef} style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) onBeforePhotoChange?.(URL.createObjectURL(f)); e.target.value = ''; }} />
           <input type="file" accept="image/*" ref={afterInputRef} style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) onAfterPhotoChange?.(URL.createObjectURL(f)); e.target.value = ''; }} />
 
@@ -800,7 +802,7 @@ export function NextDirection({
 
         {/* ── 03 오늘의 시술 — 다 끝난 뒤 마지막에 체크 ─────────────── */}
         <Block
-          no="03" title="오늘의 시술" en="TODAY SERVICE"
+          title="오늘의 시술" en="TODAY SERVICE"
           aside={(
             <div style={{ display: 'flex', gap: 6 }}>
               {(['female', 'male'] as const).map(g => (
@@ -856,7 +858,7 @@ export function NextDirection({
         </Block>
 
         {/* ── 04 관리 · 다음 방문 — 오늘의 시술로 자동 계산 ───────────── */}
-        <Block no="04" title="관리 · 다음 방문" en="CARE & CYCLE" last>
+        <Block title="관리 · 다음 방문" en="CARE & CYCLE" last>
           {todayServices.length === 0 ? (
             <p style={{ fontSize: 13, color: MUTE, paddingTop: 6 }}>오늘의 시술을 고르면 다음 방문과 6개월 주기가 자동으로 계산돼요</p>
           ) : (
@@ -973,10 +975,16 @@ export function NextDirection({
           디자인은 고정되지 않으며 얼굴 · 이미지 · 컨디션에 따라 매 방문마다 FIT은 달라질 수 있습니다.
         </p>
         <div style={{ display: 'flex', gap: 12, marginTop: 18 }}>
-          <button type="button" onClick={onBack} style={{ flex: 1, height: 50, borderRadius: 4, border: `1px solid ${LINE}`, background: '#FFFFFF', color: SUB, fontSize: 14, cursor: 'pointer' }}>
+          {/* 아래 두 버튼은 다른 상담 화면과 같은 크기 · 모양 (높이 52 · 모서리 8 · 15px) (2026-12-10) */}
+          <button type="button" onClick={onBack}
+            className="bg-white text-[#777777] border border-[#E5E5E5] hover:border-[#111111] hover:text-[#111111] transition-colors"
+            style={{ flex: 1, height: 52, borderRadius: 8, fontSize: 15, fontWeight: 500, cursor: 'pointer' }}>
             ← 이전
           </button>
-          <button type="button" onClick={onNext} style={{ flex: 1, height: 50, borderRadius: 4, border: `1px solid ${INK}`, background: INK, color: '#FFFFFF', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+          {/* 다른 화면 '다음' 버튼과 같은 모양 — 검정 테두리 · 투명, 올리면 검정으로 채움 (2026-12-10) */}
+          <button type="button" onClick={onNext}
+            className="bg-transparent text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
+            style={{ flex: 1, height: 52, borderRadius: 8, border: `1px solid ${INK}`, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
             리포트 완성 →
           </button>
         </div>
