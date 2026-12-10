@@ -369,7 +369,7 @@ function SkeletonBoard({ types, points, onPick, onPoint }: {
             {active && (
               <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#111111] text-white text-[12px] font-semibold whitespace-nowrap">✓ 선택</span>
             )}
-            <div className="text-center pt-1.5">
+            <div className="text-center pt-3.5">
               <span className="text-[15px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
             </div>
             {/* 체형 3D 사진(앞모습) — 사진이 없으면 선 그림 실루엣.
