@@ -59,13 +59,30 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
   // 글자 뒤 흰 테두리 — 선 위에서도 읽히게
   const halo = { paintOrder: 'stroke' as const, stroke: '#FFFFFF', strokeWidth: 4, strokeLinejoin: 'round' as const };
 
+  // 고유/추구 키워드 줄. 화면 폭에 따라 놓이는 자리만 다르다.
+  const keywords = (cls: string) => (ownCell || tgtCell) ? (
+    <div className={`${cls} gap-y-2.5`} style={{ borderTop: '1px solid #EEEEEE', gridTemplateColumns: '64px 1fr' }}>
+      {ownCell && (<>
+        <span className="text-[12px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">●</span> 고유</span>
+        <span className="text-[13px] text-[#555555]">{ownCell.kw.join(' · ')}</span>
+      </>)}
+      {tgtCell && (<>
+        <span className="text-[12px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">○</span> 추구</span>
+        <span className="text-[13px] text-[#111111]">{tgtCell.kw.join(' · ')}</span>
+      </>)}
+    </div>
+  ) : null;
+
   const isOwn = (r: number, c: number) => !!own && own[0] === r && own[1] === c;
   const isTgt = (r: number, c: number) => !!tgt && tgt[0] === r && tgt[1] === c;
 
+  // 넓은 화면: 지도는 왼쪽, 결론 문장(위)과 키워드(아래)는 지도 오른쪽 세로 한 줄.
+  // 좁은 화면: 예전처럼 문장 → 지도 → 키워드 순서로 쌓는다. (2026-12-10)
   return (
-    <div>
+    <div className="flex flex-col md:flex-row md:items-stretch md:gap-10">
       {/* 결론 한 문장 */}
-      <div className="mb-7">
+      <div className="mb-7 md:mb-0 md:order-2 md:flex-1 md:min-w-0 md:flex md:flex-col md:justify-between md:py-6">
+        <div>
         {ownCell && tgtCell ? (
           <>
             <p className="text-[13px] text-[#777777]">
@@ -94,10 +111,14 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
             </p>
           </>
         )}
+        </div>
+
+        {/* 키워드 — 넓은 화면에서는 문장 아래, 지도 오른쪽 아래 */}
+        {keywords('hidden md:grid md:pt-4')}
       </div>
 
       {/* 지도 */}
-      <div className="mx-auto" style={{ maxWidth: 480 }}>
+      <div className="mx-auto md:mx-0 md:order-1 w-full md:shrink-0" style={{ maxWidth: 480 }}>
         <p className="text-center text-[11px] text-[#AAAAAA] mb-2" style={{ fontFamily: MONO, letterSpacing: '0.28em' }}>SOFT</p>
         <div className="flex items-center gap-2">
           <p className="text-[11px] text-[#AAAAAA] shrink-0"
@@ -170,19 +191,8 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
         <p className="text-center text-[11px] text-[#AAAAAA] mt-2" style={{ fontFamily: MONO, letterSpacing: '0.28em' }}>HARD</p>
       </div>
 
-      {/* 키워드 */}
-      {(ownCell || tgtCell) && (
-        <div className="mt-6 pt-4 grid gap-y-2.5" style={{ borderTop: '1px solid #EEEEEE', gridTemplateColumns: '64px 1fr' }}>
-          {ownCell && (<>
-            <span className="text-[12px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">●</span> 고유</span>
-            <span className="text-[13px] text-[#555555]">{ownCell.kw.join(' · ')}</span>
-          </>)}
-          {tgtCell && (<>
-            <span className="text-[12px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">○</span> 추구</span>
-            <span className="text-[13px] text-[#111111]">{tgtCell.kw.join(' · ')}</span>
-          </>)}
-        </div>
-      )}
+      {/* 키워드 — 좁은 화면에서는 지도 아래 */}
+      {keywords('grid mt-6 pt-4 md:hidden order-3')}
     </div>
   );
 }
