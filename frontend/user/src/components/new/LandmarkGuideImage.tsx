@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { motion, MotionConfig } from 'motion/react';
 import type { LandmarkPoint } from './useFaceLandmarks';
 import { guideFor, baseGuide, GuideScale } from './faceGuides';
 
@@ -83,7 +84,19 @@ export function LandmarkGuideImage({ imageUrl, points, itemId, maxWidth = 480, a
           setSize({ w: el.naturalWidth, h: el.naturalHeight });
         }}
       />
+      {/* 그물망이 처음 뜰 때 흰 스캔선이 한 번 훑고 사라진다 (분석 중 화면과 같은 빛줄기) */}
+      {base && (
+        <motion.div
+          key={imageUrl}
+          className="absolute left-[10%] right-[10%] h-px pointer-events-none"
+          style={{ background: 'linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent)', boxShadow: '0 0 12px rgba(255,255,255,.8)' }}
+          initial={{ top: '14%', opacity: 0 }}
+          animate={{ top: ['14%', '82%', '14%'], opacity: [0, 1, 1, 0] }}
+          transition={{ duration: 3, ease: 'easeInOut', opacity: { duration: 3, times: [0, 0.08, 0.85, 1] } }}
+        />
+      )}
       {(base || guide) && size && (
+        <MotionConfig reducedMotion="user">
         <svg
           viewBox={`0 0 ${size.w} ${size.h}`}
           className="absolute inset-0 w-full h-full pointer-events-none"
@@ -99,12 +112,20 @@ export function LandmarkGuideImage({ imageUrl, points, itemId, maxWidth = 480, a
           )}
           {/* 2층: 지금 분석 중인 부위 — 진한 골드 + 은은한 골드 빛 */}
           {guide && (
-            <g opacity={ACTIVE_OPACITY} style={{ filter: GLOW }}>
+            // 항목을 바꿀 때마다 그 부위 선이 살짝 떠오른다
+            <motion.g
+              key={itemId}
+              style={{ filter: GLOW }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: ACTIVE_OPACITY }}
+              transition={{ duration: 0.5 }}
+            >
               {guide}
-            </g>
+            </motion.g>
           )}
           </GuideScale.Provider>
         </svg>
+        </MotionConfig>
       )}
     </div>
   );

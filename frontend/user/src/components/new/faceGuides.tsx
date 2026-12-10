@@ -12,6 +12,7 @@
  */
 
 import { createContext, useContext } from 'react';
+import { motion } from 'motion/react';
 import type { LandmarkPoint } from './useFaceLandmarks';
 
 /**
@@ -554,17 +555,23 @@ function meshFrame(pts: LandmarkPoint[], w: number, h: number) {
 }
 
 /** 노드 — 흰 점 + 번짐. 시안처럼 별(star)은 크게 빛난다 */
-function MNode({ p, kind }: { p: P; kind: 'star' | 'mid' | 'dot' }) {
+function MNode({ p, kind, delay }: { p: P; kind: 'star' | 'mid' | 'dot'; delay: number }) {
   const u = useU();
   const seg = { x1: p.x, y1: p.y, x2: p.x, y2: p.y, strokeLinecap: 'round' as const, ...STROKE };
   const halo = kind === 'star' ? 17 : kind === 'mid' ? 10 : 0;
   const core = kind === 'star' ? 7 : kind === 'mid' ? 4.6 : 3.6;
   return (
-    <g>
+    // 분석 중 화면과 같은 '톡' 튀어나오는 등장 — 코 쪽부터 바깥으로 차례로 켜진다
+    <motion.g
+      style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+      initial={{ opacity: 0, scale: 0 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ type: 'spring', stiffness: 500, damping: 16, delay }}
+    >
       {halo > 0 && <line {...seg} stroke="#FFFFFF" strokeWidth={halo * u} strokeOpacity={0.1} />}
       {halo > 0 && <line {...seg} stroke="#FFFFFF" strokeWidth={halo * 0.55 * u} strokeOpacity={0.16} />}
       <line {...seg} stroke="#FFFFFF" strokeWidth={core * u} strokeOpacity={0.75} />
-    </g>
+    </motion.g>
   );
 }
 
@@ -645,25 +652,33 @@ export function baseGuide(pts: LandmarkPoint[], w: number, h: number): React.Rea
     const q = nearestOnPoly(p, outline);
     return { x: q.x + (center.x - q.x) * 0.015, y: q.y + (center.y - q.y) * 0.015 };
   });
+  // 등장 순서: 얼굴 가운데에서 먼 순서로 — 점이 먼저 켜지고, 선이 뒤따라 그려진다 (분석 중 화면과 같은 흐름)
+  const maxD = Math.max(1, ...px.map(p => Math.hypot(p.x - center.x, p.y - center.y)));
+  const far = (p: P) => Math.hypot(p.x - center.x, p.y - center.y) / maxD; // 0 가운데 ~ 1 가장자리
   return (
     <g>
-      {MESH_EDGES.map(([a, b]) => (
-        <MLine key={`${a}-${b}`} a={px[a]} b={px[b]} />
-      ))}
+      {MESH_EDGES.map(([a, b]) => {
+        const mid = { x: (px[a].x + px[b].x) / 2, y: (px[a].y + px[b].y) / 2 };
+        return <MLine key={`${a}-${b}`} a={px[a]} b={px[b]} delay={0.7 + far(mid) * 0.9} />;
+      })}
       {px.map((p, i) => MESH_USED.has(i) && (
-        <MNode key={i} p={p} kind={MESH_STAR.has(i) ? 'star' : MESH_MID.has(i) ? 'mid' : 'dot'} />
+        <MNode key={i} p={p} kind={MESH_STAR.has(i) ? 'star' : MESH_MID.has(i) ? 'mid' : 'dot'} delay={0.15 + far(p) * 0.8} />
       ))}
     </g>
   );
 }
 
-function MLine({ a, b }: { a: P; b: P }) {
+function MLine({ a, b, delay }: { a: P; b: P; delay: number }) {
   const u = useU();
   return (
-    <line
+    // 펜으로 그리듯 이어진다
+    <motion.line
       x1={a.x} y1={a.y} x2={b.x} y2={b.y}
       stroke="#FFFFFF" strokeWidth={0.4 + 0.45 * u} strokeLinecap="round" strokeOpacity={0.45}
       {...STROKE}
+      initial={{ pathLength: 0, opacity: 0 }}
+      animate={{ pathLength: 1, opacity: 1 }}
+      transition={{ duration: 0.7, delay, ease: 'easeOut' }}
     />
   );
 }
