@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { User, Phone, Calendar, Briefcase, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { formatPhone } from '@/lib/utils';
 import type { ConfirmableCustomer } from './CustomerConfirm';
 
 interface CustomerConfirmDialogProps {
@@ -19,7 +20,7 @@ export function CustomerConfirmDialog({
   onClose,
   onConfirm,
   confirmLabel = '시작하기',
-  title = '고객 정보 확인',
+  title = '이 고객으로 시작할까요?',
 }: CustomerConfirmDialogProps) {
   // ESC 닫기
   useEffect(() => {
@@ -43,6 +44,17 @@ export function CustomerConfirmDialog({
 
   if (!open || !customer) return null;
 
+  const isExisting = customer.source === 'existing';
+  const ageAndGender = [customer.ageGroup, customer.gender === 'female' ? '여자' : '남자']
+    .filter(Boolean)
+    .join(' · ');
+  const rows = [
+    { label: '고객명', value: customer.name },
+    { label: '연락처', value: formatPhone(customer.phone ?? '') },
+    { label: '연령대 · 성별', value: ageAndGender },
+    { label: '직업', value: customer.occupation?.trim() },
+  ];
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
@@ -54,56 +66,54 @@ export function CustomerConfirmDialog({
         className="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-[#111111]">{title}</h2>
+        <div className="flex items-start justify-between gap-4 mb-2">
+          <div>
+            <span className="inline-block text-xs font-semibold text-[#111111] border border-[#111111] rounded px-2 py-0.5 mb-2">
+              {isExisting ? '기존 고객' : '신규 고객'}
+            </span>
+            <h2 className="text-lg font-bold text-[#111111]">{title}</h2>
+          </div>
           <button
             onClick={onClose}
-            className="text-[#999999] hover:text-[#111111]"
+            className="text-[#777777] hover:text-[#111111] mt-0.5"
             aria-label="닫기"
           >
             <X size={18} />
           </button>
         </div>
 
-        <p className="text-sm text-[#999999] mb-6">
-          {customer.source === 'existing'
-            ? '기존 고객 정보입니다. 수정은 고객 관리에서 가능합니다.'
-            : '신규 고객 정보입니다.'}
+        <p className="text-sm text-[#777777] mb-5">
+          {isExisting ? '수정은 고객 관리에서 할 수 있어요.' : '방금 새로 등록된 고객이에요.'}
         </p>
 
-        <div className="bg-[#FAFAFA] border border-[#E5E5E5] rounded-lg p-5 mb-6">
-          <div className="grid grid-cols-[100px_1fr] gap-y-3 gap-x-2 text-sm">
-            <div className="text-[#999999] inline-flex items-center gap-2">
-              <User size={14} /> 고객명
+        <dl className="border-t border-[#111111] mb-6 text-sm">
+          {rows.map((row) => (
+            <div
+              key={row.label}
+              className="flex items-center justify-between gap-4 py-3.5 px-0.5 border-b border-[#EDEDED]"
+            >
+              <dt className="text-[#777777] shrink-0">{row.label}</dt>
+              <dd className={row.value ? 'text-[#111111] font-medium text-right' : 'text-[#B0B0B0] text-right'}>
+                {row.value || '미입력'}
+              </dd>
             </div>
-            <div className="text-[#111111] font-medium">{customer.name}</div>
+          ))}
+        </dl>
 
-            <div className="text-[#999999] inline-flex items-center gap-2">
-              <Phone size={14} /> 연락처
-            </div>
-            <div className="text-[#111111]">{customer.phone}</div>
-
-            <div className="text-[#999999] inline-flex items-center gap-2">
-              <Calendar size={14} /> 연령대
-            </div>
-            <div className="text-[#111111]">{customer.ageGroup || '-'}</div>
-
-            <div className="text-[#999999]">성별</div>
-            <div className="text-[#111111]">{customer.gender === 'female' ? '여자' : '남자'}</div>
-
-            <div className="text-[#999999] inline-flex items-center gap-2">
-              <Briefcase size={14} /> 직업
-            </div>
-            <div className="text-[#111111]">{customer.occupation || '-'}</div>
-          </div>
+        <div className="grid grid-cols-[1fr_2fr] gap-2">
+          <button
+            onClick={onClose}
+            className="h-12 bg-transparent border border-[#111111] text-[#111111] rounded text-sm font-medium hover:bg-[#F5F5F5] transition-colors"
+          >
+            취소
+          </button>
+          <button
+            onClick={onConfirm}
+            className="h-12 bg-[#111111] text-white rounded text-sm font-medium hover:bg-[#222222] transition-colors"
+          >
+            {confirmLabel}
+          </button>
         </div>
-
-        <button
-          onClick={onConfirm}
-          className="w-full h-12 bg-[#111111] text-white rounded text-sm font-medium hover:bg-[#222222] transition-colors"
-        >
-          {confirmLabel}
-        </button>
       </div>
     </div>
   );
