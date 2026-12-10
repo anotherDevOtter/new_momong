@@ -1444,8 +1444,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/winter-bright/style-1.jpg",
-        "dot": "#2A3E2E",
-        "label": "그린 롱코트"
+        "dot": "#1E6A3A",
+        "label": "그린 울 코트"
       },
       {
         "src": "/personal-color/winter-bright/style-2.jpg",
