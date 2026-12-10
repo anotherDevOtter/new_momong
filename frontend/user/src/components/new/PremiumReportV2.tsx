@@ -1085,52 +1085,9 @@ function Page03({ session, chapterNo = '03', cycleData = null, subSel, setSubSel
   return (
     <motion.div key="p3" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
       <Wrap>
-        <ChapterHead no={chapterNo} en="NEXT & RESULT" title="다음 방향 & 결과" desc="다음 방문 때 바꿔볼 방향, 오늘의 시술 기록, 6개월 동안의 방문 계획" />
+        <ChapterHead no={chapterNo} en="NEXT & RESULT" title="다음 방향 & 결과" desc="오늘의 시술 기록, 다음 방문 때 바꿔볼 방향, 6개월 동안의 방문 계획" />
 
-        <Block no="01" title="다음 방향" en="NEXT DIRECTION">
-          {/* 퍼스널 리포트 화면에서 고른 것 — 바꾸는 항목만 선택 상자 모양. 누르면 고쳐 고를 수 있다 */}
-          <div className="grid grid-cols-2 sm:grid-cols-3" style={{ gap: 8 }}>
-            {NEXT_ITEMS.map(item => {
-              const on = isPicked(item.id);
-              const open = openItem === item.id;
-              return (
-                <button key={item.id} onClick={() => !forPrint && setOpenItem(open ? null : item.id)}
-                  style={{ textAlign: 'left', padding: '9px 12px', borderRadius: RADIUS, cursor: forPrint ? 'default' : 'pointer', border: `1px solid ${on || open ? INK : LINE}`, background: on ? PAPER : '#FFFFFF', minHeight: 50 }}>
-                  <span style={{ display: 'block', ...mono9, fontSize: 8.5 }}>{item.en}</span>
-                  <span style={{ display: 'block', fontSize: 12.5, marginTop: 3, color: on ? INK : SUB, fontWeight: on ? 600 : 400 }}>
-                    {item.ko} · {subSel[item.id] || '유지'}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <AnimatePresence>
-            {openDef && !forPrint && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingTop: 10 }}>
-                  {openDef.options.map(opt => {
-                    const sel = subSel[openDef.id] === opt;
-                    return (
-                      <button key={opt} onClick={() => { setSubSel({ ...subSel, [openDef.id]: opt }); setOpenItem(null); }}
-                        style={{ fontSize: 12.5, padding: '6px 12px', minHeight: 36, borderRadius: RADIUS, cursor: 'pointer', border: `1px solid ${sel ? INK : LINE}`, background: sel ? PAPER : '#FFFFFF', color: sel ? INK : BODY, fontWeight: sel ? 600 : 400 }}>
-                        {opt}
-                      </button>
-                    );
-                  })}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          {memoLines.length > 0 && (
-            <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {memoLines.map(m => (
-                <p key={m.id} style={{ fontSize: 12, color: SUB, lineHeight: 1.6 }}>메모 · <b style={{ color: INK, fontWeight: 600 }}>{m.ko}</b> {m.memo}</p>
-              ))}
-            </div>
-          )}
-        </Block>
-
-        <Block no="02" title="오늘의 시술" en="TODAY & PHOTOS">
+        <Block no="01" title="오늘의 시술" en="TODAY & PHOTOS">
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
             {reportServices.length > 0
               ? reportServices.map(key => <span key={key} style={{ fontSize: 12, fontWeight: 600, color: INK, padding: '5px 10px', border: `1px solid ${INK}`, borderRadius: RADIUS }}>{SERVICE_KO[key]}</span>)
@@ -1191,6 +1148,49 @@ function Page03({ session, chapterNo = '03', cycleData = null, subSel, setSubSel
                   </div>
                 );
               })}
+            </div>
+          )}
+        </Block>
+
+        <Block no="02" title="다음 방향" en="NEXT DIRECTION">
+          {/* 퍼스널 리포트 화면에서 고른 것 — 바꾸는 항목만 선택 상자 모양. 누르면 고쳐 고를 수 있다 */}
+          <div className="grid grid-cols-2 sm:grid-cols-3" style={{ gap: 8 }}>
+            {NEXT_ITEMS.map(item => {
+              const on = isPicked(item.id);
+              const open = openItem === item.id;
+              return (
+                <button key={item.id} onClick={() => !forPrint && setOpenItem(open ? null : item.id)}
+                  style={{ textAlign: 'left', padding: '9px 12px', borderRadius: RADIUS, cursor: forPrint ? 'default' : 'pointer', border: `1px solid ${on || open ? INK : LINE}`, background: on ? PAPER : '#FFFFFF', minHeight: 50 }}>
+                  <span style={{ display: 'block', ...mono9, fontSize: 8.5 }}>{item.en}</span>
+                  <span style={{ display: 'block', fontSize: 12.5, marginTop: 3, color: on ? INK : SUB, fontWeight: on ? 600 : 400 }}>
+                    {item.ko} · {subSel[item.id] || '유지'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <AnimatePresence>
+            {openDef && !forPrint && (
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingTop: 10 }}>
+                  {openDef.options.map(opt => {
+                    const sel = subSel[openDef.id] === opt;
+                    return (
+                      <button key={opt} onClick={() => { setSubSel({ ...subSel, [openDef.id]: opt }); setOpenItem(null); }}
+                        style={{ fontSize: 12.5, padding: '6px 12px', minHeight: 36, borderRadius: RADIUS, cursor: 'pointer', border: `1px solid ${sel ? INK : LINE}`, background: sel ? PAPER : '#FFFFFF', color: sel ? INK : BODY, fontWeight: sel ? 600 : 400 }}>
+                        {opt}
+                      </button>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          {memoLines.length > 0 && (
+            <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {memoLines.map(m => (
+                <p key={m.id} style={{ fontSize: 12, color: SUB, lineHeight: 1.6 }}>메모 · <b style={{ color: INK, fontWeight: 600 }}>{m.ko}</b> {m.memo}</p>
+              ))}
             </div>
           )}
         </Block>
