@@ -27,6 +27,8 @@ export const bodyAsset = {
   type: (t: BodyType) => `${BASE}/type-${t}.webp`,
   /** 밸런스 체크 보기 사진 — 3D 모델에서 그 부위만 잘라낸 정사각형 (240×240) */
   balance: (part: BalanceKey, t: BodyType) => `${BASE}/balance-${part}-${t}.webp`,
+  /** 밸런스 체크 옆모습 사진 — 골반·다리만 앞모습 아래에 같이 보여준다 (240×240) */
+  balanceSide: (part: BalanceKey, t: BodyType) => `${BASE}/balance-${part}-side-${t}.webp`,
   silhouette: (id: SilhouetteId) => `${BASE}/sil-${id.toLowerCase()}.webp`,
   fabric: (name: string) => (FABRIC_SLUG[name] ? `${BASE}/fabric-${FABRIC_SLUG[name]}.webp` : null),
 };

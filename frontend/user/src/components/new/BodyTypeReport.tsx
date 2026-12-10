@@ -58,6 +58,9 @@ function PartLabel({ label }: { label: string }) {
   );
 }
 
+/** 앞모습 아래에 옆모습 사진도 같이 보여 줄 부위 */
+const SIDE_PARTS: BalanceKey[] = ['pelvis', 'leg'];
+
 /**
  * 부위 6곳 × 3칸. 칸마다 그 체형의 실루엣에 해당 부위를 그어 보여준다 —
  * 글을 읽지 않아도 '어깨가 이렇게 생겼다' 를 그림으로 고른다.
@@ -113,6 +116,12 @@ export function BalanceCheck({
                     <div className="balance-fill aspect-square w-full overflow-hidden">
                       <BalanceIcon part={item.key} type={t} size={240} />
                     </div>
+                    {/* 골반·다리는 앞모습만으로 엉덩이 높이·다리 라인이 잘 안 보여 옆모습을 아래에 같이 */}
+                    {SIDE_PARTS.includes(item.key) && (
+                      <div className="balance-fill aspect-square w-full overflow-hidden border-t border-[#EEEEEE]">
+                        <AssetImage src={bodyAsset.balanceSide(item.key, t)} alt="" width={240} height={240}>{null}</AssetImage>
+                      </div>
+                    )}
                     <span className={`px-1.5 py-2 text-[12.5px] leading-snug text-center ${on ? 'text-[#111111] font-semibold' : 'text-[#555555]'}`}>
                       {item.options[t]}
                     </span>
