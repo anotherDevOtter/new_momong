@@ -674,13 +674,14 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
             { title: '분석 준비', done: faceInOval || imageSource === 'upload', pending: !(faceInOval || imageSource === 'upload') },
           ];
 
-    // 앱 첫 화면(IntroStep) 버튼과 같은 모양: 높이 52px 알약 · 15px, 버건디 채움(주) · 버건디 테두리(보조) · 글자만(가벼운 동작)
-    const btnBase =
-      'inline-flex items-center justify-center gap-2 h-[52px] px-6 rounded-full text-[15px] font-medium ' +
+    // 상담 화면(이목구비·헤어 컨설팅)의 '← 돌아가기 / 다음 단계 →' 와 같은 상자: 모서리만 살짝 둥글게,
+    // 주 버튼은 검정 채움, 보조 버튼은 연회색 테두리 + 회색 글씨
+    const btnShape =
+      'inline-flex items-center justify-center gap-2 h-[52px] px-6 rounded-lg text-[15px] font-semibold ' +
       'transition-colors duration-200 disabled:cursor-not-allowed disabled:bg-[#DCE4E9] disabled:text-[#777777] disabled:border-transparent';
-    const btnFill = `${btnBase} bg-[#4B2928] text-white hover:bg-[#222222]`;
-    const btnLine = `${btnBase} border border-[#4B2928] bg-white text-[#292625] hover:bg-[#4B2928] hover:text-white`;
-    const btnGhost = `${btnBase} px-4 bg-transparent text-[#777777] hover:text-[#292625]`;
+    const btnFill = `${btnShape} border border-[#111111] bg-[#111111] text-white hover:bg-[#333333]`;
+    const btnLine = `${btnShape} font-medium border border-[#E5E5E5] bg-white text-[#777777] hover:border-[#111111] hover:text-[#111111]`;
+    const btnGhost = `${btnShape} px-4 bg-transparent text-[#777777] hover:text-[#111111]`;
 
     return (
       <div className="min-h-screen bg-white flex flex-col">
@@ -902,10 +903,10 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
                     onClick={handleCapture}
                     disabled={!faceInOval}
                     aria-label="촬영하기"
-                    className="shrink-0 rounded-full border-2 border-[#4B2928] flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="shrink-0 rounded-full border-2 border-[#111111] flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
                     style={{ width: 76, height: 76 }}
                   >
-                    <span className="block rounded-full bg-[#4B2928]" style={{ width: 62, height: 62 }} />
+                    <span className="block rounded-full bg-[#111111]" style={{ width: 62, height: 62 }} />
                   </button>
                   <button
                     onClick={() => fileInputRef.current?.click()}
