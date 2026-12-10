@@ -110,7 +110,7 @@ export function BalanceCheck({
       <div className="border-t border-[#111111]">
        <div className="mx-auto w-fit">
         {BALANCE_ITEMS.map((item) => (
-          <div key={item.key} className="grid grid-cols-[52px_auto] sm:grid-cols-[72px_auto] items-center py-1.5 border-b border-[#EEEEEE]">
+          <div key={item.key} className="grid grid-cols-[52px_auto] sm:grid-cols-[72px_auto] items-center gap-2 py-1.5 border-b border-[#EEEEEE]">
             <span className="text-[13px] sm:text-[14px] font-medium text-[#111111]"><PartLabel label={item.label} /></span>
             <div className="flex gap-1.5">
               {BODY_TYPES.map((t) => {
