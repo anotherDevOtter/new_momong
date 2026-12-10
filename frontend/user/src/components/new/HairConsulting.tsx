@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
-import { FORM, PROP, MONO, imapFor, imapPos, dominantOf, dominantIdx } from './faceAnalysisData';
+import { FORM, PROP, MONO, imapFor, imapPos, dominantIdx } from './faceAnalysisData';
 import { recommendedOptions } from './hairPrescription';
+import { ImageMapPlot } from './ImageMapPlot';
 // 스타일 제안 사진은 옵션 id 로 찾는다 — /new/style/<축>-<옵션id>.png
 // (시안이 준 A4 시트 4장에서 옵션별로 잘라낸 것. 시트 통짜를 쓰면 카드마다 같은 그림이 나온다.)
 //
@@ -27,13 +28,6 @@ function optionsFor<T extends { id: string; male?: boolean }>(axis: string, opts
 }
 
 const imgHairMap = '/new/hair-map.png';
-
-// 마커 색 — 고유미는 브랜드 금색, 추구미는 확실히 구분되는 딥틸.
-// 예전엔 둘 다 금색이라 '강조 활용' 일 때 두 마커가 같은 색으로 보였다 (2026-09-06).
-// 3×3 이미지맵 표식 색 — 원래대로 금색(고유미) · 청록(추구미)
-const OWN_COLOR = '#B8963C';
-const TARGET_COLOR = '#1F6F63';
-const TARGET_COLOR_DARK = '#155048';
 
 // 헤어이미지맵(사진 시트) 표식 색. 사진 위에 얹히는 표식이라 사진과 부딪히지
 // 않는 버건디 한 계열로 간다 — 고유미/추구미는 실선·점선으로 구분된다. (2026-09-12)
@@ -410,8 +404,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
   // 3×3 이미지타입 — 남자 고객은 남자용 이름·키워드 (칸 위치는 같다)
   const IMAP = imapFor(gender);
   const GUIDES = isMale ? MALE_STYLE_GUIDES : STYLE_GUIDES;
-  const formDominant = dominantOf(FORM, posMap);
-  const propDominant = dominantOf(PROP, posMap);
 
   // 칸도 라벨과 같은 다수결에서 나온다 (7.14 Layer 1). 조준점은 (row+0.5)·(col+0.5) 로 칸 중앙에 찍히므로
   // 점·칸·라벨 셋이 항상 같은 판정을 가리킨다.
@@ -453,17 +445,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
   const targetCol = selectedCell?.[1];
   const targetType = (targetRow != null && targetCol != null) ? IMAP[targetRow][targetCol] : null;
 
-  const getApproach = (tRow: number, tCol: number): 'accentuate' | 'cover' => {
-    const dr = Math.abs(tRow - row);
-    const dc = Math.abs(tCol - col);
-    if (dr === 0 && dc === 0) return 'accentuate';
-    if ((dr === 1 && dc === 0) || (dr === 0 && dc === 1)) return 'accentuate';
-    return 'cover';
-  };
-
-  // 강조 활용 · 커버 중화는 고유미에서 얼마나 떨어진 칸인지로 나온다.
-  // 고유미가 미측정이면 기준점이 없으므로 판단하지 않는다.
-  const approach = (measured && targetRow != null && targetCol != null) ? getApproach(targetRow, targetCol) : null;
 
   const [showHairMap, setShowHairMap] = useState(false);
   const [activeStyle, setActiveStyle] = useState<'bangs' | 'parting' | 'length' | 'curl' | 'weight' | 'color'>('bangs');
@@ -594,314 +575,12 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           <AnimatePresence mode="wait">
           {!showHairMap ? (
           <motion.div key="imap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
-          <div className="flex gap-6 items-start">
-
-            {/* Coordinate grid */}
-            <div className="flex-1 min-w-0">
-
-              {/* Top axis */}
-              <div className="flex items-center justify-center gap-2 mb-2">
-                <div className="h-px flex-1" style={{ background: 'linear-gradient(to right, transparent, #C8C8C4)' }} />
-                <p className="text-[9px] tracking-[0.28em] text-[#999997]" style={{ fontFamily: MONO }}>SOFT</p>
-                <div className="h-px flex-1" style={{ background: 'linear-gradient(to left, transparent, #C8C8C4)' }} />
-              </div>
-
-              <div className="flex items-stretch gap-2">
-
-                {/* Left axis label */}
-                <div className="flex flex-col items-center justify-center shrink-0 gap-1" style={{ width: 14 }}>
-                  <div className="flex-1 w-px" style={{ background: 'linear-gradient(to bottom, transparent, #C8C8C4)' }} />
-                  <p className="text-[8px] tracking-[0.22em] text-[#AAAAAA]"
-                    style={{ fontFamily: MONO, writingMode: 'vertical-rl', transform: 'rotate(180deg)', letterSpacing: '0.28em' }}>WARM</p>
-                  <div className="flex-1 w-px" style={{ background: 'linear-gradient(to top, transparent, #C8C8C4)' }} />
-                </div>
-
-                {/* Grid container — square aspect ratio */}
-                <div className="relative flex-1" style={{ aspectRatio: '1', border: '1px solid #CCCCC8' }}>
-
-                  {/* Clickable cells */}
-                  {[0, 1, 2].flatMap(r => [0, 1, 2].map(c => {
-                    const cell = IMAP[r][c];
-                    const isCurrent = measured && r === row && c === col;
-                    const isTarget = r === targetRow && c === targetCol && !(measured && targetRow === row && targetCol === col);
-                    const isAcc = approach === 'accentuate';
-                    return (
-                      <button key={`${r}-${c}`}
-                        onClick={() => setSelectedCell(prev =>
-                          prev?.[0] === r && prev?.[1] === c ? null : [r, c]
-                        )}
-                        style={{
-                          position: 'absolute',
-                          left: `${c * 33.333}%`, top: `${r * 33.333}%`,
-                          width: '33.334%', height: '33.334%',
-                          display: 'flex', flexDirection: 'column',
-                          alignItems: 'flex-start', justifyContent: 'center',
-                          padding: '10px 12px',
-                          border: '1px solid #E4E4E0',
-                          background: isCurrent ? '#F5F3EE'
-                            : isTarget && isAcc ? '#FBF7F0'
-                            : isTarget ? '#F3F3F1'
-                            : '#FFFFFF',
-                          cursor: 'pointer', textAlign: 'left',
-                        }}>
-                        <span style={{
-                          display: 'block',
-                          fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', marginBottom: 2,
-                          color: isCurrent ? '#111111'
-                            : isTarget && isAcc ? '#8B6F3E'
-                            : isTarget ? '#4A4A4A'
-                            : '#AAAAAA',
-                        }}>{cell.en}</span>
-                        <span style={{
-                          display: 'block',
-                          fontSize: 11, fontWeight: 300,
-                          color: isCurrent ? '#333333'
-                            : isTarget && isAcc ? '#7A5C28'
-                            : isTarget ? '#555555'
-                            : '#CCCCCA',
-                        }}>{cell.ko}</span>
-                      </button>
-                    );
-                  }))}
-
-                  {/* SVG overlay — rendered AFTER cells so it's on top */}
-                  <svg className="absolute inset-0 w-full h-full pointer-events-none"
-                    viewBox="0 0 300 300" preserveAspectRatio="xMidYMid meet"
-                    xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                      <marker id="hc-arr-acc" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-                        <path d="M0 1 L9 5 L0 9" fill="none" stroke={OWN_COLOR} strokeWidth="1.4" strokeLinecap="square" />
-                      </marker>
-                      <marker id="hc-arr-cov" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-                        <path d="M0 1 L9 5 L0 9" fill="none" stroke="#3A3A38" strokeWidth="1.4" strokeLinecap="square" />
-                      </marker>
-                    </defs>
-
-                    {/* 고유미 axis hairlines — solid gold. 미측정이면 그리지 않는다 */}
-                    {measured && <line x1="0" y1={(row + 0.5) * 100} x2="300" y2={(row + 0.5) * 100}
-                      stroke={OWN_COLOR} strokeWidth="0.7" opacity="0.6" />}
-                    {measured && <line x1={(col + 0.5) * 100} y1="0" x2={(col + 0.5) * 100} y2="300"
-                      stroke={OWN_COLOR} strokeWidth="0.7" opacity="0.6" />}
-
-                    {/* 추구미 axis hairlines — dashed */}
-                    {targetRow != null && targetCol != null && !(measured && targetRow === row && targetCol === col) && (() => {
-                      // 접근법(강조/커버)은 화살표가 말해 준다. 추구미 선은 항상 같은 색이다.
-                      const c = TARGET_COLOR;
-                      return (
-                        <g strokeDasharray="4 7" opacity="0.35">
-                          <line x1="0" y1={(targetRow + 0.5) * 100} x2="300" y2={(targetRow + 0.5) * 100} stroke={c} strokeWidth="0.7" />
-                          <line x1={(targetCol + 0.5) * 100} y1="0" x2={(targetCol + 0.5) * 100} y2="300" stroke={c} strokeWidth="0.7" />
-                        </g>
-                      );
-                    })()}
-
-                    {/* Arrow: 고유미 → 추구미 */}
-                    {measured && targetRow != null && targetCol != null && !(targetRow === row && targetCol === col) && (() => {
-                      const x1 = (col + 0.5) * 100, y1 = (row + 0.5) * 100;
-                      const x2 = (targetCol + 0.5) * 100, y2 = (targetRow + 0.5) * 100;
-                      const dx = x2 - x1, dy = y2 - y1;
-                      const len = Math.sqrt(dx * dx + dy * dy);
-                      const pad = 18;
-                      const isAcc = approach === 'accentuate';
-                      return (
-                        <line
-                          x1={x1 + (dx / len) * pad} y1={y1 + (dy / len) * pad}
-                          x2={x2 - (dx / len) * pad} y2={y2 - (dy / len) * pad}
-                          stroke={isAcc ? OWN_COLOR : '#2A2A28'}
-                          strokeWidth="1.2"
-                          markerEnd={isAcc ? 'url(#hc-arr-acc)' : 'url(#hc-arr-cov)'} />
-                      );
-                    })()}
-
-                    {/* 고유미 marker — precision scope: ring + ticks + filled dot + label */}
-                    {measured && (() => {
-                      const cx = (col + 0.5) * 100, cy = (row + 0.5) * 100;
-                      return (
-                        <g>
-                          <circle cx={cx} cy={cy} r="15" fill="none" stroke={OWN_COLOR} strokeWidth="0.8" opacity="0.5" />
-                          <line x1={cx - 20} y1={cy} x2={cx - 11} y2={cy} stroke={OWN_COLOR} strokeWidth="1" />
-                          <line x1={cx + 11} y1={cy} x2={cx + 20} y2={cy} stroke={OWN_COLOR} strokeWidth="1" />
-                          <line x1={cx} y1={cy - 20} x2={cx} y2={cy - 11} stroke={OWN_COLOR} strokeWidth="1" />
-                          <line x1={cx} y1={cy + 11} x2={cx} y2={cy + 20} stroke={OWN_COLOR} strokeWidth="1" />
-                          <circle cx={cx} cy={cy} r="5.5" fill={OWN_COLOR} />
-                          <circle cx={cx} cy={cy} r="2" fill="white" />
-                          {/* 라벨은 자기 칸 위쪽에 둔다 (칸 이름은 가운데 왼쪽이라 안 겹친다).
-                              단 상대 마커가 왼쪽 위에 있으면 화살표가 이 모서리를 지나므로 오른쪽 위로 보낸다. */}
-                          {(() => {
-                            const awayLeft = targetRow != null && targetCol != null && targetCol < col && targetRow < row;
-                            return (
-                              <text
-                                x={awayLeft ? col * 100 + 94 : col * 100 + 6}
-                                y={row * 100 + 11}
-                                textAnchor={awayLeft ? 'end' : 'start'}
-                                fontSize="7" letterSpacing="0.14em"
-                                fill="#8A6C28" fontFamily="sans-serif" fontWeight="600">고유미</text>
-                            );
-                          })()}
-                        </g>
-                      );
-                    })()}
-
-                    {/* 추구미 marker — double ring + center dot + label */}
-                    {targetRow != null && targetCol != null && !(measured && targetRow === row && targetCol === col) && (() => {
-                      const color = TARGET_COLOR;
-                      const labelColor = TARGET_COLOR_DARK;
-                      const cx = (targetCol + 0.5) * 100, cy = (targetRow + 0.5) * 100;
-                      return (
-                        <g>
-                          <circle cx={cx} cy={cy} r="15" fill="none" stroke={color} strokeWidth="1" opacity="0.55" />
-                          <circle cx={cx} cy={cy} r="9" fill="none" stroke={color} strokeWidth="0.8" opacity="0.75" />
-                          <circle cx={cx} cy={cy} r="3.5" fill={color} />
-                          {(() => {
-                            const awayLeft = measured && col < targetCol && row < targetRow;
-                            return (
-                              <text
-                                x={awayLeft ? targetCol * 100 + 94 : targetCol * 100 + 6}
-                                y={targetRow * 100 + 11}
-                                textAnchor={awayLeft ? 'end' : 'start'}
-                                fontSize="7" letterSpacing="0.14em"
-                                fill={labelColor} fontFamily="sans-serif" fontWeight="600">추구미</text>
-                            );
-                          })()}
-                        </g>
-                      );
-                    })()}
-                  </svg>
-                </div>
-
-                {/* Right axis label */}
-                <div className="flex flex-col items-center justify-center shrink-0 gap-1" style={{ width: 14 }}>
-                  <div className="flex-1 w-px" style={{ background: 'linear-gradient(to bottom, transparent, #C8C8C4)' }} />
-                  <p className="text-[8px] text-[#AAAAAA]"
-                    style={{ fontFamily: MONO, writingMode: 'vertical-rl', letterSpacing: '0.28em' }}>COOL</p>
-                  <div className="flex-1 w-px" style={{ background: 'linear-gradient(to top, transparent, #C8C8C4)' }} />
-                </div>
-              </div>
-
-              {/* Bottom axis */}
-              <div className="flex items-center justify-center gap-2 mt-2">
-                <div className="h-px flex-1" style={{ background: 'linear-gradient(to right, transparent, #C8C8C4)' }} />
-                <p className="text-[9px] tracking-[0.28em] text-[#999997]" style={{ fontFamily: MONO }}>HARD</p>
-                <div className="h-px flex-1" style={{ background: 'linear-gradient(to left, transparent, #C8C8C4)' }} />
-              </div>
-
-              {/* Keywords strip — below the map */}
-              <div className="mt-4 pt-3" style={{ borderTop: '1px solid #EEEEE9' }}>
-                <div className="flex items-center gap-3 mb-2">
-                  <span style={{ fontFamily: MONO, fontSize: 7.5, letterSpacing: '0.18em', color: OWN_COLOR, flexShrink: 0 }}>고유미</span>
-                  <div style={{ width: 1, height: 10, background: '#E0E0DC' }} />
-                  <div className="flex gap-2 flex-wrap">
-                    {(imageType?.kw ?? []).map(k => (
-                      <span key={k} style={{ fontSize: 10, color: '#888882', letterSpacing: '0.04em' }}>{k}</span>
-                    ))}
-                  </div>
-                </div>
-                {targetRow != null && targetCol != null && !(measured && targetRow === row && targetCol === col) && (
-                  <div className="flex items-center gap-3">
-                    <span style={{ fontFamily: MONO, fontSize: 7.5, letterSpacing: '0.18em', color: TARGET_COLOR_DARK, flexShrink: 0 }}>추구미</span>
-                    <div style={{ width: 1, height: 10, background: '#E0E0DC' }} />
-                    <div className="flex gap-2 flex-wrap">
-                      {IMAP[targetRow][targetCol].kw.map(k => (
-                        <span key={k} style={{ fontSize: 10, color: approach === 'accentuate' ? '#A08050' : '#666660', letterSpacing: '0.04em' }}>{k}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Right panel — editorial readout */}
-            <div className="shrink-0 flex flex-col" style={{ width: 132, paddingTop: 28 }}>
-
-              {/* 고유 */}
-              <div className="mb-1">
-                <div className="flex items-center gap-2 mb-2.5">
-                  <svg width="14" height="14" viewBox="0 0 14 14">
-                    <circle cx="7" cy="7" r="3.5" fill="rgba(196,178,148,0.95)" />
-                    <line x1="0" y1="7" x2="14" y2="7" stroke="rgba(196,178,148,0.6)" strokeWidth="0.6" />
-                    <line x1="7" y1="0" x2="7" y2="14" stroke="rgba(196,178,148,0.6)" strokeWidth="0.6" />
-                  </svg>
-                  <span className="text-[8px] tracking-[0.22em] text-[#AAAAAA]" style={{ fontFamily: MONO }}>고유</span>
-                </div>
-                {imageType ? (
-                  <>
-                    <p className="text-[24px] font-bold text-[#1A1A1A] tracking-tight leading-none mb-0.5">{imageType.en}</p>
-                    <p className="text-[13px] font-light text-[#555550] mb-1.5">{imageType.ko}</p>
-                    <p className="text-[9px] text-[#BBBBBA] tracking-[0.06em]" style={{ fontFamily: MONO }}>
-                      {formDominant} × {propDominant}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-[15px] font-light text-[#999995] leading-snug mb-1">미측정</p>
-                    <p className="text-[9px] text-[#BBBBBA] leading-relaxed">
-                      얼굴 분석 결과가 없어 고유 이미지타입을 판정하지 않았습니다.
-                    </p>
-                  </>
-                )}
-              </div>
-
-              {targetType && !(measured && targetRow === row && targetCol === col) && (
-                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
-
-                  {/* Approach connector — 고유미가 있어야 방향을 말할 수 있다 */}
-                  {approach && <div className="flex flex-col gap-1 my-5" style={{ paddingLeft: 6 }}>
-                    <div style={{ width: 1, height: 16, background: approach === 'accentuate' ? 'rgba(139,111,62,0.3)' : 'rgba(0,0,0,0.12)' }} />
-                    <span style={{
-                      alignSelf: 'flex-start',
-                      fontFamily: MONO, fontSize: 8, letterSpacing: '0.14em',
-                      padding: '2px 8px',
-                      color: approach === 'accentuate' ? '#8B6F3E' : '#666660',
-                      border: `0.5px solid ${approach === 'accentuate' ? 'rgba(139,111,62,0.4)' : 'rgba(0,0,0,0.15)'}`,
-                      background: approach === 'accentuate' ? 'rgba(139,111,62,0.06)' : 'rgba(0,0,0,0.03)',
-                    }}>
-                      {approach === 'accentuate' ? '강조 활용' : '커버 · 중화'}
-                    </span>
-                    <div style={{ width: 1, height: 16, background: approach === 'accentuate' ? 'rgba(139,111,62,0.3)' : 'rgba(0,0,0,0.12)' }} />
-                  </div>}
-
-                  {/* 미측정이면 목표만 있고 이동 방향은 없다 — 그 사실을 적어 준다 */}
-                  {!approach && <div className="my-5">
-                    <p className="text-[9px] text-[#BBBBBA] leading-relaxed">
-                      고유 이미지타입이 없어 이동 방향(강조 · 커버)은 표시하지 않습니다.
-                    </p>
-                  </div>}
-
-                  {/* 추구 */}
-                  <div>
-                    <div className="flex items-center gap-2 mb-2.5">
-                      <svg width="14" height="14" viewBox="0 0 14 14">
-                        <circle cx="7" cy="7" r="3.5" fill={approach === 'accentuate' ? '#8B6F3E' : '#5A5A5A'} />
-                        <line x1="0" y1="7" x2="14" y2="7" stroke={approach === 'accentuate' ? 'rgba(139,111,62,0.5)' : 'rgba(90,90,90,0.4)'} strokeWidth="0.6" />
-                        <line x1="7" y1="0" x2="7" y2="14" stroke={approach === 'accentuate' ? 'rgba(139,111,62,0.5)' : 'rgba(90,90,90,0.4)'} strokeWidth="0.6" />
-                      </svg>
-                      <span className="text-[8px] tracking-[0.22em]" style={{
-                        fontFamily: MONO,
-                        color: approach === 'accentuate' ? '#8B6F3E' : '#888882',
-                      }}>추구</span>
-                    </div>
-                    <p className="text-[24px] font-bold tracking-tight leading-none mb-0.5"
-                      style={{ color: approach === 'accentuate' ? '#7A5C28' : '#3A3A38' }}>
-                      {targetType.en}
-                    </p>
-                    <p className="text-[13px] font-light mb-1.5"
-                      style={{ color: approach === 'accentuate' ? '#A87844' : '#666660' }}>
-                      {targetType.ko}
-                    </p>
-                    <p className="text-[9px] tracking-[0.06em] text-[#BBBBBA] mb-2" style={{ fontFamily: MONO }}>
-                      {(['Warm', 'Neutral', 'Cool'] as const)[targetCol!]} × {(['Soft', 'Neutral', 'Hard'] as const)[targetRow!]}
-                    </p>
-                    {approach && (
-                      <p className="text-[9px] leading-[1.7]"
-                        style={{ color: approach === 'accentuate' ? '#8B6F3E' : '#888882' }}>
-                        {approach === 'accentuate' ? '자연 이미지를\n강조하는 방향' : '자연 이미지를\n중화·커버하는 방향'}
-                      </p>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </div>
-          </div>
+          <ImageMapPlot
+            map={IMAP}
+            own={measured ? [row, col] : null}
+            target={targetRow != null && targetCol != null ? [targetRow, targetCol] : null}
+            onPick={(r, c) => setSelectedCell(prev => (prev?.[0] === r && prev?.[1] === c ? null : [r, c]))}
+          />
           </motion.div>
           ) : (
           <motion.div key="hairmap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
