@@ -401,11 +401,11 @@ function BestWorst({ best, worst, bestNote, worstNote, render, tiles }: {
         {note && <span style={{ fontSize: 12, color: G4 }}>{note}</span>}
       </div>
       {tiles ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: '14px 8px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(88px, 1fr))', gap: '14px 8px' }}>
           {items.map((n) => (
             <div key={n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
-              <div style={{ position: 'relative', opacity: good ? 1 : 0.55 }}>
-                <ItemIcon name={n} size={48} color={good ? G1 : G4} />
+              <div style={{ position: 'relative', opacity: good ? 1 : 0.8 }}>
+                <ItemIcon name={n} size={56} color={good ? G1 : G4} />
                 {!good && <span style={{ position: 'absolute', right: -4, top: -4, fontSize: 12, lineHeight: 1, color: G3 }}>×</span>}
               </div>
               <span style={{ fontSize: 11.5, lineHeight: 1.45, color: good ? G1 : G3, wordBreak: 'keep-all' }}>{n}</span>
