@@ -601,23 +601,42 @@ function Page01({ session, IMAP }: { session: CustomerSession; IMAP: typeof IMAP
   const factors = [...imageAnalysis.influenceFactors].sort((a, b) => b.score - a.score);
   const ci = imageAnalysis.coreInterpretation;
   const me = TYPE_POS[imageAnalysis.finalType];
-  const meta: [string, string][] = [
-    ['고객', customer.name || '—'],
-    ['날짜', customer.visitDate || '—'],
-    ['코스', session.courseLabel],
-    ...(customer.designerName ? [['디자이너', customer.designerName] as [string, string]] : []),
-  ];
+  const hasName = !!customer.name;
+  const hasDesigner = !!customer.designerName;
+  const reportNo = session.report?.reportNumber;
 
   return (
     <motion.div key="p1" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
       <Wrap>
-        <ChapterHead no="01" en="YOUR IMAGE" title="이미지 분석" desc="얼굴 비율과 이목구비로 본 고객의 이미지 타입과, 그렇게 보이는 이유">
-          <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginTop: 14 }}>
-            {meta.map(([k, v]) => (
-              <span key={k} style={{ fontSize: 11, color: MUTE }}>{k} <b style={{ color: INK, fontWeight: 600, marginLeft: 4 }}>{v}</b></span>
-            ))}
+        {/* 1장 맨 위 — 예전 리포트의 고객 머리(큰 이름 왼쪽 · 날짜·디자이너 오른쪽)로 되돌림 (2026-12-10).
+            장 제목('이미지 분석') 대신 고객 이름이 첫 화면의 주인공이 되게 */}
+        <div className="grid grid-cols-1 sm:grid-cols-[3fr_2fr] gap-8 sm:gap-12" style={{ paddingBottom: 40, borderBottom: `1px solid ${INK}` }}>
+          <div>
+            <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.28em', color: G5, marginBottom: 16 }}>CLIENT</p>
+            <p style={{ fontSize: hasName ? 34 : 18, fontWeight: hasName ? 500 : 300, color: hasName ? G1 : G5, letterSpacing: '-0.01em', lineHeight: 1.2, marginBottom: 12 }}>
+              {hasName ? customer.name : '고객 이름 미입력'}
+            </p>
+            <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: G6 }}>{session.courseLabel} PERSONAL HAIR CONSULTING</p>
           </div>
-        </ChapterHead>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'flex-end', textAlign: 'right' }}>
+            <div>
+              <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.24em', color: G5, marginBottom: 6 }}>ANALYSIS DATE</p>
+              <p style={{ fontSize: 13, color: '#333333', fontWeight: 300 }}>{customer.visitDate || '—'}</p>
+            </div>
+            {reportNo && (
+              <div>
+                <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.24em', color: G5, marginBottom: 6 }}>REPORT NO.</p>
+                <p style={{ fontFamily: MONO, fontSize: 10, color: G3, letterSpacing: '0.04em' }}>{reportNo}</p>
+              </div>
+            )}
+            {hasDesigner && (
+              <div>
+                <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.24em', color: G5, marginBottom: 6 }}>DESIGNER</p>
+                <p style={{ fontSize: 13, color: '#333333', fontWeight: 300 }}>{customer.designerName}</p>
+              </div>
+            )}
+          </div>
+        </div>
 
         <Block no="01" title="최종 이미지 타입" en="FINAL TYPE">
           {/* 사진 왼쪽 · 타입 오른쪽. 3×3 칸은 늘어나서 사진 아래 끝과 맞는다 */}
