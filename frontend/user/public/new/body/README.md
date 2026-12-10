@@ -14,6 +14,7 @@
 | type-straight.webp | Minimal fashion editorial illustration of a woman's upper body to thigh, front view, STRAIGHT body type: thick, three-dimensional ribcage, straight broad shoulders, high bust, short neck, firm and toned, wearing a plain fitted ivory knit top and straight slacks. Face cropped out. Soft beige line drawing with light grey shading on an off-white background, no text. |
 | type-wave.webp | Same style. WAVE body type: thin flat torso, narrow sloping shoulders, long slender neck, low bust, soft curves, lower body weighted hips, wearing a soft fitted blouse tucked into a high-waist flared skirt. Face cropped out. No text. |
 | type-natural.webp | Same style. NATURAL body type: wide angular frame, broad square shoulders, prominent collarbones, long limbs, balanced proportions, wearing an oversized linen shirt and wide trousers. Face cropped out. No text. |
+| type-straight-side.webp · type-wave-side.webp · type-natural-side.webp | 같은 사람의 옆모습. 세 명이 나란히 선 원본(1536×1024)을 3등분해 앞모습(type-*.webp)과 같은 키·위치로 900×1200 흰 배경에 맞춤. 리포트 맨 위에 앞모습과 나란히 나온다. |
 
 > 세 장은 한 대화에서 연달아 만들어 톤(선 굵기·색)이 같게.
 

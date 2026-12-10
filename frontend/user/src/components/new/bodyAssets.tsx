@@ -25,6 +25,8 @@ const FABRIC_SLUG: Record<string, string> = {
 
 export const bodyAsset = {
   type: (t: BodyType) => `${BASE}/type-${t}.webp`,
+  /** 같은 사람 옆모습 — 앞모습과 같은 크기·위치 (900×1200) */
+  typeSide: (t: BodyType) => `${BASE}/type-${t}-side.webp`,
   silhouette: (id: SilhouetteId) => `${BASE}/sil-${id.toLowerCase()}.webp`,
   fabric: (name: string) => (FABRIC_SLUG[name] ? `${BASE}/fabric-${FABRIC_SLUG[name]}.webp` : null),
 };

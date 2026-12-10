@@ -339,11 +339,33 @@ export function BodyTypeHeadline({ data }: { data: BodyTypeData }) {
           </p>
         )}
       </div>
-      <div className="justify-self-center sm:justify-self-end" style={{ background: G9, padding: '20px 24px' }}>
-        <AssetImage src={bodyAsset.type(data.type)} alt={`${info.ko} 체형`} width={165} height={220}>
-          <BodySilhouette type={data.type} size={180} />
-        </AssetImage>
+      <div className="justify-self-center sm:justify-self-end" style={{ background: G9, padding: '16px 18px 12px' }}>
+        <TypeFrontSide type={data.type} height={240} />
       </div>
+    </div>
+  );
+}
+
+/** 체형 사진 — 앞모습 + 옆모습 나란히 (사진이 없으면 선 그림) */
+export function TypeFrontSide({ type, height, labels = true }: { type: BodyType; height: number; labels?: boolean }) {
+  const ko = BODY_TYPE_INFO[type].ko;
+  const w = Math.round(height * 0.5);
+  const views = [
+    { key: 'front', label: 'FRONT', src: bodyAsset.type(type), alt: `${ko} 체형 앞모습` },
+    { key: 'side', label: 'SIDE', src: bodyAsset.typeSide(type), alt: `${ko} 체형 옆모습` },
+  ];
+  return (
+    <div style={{ display: 'flex', gap: 4 }}>
+      {views.map((v) => (
+        <div key={v.key} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+          <AssetImage src={v.src} alt={v.alt} width={w} height={height}>
+            <div style={{ width: w, height, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {v.key === 'front' ? <BodySilhouette type={type} size={height * 0.8} /> : null}
+            </div>
+          </AssetImage>
+          {labels && <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: G4 }}>{v.label}</span>}
+        </div>
+      ))}
     </div>
   );
 }

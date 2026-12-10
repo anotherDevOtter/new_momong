@@ -8,11 +8,10 @@
 
 import { Suspense } from 'react';
 import { notFound, usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { BodyTypeReportPage } from '@/components/new/BodyTypeReport';
+import { BodyTypeReportPage, TypeFrontSide } from '@/components/new/BodyTypeReport';
 import { BODY_TYPES, BODY_TYPE_INFO, type BodyType } from '@/components/new/bodyTypeData';
 import { TYPE_GUIDE } from '@/components/new/bodyTypeGuide';
-import { BodySilhouette, SilhouetteShape } from '@/components/new/bodyTypeVisuals';
-import { AssetImage, bodyAsset } from '@/components/new/bodyAssets';
+import { SilhouetteShape } from '@/components/new/bodyTypeVisuals';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
 
@@ -46,9 +45,7 @@ function Viewer() {
                   }}
                 >
                   <span style={{ opacity: t === type ? 1 : 0.6 }}>
-                    <AssetImage src={bodyAsset.type(t)} alt={`${BODY_TYPE_INFO[t].ko} 체형`} width={54} height={72}>
-                      <BodySilhouette type={t} size={72} />
-                    </AssetImage>
+                    <TypeFrontSide type={t} height={80} labels={false} />
                   </span>
                   <span style={{ fontSize: 12, fontWeight: t === type ? 600 : 400, color: t === type ? '#111111' : '#777777' }}>
                     {BODY_TYPE_INFO[t].ko}
