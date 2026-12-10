@@ -37,20 +37,6 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
     ? Math.abs(tgt[0] - own[0]) + Math.abs(tgt[1] - own[1]) <= 1
     : null;
 
-  // 지도 위에서 어느 쪽으로 움직이는지 한 문장. 세로(행) 0=SOFT·2=HARD, 가로(열) 0=WARM·2=COOL.
-  let moveText: string | null = null;
-  if (own && tgt) {
-    const dirs: string[] = [];
-    if (tgt[0] < own[0]) dirs.push('부드러운(SOFT)');
-    if (tgt[0] > own[0]) dirs.push('또렷한(HARD)');
-    if (tgt[1] < own[1]) dirs.push('따뜻한(WARM)');
-    if (tgt[1] > own[1]) dirs.push('차가운(COOL)');
-    moveText = `${dirs.join(' · ')} 쪽으로 옮겨 갑니다. `
-      + (isAcc
-        ? '바로 옆 칸이라 지금 느낌은 살리고, 그 위에 한 방향을 더해 줍니다.'
-        : '거리가 있는 칸이라 지금 느낌을 조금 덜어내고, 반대 성향을 채워 균형을 맞춥니다.');
-  }
-
   // 칸 가운데 좌표 (viewBox 300×300). 점은 이름 글자 위쪽에 둔다.
   const center = ([r, c]: [number, number]) => ({ x: (c + 0.5) * 100, y: (r + 0.5) * 100 });
   const DOT_DY = -12;
@@ -75,14 +61,14 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
 
   // 고유/추구 키워드 줄. 화면 폭에 따라 놓이는 자리만 다르다.
   const keywords = (cls: string) => (ownCell || tgtCell) ? (
-    <div className={`${cls} gap-y-2.5`} style={{ borderTop: '1px solid #EEEEEE', gridTemplateColumns: '64px 1fr' }}>
+    <div className={`${cls} gap-y-2.5 md:gap-y-4 [grid-template-columns:64px_1fr] md:[grid-template-columns:88px_1fr]`} style={{ borderTop: '1px solid #EEEEEE' }}>
       {ownCell && (<>
-        <span className="text-[12px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">●</span> 고유</span>
-        <span className="text-[13px] text-[#555555]">{ownCell.kw.join(' · ')}</span>
+        <span className="text-[12px] md:text-[15px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">●</span> 고유</span>
+        <span className="text-[13px] md:text-[18px] text-[#555555]">{ownCell.kw.join(' · ')}</span>
       </>)}
       {tgtCell && (<>
-        <span className="text-[12px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">○</span> 추구</span>
-        <span className="text-[13px] text-[#111111]">{tgtCell.kw.join(' · ')}</span>
+        <span className="text-[12px] md:text-[15px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">○</span> 추구</span>
+        <span className="text-[13px] md:text-[18px] text-[#111111]">{tgtCell.kw.join(' · ')}</span>
       </>)}
     </div>
   ) : null;
@@ -99,60 +85,36 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
         <div>
         {ownCell && tgtCell ? (
           <>
-            <p className="text-[13px] text-[#777777]">
+            <p className="text-[13px] md:text-[17px] text-[#777777]">
               지금의 <b className="text-[#111111] font-semibold">{ownCell.ko}</b> 느낌을 {isAcc ? '살려,' : '덜고,'}
             </p>
-            <p className="text-[20px] font-bold text-[#111111] tracking-tight mt-1">
+            <p className="text-[20px] md:text-[32px] md:leading-tight font-bold text-[#111111] tracking-tight mt-1 md:mt-2">
               {tgtCell.ko} 방향으로 {isAcc ? '강조합니다' : '중화합니다'}
             </p>
-            <p className="text-[12px] text-[#999999] mt-2" style={{ fontFamily: MONO, letterSpacing: '0.12em' }}>
+            <p className="text-[12px] md:text-[14px] text-[#999999] mt-2 md:mt-4" style={{ fontFamily: MONO, letterSpacing: '0.12em' }}>
               {ownCell.en} → {tgtCell.en} · {isAcc ? '강조 활용' : '커버 · 중화'}
             </p>
           </>
         ) : ownCell ? (
           <>
-            <p className="text-[13px] text-[#777777]">지금 이미지는</p>
-            <p className="text-[20px] font-bold text-[#111111] tracking-tight mt-1">
+            <p className="text-[13px] md:text-[17px] text-[#777777]">지금 이미지는</p>
+            <p className="text-[20px] md:text-[32px] md:leading-tight font-bold text-[#111111] tracking-tight mt-1 md:mt-2">
               {ownCell.ko} <span className="text-[14px] font-normal text-[#999999]" style={{ fontFamily: MONO }}>{ownCell.en}</span>
             </p>
-            <p className="text-[12px] text-[#999999] mt-2">가고 싶은 방향의 칸을 눌러 주세요</p>
+            <p className="text-[12px] md:text-[14px] text-[#999999] mt-2 md:mt-4">가고 싶은 방향의 칸을 눌러 주세요</p>
           </>
         ) : (
           <>
-            <p className="text-[13px] text-[#777777]">얼굴 분석 결과가 없어 지금 이미지는 미측정이에요</p>
-            <p className="text-[20px] font-bold text-[#111111] tracking-tight mt-1">
+            <p className="text-[13px] md:text-[17px] text-[#777777]">얼굴 분석 결과가 없어 지금 이미지는 미측정이에요</p>
+            <p className="text-[20px] md:text-[32px] md:leading-tight font-bold text-[#111111] tracking-tight mt-1 md:mt-2">
               {tgtCell ? `${tgtCell.ko} 방향을 목표로 합니다` : '가고 싶은 이미지 칸을 눌러 주세요'}
             </p>
           </>
         )}
         </div>
 
-        {/* 설명 — 넓은 화면에서 문장과 키워드 사이 빈 자리를 채운다 (2026-12-10) */}
-        {(ownCell || tgtCell) && (
-          <div className="hidden md:flex md:flex-col gap-5 my-6">
-            {ownCell && (
-              <div>
-                <p className="text-[11px] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO, letterSpacing: '0.2em' }}>● NOW · 지금 이미지</p>
-                <p className="text-[14px] text-[#555555] leading-relaxed">{ownCell.desc}</p>
-              </div>
-            )}
-            {tgtCell && (
-              <div>
-                <p className="text-[11px] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO, letterSpacing: '0.2em' }}>○ GOAL · 가고 싶은 이미지</p>
-                <p className="text-[14px] text-[#111111] leading-relaxed">{tgtCell.desc}</p>
-              </div>
-            )}
-            {moveText && (
-              <div>
-                <p className="text-[11px] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO, letterSpacing: '0.2em' }}>→ HOW · 방향</p>
-                <p className="text-[14px] text-[#555555] leading-relaxed">{moveText}</p>
-              </div>
-            )}
-          </div>
-        )}
-
         {/* 키워드 — 넓은 화면에서는 문장 아래, 지도 오른쪽 아래 */}
-        {keywords('hidden md:grid md:pt-4')}
+        {keywords('hidden md:grid md:pt-6')}
       </div>
 
       {/* 지도 */}
