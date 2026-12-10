@@ -321,29 +321,39 @@ export function SilhouettePicker({ type, value, onChange, compact = false }: {
           );
         })}
       </div>
-      {sel && (
-        <div className={`border border-[#EEEEEE] ${compact ? 'mt-2 p-3' : 'mt-4 p-4 sm:p-5'}`}>
-          <p className="text-[13px] text-[#555555] leading-relaxed mb-4">{sel.desc}</p>
-          {/* 상담 중 바로 짚어 줄 수 있게 — 리포트 ITEM 칸과 같은 내용 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              { title: 'Best 아이템', items: sel.best, good: true },
-              { title: 'Worst 아이템', items: sel.worst, good: false },
-            ].map((g) => (
-              <div key={g.title}>
-                <p className={`text-[12px] font-semibold mb-2 ${g.good ? 'text-[#111111]' : 'text-[#999999]'}`}>{g.title}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {g.items.map((it) => (
-                    <span key={it} className={`text-[12px] px-2 py-1 border ${g.good ? 'border-[#111111] text-[#111111]' : 'border-[#E5E5E5] text-[#999999]'}`}>
-                      {g.good ? '' : '× '}{it}
-                    </span>
-                  ))}
-                </div>
+      {/* 설명 칸 크기 고정 — 세 실루엣 설명을 같은 자리에 겹쳐 두고 고른 것만 보이게 한다.
+          칸 높이는 셋 중 가장 긴 내용에 맞춰지므로, 실루엣을 바꿔도 화면이 들썩이지 않는다. */}
+      <div className={`grid border border-[#EEEEEE] ${compact ? 'mt-2 p-3' : 'mt-4 p-4 sm:p-5'}`}>
+        {guide.silhouettes.map((sh) => {
+          const shown = sel?.id === sh.id;
+          return (
+            <div key={sh.id} aria-hidden={!shown} style={{ gridArea: '1 / 1', visibility: shown ? 'visible' : 'hidden' }}>
+              <p className="text-[13px] text-[#555555] leading-relaxed mb-4">{sh.desc}</p>
+              {/* 상담 중 바로 짚어 줄 수 있게 — 리포트 ITEM 칸과 같은 내용 */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[
+                  { title: 'Best 아이템', items: sh.best, good: true },
+                  { title: 'Worst 아이템', items: sh.worst, good: false },
+                ].map((g) => (
+                  <div key={g.title}>
+                    <p className={`text-[12px] font-semibold mb-2 ${g.good ? 'text-[#111111]' : 'text-[#999999]'}`}>{g.title}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {g.items.map((it) => (
+                        <span key={it} className={`text-[12px] px-2 py-1 border ${g.good ? 'border-[#111111] text-[#111111]' : 'border-[#E5E5E5] text-[#999999]'}`}>
+                          {g.good ? '' : '× '}{it}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
+          );
+        })}
+        {!sel && (
+          <p className="self-center text-center text-[13px] text-[#999999]" style={{ gridArea: '1 / 1' }}>실루엣을 고르면 어울리는 아이템이 여기에 나와요</p>
+        )}
+      </div>
     </div>
   );
 }
