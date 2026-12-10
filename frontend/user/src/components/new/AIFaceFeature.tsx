@@ -7,6 +7,7 @@ import { useFaceLandmarks } from './useFaceLandmarks';
 import { LandmarkGuideImage } from './LandmarkGuideImage';
 import { ANALYZED_ITEM_IDS } from './faceAnalysisToPosMap';
 import type { Measurement } from '@/utils/face-analysis-api';
+import { btnPrimarySm, btnSecondarySm } from '@/components/ui/buttonTone';
 
 interface Props {
   onNext: (posMap: Record<string, number>) => void;
@@ -435,8 +436,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
               {onBack && (
                 <button
                   onClick={onBack}
-                  className="h-10 px-5 rounded-full font-medium text-[13px] transition-colors duration-200 border border-[#E5E5E5] text-[#777777] hover:border-[#111111] hover:text-[#111111]"
-                  style={{ background: 'transparent', cursor: 'pointer' }}>
+                  className={btnSecondarySm}>
                   ← 돌아가기
                 </button>
               )}
@@ -452,12 +452,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                   }
                   onNext(posMap);
                 }}
-                className="h-10 px-5 rounded-full font-medium text-[13px] transition-colors duration-200"
-                style={{
-                  background: pendingItems.length ? '#E5E5E5' : '#111111',
-                  color: pendingItems.length ? '#777777' : '#FFFFFF',
-                  border: 'none', cursor: 'pointer',
-                }}
+                className={pendingItems.length ? btnSecondarySm : btnPrimarySm}
                 title={pendingItems.length ? `아직 값이 없는 항목: ${pendingItems.map(i => i.title).join(', ')}` : ''}>
                 {pendingItems.length ? `미측정 ${pendingItems.length}개 남음 →` : '결과 도출 →'}
               </button>
