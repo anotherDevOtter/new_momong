@@ -359,11 +359,11 @@ function SkeletonDetail({ type, points, onPoint, silhouette, onSilhouette }: {
       transition={{ duration: 0.35 }}
       className="bg-[#F5F5F5] p-1.5 sm:p-2"
     >
-      <div className="bg-white flex gap-4 sm:gap-6 p-3 sm:p-5" style={{ boxShadow: 'inset 0 0 0 1px #E3E3E3' }}>
-        {/* 왼쪽 — 사진 */}
+      <div className="bg-white flex items-start gap-4 sm:gap-6 p-3 sm:p-5" style={{ boxShadow: 'inset 0 0 0 1px #E3E3E3' }}>
+        {/* 왼쪽 — 사진. 높이를 화면에 맞춰(최대) 이 칸 전체가 한 화면에 잘리지 않고 들어오게 */}
         <div
           className="skeleton-photo flex-shrink-0 flex items-center justify-center overflow-hidden"
-          style={{ background: b.tint, aspectRatio: '5 / 9', width: '36%', minWidth: 0 }}
+          style={{ background: b.tint, aspectRatio: '5 / 9', height: 'min(calc(100svh - 120px), 600px)', maxWidth: '36%' }}
         >
           <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; }'}</style>
           <AssetImage src={bodyAsset.type(id)} alt={`${b.ko} 체형`} width={300} height={400}>
@@ -376,7 +376,7 @@ function SkeletonDetail({ type, points, onPoint, silhouette, onSilhouette }: {
             <span className="text-[20px] sm:text-[26px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
             <span className="text-[12px] text-[#999999]">{b.ko}</span>
           </div>
-          <dl className="mt-3 sm:mt-4 space-y-2.5 sm:space-y-3 text-[13px] sm:text-[14px] leading-[1.6]">
+          <dl className="mt-3 space-y-2 text-[13px] sm:text-[14px] leading-[1.55]">
             <div>
               <dt className="text-[11px] tracking-[0.14em] text-[#999999] mb-0.5">특징</dt>
               <dd className="text-[#444444]">{b.feature}</dd>
@@ -386,13 +386,13 @@ function SkeletonDetail({ type, points, onPoint, silhouette, onSilhouette }: {
               <dd className="text-[#444444]">{b.hair}</dd>
             </div>
           </dl>
-          <div className="mt-3 sm:mt-4 flex flex-wrap gap-1.5">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {b.points.map((pt) => (
               <PointPill key={pt} label={pt} on={(points[id] ?? []).includes(pt)} onClick={() => onPoint(id, pt)} />
             ))}
           </div>
           {/* 설명 아래 — 같은 타입 안의 세부 실루엣 */}
-          <div className="mt-4 sm:mt-6 pt-4 border-t border-[#EEEEEE]">
+          <div className="mt-4 pt-3 border-t border-[#EEEEEE]">
             <SilhouettePicker compact type={id as BodyType} value={silhouette} onChange={onSilhouette} />
           </div>
         </div>

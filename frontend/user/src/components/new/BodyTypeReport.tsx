@@ -110,7 +110,7 @@ export function BalanceCheck({
         {BALANCE_ITEMS.map((item) => (
           <div key={item.key} className="grid grid-cols-[44px_1fr] sm:grid-cols-[64px_1fr] items-center gap-2 sm:gap-3 py-1.5 border-b border-[#EEEEEE]">
             <span className="text-[14px] font-medium text-[#111111]"><PartLabel label={item.label} /></span>
-            <div className="flex gap-1.5">
+            <div className="flex justify-center gap-1.5">
               {BODY_TYPES.map((t) => {
                 const on = value[item.key] === t;
                 return (
@@ -314,7 +314,7 @@ export function SilhouettePicker({ type, value, onChange, compact = false }: {
               className={`flex flex-col items-center ${compact ? 'gap-1.5 pt-1.5 pb-2' : 'gap-3 pt-2 pb-3'} px-1 border transition-colors ${on ? 'border-[#111111] shadow-[inset_0_0_0_1px_#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'}`}
             >
               {/* 그림을 크게 — 칸 안 빈 공간을 줄여 세 실루엣이 한눈에 비교되게 */}
-              <SilhouetteShape id={sh.id} active={on || !value} size={compact ? 130 : 200} />
+              <SilhouetteShape id={sh.id} active={on || !value} size={compact ? 92 : 200} />
               <span className={`${compact ? 'text-[13px]' : 'text-[15px]'} font-semibold text-[#111111]`}>{sh.label}</span>
               <span className={`${compact ? 'text-[11px] -mt-1' : 'text-[12px] -mt-2'} text-[#888888] text-center break-keep`}>{sh.shape}</span>
             </button>
@@ -328,18 +328,18 @@ export function SilhouettePicker({ type, value, onChange, compact = false }: {
           const shown = sel?.id === sh.id;
           return (
             <div key={sh.id} aria-hidden={!shown} style={{ gridArea: '1 / 1', visibility: shown ? 'visible' : 'hidden' }}>
-              <p className="text-[13px] text-[#555555] leading-relaxed mb-4">{sh.desc}</p>
+              <p className={`text-[13px] text-[#555555] leading-relaxed ${compact ? 'mb-2.5' : 'mb-4'}`}>{sh.desc}</p>
               {/* 상담 중 바로 짚어 줄 수 있게 — 리포트 ITEM 칸과 같은 내용 */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className={`grid grid-cols-1 sm:grid-cols-2 ${compact ? 'gap-3' : 'gap-4'}`}>
                 {[
                   { title: 'Best 아이템', items: sh.best, good: true },
                   { title: 'Worst 아이템', items: sh.worst, good: false },
                 ].map((g) => (
                   <div key={g.title}>
-                    <p className={`text-[12px] font-semibold mb-2 ${g.good ? 'text-[#111111]' : 'text-[#999999]'}`}>{g.title}</p>
-                    <div className="flex flex-wrap gap-1.5">
+                    <p className={`text-[12px] font-semibold ${compact ? 'mb-1.5' : 'mb-2'} ${g.good ? 'text-[#111111]' : 'text-[#999999]'}`}>{g.title}</p>
+                    <div className={`flex flex-wrap ${compact ? 'gap-1' : 'gap-1.5'}`}>
                       {g.items.map((it) => (
-                        <span key={it} className={`text-[12px] px-2 py-1 border ${g.good ? 'border-[#111111] text-[#111111]' : 'border-[#E5E5E5] text-[#999999]'}`}>
+                        <span key={it} className={`text-[12px] ${compact ? 'px-1.5 py-0.5' : 'px-2 py-1'} border ${g.good ? 'border-[#111111] text-[#111111]' : 'border-[#E5E5E5] text-[#999999]'}`}>
                           {g.good ? '' : '× '}{it}
                         </span>
                       ))}
