@@ -480,7 +480,7 @@ function FactorRadar({ factors }: { factors: InfluenceFactor[] }) {
   const ring = (k: number) => RADAR_AREAS.map((_, i) => pt(i, R * k).join(',')).join(' ');
   const data = RADAR_AREAS.map((a, i) => pt(i, R * Math.max(0.04, score(a) / 100)));
   return (
-    <svg viewBox="-30 0 280 210" style={{ width: '100%', maxWidth: 280, display: 'block', margin: '0 auto' }}>
+    <svg viewBox="-55 0 330 210" style={{ width: '100%', maxWidth: 300, display: 'block', margin: '0 auto' }}>
       {[1, 0.66, 0.33].map(k => <polygon key={k} points={ring(k)} fill={k === 1 ? '#FAFAFA' : 'none'} stroke={LINE} strokeWidth={1} />)}
       {RADAR_AREAS.map((_, i) => { const [x, y] = pt(i, R); return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke={LINE} strokeWidth={1} />; })}
       <polygon points={data.map(p => p.join(',')).join(' ')} fill="rgba(17,17,17,0.06)" stroke={INK} strokeWidth={1.4} />
@@ -1469,7 +1469,8 @@ export function PremiumReport({
         </div>
       </div>
       {page > 0 && (
-        <div className="max-w-3xl mx-auto px-5 lg:px-10" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '18px 0 40px', borderTop: `1px solid ${LINE}` }}>
+        <div className="max-w-3xl mx-auto px-5 lg:px-10">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '18px 0 40px', borderTop: `1px solid ${LINE}` }}>
           {/* 이전은 회색 상자, 다음은 검정 테두리 투명 상자 */}
           <button onClick={() => { if (page > 1) goTo(page - 1); else { setPage(0); toTop(); } }}
             style={{ fontSize: 13, color: MUTE, background: 'transparent', border: '1px solid #C9C9C9', borderRadius: RADIUS, padding: '9px 14px', minHeight: 44, cursor: 'pointer' }}>
@@ -1479,6 +1480,7 @@ export function PremiumReport({
             style={{ fontSize: 13, fontWeight: 600, color: INK, background: 'transparent', border: `1px solid ${INK}`, borderRadius: RADIUS, padding: '9px 16px', minHeight: 44, cursor: 'pointer' }}>
             {page === total ? '완료' : `${page + 1}장 ${pageKo[page] ?? ''} →`}
           </button>
+        </div>
         </div>
       )}
     </div>
