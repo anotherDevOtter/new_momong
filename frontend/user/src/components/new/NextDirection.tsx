@@ -6,6 +6,7 @@ import { Edit3, ChevronDown } from 'lucide-react';
 import { BrandHeader } from './BrandHeader';
 import { TreatmentPhotoCamera } from './TreatmentPhotoCamera';
 import { MONO } from './faceAnalysisData';
+import { btnPrimarySm, btnSecondarySm } from '@/components/ui/buttonTone';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -626,12 +627,10 @@ export function NextDirection({
           <div className="flex items-end justify-between">
             <h1 style={{ fontSize: '1.5rem', fontWeight: 300, color: '#111111', letterSpacing: '-0.01em' }}>퍼스널 리포트</h1>
             <div className="flex items-center gap-2 mb-0.5">
-              <button onClick={onBack}
-                style={{ padding: '8px 12px', fontSize: 11, letterSpacing: '0.04em', border: '1px solid #E8E8E4', color: '#888888', background: 'transparent', cursor: 'pointer', borderRadius: 2 }}>
+              <button onClick={onBack} className={btnSecondarySm}>
                 ← 돌아가기
               </button>
-              <button onClick={onNext}
-                style={{ padding: '9px 16px', fontSize: 11.5, letterSpacing: '0.06em', background: '#1A1A1A', color: '#FFFFFF', border: 'none', cursor: 'pointer', fontWeight: 500, borderRadius: 2 }}>
+              <button onClick={onNext} className={btnPrimarySm}>
                 리포트 생성 →
               </button>
             </div>

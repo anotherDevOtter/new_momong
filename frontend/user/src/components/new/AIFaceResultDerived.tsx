@@ -5,6 +5,7 @@ import { FORM, PROP, MONO, IMAP as IMAP_DEFAULT, imapFor, samplePhotoFor, comput
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer,
 } from 'recharts';
+import { btnPrimary, btnPrimarySm, btnSecondarySm } from '@/components/ui/buttonTone';
 
 // 촬영 사진이 없을 때만 쓰는 예시 얼굴은 성별에 맞춰 컴포넌트 안에서 고른다 (samplePhotoFor)
 
@@ -177,14 +178,12 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
             <div className="flex items-center gap-2 mb-0.5">
               {onBack && (
                 <button onClick={onBack}
-                  className="px-3 py-2 text-[11px] tracking-[0.04em] rounded-sm border border-[#E8E8E4] text-[#888888]"
-                  style={{ background: 'transparent', cursor: 'pointer' }}>
+                  className={btnSecondarySm}>
                   ← 돌아가기
                 </button>
               )}
               <button onClick={onNext}
-                className="px-4 py-2.5 text-[11.5px] tracking-[0.06em] rounded-sm"
-                style={{ background: '#1A1A1A', color: '#FFFFFF', border: 'none', cursor: 'pointer', fontWeight: 500 }}>
+                className={btnPrimarySm}>
                 다음 단계 →
               </button>
             </div>
@@ -471,8 +470,7 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
         <div className="border-t border-[#E8E8E4] pt-5">
           <p className="text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3" style={{ fontFamily: MONO }}>MEASUREMENT COMPLETE</p>
           <button onClick={onNext}
-            className="w-full py-5 text-[12px] tracking-[0.08em] bg-[#111111] text-white flex items-center justify-center gap-3 hover:bg-[#2A2A2A] transition-colors"
-            style={{ border: 'none', cursor: 'pointer', fontWeight: 500 }}>
+            className={`w-full ${btnPrimary}`}>
             다음 단계로 진행 →
           </button>
         </div>

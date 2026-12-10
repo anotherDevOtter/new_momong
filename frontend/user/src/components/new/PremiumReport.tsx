@@ -8,6 +8,7 @@ import {
   STYLE_AXES, styleOptionsOf, type StyleAxis, type HairConsultingData,
   CONDITION_AXES, conditionOptionOf, DAMAGE_DETAIL, CONDITION_SECTIONS,
 } from './HairConsulting';
+import { btnPrimarySm } from '@/components/ui/buttonTone';
 // 저장은 상위 page.tsx 의 saveConsult() 가 담당한다. 시안의 Supabase 헬퍼는 쓰지 않는다.
 
 interface PremiumReportProps {
@@ -281,7 +282,7 @@ export function PremiumReport({
             ) : (
               <button
                 onClick={onClose}
-                className="flex items-center gap-2 px-5 py-2 rounded-lg bg-[#111111] text-white hover:bg-[#2A2A2A] transition-colors"
+                className={btnPrimarySm}
               >
                 <span className="text-sm font-light">완료</span>
                 <ChevronRight className="w-5 h-5" strokeWidth={2} />
