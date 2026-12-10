@@ -353,10 +353,13 @@ const SHAPE_BODY: Record<SilhouetteId, React.ReactNode> = {
   W: <rect x={25} y={34} width={50} height={96} rx={1} />,
 };
 
-export function SilhouetteShape({ id, active = true, size = 96 }: { id: SilhouetteId; active?: boolean; size?: number }) {
+export function SilhouetteShape({ id, active = true, size = 96, flat = false }: {
+  id: SilhouetteId; active?: boolean; size?: number;
+  /** true 면 3D 사진 없이 2D 선 그림만 */
+  flat?: boolean;
+}) {
   const stroke = active ? INK : '#C9C9C4';
-  return (
-    <AssetImage src={bodyAsset.silhouette(id)} alt={`${id}형 실루엣`} width={(size * 100) / 200} height={size} dim={!active} fluid>
+  const svg = (
     <svg width={(size * 100) / 200} height={size} viewBox="0 0 100 200" aria-hidden style={{ display: 'block', maxWidth: '100%', height: 'auto' }}>
       <circle cx={50} cy={16} r={10} fill="none" stroke={stroke} strokeWidth={1.6} />
       <line x1={50} y1={26} x2={50} y2={34} stroke={stroke} strokeWidth={1.6} />
@@ -365,6 +368,11 @@ export function SilhouetteShape({ id, active = true, size = 96 }: { id: Silhouet
       </g>
       <path d="M42 130 L41 196 M58 130 L59 196" stroke={stroke} strokeWidth={1.6} strokeLinecap="round" />
     </svg>
+  );
+  if (flat) return svg;
+  return (
+    <AssetImage src={bodyAsset.silhouette(id)} alt={`${id}형 실루엣`} width={(size * 100) / 200} height={size} dim={!active} fluid>
+      {svg}
     </AssetImage>
   );
 }
