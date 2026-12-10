@@ -58,8 +58,18 @@ function PartLabel({ label }: { label: string }) {
   );
 }
 
-/** 앞모습 아래에 옆모습 사진도 같이 보여 줄 부위 */
-const SIDE_PARTS: BalanceKey[] = ['pelvis', 'leg'];
+/**
+ * 앞모습 오른쪽에 옆모습 사진도 나란히 보여 줄 부위.
+ * 사진은 정사각형이라 몸 양옆에 흰 여백이 많다 — 칸 비율로 양옆만 잘라 몸이 크게 보이게 한다.
+ *   box   : 앞·옆 두 장을 담는 칸의 가로:세로
+ *   front : 앞모습이 차지하는 가로 비율 (나머지가 옆모습)
+ */
+const SIDE_LAYOUT: Partial<Record<BalanceKey, { box: string; front: string; side: string }>> = {
+  // 골반 앞모습은 손·골반 끝까지 꽉 차서 정사각형 그대로, 옆모습만 좁게
+  pelvis: { box: 'aspect-[100/58]', front: 'w-[58%]', side: 'w-[42%]' },
+  // 다리는 앞·옆 모두 가운데만 있어 둘 다 좁게 자르고 세로를 키운다
+  leg: { box: 'aspect-[5/4]', front: 'w-1/2', side: 'w-1/2' },
+};
 
 /**
  * 부위 6곳 × 3칸. 칸마다 그 체형의 실루엣에 해당 부위를 그어 보여준다 —
@@ -114,16 +124,26 @@ export function BalanceCheck({
                   >
                     {/* 사진이 칸 너비를 꽉 채운다 — 넓은 화면에서도 양옆 여백이 생기지 않게 */}
                     {/* 골반·다리는 앞모습만으로 엉덩이 높이·다리 라인이 잘 안 보여 옆모습을 오른쪽에 나란히 */}
-                    <div className="flex w-full">
-                      <div className={`balance-fill aspect-square overflow-hidden ${SIDE_PARTS.includes(item.key) ? 'w-1/2' : 'w-full'}`}>
-                        <BalanceIcon part={item.key} type={t} size={240} />
-                      </div>
-                      {SIDE_PARTS.includes(item.key) && (
-                        <div className="balance-fill aspect-square w-1/2 overflow-hidden border-l border-[#EEEEEE]">
-                          <AssetImage src={bodyAsset.balanceSide(item.key, t)} alt="" width={240} height={240}>{null}</AssetImage>
+                    {(() => {
+                      const lay = SIDE_LAYOUT[item.key];
+                      if (!lay) {
+                        return (
+                          <div className="balance-fill aspect-square w-full overflow-hidden">
+                            <BalanceIcon part={item.key} type={t} size={240} />
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className={`flex w-full ${lay.box}`}>
+                          <div className={`balance-fill h-full overflow-hidden ${lay.front}`}>
+                            <BalanceIcon part={item.key} type={t} size={240} />
+                          </div>
+                          <div className={`balance-fill h-full overflow-hidden border-l border-[#EEEEEE] ${lay.side}`}>
+                            <AssetImage src={bodyAsset.balanceSide(item.key, t)} alt="" width={240} height={240}>{null}</AssetImage>
+                          </div>
                         </div>
-                      )}
-                    </div>
+                      );
+                    })()}
                     <span className={`px-1.5 py-2 text-[12.5px] leading-snug text-center ${on ? 'text-[#111111] font-semibold' : 'text-[#555555]'}`}>
                       {item.options[t]}
                     </span>
