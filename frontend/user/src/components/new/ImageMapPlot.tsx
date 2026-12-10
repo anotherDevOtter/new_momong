@@ -41,23 +41,19 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
   const center = ([r, c]: [number, number]) => ({ x: (c + 0.5) * 100, y: (r + 0.5) * 100 });
   const DOT_DY = -12;
 
-  // 고유미 → 추구미 곡선. 점에는 항상 옆(가로)에서 들어가고 나온다 —
-  // 이름 글자가 점 바로 아래에 있어서, 위아래로 드나들면 글자를 가로지르기 때문이다.
-  // 같은 세로줄이면 오른쪽으로 둥글게 돌아간다.
+  // 고유미 → 추구미 화살표. 물결(S자) 없이 한쪽으로만 살짝 휜 활 모양 한 번.
+  // 바로 옆 칸처럼 짧을 때는 조금 더 휘게 해서 점 아래 이름 글자를 덜 지나가게 한다.
   let arrow: string | null = null;
   if (own && tgt) {
     const a = center(own), b = center(tgt);
     const ax = a.x, ay = a.y + DOT_DY, bx = b.x, by = b.y + DOT_DY;
-    const dx = bx - ax;
-    const pad = 10;
-    if (dx === 0) {
-      const k = 45;
-      arrow = `M${ax + pad} ${ay} C ${ax + k} ${ay} ${bx + k} ${by} ${bx + pad} ${by}`;
-    } else {
-      const s = Math.sign(dx);
-      const k = Math.max(Math.abs(dx) * 0.5, 40);
-      arrow = `M${ax + s * pad} ${ay} C ${ax + s * k} ${ay} ${bx - s * k} ${by} ${bx - s * pad} ${by}`;
-    }
+    const dx = bx - ax, dy = by - ay;
+    const len = Math.hypot(dx, dy);
+    const ux = dx / len, uy = dy / len;
+    const pad = 11;
+    const bend = len <= 100 ? 0.3 : 0.2;
+    const mx = (ax + bx) / 2 - dy * bend, my = (ay + by) / 2 + dx * bend;
+    arrow = `M${ax + ux * pad} ${ay + uy * pad} Q ${mx} ${my} ${bx - ux * pad} ${by - uy * pad}`;
   }
 
   // 글자 뒤 흰 테두리 — 선 위에서도 읽히게
