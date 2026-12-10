@@ -3,13 +3,13 @@
 import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, ArrowLeft, ChevronDown, Download, Share2, Home } from 'lucide-react';
-import { CycleData, ServiceKey, SERVICE_KO, AFTER_CARE, HOME_CARE_TIPS } from './NextDirection';
+import { CycleData, ServiceKey, SERVICE_KO, AFTER_CARE, HOME_CARE_TIPS, directionItemsFor } from './NextDirection';
 import { TreatmentPhotoCamera } from './TreatmentPhotoCamera';
 import { MONO, IMAP as IMAP_DEFAULT, MALE_IMAP, FORM, PROP, dominantIdx, dominantOf, imapFor, imapPos, sideText, samplePhotoFor } from './faceAnalysisData';
 import { AREA_ITEMS, areaScores } from './AIFaceResultDerived';
 import type { MItem } from './faceAnalysisData';
 import {
-  CONDITION_AXES, conditionOptionOf, styleIds, type HairConsultingData,
+  CONDITION_AXES, CONDITION_SECTIONS, conditionOptionOf, styleIds, type HairConsultingData,
   BANGS_OPTIONS, PARTING_OPTIONS, LENGTH_OPTIONS, CURL_OPTIONS, COLOR_OPTIONS, WEIGHT_OPTIONS, tagsFor,
 } from './HairConsulting';
 import { BodyTypeReportPage } from './BodyTypeReport';
@@ -28,15 +28,6 @@ const COURSE_TITLE: Record<string, string> = { '1way': '1WAY', '3way': '3WAY', f
 /** 시안이 쓰던 HairStyleKey. 우리 HairConsulting 은 같은 id 를 문자열로 쓴다. */
 type HairStyleKey = 'nutral' | 'cute' | 'feminine' | 'fresh' | 'modern';
 
-/** 헤어컨설팅 화면의 스타일 가이드와 같은 표 */
-const STYLE_MAP: Record<HairStyleKey, { img: string; en: string; ko: string; note: string }> = {
-  nutral:   { img: '/new/style-guide-nutral.png',   en: 'Nutral',   ko: '내추럴',  note: '내추럴한 실루엣과 부드러운 질감이 잘 어울리는 타입입니다. 얼굴 비율, 이목구비의 특징, 라이프스타일을 반영하여 가장 조화로운 스타일을 제안해드립니다.' },
-  cute:     { img: '/new/style-guide-cute.png',     en: 'Cute',     ko: '큐트',    note: '사랑스럽고 발랄한 에너지를 담은 스타일입니다. 짧은 기장과 경쾌한 볼륨감으로 생기 있는 인상을 연출합니다.' },
-  feminine: { img: '/new/style-guide-feminine.png', en: 'Feminine', ko: '페미닌',  note: '부드럽고 여성스러운 실루엣을 강조한 스타일입니다. 웨이브와 레이어드로 우아하고 로맨틱한 분위기를 더합니다.' },
-  fresh:    { img: '/new/style-guide-fresh.png',    en: 'Fresh',    ko: '프레시',  note: '선명하고 경쾌한 인상의 쿨톤 스타일입니다. 단정한 커트와 깔끔한 라인으로 세련된 도시적인 무드를 표현합니다.' },
-  modern:   { img: '/new/style-guide-modern.png',   en: 'Modern',   ko: '모던',    note: '쿨하고 시크한 감성의 모던 스타일입니다. 직선적인 라인과 다크한 색감으로 강렬하고 미니멀한 분위기를 연출합니다.' },
-};
-
 export interface InfluenceFactor {
   key: string; label: string; score: number;
   result: string; interpretation: string; keywords: string[];
@@ -48,6 +39,10 @@ export interface ImageProfile {
 }
 export interface HairConditionEntry {
   value: number; level: string; leftLabel: string; rightLabel: string; impact: string;
+  /** 고른 단계의 상태 사진 (헤어컨설팅 화면과 같은 사진). 미진단이면 null */
+  photo?: string | null;
+  /** 3단계 막대에서 몇 번째인지 0~2 (낮음·보통·높음). 미진단이면 null */
+  step?: number | null;
 }
 export interface CyclePlanEntry {
   offsetWeeks: number; label: string; services: string[]; note: string;
@@ -85,23 +80,15 @@ export interface CustomerSession {
 // ── Design tokens ──────────────────────────────────────────────────
 
 const G1 = '#111111';
-const G2 = '#333333';
 const G3 = '#555550';
 const G4 = '#888882';
 const G5 = '#AAAAAA';
 const G6 = '#CCCCCA';
 const G7 = '#E2E2DE';
-const G8 = '#F2F2EE';
 const G9 = '#F8F8F5';
-const GOLD = '#B8963C';
 const FF: React.CSSProperties = { fontFamily: "'Pretendard Variable','Inter',-apple-system,sans-serif" };
 
 // ── Static data ────────────────────────────────────────────────────
-
-// Map HairStyleKey to IMAP type string
-const STYLE_TO_TYPE: Partial<Record<HairStyleKey, string>> = {
-  nutral: 'NATURAL', cute: 'CUTE', feminine: 'FEMININE', fresh: 'FRESH', modern: 'MODERN',
-};
 
 // Map image type string to IMAP grid [row, col]
 const TYPE_POS: Record<string, { row: number; col: number }> = {
@@ -337,7 +324,24 @@ function buildSession({
       // 슬라이더 위치는 고른 단계가 몇 번째인지로 잡는다 (id 가 '1','2','3'…)
       const step = Number(hairCondition?.[key]);
       const value = Number.isFinite(step) ? Math.min(1, Math.max(0, (step - 0.5) / 4)) : 0.5;
+      // 리포트 모질 카드의 사진 · 3단계 막대. 손상도는 6단계라 둘씩 묶는다 (1·2 낮음, 3·4 보통, 5·6 높음)
+      const sel = hairCondition?.[key];
+      let photo: string | null = null;
+      let barStep: number | null = null;
+      if (opt && sel) {
+        if (key === 'damage') {
+          photo = `/new/damage-${sel}.png`;
+          barStep = Number.isFinite(step) ? Math.min(2, Math.floor((step - 1) / 2)) : null;
+        } else {
+          const levels = CONDITION_SECTIONS.find(sec => sec.key === key)?.levels ?? [];
+          const idx = levels.findIndex(l => l.id === sel);
+          photo = levels[idx]?.photo ?? null;
+          barStep = idx >= 0 ? idx : null;
+        }
+      }
       return [key === 'curl' ? 'texture' : key, {
+        photo,
+        step: barStep,
         value,
         level: opt?.label ?? '미진단',
         leftLabel: meta.left,
@@ -404,60 +408,118 @@ function buildSession({
 
 // ── Shared primitives ──────────────────────────────────────────────
 
-function SectionLabel({ children, gold }: { children: string; gold?: boolean }) {
-  return <p className="text-center" style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.26em', color: gold ? GOLD : G4, marginBottom: 12 }}>{children}</p>;
-}
-function HDivider({ mt = 56, mb = 56 }: { mt?: number; mb?: number }) {
-  return null;
-}
-function Chip({ label, muted }: { label: string; muted?: boolean }) {
-  return <span style={{ fontSize: 11, padding: '3px 10px', border: `1px solid ${G7}`, color: muted ? G5 : G3, background: muted ? G9 : '#FFFFFF', whiteSpace: 'nowrap' }}>{label}</span>;
-}
-function ScaleBar({ value, leftLabel, rightLabel }: { value: number; leftLabel: string; rightLabel: string }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 0' }}>
-      <span style={{ fontFamily: MONO, fontSize: 9, color: G5, width: 48, textAlign: 'right', flexShrink: 0 }}>{leftLabel}</span>
-      <div style={{ flex: 1, height: 1, background: G7, position: 'relative' }}>
-        <div style={{ position: 'absolute', top: '50%', left: `${value * 100}%`, transform: 'translate(-50%,-50%)', width: 8, height: 8, borderRadius: '50%', background: G1, border: '1.5px solid #FFF', boxShadow: `0 0 0 1px ${G1}` }} />
-      </div>
-      <span style={{ fontFamily: MONO, fontSize: 9, color: G5, width: 48, flexShrink: 0 }}>{rightLabel}</span>
-    </div>
-  );
-}
 function Wrap({ children }: { children: React.ReactNode }) {
   return (
-    <div className="max-w-3xl mx-auto px-5 lg:px-10" style={{ paddingTop: 64, paddingBottom: 80 }}>
+    <div className="max-w-3xl mx-auto px-5 lg:px-10" style={{ paddingTop: 40, paddingBottom: 40 }}>
       {children}
     </div>
   );
 }
 
+// ── 리포트 1·2·3장 공통 틀 (2026-12-10 시안) ─────────────────────────
+// 검정·흰색 한 톤. 선택된 칸은 검정 테두리 + 옅은 회색 바탕 + 굵은 글씨 (상담 화면 선택 상자와 같다)
+const INK = '#111111';
+const BODY = '#555555';
+const SUB = '#777777';
+const MUTE = '#999999';
+const LINE = '#E5E5E5';
+const SOFTLINE = '#F0F0F0';
+const PAPER = '#F7F7F7';
+const RADIUS = 4;
+
+/** 장 머리말 — CHAPTER 01 · YOUR IMAGE / 제목 / 한 줄 설명 */
+function ChapterHead({ no, en, title, desc, children }: { no: string; en: string; title: string; desc: string; children?: React.ReactNode }) {
+  return (
+    <div style={{ paddingBottom: 22, borderBottom: `1px solid ${INK}` }}>
+      <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.22em', color: MUTE, marginBottom: 8 }}>CHAPTER {no} · {en}</p>
+      <h1 style={{ fontSize: 28, fontWeight: 700, color: INK, letterSpacing: '-0.02em', lineHeight: 1.25, marginBottom: 8 }}>{title}</h1>
+      <p style={{ fontSize: 13, color: SUB, lineHeight: 1.6, wordBreak: 'keep-all' }}>{desc}</p>
+      {children}
+    </div>
+  );
+}
+
+/** 장 안의 칸 — 번호 · 제목 · 영문을 내용 위 한 줄에 */
+function Block({ no, title, en, last = false, children }: { no: string; title: string; en: string; last?: boolean; children: React.ReactNode }) {
+  return (
+    <section style={{ padding: '28px 0 30px', borderBottom: last ? 'none' : `1px solid ${LINE}` }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, paddingBottom: 10, marginBottom: 18, borderBottom: `1px solid ${LINE}` }}>
+        <span style={{ fontSize: 22, fontWeight: 300, color: INK, lineHeight: 1 }}>{no}</span>
+        <span style={{ fontSize: 15, fontWeight: 700, color: INK }}>{title}</span>
+        <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.18em', color: MUTE }}>{en}</span>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** 작은 태그 — #산뜻한 */
+function Tag({ label }: { label: string }) {
+  return <span style={{ fontSize: 11, padding: '2px 8px', border: `1px solid ${LINE}`, borderRadius: RADIUS, color: BODY, whiteSpace: 'nowrap' }}>{label}</span>;
+}
+
+/** 3단계 막대 — 낮음 · 보통 · 높음. step 이 없으면(미진단) 모두 회색 */
+function StepBar({ step }: { step: number | null | undefined }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 3, margin: '6px 0' }}>
+      {[0, 1, 2].map(i => <div key={i} style={{ height: 2, background: step === i ? INK : LINE }} />)}
+    </div>
+  );
+}
+
+/** 이목구비 5부위 영향도 — 레이더 차트. 측정 안 한 부위는 0 */
+const RADAR_AREAS = ['눈', '페이스라인', '입술', '코', '눈썹'];
+function FactorRadar({ factors }: { factors: InfluenceFactor[] }) {
+  const cx = 110, cy = 105, R = 72;
+  const score = (label: string) => factors.find(f => f.label === label)?.score ?? 0;
+  const top = factors[0]?.label;
+  const pt = (i: number, r: number) => {
+    const a = (-90 + i * 72) * Math.PI / 180;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  };
+  const ring = (k: number) => RADAR_AREAS.map((_, i) => pt(i, R * k).join(',')).join(' ');
+  const data = RADAR_AREAS.map((a, i) => pt(i, R * Math.max(0.04, score(a) / 100)));
+  return (
+    <svg viewBox="-55 0 330 210" style={{ width: '100%', maxWidth: 300, display: 'block', margin: '0 auto' }}>
+      {[1, 0.66, 0.33].map(k => <polygon key={k} points={ring(k)} fill={k === 1 ? '#FAFAFA' : 'none'} stroke={LINE} strokeWidth={1} />)}
+      {RADAR_AREAS.map((_, i) => { const [x, y] = pt(i, R); return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke={LINE} strokeWidth={1} />; })}
+      <polygon points={data.map(p => p.join(',')).join(' ')} fill="rgba(17,17,17,0.06)" stroke={INK} strokeWidth={1.4} />
+      {data.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2.6} fill={INK} />)}
+      {RADAR_AREAS.map((a, i) => {
+        const [x, y] = pt(i, R + 20);
+        const anchor = Math.abs(x - cx) < 4 ? 'middle' : x > cx ? 'start' : 'end';
+        return (
+          <text key={a} x={x} y={y + 4} textAnchor={anchor} fontSize={10} fill={a === top ? INK : BODY} fontWeight={a === top ? 700 : 400}>
+            {a} <tspan fontSize={8.5} fill={MUTE}>{score(a)}</tspan>
+          </text>
+        );
+      })}
+    </svg>
+  );
+}
+
 // ── Sticky report header ───────────────────────────────────────────
 
-function ReportHeader({ page, total, labels, onBack, onPrev, onNext }: { page: number; total: number; labels: string[]; onBack: () => void; onPrev: () => void; onNext: () => void }) {
-  const LABELS = ['', ...labels];
+function ReportHeader({ page, total, onBack }: { page: number; total: number; onBack: () => void }) {
   return (
-    <div style={{ position: 'sticky', top: 0, zIndex: 20, background: 'rgba(255,255,255,0.97)', borderBottom: `1px solid ${G8}`, backdropFilter: 'blur(8px)' }}>
-      <div className="max-w-3xl mx-auto px-5 lg:px-10" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 60 }}>
-        <div>
-          <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.28em', color: G4 }}>MERCI MOMONG · PERSONAL HAIR REPORT</p>
-          {page > 0 && <p style={{ fontFamily: MONO, fontSize: 10, color: G1, fontWeight: 600, marginTop: 2, letterSpacing: '0.1em' }}>{String(page).padStart(2, '0')} / {String(total).padStart(2, '0')} · {LABELS[page]}</p>}
-        </div>
-        {page > 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <button onClick={onPrev} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '8px 10px', fontSize: 13, color: page === 1 ? G6 : G3, fontFamily: MONO, minHeight: 44 }}>← 이전</button>
-            <div style={{ display: 'flex', gap: 5 }}>
-              {Array.from({ length: total }, (_, k) => k + 1).map(i => <div key={i} style={{ width: i === page ? 20 : 6, height: 5, borderRadius: 3, background: i === page ? G1 : G7, transition: 'all 0.25s' }} />)}
-            </div>
-            <button onClick={onNext} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '8px 10px', fontSize: 13, color: G1, fontFamily: MONO, fontWeight: 500, minHeight: 44 }}>
-              {page === total ? '완료' : '다음 →'}
+    <div style={{ position: 'sticky', top: 0, zIndex: 20, background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(8px)' }}>
+      <div className="max-w-3xl mx-auto px-5 lg:px-10">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, gap: 12 }}>
+          <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.24em', color: INK, fontWeight: 600 }}>MERCI MOMONG · PERSONAL HAIR REPORT</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            {page > 0 && <span style={{ fontFamily: MONO, fontSize: 10, color: MUTE, letterSpacing: '0.1em' }}>{String(page).padStart(2, '0')} / {String(total).padStart(2, '0')}</span>}
+            <button onClick={onBack} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', padding: '8px 0', minHeight: 44 }}>
+              <ArrowLeft size={13} color={SUB} strokeWidth={1.5} />
+              <span style={{ fontSize: 12, color: SUB }}>돌아가기</span>
             </button>
           </div>
+        </div>
+        {/* 장 진행 — 지나온 장과 지금 장은 검정 */}
+        {page > 0 && (
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${total}, 1fr)`, gap: 6, paddingBottom: 10 }}>
+            {Array.from({ length: total }, (_, k) => <div key={k} style={{ height: 2, background: k < page ? INK : LINE }} />)}
+          </div>
         )}
-        <button onClick={onBack} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', padding: '8px 0', minHeight: 44 }}>
-          <ArrowLeft size={13} color={G3} strokeWidth={1.5} />
-          <span style={{ fontSize: 13, color: G3, fontFamily: MONO, letterSpacing: '0.06em' }}>돌아가기</span>
-        </button>
       </div>
     </div>
   );
@@ -468,67 +530,63 @@ function ReportHeader({ page, total, labels, onBack, onPrev, onNext }: { page: n
 function Cover({ onStart, session, male = false, chapters = CHAPTERS }: { onStart: () => void; session: CustomerSession; male?: boolean; chapters?: typeof CHAPTERS }) {
   return (
     <motion.div key="cover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-      {/* 표지에 목차를 같이 얹는다 — 무엇이 담겼는지 첫 장에서 보이게 (2026-09-12).
-          사진 위에 글을 두 단으로 올리므로 전체를 조금 어둡게 깐다. */}
-      <div className="max-w-5xl mx-auto" style={{ position: 'relative', height: 'calc(100vh - 60px)', minHeight: 560, overflow: 'hidden' }}>
-        <img src={male ? MALE_COVER_IMAGE : COVER_IMAGE} alt="MERCI MOMONG Personal Hair Report" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,8,6,0.80) 0%, rgba(10,8,6,0.42) 55%, rgba(10,8,6,0.30) 100%)' }} />
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
-          <div className="max-w-5xl mx-auto px-5 lg:px-10 grid grid-cols-1 sm:grid-cols-[2.4fr_1fr] gap-8 sm:gap-10 items-end" style={{ paddingBottom: 56 }}>
-          <div>
-            <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.28em', color: 'rgba(255,255,255,0.45)', marginBottom: 20 }}>YOUR PERSONAL REPORT</p>
-            {session.customer.name && (
-              <div style={{ marginBottom: 28 }}>
-                <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.26em', color: 'rgba(255,255,255,0.35)', marginBottom: 7 }}>FOR</p>
-                <p style={{ fontSize: 22, fontWeight: 300, color: 'rgba(255,255,255,0.88)', letterSpacing: '0.04em', lineHeight: 1.2 }}>{session.customer.name}</p>
-              </div>
-            )}
-            <p style={{ fontSize: 32, fontWeight: 200, color: '#FFFFFF', letterSpacing: '-0.01em', lineHeight: 1.35, marginBottom: 10 }} className="text-[26px] lg:text-[32px]">&apos;Be yourself&apos;</p>
-            <p style={{ fontSize: 13, fontWeight: 300, color: 'rgba(255,255,255,0.55)', lineHeight: 1.7, marginBottom: 36 }}>모든 사람들이 자신의 아름다움을 발견하고<br />스스로를 사랑할 수 있도록 돕습니다.</p>
-            <button onClick={onStart} style={{ display: 'inline-flex', alignItems: 'center', gap: 12, padding: '14px 28px', background: '#FFFFFF', border: 'none', cursor: 'pointer', minHeight: 52 }}>
-              <span style={{ fontFamily: MONO, fontSize: 11, color: G1, letterSpacing: '0.14em' }}>리포트 시작하기</span>
-              <ArrowRight size={12} color={G1} strokeWidth={1.5} />
-            </button>
+      {/* 매거진 커버 (2026-12-10) — 컬러 사진 위에 잡지 제목처럼 PERSONAL HAIR REPORT.
+          글씨가 잘 보이도록 사진 전체에 검정 반투명 막(위·아래는 더 진하게)을 깐다.
+          목차는 사진 밖 흰 띠로 빼서 한 줄 칸으로 읽히게 한다. */}
+      <div className="max-w-3xl mx-auto">
+        <div style={{ position: 'relative', height: 'min(calc(100vh - 260px), 720px)', minHeight: 460, overflow: 'hidden' }}>
+          <img src={male ? MALE_COVER_IMAGE : COVER_IMAGE} alt="MERCI MOMONG Personal Hair Report" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
+          {/* 글자가 있는 위·아래만 어둡게 — 얼굴이 있는 가운데는 막 없이 사진 그대로 (2026-12-10, 전체 막은 뿌옇게 보였다) */}
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.12) 22%, rgba(0,0,0,0) 34%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.18) 76%, rgba(0,0,0,0.58) 100%)' }} />
+
+          {/* 위: 잡지 제목 */}
+          <div className="px-5 lg:px-10" style={{ position: 'absolute', top: 24, left: 0, right: 0, color: '#FFFFFF' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: MONO, fontSize: 10, letterSpacing: '0.3em', color: 'rgba(255,255,255,0.75)' }}>
+              <span>YOUR PERSONAL REPORT</span>
+              {session.customer.visitDate && <span>{session.customer.visitDate}</span>}
+            </div>
+            <h1 className="text-[44px] sm:text-[64px]" style={{ fontWeight: 200, letterSpacing: '-0.03em', lineHeight: 0.95, marginTop: 14 }}>
+              PERSONAL<br /><span style={{ fontWeight: 700 }}>HAIR REPORT</span>
+            </h1>
           </div>
 
-          {/* CONTENTS — 04장의 '이 리포트에 담긴 것' 과 같은 표를 쓴다 */}
-          <div className="hidden sm:block" style={{ paddingBottom: 6 }}>
-            <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.28em', color: 'rgba(255,255,255,0.40)', marginBottom: 14 }}>CONTENTS</p>
-            <div style={{ height: 1, background: 'rgba(255,255,255,0.22)', marginBottom: 18 }} />
-            {chapters.map((ch, i) => (
-              <div key={ch.num} style={{ marginBottom: i === chapters.length - 1 ? 0 : 22 }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                  <span style={{ fontFamily: MONO, fontSize: 8, color: 'rgba(255,255,255,0.38)' }}>{ch.num}</span>
-                  <span style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: '0.12em', color: 'rgba(255,255,255,0.92)', fontWeight: 500 }}>{ch.title}</span>
-                </div>
-                <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', margin: '3px 0 7px 22px' }}>{ch.ko}</p>
-                <ul style={{ listStyle: 'none', margin: '0 0 0 22px', padding: 0 }}>
-                  {ch.items.map(it => (
-                    <li key={it} style={{ fontSize: 11, color: 'rgba(255,255,255,0.62)', lineHeight: 1.9, display: 'flex', gap: 7 }}>
-                      <span style={{ color: 'rgba(255,255,255,0.3)' }}>·</span>{it}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          {/* 아래: 이름 · Be yourself */}
+          <div className="px-5 lg:px-10" style={{ position: 'absolute', bottom: 28, left: 0, right: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, color: '#FFFFFF' }}>
+            <div>
+              {session.customer.name && (
+                <>
+                  <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.3em', color: 'rgba(255,255,255,0.65)', marginBottom: 8 }}>FOR</p>
+                  <p style={{ fontSize: 26, fontWeight: 300, letterSpacing: '0.02em', lineHeight: 1.2 }}>{session.customer.name} 님</p>
+                </>
+              )}
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <p className="text-[18px] sm:text-[20px]" style={{ fontWeight: 300, lineHeight: 1.3 }}>&apos;Be yourself&apos;</p>
+              <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.80)', lineHeight: 1.7, marginTop: 6 }}>모든 사람이 자신의 아름다움을 발견하고<br />스스로를 사랑할 수 있도록.</p>
+            </div>
           </div>
         </div>
-      </div>
-      <div style={{ borderBottom: `1px solid ${G7}` }}>
-        <div className="max-w-5xl mx-auto px-5 lg:px-10">
-          <div style={{ borderLeft: `1px solid ${G7}`, display: 'flex' }}>
-            {[
-              { label: 'CLIENT',        value: session.customer.name || '—' },
-              { label: 'ANALYSIS DATE', value: session.customer.visitDate || '—' },
-              ...(session.customer.designerName ? [{ label: 'DESIGNER', value: session.customer.designerName }] : []),
-              { label: 'REPORT', value: `01 – ${String(chapters.length - 1).padStart(2, '0')}` },
-            ].map(r => (
-              <div key={r.label} style={{ padding: '18px 20px', borderRight: `1px solid ${G7}`, flex: 1 }}>
-                <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.22em', color: G5, marginBottom: 5 }}>{r.label}</p>
-                <p style={{ fontSize: 13, color: G1, fontWeight: 300 }}>{r.value}</p>
+
+        {/* 흰 띠: 목차 한 줄 + 날짜·디자이너 + 시작 버튼 */}
+        <div className="px-5 lg:px-10" style={{ paddingTop: 22, paddingBottom: 28, borderBottom: `1px solid ${G7}` }}>
+          <div className="grid grid-cols-2 sm:grid-flow-col sm:auto-cols-fr" style={{ borderTop: `1px solid ${G1}`, columnGap: 12 }}>
+            {chapters.map(ch => (
+              <div key={ch.num} style={{ paddingTop: 12, paddingBottom: 6 }}>
+                <p style={{ fontFamily: MONO, fontSize: 10, color: G5 }}>{ch.num}</p>
+                <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.12em', fontWeight: 600, color: G1, marginTop: 4 }}>{ch.title}</p>
+                <p style={{ fontSize: 12, color: G3, marginTop: 3 }}>{ch.ko}</p>
               </div>
             ))}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginTop: 28, flexWrap: 'wrap' }}>
+            <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.18em', color: G5, lineHeight: 1.9 }}>
+              {session.customer.visitDate && <>DATE <span style={{ color: G1 }}>{session.customer.visitDate}</span></>}
+              {session.customer.designerName && <>{session.customer.visitDate && <>&nbsp;·&nbsp;</>}DESIGNER <span style={{ color: G1 }}>{session.customer.designerName}</span></>}
+            </p>
+            <button onClick={onStart} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, height: 48, padding: '0 28px', background: '#FFFFFF', border: `1px solid ${G1}`, borderRadius: 8, cursor: 'pointer' }}>
+              <span style={{ fontSize: 14, fontWeight: 600, color: G1 }}>리포트 시작하기</span>
+              <ArrowRight size={14} color={G1} strokeWidth={1.8} />
+            </button>
           </div>
         </div>
       </div>
@@ -539,162 +597,101 @@ function Cover({ onStart, session, male = false, chapters = CHAPTERS }: { onStar
 // ── PAGE 01: YOUR IMAGE ────────────────────────────────────────────
 
 function Page01({ session, IMAP }: { session: CustomerSession; IMAP: typeof IMAP_DEFAULT }) {
-  const [openFactor, setOpenFactor] = useState<number | null>(null);
-  const { imageAnalysis } = session;
+  const { imageAnalysis, customer } = session;
   const factors = [...imageAnalysis.influenceFactors].sort((a, b) => b.score - a.score);
   const ci = imageAnalysis.coreInterpretation;
-
-  const { customer, report } = session;
+  const me = TYPE_POS[imageAnalysis.finalType];
   const hasName = !!customer.name;
   const hasDesigner = !!customer.designerName;
-  const hasReportNo = !!report?.reportNumber;
+  const reportNo = session.report?.reportNumber;
 
   return (
     <motion.div key="p1" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
       <Wrap>
-
-        {/* ── Client Information Header ────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-[3fr_2fr] gap-8 sm:gap-12 lg:gap-16" style={{ marginBottom: 56, paddingBottom: 52, borderBottom: `1px solid ${G7}` }}>
-
-          {/* Left: name block */}
+        {/* 1장 맨 위 — 예전 리포트의 고객 머리(큰 이름 왼쪽 · 날짜·디자이너 오른쪽)로 되돌림 (2026-12-10).
+            장 제목('이미지 분석') 대신 고객 이름이 첫 화면의 주인공이 되게 */}
+        <div className="grid grid-cols-1 sm:grid-cols-[3fr_2fr] gap-8 sm:gap-12" style={{ paddingBottom: 40, borderBottom: `1px solid ${INK}` }}>
           <div>
             <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.28em', color: G5, marginBottom: 16 }}>CLIENT</p>
-            <p style={{ fontSize: hasName ? 34 : 18, fontWeight: 300, color: hasName ? G1 : G5, letterSpacing: '-0.01em', lineHeight: 1.2, marginBottom: 12 }}>
+            <p style={{ fontSize: hasName ? 34 : 18, fontWeight: hasName ? 500 : 300, color: hasName ? G1 : G5, letterSpacing: '-0.01em', lineHeight: 1.2, marginBottom: 12 }}>
               {hasName ? customer.name : '고객 이름 미입력'}
             </p>
             <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: G6 }}>{session.courseLabel} PERSONAL HAIR CONSULTING</p>
           </div>
-
-          {/* Right: meta — 라벨 위 / 값 아래로 한 줄씩 쌓는다.
-              시안은 분석일과 리포트번호가 가로로 붙어 있었다. (2026-09-11)
-              오른쪽 끝으로 붙인다 — 왼쪽 CLIENT 블록과 양 끝에서 마주보게 (2026-09-12) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 0, alignItems: 'flex-end', textAlign: 'right' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'flex-end' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'flex-end', textAlign: 'right' }}>
+            <div>
+              <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.24em', color: G5, marginBottom: 6 }}>ANALYSIS DATE</p>
+              <p style={{ fontSize: 13, color: '#333333', fontWeight: 300 }}>{customer.visitDate || '—'}</p>
+            </div>
+            {reportNo && (
               <div>
-                <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.24em', color: G5, marginBottom: 6 }}>ANALYSIS DATE</p>
-                <p style={{ fontSize: 13, color: G2, fontWeight: 300 }}>{customer.visitDate || '—'}</p>
+                <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.24em', color: G5, marginBottom: 6 }}>REPORT NO.</p>
+                <p style={{ fontFamily: MONO, fontSize: 10, color: G3, letterSpacing: '0.04em' }}>{reportNo}</p>
               </div>
-              {hasReportNo && (
-                <div>
-                  <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.24em', color: G5, marginBottom: 6 }}>REPORT NO.</p>
-                  <p style={{ fontFamily: MONO, fontSize: 10, color: G3, letterSpacing: '0.04em' }}>{report!.reportNumber}</p>
-                </div>
-              )}
-              {hasDesigner && (
-                <div>
-                  <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.24em', color: G5, marginBottom: 6 }}>DESIGNER</p>
-                  <p style={{ fontSize: 13, color: G2, fontWeight: 300 }}>{customer.designerName}</p>
-                </div>
-              )}
-            </div>
+            )}
+            {hasDesigner && (
+              <div>
+                <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.24em', color: G5, marginBottom: 6 }}>DESIGNER</p>
+                <p style={{ fontSize: 13, color: '#333333', fontWeight: 300 }}>{customer.designerName}</p>
+              </div>
+            )}
           </div>
         </div>
 
-        <SectionLabel>FINAL IMAGE TYPE</SectionLabel>
-        <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, letterSpacing: '-0.01em', marginBottom: 48 }}>최종 이미지 타입</h2>
-
-        {/* 사진은 왼쪽, 타입 설명은 오른쪽 — 태블릿에서도 나란히 (2026-12-09)
-            나란히 놓일 때는 사진 높이를 글 높이에 맞춰 위(FRESH TYPE)·아래(YOUR POSITION) 끝선을 맞춘다.
-            좁은 화면에서는 위아래로 쌓이고 사진은 4:5 비율 그대로. */}
-        <div className="grid grid-cols-1 sm:grid-cols-[340px_1fr] lg:grid-cols-[400px_1fr] gap-8 sm:gap-10 lg:gap-14" style={{ marginBottom: 80, alignItems: 'stretch' }}>
-          <div className="w-full max-w-[400px] sm:max-w-none sm:h-full" style={{ background: G9 }}>
-            <img src={session.facePhotoUrl || samplePhotoFor(IMAP === MALE_IMAP ? 'male' : null)} alt="얼굴 분석" className="aspect-[4/5] sm:aspect-auto sm:h-full" style={{ width: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
-          </div>
-          <div>
-            <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: G4, marginBottom: 8 }}>{imageAnalysis.finalType} TYPE · 고유미</p>
-            <p style={{ fontSize: 64, fontWeight: 700, color: G1, letterSpacing: '-0.03em', lineHeight: 1, marginBottom: 6 }}>{imageAnalysis.finalType}</p>
-            <p style={{ fontSize: 24, fontWeight: 300, color: G3, marginBottom: 28 }}>{imageAnalysis.finalTypeKo}</p>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 28 }}>
-              {imageAnalysis.keywords.map(k => <Chip key={k} label={k} />)}
+        <Block no="01" title="최종 이미지 타입" en="FINAL TYPE">
+          {/* 사진 왼쪽 · 타입 오른쪽. 3×3 칸은 늘어나서 사진 아래 끝과 맞는다 */}
+          <div className="grid grid-cols-1 sm:grid-cols-[240px_1fr] gap-6 sm:gap-8" style={{ alignItems: 'stretch' }}>
+            <div className="relative w-full max-w-[320px] sm:max-w-none aspect-[4/5] sm:aspect-auto sm:h-full sm:min-h-[300px]" style={{ background: PAPER, borderRadius: RADIUS, overflow: 'hidden' }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={session.facePhotoUrl || samplePhotoFor(IMAP === MALE_IMAP ? 'male' : null)} alt="얼굴 분석" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
             </div>
-            <p style={{ fontSize: 15, color: G2, lineHeight: 1.85, fontWeight: 300, marginBottom: 40 }}>
-              {imapDataFor(session.imageAnalysis.finalType, IMAP).desc}
-            </p>
-            <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.18em', color: G4, marginBottom: 16 }}>IMAGE POSITION</p>
-            {[
-              { left: 'WARM', right: 'COOL', pct: imageAnalysis.warmCoolPct },
-              { left: 'SOFT', right: 'HARD', pct: imageAnalysis.softHardPct },
-            ].map(bar => (
-              <div key={bar.left} style={{ marginBottom: 14 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ fontFamily: MONO, fontSize: 8, color: G5 }}>{bar.left}</span>
-                  <span style={{ fontFamily: MONO, fontSize: 8, color: G5 }}>{bar.right}</span>
-                </div>
-                <div style={{ height: 2, background: G8, borderRadius: 2, overflow: 'hidden' }}>
-                  <motion.div style={{ height: '100%', background: G1, borderRadius: 2 }} initial={{ width: 0 }} animate={{ width: `${bar.pct}%` }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
-                </div>
+            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: MUTE, marginBottom: 6 }}>{imageAnalysis.finalType} TYPE · 고유미</p>
+              <p style={{ fontSize: 40, fontWeight: 800, color: INK, letterSpacing: '-0.02em', lineHeight: 1 }}>{imageAnalysis.finalType}</p>
+              <p style={{ fontSize: 15, fontWeight: 600, color: INK, margin: '6px 0 12px' }}>{imageAnalysis.finalTypeKo}</p>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+                {imageAnalysis.keywords.map(k => <Tag key={k} label={k} />)}
               </div>
-            ))}
-            <div style={{ paddingTop: 16, borderTop: `1px solid ${G8}`, marginTop: 8 }}>
-              <p style={{ fontFamily: MONO, fontSize: 8, color: G5, marginBottom: 4 }}>YOUR POSITION</p>
-              <p style={{ fontSize: 20, fontWeight: 600, color: G1, lineHeight: 1.2 }}>{imageAnalysis.tonePosition} × {imageAnalysis.moodPosition}</p>
-            </div>
-          </div>
-        </div>
-
-        <HDivider />
-
-        <SectionLabel>IMAGE DECISION FACTORS</SectionLabel>
-        <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, letterSpacing: '-0.01em', marginBottom: 48 }}>이미지를 결정짓는 요소</h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-10 sm:gap-10">
-          <div>
-            {factors.map((f, i) => (
-              <div key={f.key}>
-                <div className="hidden sm:flex" style={{ alignItems: 'center', gap: 12, padding: '14px 0', borderBottom: `1px solid ${G8}` }}>
-                  <span style={{ fontFamily: MONO, fontSize: 9, color: i === 0 ? GOLD : G6, width: 22, flexShrink: 0 }}>{String(i + 1).padStart(2, '0')}</span>
-                  <div style={{ width: 80, flexShrink: 0 }}>
-                    <span style={{ fontSize: 14, fontWeight: 500, color: G2 }}>{f.label}</span>
-                    <span style={{ fontFamily: MONO, fontSize: 8, color: G5, display: 'block', marginTop: 2 }}>{f.key.replace(/_/g, ' ').toUpperCase()}</span>
-                  </div>
-                  <div style={{ flex: 1, height: 2, background: G8, borderRadius: 2, overflow: 'hidden' }}>
-                    <motion.div style={{ height: '100%', background: i === 0 ? G1 : G6, borderRadius: 2 }} initial={{ width: 0 }} animate={{ width: `${f.score}%` }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
-                  </div>
-                  <span style={{ fontFamily: MONO, fontSize: 11, color: i === 0 ? G1 : G4, fontWeight: i === 0 ? 700 : 400, width: 36, textAlign: 'right', flexShrink: 0 }}>{f.score}%</span>
-                </div>
-                <div className="block sm:hidden">
-                  <button onClick={() => setOpenFactor(openFactor === i ? null : i)} style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 12, padding: '14px 0', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', borderBottom: `1px solid ${G8}`, minHeight: 56 }}>
-                    <span style={{ fontFamily: MONO, fontSize: 9, color: i === 0 ? GOLD : G6, width: 20, flexShrink: 0 }}>{String(i + 1).padStart(2, '0')}</span>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                        <span style={{ fontSize: 14, fontWeight: 500, color: G1 }}>{f.label}</span>
-                        <span style={{ fontFamily: MONO, fontSize: 10, color: i === 0 ? G1 : G4 }}>{f.score}%</span>
-                      </div>
-                      <div style={{ height: 1.5, background: G8, overflow: 'hidden', borderRadius: 2 }}>
-                        <motion.div style={{ height: '100%', background: i === 0 ? G1 : G6 }} initial={{ width: 0 }} animate={{ width: `${f.score}%` }} transition={{ duration: 0.9, delay: i * 0.05 }} />
-                      </div>
+              <p style={{ fontSize: 13, color: BODY, lineHeight: 1.7, marginBottom: 14, wordBreak: 'keep-all' }}>
+                {imapDataFor(imageAnalysis.finalType, IMAP).desc}
+              </p>
+              {/* 내 위치만 표시한 3×3 — 축 이름 없이, 내 칸만 선택 상자 모양 */}
+              <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridAutoRows: '1fr', gap: 6, minHeight: 150 }}>
+                {IMAP.flat().map((cell, i) => {
+                  const isMe = !!me && me.row === Math.floor(i / 3) && me.col === i % 3;
+                  return (
+                    <div key={cell.en} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${isMe ? INK : LINE}`, background: isMe ? PAPER : '#FFFFFF', borderRadius: RADIUS, fontSize: 10, letterSpacing: '0.08em', fontWeight: isMe ? 700 : 400, color: isMe ? INK : '#BBBBBB' }}>
+                      {cell.en.toUpperCase()}
                     </div>
-                    <ChevronDown size={14} color={G5} style={{ transform: openFactor === i ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', flexShrink: 0 }} />
-                  </button>
-                  <AnimatePresence>
-                    {openFactor === i && (
-                      <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
-                        <div style={{ padding: '12px 32px 16px' }}>
-                          <p style={{ fontSize: 14, fontWeight: 500, color: G2, marginBottom: 6 }}>{f.result}</p>
-                          <p style={{ fontSize: 13, color: G4, lineHeight: 1.7, fontWeight: 300 }}>{f.interpretation}</p>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                  );
+                })}
               </div>
-            ))}
-          </div>
-          <div className="sm:border-l sm:border-[#E2E2DE] sm:pl-8">
-            <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.18em', color: G4, marginBottom: 20 }}>CORE INTERPRETATION</p>
-            <p style={{ fontSize: 22, fontWeight: 600, color: G1, marginBottom: 16 }}>{ci.headline}</p>
-            <p style={{ fontSize: 15, color: G2, lineHeight: 1.85, fontWeight: 300, marginBottom: 32 }}>{ci.body}</p>
-            <div style={{ height: 1, background: G8, marginBottom: 24 }} />
-            <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.18em', color: G4, marginBottom: 12 }}>TOP KEYWORDS</p>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 32 }}>
-              {ci.keywords.map(k => <Chip key={k} label={k} />)}
-            </div>
-            <div style={{ padding: '20px', background: G9 }}>
-              <p style={{ fontFamily: MONO, fontSize: 8, color: G5, marginBottom: 8 }}>HAIR DIRECTION NOTE</p>
-              <p style={{ fontSize: 13, color: G3, lineHeight: 1.75, fontWeight: 300 }}>{ci.hairNote}</p>
+              <p style={{ fontSize: 11, color: MUTE, marginTop: 10 }}>
+                이미지 위치 · <b style={{ color: INK, fontWeight: 600 }}>{imageAnalysis.tonePosition} × {imageAnalysis.moodPosition}</b>
+              </p>
             </div>
           </div>
-        </div>
+        </Block>
+
+        <Block no="02" title="결정짓는 요소" en="DECISION FACTORS" last>
+          <div className="grid grid-cols-1 sm:grid-cols-[240px_1fr] gap-6 sm:gap-8" style={{ alignItems: 'center' }}>
+            <FactorRadar factors={factors} />
+            <div>
+              <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: MUTE, marginBottom: 8 }}>CORE INTERPRETATION</p>
+              <p style={{ fontSize: 17, fontWeight: 700, color: INK, marginBottom: 8, wordBreak: 'keep-all' }}>{ci.headline}</p>
+              <p style={{ fontSize: 13, color: BODY, lineHeight: 1.75, marginBottom: 12, wordBreak: 'keep-all' }}>{ci.body}</p>
+              {ci.keywords.length > 0 && (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+                  {ci.keywords.map(k => <Tag key={k} label={k} />)}
+                </div>
+              )}
+              <div style={{ padding: '12px 14px', background: PAPER, borderRadius: RADIUS }}>
+                <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.18em', color: MUTE, marginBottom: 6 }}>HAIR DIRECTION NOTE</p>
+                <p style={{ fontSize: 12.5, color: BODY, lineHeight: 1.7, wordBreak: 'keep-all' }}>{ci.hairNote}</p>
+              </div>
+            </div>
+          </div>
+        </Block>
       </Wrap>
     </motion.div>
   );
@@ -725,68 +722,77 @@ const HAIR_COLOR: Record<string, { en: string; ko: string }> = {
 type HairTone = { key: string; en: string; ko: string; colors: [string, string][] };
 const HAIR_TONES = HAIR_COLOR_PIECES as unknown as Record<string, HairTone[]>;
 
-function HairColorSection({ pc }: { pc: ReportPersonalColor }) {
-  if (!pc) return null;
-  // 고른 계절이 여럿이면 계절마다 상자 하나씩 (고른 순서)
-  const seasonIds = (pc.seasons?.length ? pc.seasons : pc.season ? [pc.season] : [])
+/** 퍼스널컬러에서 고른 계절 중 추천 헤어 컬러 표가 있는 것 (고른 순서) */
+function hairColorSeasons(pc: ReportPersonalColor): string[] {
+  if (!pc) return [];
+  return (pc.seasons?.length ? pc.seasons : pc.season ? [pc.season] : [])
     .filter(id => HAIR_COLOR[id] && HAIR_TONES[id]);
-  if (!seasonIds.length) return null;
+}
+
+function HairColorSection({ pc }: { pc: ReportPersonalColor }) {
+  const seasonIds = hairColorSeasons(pc);
+  if (!pc || !seasonIds.length) return null;
   const type = [
     ...(pc.metals ?? (pc.metal ? [pc.metal] : [])),
     ...(pc.baseTones ?? (pc.baseTone ? [pc.baseTone] : [])),
   ].map(t => t.toUpperCase());
   const tonesOf = (id: string) => pc.toneMap?.[id] ?? (id === pc.season ? pc.seasonTones ?? [] : []);
   return (
-    <div style={{ paddingTop: 72 }}>
-      <SectionLabel>PERSONAL COLOR</SectionLabel>
-      <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, marginBottom: 12 }}>어울리는 헤어 컬러</h2>
-      <p style={{ fontSize: 15, color: G4, fontWeight: 300, lineHeight: 1.65, marginBottom: 32 }}>퍼스널컬러 분석 결과에 맞춘 추천 헤어 컬러입니다.</p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-        {seasonIds.map(id => { const hc = HAIR_COLOR[id]; const tones = HAIR_TONES[id]; return (
-        <div key={id} style={{ border: `1px solid ${G7}`, background: '#FFFFFF' }}>
-          <div style={{ padding: '22px 20px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, borderBottom: `1px solid ${G7}` }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-              <span style={{ fontSize: 26, fontWeight: 300, color: G1, letterSpacing: '0.02em' }}>{hc.en}</span>
-              <span style={{ fontSize: 15, color: G2, fontWeight: 500 }}>{hc.ko}</span>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <p style={{ fontSize: 12.5, color: SUB }}>퍼스널컬러 분석 결과에 맞춘 추천 헤어 컬러예요.</p>
+      {seasonIds.map(id => { const hc = HAIR_COLOR[id]; const tones = HAIR_TONES[id]; return (
+        <div key={id} style={{ border: `1px solid ${LINE}`, borderRadius: RADIUS }}>
+          <div style={{ padding: '12px 14px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, borderBottom: `1px solid ${LINE}` }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+              <span style={{ fontSize: 16, fontWeight: 700, color: INK, letterSpacing: '0.02em' }}>{hc.en}</span>
+              <span style={{ fontSize: 12.5, color: BODY }}>{hc.ko}</span>
             </div>
-            {(() => { const meta = [...type, ...tonesOf(id).map(t => t.toUpperCase())].join(' · '); return meta && <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.14em', color: G4 }}>{meta}</span>; })()}
+            {(() => { const meta = [...type, ...tonesOf(id).map(t => t.toUpperCase())].join(' · '); return meta && <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.14em', color: MUTE }}>{meta}</span>; })()}
           </div>
-          {/* 톤 하나에 한 줄 — 실사 모발 피스(염색약 차트 모양) 4개와 컬러 이름.
-              이미지: scripts/gen-haircolor-pieces.py 가 hairColorPieces.json 으로 생성 (2026-12-07) */}
+          {/* 톤 하나에 한 줄 — 실사 모발 피스 4개와 컬러 이름 (scripts/gen-haircolor-pieces.py) */}
           {tones.map((tone, ti) => (
-            <div key={tone.key} style={{ padding: '22px 16px 18px', borderTop: ti ? `1px solid ${G7}` : undefined }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '0 4px', marginBottom: 10 }}>
-                <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.16em', color: G2 }}>{tone.en}</span>
-                <span style={{ fontSize: 12, color: G4 }}>{tone.ko}</span>
+            <div key={tone.key} style={{ padding: '12px 14px', borderTop: ti ? `1px solid ${SOFTLINE}` : undefined }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
+                <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.16em', color: INK }}>{tone.en}</span>
+                <span style={{ fontSize: 11, color: SUB }}>{tone.ko}</span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {tone.colors.map(([name], i) => (
-                  <div key={name} style={{ textAlign: 'center' }}>
+                  <div key={name} style={{ width: 66, textAlign: 'center' }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/new/haircolor/${id}-${tone.key}-${i + 1}.png`} alt={name} style={{ width: '100%', maxWidth: 130, margin: '0 auto', aspectRatio: '1 / 1', objectFit: 'contain', display: 'block' }} />
-                    <div style={{ fontSize: 12, color: G2, marginTop: 6, wordBreak: 'keep-all' }}>{name}</div>
+                    <img src={`/new/haircolor/${id}-${tone.key}-${i + 1}.png`} alt={name} style={{ width: 66, height: 66, objectFit: 'contain', display: 'block' }} />
+                    <div style={{ fontSize: 10.5, color: BODY, marginTop: 4, wordBreak: 'keep-all' }}>{name}</div>
                   </div>
                 ))}
               </div>
             </div>
           ))}
         </div>
-        ); })}
-      </div>
-      <div style={{ height: 72 }} />
+      ); })}
     </div>
   );
 }
 
-function Page02({ session, hairStyle, guideStyles = [], IMAP, male = false, personalColor = null }: {
-  /** 남자 고객 — 스타일 태그를 남자 문구로 */
+/** 퍼스널 디자인 사진 — 안내 시트에서 한 칸씩 잘라 둔 것 (public/new/design/<축>-<id>.jpg).
+ *  남자 고객은 여자 사진을 보이면 안 되므로 글자만 둔다. */
+const DESIGN_PHOTO_AXES = ['bangs', 'parting', 'length', 'curl'];
+function designPhoto(axis: string, opt: { id: string; male?: boolean }, male: boolean): string | null {
+  if (male || opt.male || !DESIGN_PHOTO_AXES.includes(axis)) return null;
+  return `/new/design/${axis}-${opt.id}.jpg`;
+}
+
+/** 이미지맵 사진 시트 위 칸 위치 — 축 교차점이 (50%, 47.5%), 한 칸이 가로 30% · 세로 24% (헤어컨설팅 화면과 같다) */
+const mapX = (col: number) => 50 + (col - 1) * 30;
+const mapY = (row: number) => 47.5 + (row - 1) * 24;
+
+function Page02({ session, IMAP, hairStyle, male = false, personalColor = null }: {
+  /** 남자 고객 — 스타일 태그를 남자 문구로, 디자인 사진은 빼고 */
   male?: boolean;
   session: CustomerSession;
   /** 고객 성별에 맞는 3×3 표 (imapFor) */
   IMAP: typeof IMAP_DEFAULT;
-  /** 헤어컨설팅에서 고른 스타일 5축 */
+  /** 헤어컨설팅에서 고른 스타일 축 */
   hairStyle: HairConsultingData['style'] | null;
-  guideStyles?: HairStyleKey[];
   personalColor?: ReportPersonalColor;
 }) {
   const [clickedCell, setClickedCell] = useState<{ row: number; col: number } | null>(null);
@@ -794,288 +800,188 @@ function Page02({ session, hairStyle, guideStyles = [], IMAP, male = false, pers
   const { imageDirection, hairCondition } = session;
   const CURRENT = TYPE_POS[imageDirection.currentImage.type] ?? { row: 1, col: 2 };
   const DESIRED = TYPE_POS[imageDirection.desiredImage.type] ?? { row: 1, col: 1 };
+  const sameCell = CURRENT.row === DESIRED.row && CURRENT.col === DESIRED.col;
+  const hasDesired = imageDirection.desiredImage.type !== imageDirection.currentImage.type;
 
   const conditions = [
-    { id: 'damage',    en: 'DAMAGE',    ko: '손상도',    ...hairCondition.damage },
-    { id: 'thickness', en: 'THICKNESS', ko: '모발 굵기', ...hairCondition.thickness },
-    { id: 'density',   en: 'DENSITY',   ko: '모발 숱',   ...hairCondition.density },
-    { id: 'texture',   en: 'TEXTURE',   ko: '곱슬 정도', ...hairCondition.texture },
+    { id: 'damage',    en: 'DAMAGE',    ko: '손상도', ...hairCondition.damage },
+    { id: 'thickness', en: 'THICKNESS', ko: '굵기',   ...hairCondition.thickness },
+    { id: 'density',   en: 'DENSITY',   ko: '숱',     ...hairCondition.density },
+    { id: 'texture',   en: 'TEXTURE',   ko: '곱슬',   ...hairCondition.texture },
   ];
+  const hasColor = hairColorSeasons(personalColor).length > 0;
+  const tagChip = (label: string, solid: boolean) => (
+    <span style={{ position: 'absolute', top: -8, right: 6, fontSize: 9, fontWeight: 700, padding: '1px 5px', borderRadius: 3, background: solid ? INK : '#FFFFFF', color: solid ? '#FFFFFF' : INK, border: `1px solid ${INK}`, lineHeight: 1.3 }}>{label}</span>
+  );
+  const COLS = '56px repeat(3, 1fr)';
 
   return (
     <motion.div key="p2" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
       <Wrap>
-        <SectionLabel>IMAGE MAP</SectionLabel>
-        <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, letterSpacing: '-0.01em', marginBottom: 48 }}>현재 이미지와 원하는 이미지</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-[3fr_2fr] gap-10 sm:gap-12 lg:gap-16 items-stretch">
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', marginBottom: 6, paddingLeft: 40 }}>
-              {['Warm', 'Neutral', 'Cool'].map(c => <div key={c} style={{ flex: 1, textAlign: 'center', fontFamily: MONO, fontSize: 8, color: G6, letterSpacing: '0.12em' }}>{c}</div>)}
-            </div>
-            <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-              <div style={{ width: 40, display: 'flex', flexDirection: 'column', justifyContent: 'space-around' }}>
-                {['Soft', 'Natural', 'Hard'].map(r => <div key={r} style={{ fontFamily: MONO, fontSize: 7, color: G6, writingMode: 'vertical-rl', transform: 'rotate(180deg)', letterSpacing: '0.12em', alignSelf: 'center', padding: '14px 0' }}>{r}</div>)}
-              </div>
-              <div style={{ flex: 1, border: `1px solid ${G7}`, display: 'flex', flexDirection: 'column', position: 'relative' }}>
-                {/* 현재 → 원하는 이미지 연결 화살표. 칸이 다를 때만 그린다. (2026-09-12)
-                    예전에는 두 칸에 점만 찍혀 있어 어디서 어디로 가는지 안 보였다. */}
-                {CURRENT.row !== DESIRED.row || CURRENT.col !== DESIRED.col ? (
-                  <svg
-                    viewBox="0 0 300 300" preserveAspectRatio="none"
-                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 2 }}
-                  >
-                    <defs>
-                      <marker id="rep-imap-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-                        <path d="M0 1 L5.5 3.5 L0 6" fill="none" stroke={GOLD} strokeWidth="1.4" />
-                      </marker>
-                    </defs>
-                    <line
-                      x1={CURRENT.col * 100 + 50} y1={CURRENT.row * 100 + 50}
-                      x2={DESIRED.col * 100 + 50} y2={DESIRED.row * 100 + 50}
-                      stroke={GOLD} strokeWidth="1.6" strokeDasharray="5 4"
-                      markerEnd="url(#rep-imap-arrow)" vectorEffect="non-scaling-stroke"
-                    />
-                  </svg>
-                ) : null}
-                {[0, 1, 2].map(row => (
-                  <div key={row} style={{ display: 'flex', flex: 1 }}>
-                    {[0, 1, 2].map(col => {
-                      const cell = IMAP[row][col];
-                      const isCur = row === CURRENT.row && col === CURRENT.col;
-                      const isDes = row === DESIRED.row && col === DESIRED.col;
-                      const isCl = clickedCell?.row === row && clickedCell?.col === col;
-                      return (
-                        <button key={col} onClick={() => setClickedCell(isCl ? null : { row, col })} style={{ flex: 1, border: 'none', borderRight: col < 2 ? `1px solid ${G8}` : 'none', borderBottom: row < 2 ? `1px solid ${G8}` : 'none', padding: '18px 8px', cursor: 'pointer', background: isCur ? '#EEEDE8' : isDes ? 'rgba(184,150,60,0.06)' : '#FFFFFF', position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 96 }}>
-                          {isCur && <div style={{ position: 'absolute', top: 8, right: 8, width: 8, height: 8, borderRadius: '50%', background: G1 }} />}
-                          {isDes && <div style={{ position: 'absolute', top: 8, right: 8, width: 8, height: 8, borderRadius: '50%', background: GOLD }} />}
-                          <span style={{ fontFamily: MONO, fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', color: isCur ? G1 : isDes ? '#7A6020' : G5 }}>{cell.en}</span>
-                          <span style={{ fontSize: 11, fontWeight: 300, color: isCur ? G3 : isDes ? '#9A7C2A' : G6 }}>{cell.ko}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <AnimatePresence>
-              {clickedCell && (
-                <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-                  <div style={{ padding: '14px 16px', background: G9, border: `1px solid ${G7}`, marginTop: 12 }}>
-                    <p style={{ fontFamily: MONO, fontSize: 8, color: G5, marginBottom: 6 }}>{IMAP[clickedCell.row][clickedCell.col].en} · {IMAP[clickedCell.row][clickedCell.col].ko}</p>
-                    <p style={{ fontSize: 13, color: G2, lineHeight: 1.7, fontWeight: 300 }}>{IMAP[clickedCell.row][clickedCell.col].desc}</p>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+        <ChapterHead no="02" en="HAIR DIRECTION" title="헤어 방향 & 디자인" desc="지금 이미지와 원하는 이미지의 차이, 그 차이를 메울 모질 상태와 세부 디자인" />
+
+        <Block no="01" title="이미지 지도" en="IMAGE MAP">
+          {/* 글로 된 3×3 — 지금(실선) · 원하는(점선) */}
+          <div style={{ display: 'grid', gridTemplateColumns: COLS, gap: 6, alignItems: 'stretch' }}>
+            <div />
+            {['WARM', 'NEUTRAL', 'COOL'].map(c => <div key={c} style={{ textAlign: 'center', fontFamily: MONO, fontSize: 9, letterSpacing: '0.12em', color: MUTE }}>{c}</div>)}
+            {[0, 1, 2].map(row => (
+              <React.Fragment key={row}>
+                <div style={{ display: 'flex', alignItems: 'center', fontFamily: MONO, fontSize: 9, letterSpacing: '0.1em', color: MUTE }}>{['SOFT', 'NATURAL', 'HARD'][row]}</div>
+                {[0, 1, 2].map(col => {
+                  const cell = IMAP[row][col];
+                  const isCur = row === CURRENT.row && col === CURRENT.col;
+                  const isDes = hasDesired && !sameCell && row === DESIRED.row && col === DESIRED.col;
+                  const isCl = clickedCell?.row === row && clickedCell?.col === col;
+                  return (
+                    <button key={col} onClick={() => setClickedCell(isCl ? null : { row, col })}
+                      style={{ position: 'relative', padding: '10px 4px', minHeight: 50, cursor: 'pointer', borderRadius: RADIUS, background: isCur ? PAPER : '#FFFFFF', border: isCur ? `1px solid ${INK}` : isDes ? `1px dashed ${INK}` : `1px solid ${LINE}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+                      {isCur && tagChip('지금', true)}
+                      {isDes && tagChip('원하는', false)}
+                      <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', color: isCur || isDes ? INK : '#444444' }}>{cell.en.toUpperCase()}</span>
+                      <span style={{ fontSize: 10, color: SUB }}>{cell.ko}</span>
+                    </button>
+                  );
+                })}
+              </React.Fragment>
+            ))}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ padding: '20px', border: `1px solid ${G7}` }}>
-              <p style={{ fontFamily: MONO, fontSize: 8, color: G4, marginBottom: 8 }}>CURRENT IMAGE</p>
-              <p style={{ fontSize: 22, fontWeight: 700, color: G1, marginBottom: 4 }}>{imageDirection.currentImage.type}</p>
-              <p style={{ fontSize: 13, color: G4, marginBottom: 12 }}>{imageDirection.currentImage.label} · {imageDirection.currentImage.tone} × {imageDirection.currentImage.mood}</p>
-              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                {imageDirection.currentImage.keywords.map(k => <Chip key={k} label={k} muted />)}
-              </div>
-            </div>
-            {imageDirection.desiredImage.type !== imageDirection.currentImage.type ? (
-              <div style={{ padding: '20px', border: `1px solid rgba(184,150,60,0.3)`, background: 'rgba(184,150,60,0.03)' }}>
-                <p style={{ fontFamily: MONO, fontSize: 8, color: GOLD, marginBottom: 8 }}>DESIRED IMAGE</p>
-                <p style={{ fontSize: 22, fontWeight: 700, color: '#7A6020', marginBottom: 4 }}>{imageDirection.desiredImage.type}</p>
-                <p style={{ fontSize: 13, color: '#9A7C2A', marginBottom: 12 }}>{imageDirection.desiredImage.label} · {imageDirection.desiredImage.tone} × {imageDirection.desiredImage.mood}</p>
-                <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                  {imageDirection.desiredImage.keywords.map(k => <Chip key={k} label={k} muted />)}
+          <AnimatePresence>
+            {clickedCell && (
+              <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+                <div style={{ padding: '10px 12px', background: PAPER, borderRadius: RADIUS, marginTop: 10, marginLeft: 62 }}>
+                  <p style={{ fontFamily: MONO, fontSize: 9, color: MUTE, marginBottom: 4 }}>{IMAP[clickedCell.row][clickedCell.col].en} · {IMAP[clickedCell.row][clickedCell.col].ko}</p>
+                  <p style={{ fontSize: 12.5, color: BODY, lineHeight: 1.7 }}>{IMAP[clickedCell.row][clickedCell.col].desc}</p>
                 </div>
-              </div>
-            ) : (
-              <div style={{ padding: '20px', border: `1px solid ${G7}`, background: G9 }}>
-                <p style={{ fontFamily: MONO, fontSize: 8, color: G5, marginBottom: 8 }}>DESIRED IMAGE</p>
-                <p style={{ fontSize: 14, color: G4, fontWeight: 300 }}>원하는 이미지를 선택해주세요</p>
-              </div>
+              </motion.div>
             )}
-            <div style={{ padding: '20px', borderLeft: `2px solid ${GOLD}`, background: 'rgba(184,150,60,0.04)' }}>
-              <p style={{ fontFamily: MONO, fontSize: 8, color: GOLD, marginBottom: 8 }}>YOUR GAP</p>
-              <p style={{ fontSize: 14, color: G2, lineHeight: 1.75, fontWeight: 300 }}>{imageDirection.gapSummary}</p>
+          </AnimatePresence>
+
+          {/* 지금 → 원하는 — 맵 칸에 맞춰 첫째 · 셋째 칸 */}
+          <div style={{ display: 'grid', gridTemplateColumns: COLS, gap: 6, marginTop: 14 }}>
+            <div />
+            <div style={{ border: `1px solid ${LINE}`, borderRadius: RADIUS, padding: '10px 12px' }}>
+              <p style={{ fontSize: 10, color: MUTE }}>지금</p>
+              <p style={{ fontSize: 14, fontWeight: 700, color: INK, margin: '2px 0' }}>{imageDirection.currentImage.type}</p>
+              <p style={{ fontSize: 11, color: SUB }}>{imageDirection.currentImage.label}</p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: MUTE, fontSize: 16 }}>→</div>
+            <div style={{ border: `1px solid ${hasDesired ? INK : LINE}`, borderRadius: RADIUS, padding: '10px 12px' }}>
+              <p style={{ fontSize: 10, color: MUTE }}>원하는</p>
+              {hasDesired ? (
+                <>
+                  <p style={{ fontSize: 14, fontWeight: 700, color: INK, margin: '2px 0' }}>{imageDirection.desiredImage.type}</p>
+                  <p style={{ fontSize: 11, color: SUB }}>{imageDirection.desiredImage.label}</p>
+                </>
+              ) : (
+                <p style={{ fontSize: 12, color: MUTE, marginTop: 4 }}>지금 이미지 유지</p>
+              )}
             </div>
           </div>
-        </div>
+          <p style={{ fontSize: 12.5, color: BODY, lineHeight: 1.7, margin: '12px 0 0 62px', wordBreak: 'keep-all' }}>
+            <b style={{ color: INK }}>GAP</b> · {imageDirection.gapSummary}
+          </p>
 
+          {/* 헤어 이미지맵 — 사진 시트 위에 지금(실선) · 원하는(점선) */}
+          <div style={{ position: 'relative', marginTop: 18, border: `1px solid ${LINE}`, borderRadius: RADIUS, overflow: 'hidden' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={male ? '/new/male/hair-map-37.png' : '/new/hair-map-37.png'} alt="헤어 이미지맵" style={{ width: '100%', display: 'block' }} />
+            {hasDesired && !sameCell && (
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
+                <line x1={mapX(CURRENT.col)} y1={mapY(CURRENT.row)} x2={mapX(DESIRED.col)} y2={mapY(DESIRED.row)} stroke={INK} strokeWidth={1.5} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
+              </svg>
+            )}
+            {[
+              { pos: CURRENT, label: '지금', solid: true, show: true },
+              { pos: DESIRED, label: '원하는', solid: false, show: hasDesired && !sameCell },
+            ].filter(m => m.show).map(m => (
+              <div key={m.label} style={{ position: 'absolute', left: `${mapX(m.pos.col)}%`, top: `${mapY(m.pos.row)}%`, transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}>
+                <div style={{ width: 34, height: 34, borderRadius: '50%', border: `2px ${m.solid ? 'solid' : 'dashed'} ${INK}`, boxShadow: '0 0 0 2px rgba(255,255,255,0.9)' }} />
+                <span style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', whiteSpace: 'nowrap', fontSize: 9, fontWeight: 700, padding: '1px 5px', borderRadius: 3, background: m.solid ? INK : '#FFFFFF', color: m.solid ? '#FFFFFF' : INK, border: `1px solid ${INK}` }}>{m.label}</span>
+              </div>
+            ))}
+          </div>
+          <p style={{ fontSize: 10.5, color: MUTE, marginTop: 8 }}>HAIR IMAGE MAP · 지금 이미지(실선)에서 원하는 이미지(점선)로 가는 헤어 스타일</p>
+        </Block>
 
-        {/* ── STYLE GUIDE REFERENCE ────────────────────────────────── */}
-        {guideStyles.length > 0 && (
-          <>
-            <HDivider />
-            <div className="grid grid-cols-1 lg:grid-cols-2" style={{ gap: 0, border: `1px solid ${G7}` }}>
-
-              {/* Left: keyword grid */}
-              <div style={{ borderRight: `1px solid ${G7}`, padding: '32px 28px 28px' }}>
-                <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: G3, marginBottom: 2 }}>STYLE CONSULTING</p>
-                <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.18em', color: G5, marginBottom: 24 }}>HAIR STYLE GUIDE</p>
-
-                {/* 3×3 IMAP keyword grid */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, background: G7 }}>
-                  {IMAP.flat().map(cell => {
-                    const hKey = (Object.entries(STYLE_TO_TYPE) as [HairStyleKey, string][]).find(([, v]) => v === cell.en)?.[0];
-                    const isSel = hKey ? guideStyles.includes(hKey) : false;
-                    return (
-                      <div
-                        key={cell.en}
-                        style={{
-                          background: isSel ? G9 : '#FFFFFF',
-                          padding: '18px 8px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: 4,
-                          minHeight: 72,
-                          position: 'relative',
-                        }}
-                      >
-                        {isSel && (
-                          <div style={{
-                            position: 'absolute',
-                            inset: 6,
-                            border: `1.5px solid ${G3}`,
-                            borderRadius: '50%',
-                            pointerEvents: 'none',
-                          }} />
-                        )}
-                        <span style={{
-                          fontSize: 13,
-                          fontWeight: isSel ? 500 : 300,
-                          color: isSel ? G1 : G5,
-                          letterSpacing: '-0.01em',
-                        }}>{cell.en.toLowerCase()}</span>
-                        <span style={{
-                          fontSize: 10,
-                          color: isSel ? G3 : G6,
-                          fontWeight: 300,
-                        }}>{cell.ko}</span>
-                      </div>
-                    );
-                  })}
+        <Block no="02" title="모질 분석" en="HAIR CONDITION">
+          <div className="grid grid-cols-1 sm:grid-cols-2" style={{ columnGap: 18, rowGap: 12 }}>
+            {conditions.map(c => (
+              <div key={c.id} style={{ display: 'grid', gridTemplateColumns: '66px 1fr', columnGap: 12, alignItems: 'start' }}>
+                <div style={{ width: 66, height: 66, borderRadius: RADIUS, overflow: 'hidden', background: PAPER }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {c.photo && <img src={c.photo} alt={c.level} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
                 </div>
-
-                {/* Bottom: selected style names */}
-                <div style={{ marginTop: 20, paddingTop: 16, borderTop: `1px solid ${G8}`, display: 'flex', alignItems: 'baseline', gap: 16, flexWrap: 'wrap' }}>
-                  <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.18em', color: G5, flexShrink: 0 }}>FIND YOUR STYLE</p>
-                  <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                    {guideStyles.map(k => (
-                      <span key={k} style={{ fontSize: 16, fontWeight: 600, color: G1, letterSpacing: '-0.01em' }}>
-                        {STYLE_MAP[k].en}
-                        <span style={{ fontSize: 12, color: G4, fontWeight: 300, marginLeft: 6 }}>{STYLE_MAP[k].ko}</span>
-                      </span>
-                    ))}
-                  </div>
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ fontSize: 10, color: MUTE, letterSpacing: '0.04em' }}>{c.ko} · {c.en}</p>
+                  <p style={{ fontSize: 14, fontWeight: 700, color: c.photo ? INK : '#BBBBBB', marginTop: 2 }}>{c.level}</p>
+                  <StepBar step={c.step} />
+                  <p style={{ fontSize: 11, color: SUB, lineHeight: 1.5, whiteSpace: 'pre-line', wordBreak: 'keep-all' }}>{c.impact.replace(/\n/g, ' ')}</p>
                 </div>
               </div>
+            ))}
+          </div>
+        </Block>
 
-              {/* Right: photo(s) with overlay */}
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ padding: '20px 24px 12px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: `1px solid ${G8}` }}>
-                  <div style={{ flex: 1, height: 1, background: G8 }} />
-                  <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.18em', color: G5, flexShrink: 0 }}>FIND YOUR STYLE</p>
-                </div>
-                <div style={{ flex: 1, display: 'grid', gridTemplateColumns: guideStyles.length > 1 ? 'repeat(2, 1fr)' : '1fr', gap: 1, background: G7 }}>
-                  {guideStyles.map(key => {
-                    const s = STYLE_MAP[key];
-                    return (
-                      <div key={key} style={{ position: 'relative', aspectRatio: guideStyles.length > 1 ? '3/4' : '4/3', overflow: 'hidden' }}>
-                        <img src={s.img} alt={s.en} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                        <div style={{
-                          position: 'absolute',
-                          inset: 0,
-                          background: 'linear-gradient(to top, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.1) 50%, transparent 100%)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          justifyContent: 'flex-end',
-                          padding: '20px 18px',
-                        }}>
-                          <p style={{ fontSize: guideStyles.length > 1 ? 22 : 28, fontWeight: 300, color: '#FFFFFF', letterSpacing: '-0.01em', lineHeight: 1.2 }}>{s.en}</p>
-                          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', fontWeight: 300, marginTop: 4 }}>{s.ko}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                {/* Note for first selected style */}
-                <div style={{ padding: '16px 24px', borderTop: `1px solid ${G8}` }}>
-                  <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.18em', color: G5, marginBottom: 6 }}>STYLE NOTE</p>
-                  <p style={{ fontSize: 12, color: G3, lineHeight: 1.7, fontWeight: 300 }}>{STYLE_MAP[guideStyles[0]].note}</p>
-                </div>
-              </div>
-
-            </div>
-          </>
+        {hasColor && (
+          <Block no="03" title="어울리는 헤어 컬러" en="PERSONAL COLOR">
+            <HairColorSection pc={personalColor} />
+          </Block>
         )}
 
-        <HDivider />
-
-        <SectionLabel>HAIR CONDITION</SectionLabel>
-        <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, marginBottom: 48 }}>모질 분석</h2>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: G7, border: `1px solid ${G7}` }}>
-          {conditions.map(c => (
-            <div key={c.id} style={{ background: '#FFFFFF', display: 'grid', gridTemplateColumns: '88px 1fr' }}>
-              <div style={{ padding: '22px 14px', borderRight: `1px solid ${G7}`, background: G9, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 3 }}>
-                <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.14em', color: G4 }}>{c.en}</p>
-                <p style={{ fontSize: 13, color: G2, fontWeight: 500 }}>{c.ko}</p>
-              </div>
-              <div style={{ padding: '22px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-                <span style={{ fontSize: 18, fontWeight: 500, color: G1, letterSpacing: '-0.01em' }}>{c.level}</span>
-                <p style={{ fontSize: 12, color: G5, lineHeight: 1.55, fontWeight: 300, maxWidth: 280, textAlign: 'right' }}>{c.impact}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <HDivider />
-
-        <HairColorSection pc={personalColor} />
-
-        <SectionLabel>PERSONAL DESIGN</SectionLabel>
-        <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, marginBottom: 12 }}>퍼스널 헤어 디자인</h2>
-        <p style={{ fontSize: 15, color: G4, fontWeight: 300, lineHeight: 1.65, marginBottom: 40 }}>얼굴 이미지 + 원하는 이미지 + 모질 상태를 함께 반영한 세부 디자인입니다.</p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: G7, border: `1px solid ${G7}` }}>
-          {DESIGN_AXES.map(({ key, en, label, opts }) => {
-            // 축마다 여러 개를 고를 수 있다 — 고른 순서대로 나란히 적는다 (2026-09-12)
-            const picked = styleIds(hairStyle?.[key])
-              .map(id => opts.find(o => o.id === id))
-              .filter((o): o is NonNullable<typeof o> => !!o);
-            const tags = [...new Set(picked.flatMap(o => tagsFor(key, o, male)))];
-            if (key === 'weight' && !picked.length) return null;
-            return (
-              <div key={key} style={{ background: '#FFFFFF', display: 'grid', gridTemplateColumns: '88px 1fr' }}>
-                <div style={{ padding: '22px 14px', borderRight: `1px solid ${G7}`, background: G9, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 3 }}>
-                  <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.14em', color: G4 }}>{en}</p>
-                  <p style={{ fontSize: 13, color: G2, fontWeight: 500 }}>{label}</p>
-                </div>
-                <div style={{ padding: '22px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+        <Block no={hasColor ? '04' : '03'} title="퍼스널 디자인" en="PERSONAL DESIGN" last>
+          {/* 항목마다 한 줄 — 고른 스타일 사진을 나란히. 한 항목에 여러 개 골라도 된다 */}
+          <div className="grid grid-cols-1 sm:grid-cols-2" style={{ columnGap: 18 }}>
+            {DESIGN_AXES.map(({ key, en, label, opts }) => {
+              const picked = styleIds(hairStyle?.[key])
+                .map(id => (opts as { id: string; label: string; tags: string[]; male?: boolean; code?: string }[]).find(o => o.id === id))
+                .filter((o): o is NonNullable<typeof o> => !!o);
+              if (key === 'weight' && !picked.length) return null;
+              const tags = [...new Set(picked.flatMap(o => tagsFor(key, o, male)))];
+              return (
+                <div key={key} style={{ padding: '10px 0', borderBottom: `1px solid ${SOFTLINE}` }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: INK, flexShrink: 0 }}>{label}</span>
+                    <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.12em', color: MUTE }}>{en}</span>
+                    {tags.length > 0 && <span style={{ flex: 1, minWidth: 0, fontSize: 10.5, color: SUB, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tags.map(t => `#${t}`).join(' ')}</span>}
+                    {picked.length > 0 && <span style={{ marginLeft: 'auto', flexShrink: 0, fontSize: 9.5, color: MUTE, border: `1px solid ${LINE}`, borderRadius: 3, padding: '1px 5px' }}>{picked.length}개 선택</span>}
+                  </div>
                   {picked.length ? (
-                    <>
-                      <span style={{ fontSize: 18, fontWeight: 500, color: G1, letterSpacing: '-0.01em' }}>
-                        {picked.map(o => o.label).join(' · ')}
-                      </span>
-                      <p style={{ fontSize: 12, color: G5, lineHeight: 1.55, fontWeight: 300, maxWidth: 280, textAlign: 'right' }}>
-                        {tags.map(t => `#${t}`).join(' ')}
-                      </p>
-                    </>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {picked.map(o => {
+                        const photo = designPhoto(key, o, male);
+                        const swatch = key === 'color' ? o.code : undefined;
+                        if (!photo && !swatch) {
+                          return <span key={o.id} style={{ fontSize: 12, fontWeight: 600, color: INK, padding: '5px 10px', border: `1px solid ${INK}`, background: PAPER, borderRadius: RADIUS }}>{o.label}</span>;
+                        }
+                        return (
+                          <div key={o.id} style={{ width: 66 }}>
+                            {/* 같은 틀(2:3) · 위쪽 기준 — 어떤 사진이 와도 머리 위치가 맞는다 */}
+                            <div style={{ aspectRatio: '2 / 3', borderRadius: RADIUS, overflow: 'hidden', background: swatch ?? PAPER }}>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              {photo && <img src={photo} alt={o.label} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 0%', display: 'block' }} />}
+                            </div>
+                            <p style={{ fontSize: 10.5, fontWeight: 600, color: INK, marginTop: 4, wordBreak: 'keep-all' }}>{o.label}</p>
+                          </div>
+                        );
+                      })}
+                    </div>
                   ) : (
-                    <span style={{ fontSize: 14, color: G6, fontWeight: 300 }}>이번 컨설팅에서 선택하지 않았습니다</span>
+                    <p style={{ fontSize: 12, color: '#BBBBBB' }}>이번 컨설팅에서 선택하지 않았어요</p>
                   )}
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </Block>
       </Wrap>
     </motion.div>
   );
 }
 
 /**
- * 퍼스널 디자인 5축 — 헤어컨설팅 화면에서 디자이너가 고른 값을 그대로 싣는다.
- * 시안은 BEST/GOOD/CAUTION 등급표가 박혀 있었는데, 실제로는 화면에서 이미 하나를
- * 고르므로 그 값과 태그를 보여주는 게 맞다. (2026-09-11)
+ * 퍼스널 디자인 축 — 헤어컨설팅 화면에서 디자이너가 고른 값을 그대로 싣는다.
+ * 축마다 여러 개를 고를 수 있다 (2026-09-12)
  */
 const DESIGN_AXES = [
   { key: 'bangs'   as const, en: 'BANGS',  label: '앞머리', opts: BANGS_OPTIONS },
@@ -1096,7 +1002,6 @@ function PhotoSlot({ label, sub, photo, setPhoto, inputRef }: {
   setPhoto: (url: string) => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
 }) {
-  const isBefore = label === 'BEFORE';
   const [cameraOpen, setCameraOpen] = useState(false);
   return (
     <div>
@@ -1116,13 +1021,13 @@ function PhotoSlot({ label, sub, photo, setPhoto, inputRef }: {
         }}
       />
       <button onClick={() => setCameraOpen(true)}
-        style={{ display: 'block', width: '100%', border: `1px solid ${G7}`, background: photo ? 'none' : G9, cursor: 'pointer', position: 'relative', aspectRatio: '3/4', overflow: 'hidden', padding: 0 }}>
+        style={{ display: 'block', width: '100%', border: `1px solid ${G7}`, borderRadius: 4, background: photo ? 'none' : G9, cursor: 'pointer', position: 'relative', aspectRatio: '3/4', overflow: 'hidden', padding: 0 }}>
         {photo ? (
           <>
             <img src={photo} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,8,6,0.55) 0%, transparent 45%)' }} />
             <div style={{ position: 'absolute', top: 16, left: 16 }}>
-              <span style={{ fontFamily: MONO, fontSize: 9, padding: '5px 12px', background: isBefore ? 'rgba(17,17,17,0.75)' : 'rgba(184,150,60,0.85)', color: '#FFFFFF', letterSpacing: '0.14em' }}>{label}</span>
+              <span style={{ fontFamily: MONO, fontSize: 9, padding: '5px 12px', background: 'rgba(17,17,17,0.75)', color: '#FFFFFF', letterSpacing: '0.14em' }}>{label}</span>
             </div>
             <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '16px 20px' }}>
               <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginBottom: 4 }}>{sub}</p>
@@ -1135,7 +1040,7 @@ function PhotoSlot({ label, sub, photo, setPhoto, inputRef }: {
               <ArrowRight size={16} color={G6} style={{ transform: 'rotate(-45deg)' }} strokeWidth={1.5} />
             </div>
             <div style={{ textAlign: 'center' }}>
-              <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.16em', color: isBefore ? G3 : GOLD, marginBottom: 6 }}>{label}</p>
+              <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.16em', color: G3, marginBottom: 6 }}>{label}</p>
               <p style={{ fontSize: 13, color: G5, fontWeight: 300 }}>{sub} 사진 추가</p>
             </div>
           </div>
@@ -1145,20 +1050,16 @@ function PhotoSlot({ label, sub, photo, setPhoto, inputRef }: {
   );
 }
 
-// ── NEXT DIRECTION items (shared by Page03 + Page04) ──────────────
-const NEXT_ITEMS = [
-  { id: 'length',   en: 'LENGTH',   ko: '길이 변화',   options: ['유지', '롱', '미디움', '단발', '숏'] },
-  { id: 'bangs',    en: 'BANG',     ko: '앞머리 변화', options: ['유지', '시스루뱅', '풀뱅', '처피뱅', '사이드뱅', '스틱뱅'] },
-  { id: 'color',    en: 'COLOR',    ko: '컬러 변화',   options: ['유지', '톤업', '톤다운', '컬러변경', '탈색'] },
-  { id: 'perm',     en: 'PERM',     ko: '컬 / 볼륨',   options: ['유지', 'C컬', 'CS컬', '볼륨매직', '웨이브'] },
-  { id: 'recovery', en: 'RECOVERY', ko: '손상 회복',   options: ['홈케어', '클리닉 진행'] },
-  { id: 'image',    en: 'IMAGE',    ko: '이미지 변화', options: ['새로운 디자인', '이미지 재분석'] },
-];
+// ── NEXT DIRECTION items — 화면(NextDirection)과 같은 표. 남자 고객은 남자 머리 이름 (2026-12-09)
+const nextItemsFor = (gender?: string | null) =>
+  directionItemsFor(gender).map(d => ({ id: d.id as string, en: d.en, ko: d.label, options: d.options }));
 
 // ── PAGE 03: NEXT DIRECTION ────────────────────────────────────────
 
-function Page03({ session, cycleData = null, subSel, setSubSel, memos = {}, beforePhoto = null, afterPhoto = null, onBeforePhotoChange, onAfterPhotoChange, forPrint = false }: {
+function Page03({ session, chapterNo = '03', cycleData = null, subSel, setSubSel, memos = {}, beforePhoto = null, afterPhoto = null, onBeforePhotoChange, onAfterPhotoChange, forPrint = false }: {
   session: CustomerSession;
+  /** 장 번호 — 퍼스널컬러 · 체형 장이 끼면 뒤로 밀린다 */
+  chapterNo?: string;
   cycleData?: CycleData | null;
   subSel: Record<string, string>;
   setSubSel: (s: Record<string, string>) => void;
@@ -1168,19 +1069,21 @@ function Page03({ session, cycleData = null, subSel, setSubSel, memos = {}, befo
   afterPhoto?: string | null;
   onBeforePhotoChange?: (url: string | null) => void;
   onAfterPhotoChange?: (url: string | null) => void;
-  /** PDF 캡쳐본. 저장·공유 버튼은 인쇄물에 들어갈 이유가 없다 (2026-09-12) */
+  /** PDF 캡쳐본. 고르는 목록은 인쇄물에 들어갈 이유가 없다 (2026-09-12) */
   forPrint?: boolean;
 }) {
   const [openItem, setOpenItem] = useState<string | null>(null);
+  const NEXT_ITEMS = nextItemsFor(cycleData?.gender);
   // 시술별 관리방법 토글 — 화면(NextDirection)과 같은 방식 (2026-09-12)
   const [openCare, setOpenCare] = useState<string | null>(null);
   const beforeInputRef = React.useRef<HTMLInputElement>(null);
   const afterInputRef = React.useRef<HTMLInputElement>(null);
 
-  const selectedIds = Object.keys(subSel).filter(k => subSel[k] && subSel[k] !== '유지');
-  const { todayDesign, cyclePlan } = session;
+  const isPicked = (id: string) => !!subSel[id] && subSel[id] !== '유지';
+  const { cyclePlan } = session;
+  const memoLines = NEXT_ITEMS.filter(i => memos[i.id]).map(i => ({ id: i.id, ko: i.ko, memo: memos[i.id] }));
+  const openDef = NEXT_ITEMS.find(i => i.id === openItem);
 
-  // AFTER CARE data derived from cycleData
   const reportServices = (cycleData?.todayServices ?? []) as ServiceKey[];
   const homeCare: string[] = (() => {
     const seen = new Set<string>();
@@ -1193,309 +1096,162 @@ function Page03({ session, cycleData = null, subSel, setSubSel, memos = {}, befo
     return tips.slice(0, 5);
   })();
 
+  const nc = cycleData?.nextCare;
+  const nd = cycleData?.nextDesign;
+  const fmtWeeks = (min: number, max: number) => (min === max ? `약 ${min}주 후` : `${min}–${max}주 후`);
+  const mono9: React.CSSProperties = { fontFamily: MONO, fontSize: 9, letterSpacing: '0.18em', color: MUTE };
+
   return (
     <motion.div key="p3" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
       <Wrap>
-        <SectionLabel>WHAT&apos;S NEXT?</SectionLabel>
-        <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, marginBottom: 48 }}>NEXT DIRECTION</h2>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
-          <div>
-            {NEXT_ITEMS.map(item => (
-              <div key={item.id}>
-                <button onClick={() => setOpenItem(openItem === item.id ? null : item.id)} style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 14, padding: '16px 0', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', borderBottom: `1px solid ${G8}`, minHeight: 56 }}>
-                  <div style={{ width: 18, height: 18, borderRadius: '50%', border: `1.5px solid ${subSel[item.id] && subSel[item.id] !== '유지' ? GOLD : G6}`, background: subSel[item.id] && subSel[item.id] !== '유지' ? GOLD : 'transparent', flexShrink: 0 }} />
-                  <div style={{ flex: 1 }}>
-                    <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.14em', color: G4, display: 'block', marginBottom: 2 }}>{item.en}</span>
-                    <span style={{ fontSize: 15, fontWeight: 300, color: G3 }}>
-                      {item.ko}{subSel[item.id] ? <span style={{ color: GOLD, fontWeight: 500 }}> · {subSel[item.id]}</span> : ''}
-                    </span>
-                  </div>
-                  <ChevronDown size={14} color={G5} style={{ transform: openItem === item.id ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', flexShrink: 0 }} />
-                </button>
-                <AnimatePresence>
-                  {openItem === item.id && (
-                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
-                      <div style={{ padding: '8px 0 16px 32px', borderBottom: `1px solid ${G8}` }}>
-                        {item.options.map(opt => (
-                          <button key={opt} onClick={() => { setSubSel({ ...subSel, [item.id]: opt }); setOpenItem(null); }} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '10px 0', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', minHeight: 44 }}>
-                            <div style={{ width: 14, height: 14, borderRadius: '50%', border: `1.5px solid ${subSel[item.id] === opt ? G1 : G6}`, background: subSel[item.id] === opt ? G1 : 'transparent', flexShrink: 0 }} />
-                            <span style={{ fontSize: 14, color: subSel[item.id] === opt ? G1 : G3, fontWeight: subSel[item.id] === opt ? 500 : 300 }}>{opt}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            ))}
+        <ChapterHead no={chapterNo} en="NEXT & RESULT" title="다음 방향 & 결과" desc="오늘의 시술 기록, 다음 방문 때 바꿔볼 방향, 6개월 동안의 방문 계획" />
+
+        <Block no="01" title="오늘의 시술" en="TODAY & PHOTOS">
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+            {reportServices.length > 0
+              ? reportServices.map(key => <span key={key} style={{ fontSize: 12, fontWeight: 600, color: INK, padding: '5px 10px', border: `1px solid ${INK}`, borderRadius: RADIUS }}>{SERVICE_KO[key]}</span>)
+              : <span style={{ fontSize: 12.5, color: MUTE }}>선택한 시술이 없어요</span>}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.18em', color: G4 }}>MY NEXT DIRECTION</p>
-            {selectedIds.length === 0 ? (
-              <div style={{ padding: '32px 24px', background: G9, border: `1px solid ${G7}` }}>
-                <p style={{ fontSize: 14, color: G5, lineHeight: 1.75, fontWeight: 300 }}>왼쪽 목록에서 다음에 바꾸고 싶은 항목을 선택해주세요.</p>
-              </div>
-            ) : (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <div style={{ padding: '24px', background: 'rgba(184,150,60,0.04)', border: `1px solid rgba(184,150,60,0.2)`, marginBottom: 12 }}>
-                  <p style={{ fontFamily: MONO, fontSize: 8, color: GOLD, marginBottom: 12 }}>SELECTED</p>
-                  {selectedIds.map(id => {
-                    const item = NEXT_ITEMS.find(i => i.id === id);
-                    return (
-                      <div key={id} style={{ padding: '8px 0', borderBottom: `1px solid rgba(184,150,60,0.15)` }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span style={{ fontFamily: MONO, fontSize: 9, color: G5 }}>{item?.en}</span>
-                          <span style={{ fontSize: 13, color: G1, fontWeight: 500 }}>{subSel[id]}</span>
-                        </div>
-                        {memos[id] && (
-                          <p style={{ fontSize: 12, color: G4, fontWeight: 300, marginTop: 4, lineHeight: 1.6 }}>{memos[id]}</p>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-                <div style={{ padding: '20px 24px', borderLeft: `2px solid ${GOLD}` }}>
-                  <p style={{ fontSize: 14, color: G2, lineHeight: 1.8, fontWeight: 300 }}>
-                    {selectedIds.includes('bangs') ? '앞머리와 얼굴 주변 레이어를 먼저 조정합니다.' : `${selectedIds.map(id => NEXT_ITEMS.find(i => i.id === id)?.ko || '').join(' + ')} 방향으로 단계적으로 진행합니다.`}
-                  </p>
-                </div>
-              </motion.div>
-            )}
-            <div style={{ padding: '24px', background: G9, border: `1px solid ${G7}` }}>
-              <p style={{ fontFamily: MONO, fontSize: 8, color: G5, marginBottom: 8 }}>TODAY&apos;S DESIGN</p>
-              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 12 }}>
-                {todayDesign.services.length > 0
-                  ? todayDesign.services.map(s => <span key={s} style={{ fontFamily: MONO, fontSize: 8, padding: '3px 10px', background: G1, color: '#FFFFFF', letterSpacing: '0.08em' }}>{s}</span>)
-                  : <span style={{ fontSize: 13, color: G5 }}>시술 정보 없음</span>
-                }
-              </div>
-              <p style={{ fontSize: 13, color: G3, lineHeight: 1.65, fontWeight: 300 }}>{todayDesign.summary}</p>
-            </div>
-          </div>
-        </div>
-
-        <HDivider />
-
-        <SectionLabel>BEFORE / AFTER</SectionLabel>
-        <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, marginBottom: 12 }}>시술 전 · 후 사진</h2>
-        <p style={{ fontSize: 14, color: G4, fontWeight: 300, lineHeight: 1.65, marginBottom: 40 }}>사진을 등록하면 리포트에 함께 기록됩니다.</p>
-        <div className="grid grid-cols-2 gap-4">
-          <PhotoSlot label="BEFORE" sub="시술 전" photo={beforePhoto} setPhoto={url => onBeforePhotoChange?.(url)} inputRef={beforeInputRef} />
-          <PhotoSlot label="AFTER"  sub="시술 후" photo={afterPhoto}  setPhoto={url => onAfterPhotoChange?.(url)}  inputRef={afterInputRef} />
-        </div>
-
-        {/* ── TODAY SERVICE + AFTER CARE ── auto-generated from today's services ── */}
-        {reportServices.length > 0 && (
-          <>
-            <HDivider />
-
-            {/* TODAY SERVICE */}
-            <SectionLabel>TODAY SERVICE</SectionLabel>
-            <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, letterSpacing: '-0.01em', marginBottom: 24 }}>오늘 진행한 시술</h2>
-
-            {/* Service chips */}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 28 }}>
-              {reportServices.map(key => (
-                <span key={key} style={{ padding: '6px 16px', border: `1.5px solid ${G2}`, fontSize: 14, fontWeight: 400, color: G1, letterSpacing: '-0.01em' }}>
-                  {SERVICE_KO[key]}
-                </span>
-              ))}
-            </div>
-
-            {/* Per-service detail lines */}
-            <div style={{ marginBottom: 48, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {reportServices.some(key => cycleData?.todayDetails?.[key]?.length) && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 12 }}>
               {reportServices.map(key => {
                 const details = cycleData?.todayDetails?.[key];
-                const detailText = details && details.length > 0 ? details.join(' / ') : AFTER_CARE[key]?.title;
+                if (!details?.length) return null;
+                return <p key={key} style={{ fontSize: 12, color: SUB }}><b style={{ color: INK, fontWeight: 600 }}>{SERVICE_KO[key]}</b> · {details.join(' / ')}</p>;
+              })}
+            </div>
+          )}
+          <div className="grid grid-cols-2" style={{ gap: 10, marginTop: 6 }}>
+            <PhotoSlot label="BEFORE" sub="시술 전" photo={beforePhoto} setPhoto={url => onBeforePhotoChange?.(url)} inputRef={beforeInputRef} />
+            <PhotoSlot label="AFTER"  sub="시술 후" photo={afterPhoto}  setPhoto={url => onAfterPhotoChange?.(url)}  inputRef={afterInputRef} />
+          </div>
+
+          {homeCare.length > 0 && (
+            <div style={{ marginTop: 22 }}>
+              <p style={{ ...mono9, marginBottom: 6 }}>HOME CARE · 오늘 이후 관리</p>
+              {homeCare.map((tip, i) => (
+                <div key={i} style={{ display: 'flex', gap: 14, padding: '9px 0', borderBottom: `1px solid ${SOFTLINE}` }}>
+                  <span style={{ fontFamily: MONO, fontSize: 9, color: MUTE, paddingTop: 2 }}>{String(i + 1).padStart(2, '0')}</span>
+                  <span style={{ fontSize: 12.5, color: BODY, lineHeight: 1.6 }}>{tip}</span>
+                </div>
+              ))}
+              {/* 시술별 관리방법 — 아래로 펼치는 토글. 고른 시술만 나온다 (2026-09-12) */}
+              {reportServices.map(key => {
+                const care = AFTER_CARE[key];
+                if (!care) return null;
+                const isOpen = openCare === key;
                 return (
-                  <div key={key} style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                    <span style={{ fontSize: 14, fontWeight: 600, color: G1 }}>{SERVICE_KO[key]}</span>
-                    {detailText && (
-                      <>
-                        <span style={{ fontSize: 13, color: G5 }}>·</span>
-                        <span style={{ fontSize: 13, color: GOLD, fontWeight: 300 }}>{detailText}</span>
-                      </>
-                    )}
+                  <div key={key} style={{ borderBottom: `1px solid ${SOFTLINE}` }}>
+                    <button onClick={() => setOpenCare(isOpen ? null : key)}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: '11px 0', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
+                      <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+                        <span style={{ ...mono9, letterSpacing: '0.14em' }}>{care.title}</span>
+                        <span style={{ fontSize: 13, color: INK }}>{SERVICE_KO[key]} 관리방법</span>
+                      </span>
+                      <ChevronDown size={14} color={MUTE} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', flexShrink: 0 }} />
+                    </button>
+                    <AnimatePresence>
+                      {isOpen && (
+                        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
+                          <div style={{ padding: '0 0 12px' }}>
+                            {care.tips.map(tip => (
+                              <div key={tip.label} style={{ display: 'flex', gap: 14, padding: '5px 0' }}>
+                                <span style={{ ...mono9, fontSize: 8.5, width: 88, flexShrink: 0, paddingTop: 3 }}>{tip.label}</span>
+                                <span style={{ fontSize: 12.5, color: BODY, lineHeight: 1.65 }}>{tip.text}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 );
               })}
             </div>
+          )}
+        </Block>
 
-            {/* YOUR HOME CARE */}
-            {homeCare.length > 0 && (
-              <>
-                <SectionLabel>YOUR HOME CARE</SectionLabel>
-                <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, letterSpacing: '-0.01em', marginBottom: 8 }}>오늘 이후 관리</h2>
-                <div style={{ marginBottom: 24 }}>
-                  {homeCare.map((tip, i) => (
-                    <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 32, padding: '18px 0', borderBottom: `1px solid ${G8}` }}>
-                      <span style={{ fontFamily: MONO, fontSize: 9, color: G5, letterSpacing: '0.08em', flexShrink: 0, paddingTop: 2 }}>
-                        {String(i + 1).padStart(2, '0')}
-                      </span>
-                      <span style={{ fontSize: 14, color: G2, fontWeight: 300, lineHeight: 1.65 }}>{tip}</span>
-                    </div>
-                  ))}
-                </div>
-                {/* 시술별 관리방법 — 아래로 펼치는 토글. 고른 시술만 나온다 (2026-09-12) */}
-                <div style={{ borderTop: `1px solid ${G8}` }}>
-                  {reportServices.map(key => {
-                    const care = AFTER_CARE[key];
-                    if (!care) return null;
-                    const isOpen = openCare === key;
-                    return (
-                      <div key={key} style={{ borderBottom: `1px solid ${G8}` }}>
-                        <button
-                          onClick={() => setOpenCare(isOpen ? null : key)}
-                          style={{
-                            display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%',
-                            padding: '16px 0', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left',
-                          }}
-                        >
-                          <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                            <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.14em', color: G5 }}>{care.title}</span>
-                            <span style={{ fontSize: 14, color: G2, fontWeight: 400 }}>{SERVICE_KO[key]}</span>
-                          </span>
-                          <ChevronDown
-                            size={14} color={G5}
-                            style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', flexShrink: 0 }}
-                          />
-                        </button>
-                        <AnimatePresence>
-                          {isOpen && (
-                            <motion.div
-                              initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
-                              exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }}
-                              style={{ overflow: 'hidden' }}
-                            >
-                              <div style={{ padding: '4px 0 20px' }}>
-                                {care.tips.map(tip => (
-                                  <div key={tip.label} style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '8px 0' }}>
-                                    <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.12em', color: G5, width: 92, flexShrink: 0, paddingTop: 3 }}>{tip.label}</span>
-                                    <span style={{ fontSize: 13, color: G3, fontWeight: 300, lineHeight: 1.7 }}>{tip.text}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </>
-        )}
-
-        <HDivider />
-
-        {/* PDF 에서 여기부터 새 장. 앞 섹션에 붙어 나오지 않게 (2026-09-12) */}
-        <div data-pdf-break="1" />
-        <SectionLabel>6 MONTH DESIGN CYCLE</SectionLabel>
-        <h2 style={{ fontSize: 32, fontWeight: 300, color: G1, marginBottom: 48 }}>방문 후 6개월 관리 플랜</h2>
-
-        {/* Timeline — horizontal scroll on mobile, full-width on desktop */}
-        <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-          <div style={{ display: 'flex', minWidth: `${cyclePlan.length * 140}px`, position: 'relative', paddingBottom: 8 }}>
-            {/* connecting line at circle level */}
-            <div style={{ position: 'absolute', top: 5, left: '7%', right: '7%', height: 1, background: G7, zIndex: 0 }} />
-
-            {cyclePlan.map((item, i) => {
-              const isToday = i === 0;
-              const isLast = i === cyclePlan.length - 1;
-              const title = item.services.join(' · ');
-              const sub = item.note;
+        <Block no="02" title="다음 방향" en="NEXT DIRECTION">
+          {/* 퍼스널 리포트 화면에서 고른 것 — 바꾸는 항목만 선택 상자 모양. 누르면 고쳐 고를 수 있다 */}
+          <div className="grid grid-cols-2 sm:grid-cols-3" style={{ gap: 8 }}>
+            {NEXT_ITEMS.map(item => {
+              const on = isPicked(item.id);
+              const open = openItem === item.id;
               return (
-                <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative', zIndex: 1, padding: '0 6px' }}>
-                  {/* 선(점)이 맨 위 → 얼마나 후 → 월 순서 (2026-09-11) */}
-                  <div style={{
-                    width: isToday ? 11 : 9,
-                    height: isToday ? 11 : 9,
-                    borderRadius: '50%',
-                    background: isToday ? G1 : '#FFFFFF',
-                    border: isToday ? `2px solid ${G1}` : `1.5px solid ${G5}`,
-                    marginBottom: 14,
-                    flexShrink: 0,
-                  }} />
-                  <p style={{
-                    fontFamily: MONO, fontSize: 9, letterSpacing: '0.06em',
-                    color: isToday ? G4 : G5,
-                    marginBottom: 2, textAlign: 'center', whiteSpace: 'nowrap', fontWeight: 300,
-                  }}>{item.label}</p>
-                  <p style={{
-                    fontSize: 15, fontWeight: 500, letterSpacing: '-0.01em',
-                    color: isToday ? G1 : G2,
-                    marginBottom: 16, textAlign: 'center', whiteSpace: 'nowrap',
-                  }}>{item.monthHint ?? item.label}</p>
-
-                  {/* title */}
-                  <p style={{
-                    fontSize: 13,
-                    fontWeight: 500,
-                    color: G1,
-                    textAlign: 'center',
-                    lineHeight: 1.45,
-                    marginBottom: 6,
-                    wordBreak: 'keep-all',
-                  }}>{title}</p>
-
-                  {/* subtitle / purpose */}
-                  <p style={{
-                    fontSize: 12,
-                    color: isLast ? GOLD : G4,
-                    textAlign: 'center',
-                    lineHeight: 1.5,
-                    fontWeight: 300,
-                    wordBreak: 'keep-all',
-                  }}>{sub}</p>
-                </div>
+                <button key={item.id} onClick={() => !forPrint && setOpenItem(open ? null : item.id)}
+                  style={{ textAlign: 'left', padding: '9px 12px', borderRadius: RADIUS, cursor: forPrint ? 'default' : 'pointer', border: `1px solid ${on || open ? INK : LINE}`, background: on ? PAPER : '#FFFFFF', minHeight: 50 }}>
+                  <span style={{ display: 'block', ...mono9, fontSize: 8.5 }}>{item.en}</span>
+                  <span style={{ display: 'block', fontSize: 12.5, marginTop: 3, color: on ? INK : SUB, fontWeight: on ? 600 : 400 }}>
+                    {item.ko} · {subSel[item.id] || '유지'}
+                  </span>
+                </button>
               );
             })}
           </div>
-        </div>
-
-        <HDivider />
-
-        {/* ── NEXT VISIT: CARE + DESIGN cards ── */}
-        {(() => {
-          const nc = cycleData?.nextCare;
-          const nd = cycleData?.nextDesign;
-          const fmtWeeks = (min: number, max: number) =>
-            min === max ? `약 ${min}주 후` : `${min}–${max}주 후`;
-
-          const CARE_NOTE = '손상 상태와 컬러 후 컨디션을 확인하는 관리 방문입니다.';
-          const DESIGN_NOTE = '현재 디자인과 컬러 균형을 다시 확인하는 다음 디자인 시점입니다.';
-
-          return (
-            <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 12 }}>
-              {/* NEXT CARE */}
-              <div style={{ border: `1px solid ${G7}`, padding: '32px 28px 36px', background: '#FFFFFF' }}>
-                <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: G5, marginBottom: 20 }}>NEXT CARE</p>
-                <p style={{ fontSize: 44, fontWeight: 300, color: G1, letterSpacing: '-0.02em', lineHeight: 1.1, marginBottom: 14 }}>
-                  {nc ? fmtWeeks(nc.minWeeks, nc.maxWeeks) : '3–4주 후'}
-                </p>
-                <p style={{ fontSize: 13, color: GOLD, fontWeight: 500, marginBottom: 16, lineHeight: 1.5 }}>
-                  {nc?.services?.join(' · ') || '클리닉 · 모발 상태 점검'}
-                </p>
-                <p style={{ fontSize: 13, color: G4, lineHeight: 1.75, fontWeight: 300 }}>{CARE_NOTE}</p>
-              </div>
-
-              {/* NEXT DESIGN */}
-              <div style={{ border: `1px solid ${GOLD}`, padding: '32px 28px 36px', background: '#FFFFFF' }}>
-                <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: GOLD, marginBottom: 20 }}>NEXT DESIGN</p>
-                <p style={{ fontSize: 44, fontWeight: 300, color: G1, letterSpacing: '-0.02em', lineHeight: 1.1, marginBottom: 14 }}>
-                  {nd ? fmtWeeks(nd.minWeeks, nd.maxWeeks) : '약 8주 후'}
-                </p>
-                <p style={{ fontSize: 13, color: GOLD, fontWeight: 500, marginBottom: 16, lineHeight: 1.5 }}>
-                  {nd?.services?.join(' · ') || '커트 · 컬러 상태 점검'}
-                </p>
-                <p style={{ fontSize: 13, color: G4, lineHeight: 1.75, fontWeight: 300 }}>{DESIGN_NOTE}</p>
-              </div>
+          <AnimatePresence>
+            {openDef && !forPrint && (
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingTop: 10 }}>
+                  {openDef.options.map(opt => {
+                    const sel = subSel[openDef.id] === opt;
+                    return (
+                      <button key={opt} onClick={() => { setSubSel({ ...subSel, [openDef.id]: opt }); setOpenItem(null); }}
+                        style={{ fontSize: 12.5, padding: '6px 12px', minHeight: 36, borderRadius: RADIUS, cursor: 'pointer', border: `1px solid ${sel ? INK : LINE}`, background: sel ? PAPER : '#FFFFFF', color: sel ? INK : BODY, fontWeight: sel ? 600 : 400 }}>
+                        {opt}
+                      </button>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          {memoLines.length > 0 && (
+            <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {memoLines.map(m => (
+                <p key={m.id} style={{ fontSize: 12, color: SUB, lineHeight: 1.6 }}>메모 · <b style={{ color: INK, fontWeight: 600 }}>{m.ko}</b> {m.memo}</p>
+              ))}
             </div>
-          );
-        })()}
+          )}
+        </Block>
 
-        {/* ── 리포트 끝 — 저장·공유. 04장이 완료 화면으로 옮겨가면서 같이 사라졌다 (2026-09-12) */}
+        {/* PDF 에서 여기부터 새 장. 앞 섹션에 붙어 나오지 않게 (2026-09-12) */}
+        <div data-pdf-break="1" />
+        <Block no="03" title="6개월 플랜" en="DESIGN CYCLE" last>
+          {/* 타임라인 — 좁은 화면에서는 옆으로 밀어서 본다 */}
+          <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+            <div style={{ display: 'flex', minWidth: `${cyclePlan.length * 110}px`, position: 'relative', paddingBottom: 4 }}>
+              <div style={{ position: 'absolute', top: 4, left: 5, right: '8%', height: 1, background: LINE }} />
+              {cyclePlan.map((item, i) => {
+                const isToday = i === 0;
+                return (
+                  <div key={i} style={{ flex: 1, position: 'relative', paddingRight: 8 }}>
+                    <div style={{ width: 9, height: 9, borderRadius: '50%', background: isToday ? INK : '#FFFFFF', border: `1.5px solid ${isToday ? INK : '#BBBBBB'}`, marginBottom: 10 }} />
+                    <p style={{ fontSize: 13, fontWeight: 700, color: INK, whiteSpace: 'nowrap' }}>{item.label}</p>
+                    {item.monthHint && <p style={{ fontSize: 11, color: MUTE }}>{item.monthHint}</p>}
+                    <p style={{ fontSize: 11.5, color: BODY, marginTop: 4, lineHeight: 1.45, wordBreak: 'keep-all' }}>{item.services.join(' · ')}</p>
+                    {item.note && <p style={{ fontSize: 10.5, color: MUTE, marginTop: 2, lineHeight: 1.45, wordBreak: 'keep-all' }}>{item.note}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 10, marginTop: 20 }}>
+            {[
+              { en: 'NEXT CARE', weeks: nc ? fmtWeeks(nc.minWeeks, nc.maxWeeks) : '3–4주 후', svc: nc?.services?.join(' · ') || '클리닉 · 모발 상태 점검', strong: false },
+              { en: 'NEXT DESIGN', weeks: nd ? fmtWeeks(nd.minWeeks, nd.maxWeeks) : '약 8주 후', svc: nd?.services?.join(' · ') || '커트 · 컬러 균형 다시 맞추기', strong: true },
+            ].map(card => (
+              <div key={card.en} style={{ border: `1px solid ${card.strong ? INK : LINE}`, borderRadius: RADIUS, padding: '14px 16px' }}>
+                <p style={{ fontSize: 10.5, color: SUB, letterSpacing: '0.04em' }}>{card.en}</p>
+                <p style={{ fontSize: 20, fontWeight: 700, color: INK, margin: '4px 0' }}>{card.weeks}</p>
+                <p style={{ fontSize: 12, color: BODY }}>{card.svc}</p>
+              </div>
+            ))}
+          </div>
+          <p style={{ fontSize: 11, color: MUTE, textAlign: 'center', marginTop: 22, wordBreak: 'keep-all' }}>
+            디자인은 고정되지 않으며 얼굴 · 이미지 · 컨디션에 따라 방문마다 FIT은 달라질 수 있어요.
+          </p>
+        </Block>
       </Wrap>
     </motion.div>
   );
@@ -1542,7 +1298,6 @@ interface PremiumReportProps {
 
 export function PremiumReport({
   onBack, onExit, customerName, consultDate, designerName, cycleData,
-  guideStyles = [],
   initialDesigns = {},
   initialSubSel = {},
   beforePhoto = null, afterPhoto = null,
@@ -1562,7 +1317,8 @@ export function PremiumReport({
   const BODY_PAGE = body ? (hasColor ? 4 : 3) : -1;
   const total = 3 + (hasColor ? 1 : 0) + (body ? 1 : 0);
   const NEXT_PAGE = total;
-  const pageLabels = ['YOUR IMAGE', 'HAIR DIRECTION', ...(hasColor ? ['PERSONAL COLOR'] : []), ...(body ? ['BODY TYPE'] : []), 'NEXT DIRECTION'];
+  /** 아래 '다음' 버튼에 쓰는 장 이름 — pageKo[i] 는 (i+1)장 */
+  const pageKo = ['이미지 분석', '헤어 방향', ...(hasColor ? ['퍼스널컬러'] : []), ...(body ? ['체형'] : []), '다음 방향'];
   const [subSel, setSubSel] = useState<Record<string, string>>(initialSubSel);
 
   const session = buildSession({
@@ -1712,46 +1468,39 @@ export function PremiumReport({
       <ReportHeader
         page={page}
         total={total}
-        labels={pageLabels}
         onBack={page === 0 ? (onExit ?? onBack) : () => { if (page === 1) { setPage(0); toTop(); } else goTo(page - 1); }}
-        onPrev={() => { if (page > 1) goTo(page - 1); else { setPage(0); toTop(); } }}
-        onNext={() => { if (page > 0 && page < total) goTo(page + 1); else if (page === total) onBack(); }}
       />
       <AnimatePresence mode="wait">
         {page === 0 && <Cover key="cover" onStart={() => goTo(1)} session={session} male={IMAP === MALE_IMAP} chapters={chaptersFor(!!body, hasColor)} />}
         {page === 1 && <Page01 key="p1" session={session} IMAP={IMAP} />}
-        {page === 2 && <Page02 key="p2" session={session} hairStyle={hairStyle} guideStyles={guideStyles} IMAP={IMAP} male={IMAP === MALE_IMAP} personalColor={personalColor} />}
+        {page === 2 && <Page02 key="p2" session={session} IMAP={IMAP} hairStyle={hairStyle} male={IMAP === MALE_IMAP} personalColor={personalColor} />}
         {hasColor && page === COLOR_PAGE && <PersonalColorReportPage key="color" toneKeys={toneKeys} gender={gender} />}
         {body && page === BODY_PAGE && <BodyTypeReportPage key="body" data={body} />}
-        {page === NEXT_PAGE && <Page03 key="p3" session={session} cycleData={cycleData} subSel={subSel} setSubSel={setSubSel} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} onBeforePhotoChange={onBeforePhotoChange} onAfterPhotoChange={onAfterPhotoChange} />}
+        {page === NEXT_PAGE && <Page03 key="p3" session={session} chapterNo={String(NEXT_PAGE).padStart(2, '0')} cycleData={cycleData} subSel={subSel} setSubSel={setSubSel} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} onBeforePhotoChange={onBeforePhotoChange} onAfterPhotoChange={onAfterPhotoChange} />}
       </AnimatePresence>
       {/* PDF 캡쳐용 — 화면에는 안 보이지만 레이아웃은 잡혀 있어야 한다 */}
       <div aria-hidden style={{ position: 'fixed', left: -99999, top: 0, width: 900 }}>
         <div ref={printRef}>
           <div style={{ background: '#FFFFFF' }}><Page01 session={session} IMAP={IMAP} /></div>
-          <div style={{ background: '#FFFFFF' }}><Page02 session={session} hairStyle={hairStyle} guideStyles={guideStyles} IMAP={IMAP} male={IMAP === MALE_IMAP} personalColor={personalColor} /></div>
+          <div style={{ background: '#FFFFFF' }}><Page02 session={session} IMAP={IMAP} hairStyle={hairStyle} male={IMAP === MALE_IMAP} personalColor={personalColor} /></div>
           {hasColor && <div style={{ background: '#FFFFFF' }}><PersonalColorReportPage toneKeys={toneKeys} gender={gender} /></div>}
           {body && <div style={{ background: '#FFFFFF' }}><BodyTypeReportPage data={body} /></div>}
-          <div style={{ background: '#FFFFFF' }}><Page03 session={session} cycleData={cycleData} subSel={subSel} setSubSel={() => {}} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} forPrint /></div>
+          <div style={{ background: '#FFFFFF' }}><Page03 session={session} chapterNo={String(NEXT_PAGE).padStart(2, '0')} cycleData={cycleData} subSel={subSel} setSubSel={() => {}} memos={cycleData?.memos ?? {}} beforePhoto={beforePhoto} afterPhoto={afterPhoto} forPrint /></div>
         </div>
       </div>
       {page > 0 && (
-        <div style={{ borderTop: `1px solid ${G8}`, background: '#FFFFFF' }}>
-          <div className="max-w-3xl mx-auto px-5 lg:px-10" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 64 }}>
-            <button onClick={() => { if (page > 1) goTo(page - 1); else { setPage(0); toTop(); } }} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer', padding: '12px 0', fontSize: 14, color: G3, fontFamily: MONO, letterSpacing: '0.08em', minHeight: 48 }}>
-              <ArrowLeft size={14} color={G3} strokeWidth={1.5} />이전
-            </button>
-            <div style={{ display: 'flex', gap: 8 }}>
-              {Array.from({ length: total }, (_, k) => k + 1).map(i => (
-                <button key={i} onClick={() => goTo(i)} style={{ padding: 4, background: 'none', border: 'none', cursor: 'pointer' }}>
-                  <div style={{ width: i === page ? 24 : 6, height: 6, borderRadius: 3, background: i === page ? G1 : G7, transition: 'all 0.25s' }} />
-                </button>
-              ))}
-            </div>
-            <button onClick={() => { if (page < total) goTo(page + 1); else onBack(); }} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer', padding: '12px 0', fontSize: 14, color: G1, fontFamily: MONO, letterSpacing: '0.08em', fontWeight: 500, minHeight: 48 }}>
-              {page === total ? '완료' : '다음'}{page < total && <ArrowRight size={14} color={G1} strokeWidth={1.5} />}
-            </button>
-          </div>
+        <div className="max-w-3xl mx-auto px-5 lg:px-10">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '18px 0 40px', borderTop: `1px solid ${LINE}` }}>
+          {/* 이전은 회색 상자, 다음은 검정 테두리 투명 상자 */}
+          <button onClick={() => { if (page > 1) goTo(page - 1); else { setPage(0); toTop(); } }}
+            style={{ fontSize: 13, color: MUTE, background: 'transparent', border: '1px solid #C9C9C9', borderRadius: RADIUS, padding: '9px 14px', minHeight: 44, cursor: 'pointer' }}>
+            ← {page === 1 ? '표지' : `${page - 1}장`}
+          </button>
+          <button onClick={() => { if (page < total) goTo(page + 1); else onBack(); }}
+            style={{ fontSize: 13, fontWeight: 600, color: INK, background: 'transparent', border: `1px solid ${INK}`, borderRadius: RADIUS, padding: '9px 16px', minHeight: 44, cursor: 'pointer' }}>
+            {page === total ? '완료' : `${page + 1}장 ${pageKo[page] ?? ''} →`}
+          </button>
+        </div>
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Camera, Eye, Sun, Minus, Circle, Lock, MoveLeft, SwitchCamera, Upload, X } from 'lucide-react';
+import { Camera, Eye, Sun, Minus, Circle, Lock, MoveLeft, SwitchCamera, Upload, X, Check, ArrowRight } from 'lucide-react';
 import { NavigationButtons } from './NavigationButtons';
 import { useFaceDetector, isFaceInsideOval, type FaceDelegate } from './useFaceDetector';
 import {
@@ -20,6 +20,11 @@ const CAPTURE_BG = '#F7F7F5';
 interface FaceAnalysisCaptureProps {
   onBack: () => void;
   onNext: (result: AnalyzeResponse, faceImageUrl: string) => void;
+  /**
+   * 화면 배치. 'classic' 은 기존 3WAY 화면 그대로, 'editorial' 은 1WAY 신규 코스용
+   * (가운데 정렬 · 큰 사진 · 사진 아래 체크 줄 · 다른 신규 화면과 같은 폭과 버튼). 촬영·분석 동작은 같다.
+   */
+  layout?: 'classic' | 'editorial';
 }
 
 type CameraFacing = 'user' | 'environment';
@@ -96,12 +101,14 @@ function friendlyAnalyzeError(raw: string): string {
   return '분석에 실패했습니다. 다시 시도해주세요. 계속되면 담당자에게 알려주세요.';
 }
 
-export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps) {
+export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: FaceAnalysisCaptureProps) {
   const [cameraStarted, setCameraStarted] = useState(false);
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(false);
   const [cameraErrorMessage, setCameraErrorMessage] = useState<string>('');
   const [faceInOval, setFaceInOval] = useState(false);
+  // 화면에 얼굴이 하나라도 잡혔는지 (editorial 체크 줄의 "얼굴 인식" 칸)
+  const [faceFound, setFaceFound] = useState(false);
   const [detectionHint, setDetectionHint] = useState<string>('얼굴을 원 안에 맞춰주세요');
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [imageSource, setImageSource] = useState<'upload' | 'camera' | null>(null);
@@ -195,6 +202,7 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
     setUploadedFile(null);
     setAnalyzeError(null);
     setFaceInOval(false);
+    setFaceFound(false);
     pendingCropRef.current = false;
     setImgTransform({ tx: 0, ty: 0, scale: 1 });
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -344,6 +352,7 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
     sourceH: number,
     mirrored: boolean,
   ) => {
+    setFaceFound(detections.length > 0);
     if (detections.length === 0) {
       setFaceInOval(false);
       setDetectionHint('얼굴이 보이지 않습니다');
@@ -600,6 +609,349 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
     { icon: Minus, text: '무표정 유지' },
     { icon: Circle, text: '윤곽을 가리지 않기' },
   ];
+
+  // ── 진단 패널 (?debug=1) — 두 배치가 같이 쓴다 ─────────────────────────
+  const debugPanel = debug ? (
+    <div className="fixed left-2 right-2 bottom-2 z-[9999] rounded-lg bg-black/85 text-white p-3 text-[11px] leading-snug">
+      <pre className="whitespace-pre-wrap break-all font-mono mb-2">{debugInfo || '진단 정보 수집 중…'}</pre>
+      <div className="flex gap-2">
+        <button
+          onClick={() => setDelegate((d) => (d === 'GPU' ? 'CPU' : 'GPU'))}
+          className="flex-1 rounded bg-white text-black py-2 font-medium"
+        >
+          검출 방식 → {delegate === 'GPU' ? 'CPU' : 'GPU'}
+        </button>
+        <button
+          onClick={() => setMirrorPreview((m) => !m)}
+          className="flex-1 rounded bg-white text-black py-2 font-medium"
+        >
+          반전 {mirrorPreview ? '끄기' : '켜기'}
+        </button>
+      </div>
+    </div>
+  ) : null;
+
+  const fileInput = (
+    <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+  );
+
+  // ── editorial 배치 (1WAY 신규 코스) ──────────────────────────────────
+  // 시안 C′(docs/face-capture-editorial-drafts.html): 라벨 → 제목 → 설명 → 큰 사진 → 체크 줄 → 버튼.
+  // 세 상태(시작 전 · 찍는 중 · 찍은 뒤)가 같은 자리에 같은 크기로 놓여, 화면이 바뀌어도 줄이 흔들리지 않는다.
+  if (layout === 'editorial') {
+    const mode: 'start' | 'live' | 'check' = previewImage ? 'check' : cameraStarted ? 'live' : 'start';
+    const head = {
+      start: { label: 'Face', title: '얼굴 촬영', lead: '정면 사진 한 장이면 분석이 시작돼요.' },
+      live: { label: 'Face · Live', title: '얼굴을 타원에 맞춰주세요', lead: '타원 안에 얼굴이 들어오면 촬영할 수 있어요.' },
+      check: {
+        label: 'Check',
+        title: '이 사진으로 분석할까요?',
+        lead: imageSource === 'upload'
+          ? '사진을 끌어서 얼굴 위치를 맞출 수 있어요.'
+          : '마음에 들지 않으면 다시 찍을 수 있어요.',
+      },
+    }[mode];
+
+    // 사진 아래 체크 줄. 시작 전에는 촬영 안내, 그 뒤로는 실제 검출 상태를 보여준다.
+    type Cell = { title: string; sub?: string; done?: boolean; pending?: boolean };
+    const cells: Cell[] =
+      mode === 'start'
+        ? [
+            { title: '정면', sub: '눈높이 맞추기' },
+            { title: '무표정', sub: '입 다물고 편하게' },
+            { title: '이마', sub: '앞머리 넘기기' },
+            { title: '밝은 곳', sub: '그림자 없이' },
+          ]
+        : mode === 'live'
+        ? [
+            { title: '카메라', done: isCameraReady && !cameraError, pending: !isCameraReady },
+            { title: '얼굴 인식', done: faceFound, pending: !faceDetector.ready || !faceFound },
+            { title: '위치 맞춤', done: faceInOval, pending: !faceInOval },
+          ]
+        : [
+            { title: '사진', done: true },
+            { title: '얼굴 위치', done: faceInOval, pending: !faceInOval },
+            { title: '분석 준비', done: faceInOval || imageSource === 'upload', pending: !(faceInOval || imageSource === 'upload') },
+          ];
+
+    // 상담 화면(이목구비·헤어 컨설팅)의 '← 돌아가기 / 다음 단계 →' 와 같은 상자: 모서리만 살짝 둥글게,
+    // 버튼은 모두 검정 테두리 투명 상자(올리면 검정 채움)
+    const btnShape =
+      'inline-flex items-center justify-center gap-2 h-[52px] px-6 rounded-lg text-[15px] ' +
+      'transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40';
+    const btnFill = `${btnShape} font-semibold border border-[#111111] bg-transparent text-[#111111] hover:bg-[#111111] hover:text-white`;
+    // '이전' · '다시 찍기' 는 연회색 테두리 + 회색 글씨
+    const btnBack = `${btnShape} font-medium border border-[#E5E5E5] bg-white text-[#777777] hover:border-[#111111] hover:text-[#111111]`;
+    const btnGhost = `${btnShape} font-semibold px-4 bg-transparent text-[#777777] hover:text-[#111111]`;
+
+    return (
+      <div className="min-h-screen bg-white flex flex-col">
+        <div className="flex-1 pt-20 px-6 pb-8">
+          <div className="max-w-3xl mx-auto flex flex-col h-full">
+            {/* 라벨 · 제목 · 설명 — 세 상태 모두 같은 높이 */}
+            <motion.div
+              key={mode}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="text-center mb-8"
+            >
+              <p className="text-xs tracking-[0.2em] text-[#777777] uppercase mb-3">
+                {head.label}
+              </p>
+              <h1
+                onClick={handleTitleTap}
+                className="font-semibold text-[#292625] tracking-[-0.02em] mb-4 select-none"
+                style={{ fontSize: 28, lineHeight: 1.3 }}
+              >
+                {head.title}
+              </h1>
+              <div className="w-10 h-px bg-[#4B2928] mx-auto mb-4" />
+              <p className="text-[13px] text-[#555555] leading-[170%]">
+                {head.lead}
+              </p>
+            </motion.div>
+
+            <div className="w-full max-w-lg mx-auto">
+              {/* 사진 칸 — 세 상태 모두 같은 크기 (4:5) */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.1, duration: 0.6 }}
+              >
+                <div
+                  ref={previewRef}
+                  className="relative w-full aspect-[4/5] overflow-hidden"
+                  onPointerDown={handleImgPointerDown}
+                  onPointerMove={handleImgPointerMove}
+                  onPointerUp={handleImgPointerUp}
+                  onPointerCancel={handleImgPointerUp}
+                  style={{
+                    background: CAPTURE_BG,
+                    cursor: imageSource === 'upload' ? (isDragging ? 'grabbing' : 'grab') : undefined,
+                    touchAction: imageSource === 'upload' ? 'none' : undefined,
+                  }}
+                >
+                  {previewImage ? (
+                    <img
+                      ref={uploadedImgRef}
+                      src={previewImage}
+                      alt="촬영한 얼굴 사진"
+                      className="absolute inset-0 w-full h-full object-cover select-none"
+                      style={{
+                        transform: `translate(${imgTransform.tx}px, ${imgTransform.ty}px) scale(${imgTransform.scale})`,
+                        transformOrigin: 'center center',
+                        pointerEvents: 'none',
+                      }}
+                      onLoad={handleImageLoaded}
+                      crossOrigin="anonymous"
+                      draggable={false}
+                    />
+                  ) : cameraStarted ? (
+                    <>
+                      {!cameraError && (
+                        <video
+                          ref={videoRef}
+                          autoPlay
+                          playsInline
+                          muted
+                          className="absolute inset-0 w-full h-full object-cover"
+                          style={{ transform: facing === 'user' && mirrorPreview ? 'scaleX(-1) scale(1.5)' : 'scale(1.5)' }}
+                        />
+                      )}
+                      {cameraError && (
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-8 text-center" style={{ background: CAPTURE_BG }}>
+                          <Camera className="w-10 h-10 text-[#999999] mb-3" strokeWidth={1} />
+                          <p className="text-[14px] font-semibold text-[#292625] mb-2">카메라를 시작할 수 없어요</p>
+                          <p className="text-[12px] text-[#777777] leading-relaxed mb-4">
+                            {cameraErrorMessage || '알 수 없는 오류가 발생했습니다.'}
+                          </p>
+                          <button onClick={() => startCamera()} className={btnFill}>
+                            다시 시도
+                          </button>
+                        </div>
+                      )}
+                      {!isCameraReady && !cameraError && (
+                        <div className="absolute inset-0 flex items-center justify-center" style={{ background: CAPTURE_BG }}>
+                          <Camera className="w-12 h-12 text-[#999999] animate-pulse" strokeWidth={1} />
+                        </div>
+                      )}
+                    </>
+                  ) : null}
+
+                  {/* 타원 가이드 (OVAL_RATIO 와 같은 자리). 찍는 중에는 바깥을 살짝 어둡게 */}
+                  {!cameraError && (
+                    <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">
+                      {mode === 'start' && (
+                        <>
+                          <path d="M40 520c6-74 70-112 160-112s154 38 160 112" fill="none" stroke="#D6D0C8" strokeWidth="1.2" />
+                          <ellipse cx="200" cy="220" rx="96" ry="128" fill="none" stroke="#D6D0C8" strokeWidth="1.2" />
+                        </>
+                      )}
+                      {mode === 'live' && (
+                        <path
+                          fillRule="evenodd"
+                          fill="rgba(20,18,17,0.38)"
+                          d="M-100 -100H500V600H-100Z M80 220a120 160 0 1 0 240 0a120 160 0 1 0 -240 0Z"
+                        />
+                      )}
+                      {mode !== 'check' && (
+                        <motion.ellipse
+                          cx="200"
+                          cy="220"
+                          rx="120"
+                          ry="160"
+                          fill="none"
+                          stroke={mode === 'start' ? '#292625' : '#FFFFFF'}
+                          strokeDasharray="5 5"
+                          initial={{ strokeDashoffset: 0 }}
+                          animate={{ strokeDashoffset: -20, strokeWidth: faceInOval ? 2.4 : 1.4 }}
+                          transition={{ strokeDashoffset: { duration: 1.4, repeat: Infinity, ease: 'linear' }, strokeWidth: { duration: 0.25 } }}
+                        />
+                      )}
+                    </svg>
+                  )}
+
+                  {/* 찍는 중 스캔선 */}
+                  {mode === 'live' && isCameraReady && !cameraError && (
+                    <motion.div
+                      className="absolute left-[10%] right-[10%] h-px pointer-events-none"
+                      style={{ background: 'linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent)', boxShadow: '0 0 12px rgba(255,255,255,.8)' }}
+                      initial={{ top: '14%' }}
+                      animate={{ top: ['14%', '78%', '14%'] }}
+                      transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                    />
+                  )}
+
+                  {/* 모서리 표시 */}
+                  <span className="absolute left-2.5 top-2.5 w-5 h-5 border-l-2 border-t-2 border-[#292625] pointer-events-none" />
+                  <span className="absolute right-2.5 bottom-2.5 w-5 h-5 border-r-2 border-b-2 border-[#292625] pointer-events-none" />
+
+                  {/* 상태 알림 */}
+                  {mode !== 'start' && !cameraError && (
+                    <div
+                      className="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full border border-white bg-transparent flex items-center gap-2 whitespace-nowrap"
+                      style={{ textShadow: '0 1px 3px rgba(0,0,0,.35)' }}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${faceInOval ? 'bg-white animate-pulse' : 'border border-white'}`} />
+                      <span className="text-[12px] font-medium text-white">
+                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : faceInOval ? '얼굴 위치가 좋아요' : detectionHint}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* 전면·후면 전환 / 사진 지우기 */}
+                  {mode === 'live' && !cameraError && canSwitchCamera && (
+                    <button
+                      onClick={handleSwitchCamera}
+                      className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/55 flex items-center justify-center"
+                      aria-label={facing === 'user' ? '후면 카메라로 전환' : '전면 카메라로 전환'}
+                    >
+                      <SwitchCamera className="w-4 h-4 text-white" strokeWidth={2} />
+                    </button>
+                  )}
+                </div>
+              </motion.div>
+
+              {/* 체크 줄 — 사진 바로 아래, 세 상태 같은 자리 */}
+              <ul
+                className="grid border-t-2 border-[#292625] mt-5"
+                style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}
+              >
+                {cells.map((c, i) => (
+                  <li key={`${mode}-${c.title}`} className="px-1 pt-3 pb-1 text-center border-r last:border-r-0 border-[#E6E3DE]">
+                    <p className="text-[11px] tracking-[0.14em] text-[#777777]">{String(i + 1).padStart(2, '0')}</p>
+                    <p
+                      className={`mt-1 text-[14px] font-semibold inline-flex items-center gap-1 ${c.pending ? 'text-[#B3AEA8]' : 'text-[#292625]'}`}
+                    >
+                      {c.done && (
+                        <motion.span
+                          initial={{ scale: 0, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          transition={{ type: 'spring', stiffness: 500, damping: 18, delay: i * 0.12 }}
+                          className="inline-flex"
+                        >
+                          <Check className="w-3.5 h-3.5" strokeWidth={2.4} />
+                        </motion.span>
+                      )}
+                      {c.title}
+                    </p>
+                    {c.sub && <p className="text-[11px] text-[#777777] mt-0.5">{c.sub}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {fileInput}
+
+            {/* 버튼 — 다른 신규 화면과 같은 모양 */}
+            <div className="mt-10">
+              {analyzeError && <p className="text-[12px] text-[#9A3B3B] text-center mb-3">{analyzeError}</p>}
+
+              {mode === 'start' && (
+                <div className="flex gap-3">
+                  <button onClick={onBack} className={`flex-1 ${btnBack}`}>이전</button>
+                  <button onClick={() => startCamera()} className={`flex-1 ${btnFill}`}>
+                    카메라 켜기 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+                </div>
+              )}
+
+              {mode === 'live' && (
+                <div className="flex items-center justify-between">
+                  <button onClick={onBack} className={`w-32 justify-start ${btnGhost}`}>이전</button>
+                  <button
+                    onClick={handleCapture}
+                    disabled={!faceInOval}
+                    aria-label="촬영하기"
+                    className="shrink-0 rounded-full border-2 border-[#111111] flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
+                    style={{ width: 76, height: 76 }}
+                  >
+                    <span className="block rounded-full bg-[#111111]" style={{ width: 62, height: 62 }} />
+                  </button>
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`w-32 justify-end ${btnGhost}`}
+                  >
+                    <Upload className="w-4 h-4" strokeWidth={1.8} /> 파일 선택
+                  </button>
+                </div>
+              )}
+
+              {mode === 'check' && (
+                <div className="flex gap-3">
+                  <button onClick={handleRetake} disabled={isAnalyzing} className={`flex-1 ${btnBack}`}>
+                    {imageSource === 'camera' ? '다시 찍기' : '다른 사진 선택'}
+                  </button>
+                  <button
+                    onClick={handleConfirm}
+                    disabled={(imageSource === 'camera' && !faceInOval) || isAnalyzing}
+                    className={`flex-1 ${btnFill}`}
+                  >
+                    {isAnalyzing ? '분석 중…' : (<>이 사진으로 분석 <ArrowRight className="w-4 h-4" strokeWidth={1.5} /></>)}
+                  </button>
+                </div>
+              )}
+
+              {mode === 'start' && (
+                <div className="text-center mt-3">
+                  <button onClick={() => fileInputRef.current?.click()} className={btnGhost}>
+                    <Upload className="w-4 h-4" strokeWidth={1.8} /> 사진 파일에서 고르기
+                  </button>
+                </div>
+              )}
+
+              <p className="flex items-center justify-center gap-1.5 text-[12px] text-[#777777] mt-5">
+                <Lock className="w-3 h-3" strokeWidth={1.5} />
+                사진은 분석 외 용도로 저장되지 않습니다.
+              </p>
+            </div>
+          </div>
+        </div>
+        {debugPanel}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white">
@@ -868,13 +1220,7 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
                 : '카메라로 촬영하거나 이미지를 업로드하세요.'}
             </p>
 
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              className="hidden"
-            />
+            {fileInput}
 
             <div className="w-full max-w-md mx-auto space-y-3">
               {previewImage ? (
@@ -942,25 +1288,7 @@ export function FaceAnalysisCapture({ onBack, onNext }: FaceAnalysisCaptureProps
         </div>
       </div>
 
-      {debug && (
-        <div className="fixed left-2 right-2 bottom-2 z-[9999] rounded-lg bg-black/85 text-white p-3 text-[11px] leading-snug">
-          <pre className="whitespace-pre-wrap break-all font-mono mb-2">{debugInfo || '진단 정보 수집 중…'}</pre>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setDelegate((d) => (d === 'GPU' ? 'CPU' : 'GPU'))}
-              className="flex-1 rounded bg-white text-black py-2 font-medium"
-            >
-              검출 방식 → {delegate === 'GPU' ? 'CPU' : 'GPU'}
-            </button>
-            <button
-              onClick={() => setMirrorPreview((m) => !m)}
-              className="flex-1 rounded bg-white text-black py-2 font-medium"
-            >
-              반전 {mirrorPreview ? '끄기' : '켜기'}
-            </button>
-          </div>
-        </div>
-      )}
+      {debugPanel}
     </div>
   );
 }

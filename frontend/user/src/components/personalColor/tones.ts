@@ -126,28 +126,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/spring-light/style-0.jpg",
-        "dot": "#F2C9C6",
-        "label": "핑크 스트라이프 셔츠"
+        "dot": "#F4C3C2",
+        "label": "핑크 니트 카디건"
       },
       {
         "src": "/personal-color/spring-light/style-1.jpg",
-        "dot": "#E3D3BE",
-        "label": "베이지 카디건"
+        "dot": "#F1EBDD",
+        "label": "아이보리 레이스 카디건"
       },
       {
         "src": "/personal-color/spring-light/style-2.jpg",
-        "dot": "#B6D3B8",
-        "label": "민트 블레이저"
+        "dot": "#B9DDD6",
+        "label": "민트 카디건"
       },
       {
         "src": "/personal-color/spring-light/style-3.jpg",
-        "dot": "#BFD8EE",
-        "label": "스카이 블라우스"
+        "dot": "#F3EBB0",
+        "label": "버터 옐로 카디건"
       },
       {
         "src": "/personal-color/spring-light/style-4.jpg",
-        "dot": "#C9CDEB",
-        "label": "라벤더 셔츠"
+        "dot": "#F2C6D8",
+        "label": "핑크 모헤어 니트"
       }
     ],
     "tip": "아이보리·베이지 베이스에 파스텔 한 가지. 블랙 대신 라이트 베이지나 그레이를 쓰세요.",
@@ -278,28 +278,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/spring-true/style-0.jpg",
-        "dot": "#E79AA8",
-        "label": "핑크 니트 베스트"
+        "dot": "#2FA9A3",
+        "label": "틸 롱슬리브 티셔츠"
       },
       {
         "src": "/personal-color/spring-true/style-1.jpg",
-        "dot": "#B0642A",
-        "label": "카멜 스웨이드 코트"
+        "dot": "#F2DC7A",
+        "label": "옐로 오버핏 셔츠"
       },
       {
         "src": "/personal-color/spring-true/style-2.jpg",
-        "dot": "#A8C46A",
-        "label": "라임 그린 블레이저"
+        "dot": "#22A6DF",
+        "label": "스카이 블루 롱슬리브"
       },
       {
         "src": "/personal-color/spring-true/style-3.jpg",
-        "dot": "#EBCB4E",
-        "label": "옐로 카디건 + 데님"
+        "dot": "#C6D73A",
+        "label": "라임 카디건"
       },
       {
         "src": "/personal-color/spring-true/style-4.jpg",
-        "dot": "#B08A62",
-        "label": "베이지 린넨 재킷"
+        "dot": "#D9731F",
+        "label": "오렌지 니트 집업"
       }
     ],
     "tip": "카멜·아이보리 베이스에 옐로·그린·코랄을 포인트로 더하세요.",
@@ -563,28 +563,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/summer-light/style-0.jpg",
-        "dot": "#F2CAD3",
-        "label": "파스텔 핑크 니트"
+        "dot": "#C4B3DE",
+        "label": "라일락 헨리넥 티"
       },
       {
         "src": "/personal-color/summer-light/style-1.jpg",
-        "dot": "#EDE39A",
-        "label": "레몬 카디건"
+        "dot": "#B5D6EE",
+        "label": "스카이 블루 카디건"
       },
       {
         "src": "/personal-color/summer-light/style-2.jpg",
-        "dot": "#BCD3B4",
-        "label": "민트 슬립 + 셔츠"
+        "dot": "#BFE3E2",
+        "label": "민트 니트 베스트"
       },
       {
         "src": "/personal-color/summer-light/style-3.jpg",
-        "dot": "#A8BDD9",
-        "label": "블루 폴로 셔츠"
+        "dot": "#F3F4F6",
+        "label": "화이트 티 & 데님"
       },
       {
         "src": "/personal-color/summer-light/style-4.jpg",
-        "dot": "#C8B4E2",
-        "label": "라벤더 톱"
+        "dot": "#F1CBDD",
+        "label": "베이비 핑크 셔츠"
       }
     ],
     "tip": "화이트·라이트 그레이 베이스에 핑크·라벤더·스카이 블루를 더하세요.",
@@ -709,28 +709,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/summer-true/style-0.jpg",
-        "dot": "#EEF0F2",
-        "label": "화이트 원피스"
+        "dot": "#5F8FC4",
+        "label": "블루 니트 스웨터"
       },
       {
         "src": "/personal-color/summer-true/style-1.jpg",
-        "dot": "#1F5A3E",
-        "label": "그린 케이블 베스트"
+        "dot": "#E27CC4",
+        "label": "핑크 티 & 데님"
       },
       {
         "src": "/personal-color/summer-true/style-2.jpg",
-        "dot": "#8FB0E0",
-        "label": "블루 셔츠 + 화이트"
+        "dot": "#7FB2E8",
+        "label": "스카이 블루 셔츠"
       },
       {
         "src": "/personal-color/summer-true/style-3.jpg",
-        "dot": "#5E8ACD",
-        "label": "블루 셔츠 + 그레이"
+        "dot": "#6CCBC9",
+        "label": "터콰이즈 니트"
       },
       {
         "src": "/personal-color/summer-true/style-4.jpg",
-        "dot": "#A98BD6",
-        "label": "라벤더 재킷"
+        "dot": "#C3A9DE",
+        "label": "라벤더 니트 카디건"
       }
     ],
     "tip": "화이트·네이비 베이스에 블루·라벤더·로즈를 포인트로 더하세요.",
@@ -855,28 +855,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/summer-mute/style-0.jpg",
-        "dot": "#E8B4BE",
-        "label": "핑크 셔츠 + 화이트"
+        "dot": "#55565A",
+        "label": "차콜 랩 탑"
       },
       {
         "src": "/personal-color/summer-mute/style-1.jpg",
-        "dot": "#C8878A",
-        "label": "로즈 케이블 카디건"
+        "dot": "#A9BCD3",
+        "label": "페일 블루 롱슬리브"
       },
       {
         "src": "/personal-color/summer-mute/style-2.jpg",
-        "dot": "#EDE4D2",
-        "label": "아이보리 베스트"
+        "dot": "#9DB0DA",
+        "label": "파우더 블루 셔츠"
       },
       {
         "src": "/personal-color/summer-mute/style-3.jpg",
-        "dot": "#6E6E70",
-        "label": "차콜 카디건"
+        "dot": "#8A8888",
+        "label": "그레이 립 니트"
       },
       {
         "src": "/personal-color/summer-mute/style-4.jpg",
-        "dot": "#2E3A5E",
-        "label": "네이비 스트라이프"
+        "dot": "#D9AEB8",
+        "label": "더스티 핑크 시어 탑"
       }
     ],
     "tip": "그레이·네이비·데님 베이스에 더스티 핑크나 로즈를 더하세요.",
@@ -1007,28 +1007,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/autumn-true/style-0.jpg",
-        "dot": "#8E2A28",
-        "label": "버건디 니트"
+        "dot": "#8DB33A",
+        "label": "라임 니트 & 화이트 셔츠"
       },
       {
         "src": "/personal-color/autumn-true/style-1.jpg",
-        "dot": "#B8A030",
-        "label": "머스타드 니트"
+        "dot": "#C49A6C",
+        "label": "카멜 퍼지 코트"
       },
       {
         "src": "/personal-color/autumn-true/style-2.jpg",
-        "dot": "#B39A74",
-        "label": "카멜 트렌치"
+        "dot": "#6E4A3E",
+        "label": "브라운 블레이저"
       },
       {
         "src": "/personal-color/autumn-true/style-3.jpg",
-        "dot": "#E2D8C8",
-        "label": "아이보리 코트"
+        "dot": "#6E6A1C",
+        "label": "올리브 코듀로이 셔츠"
       },
       {
         "src": "/personal-color/autumn-true/style-4.jpg",
-        "dot": "#5E4434",
-        "label": "브라운 수트"
+        "dot": "#A8902E",
+        "label": "머스타드 트위드 재킷"
       }
     ],
     "tip": "카멜·브라운 베이스에 버건디·머스타드를 포인트로 더하세요.",
@@ -1147,28 +1147,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/autumn-mute/style-0.jpg",
-        "dot": "#EDE3CC",
-        "label": "체크 셔츠 + 베이지"
+        "dot": "#6B5E4C",
+        "label": "플로럴 스커트 & 재킷"
       },
       {
         "src": "/personal-color/autumn-mute/style-1.jpg",
-        "dot": "#A8B07A",
-        "label": "올리브 니트"
+        "dot": "#CDBBA8",
+        "label": "베이지 레이어드 캐미솔"
       },
       {
         "src": "/personal-color/autumn-mute/style-2.jpg",
-        "dot": "#B89894",
-        "label": "로즈 브라운 카디건"
+        "dot": "#EDE6D2",
+        "label": "아이보리 니트 카디건"
       },
       {
         "src": "/personal-color/autumn-mute/style-3.jpg",
-        "dot": "#9AAFC8",
-        "label": "블루 그레이 원피스"
+        "dot": "#A08E78",
+        "label": "토프 모헤어 카디건"
       },
       {
         "src": "/personal-color/autumn-mute/style-4.jpg",
-        "dot": "#8E8466",
-        "label": "카키 스웨트"
+        "dot": "#8F8170",
+        "label": "토프 핀스트라이프 재킷"
       }
     ],
     "tip": "베이지·카키 톤온톤으로 맞추고, 포인트는 더스티 핑크나 블루 그레이로.",

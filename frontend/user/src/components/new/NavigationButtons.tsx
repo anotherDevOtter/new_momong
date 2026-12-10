@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { btnPrimary, btnSecondary } from '@/components/ui/buttonTone';
 
 interface NavigationButtonsProps {
   onBack?: () => void;
@@ -31,8 +32,7 @@ export function NavigationButtons({
       {showBack && onBack && (
         <button
           onClick={onBack}
-          className="group inline-flex items-center justify-center gap-2 px-10 py-5 bg-white border border-[#111111] text-[#111111] text-[13px] tracking-[0.02em] transition-all duration-200 hover:bg-[#FAFAFA]"
-          style={{ fontWeight: 400 }}
+          className={`group px-10 ${btnSecondary}`}
         >
           <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
           <span>{backLabel}</span>
@@ -44,17 +44,7 @@ export function NavigationButtons({
         <button
           onClick={onNext}
           disabled={nextDisabled}
-          className={`
-            group flex-1 inline-flex items-center justify-center gap-2 px-10 py-5
-            text-[13px] tracking-[0.02em]
-            transition-all duration-200
-            ${
-              nextDisabled
-                ? 'bg-[#E5E5E5] text-[#999999] cursor-not-allowed'
-                : 'bg-[#111111] text-white hover:bg-[#222222] cursor-pointer'
-            }
-          `}
-          style={{ fontWeight: 400 }}
+          className={`group flex-1 px-10 ${btnPrimary}`}
         >
           <span>{nextLabel}</span>
           {!nextDisabled && (

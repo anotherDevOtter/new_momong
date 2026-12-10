@@ -20,6 +20,8 @@ interface AuthContextValue {
   signup: (email: string, storeName: string, ownerName: string, password: string, phone?: string) => Promise<void>;
   findId: (phone: string) => Promise<string>;
   resetPassword: (email: string, ownerName: string, phone: string, newPassword: string) => Promise<void>;
+  /** 매장 이름 바꾸기 — 리포트 DESIGNER 칸에 나오는 이름 */
+  updateStoreName: (storeName: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -137,8 +139,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function updateStoreName(storeName: string) {
+    if (!token) throw new Error('로그인이 필요합니다');
+    const res = await fetch(`${API_BASE}/auth/me`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ storeName }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || '매장 이름을 바꾸지 못했습니다');
+    }
+    const json = await res.json();
+    const u: AuthUser = json.data;
+    localStorage.setItem('auth_user', JSON.stringify(u));
+    setUser(u);
+  }
+
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout, signup, findId, resetPassword }}>
+    <AuthContext.Provider value={{ user, token, loading, login, logout, signup, findId, resetPassword, updateStoreName }}>
       {children}
     </AuthContext.Provider>
   );

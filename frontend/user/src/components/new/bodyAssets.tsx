@@ -6,7 +6,7 @@
 //   public/new/body/README.md 참고.
 
 import React, { useCallback, useState } from 'react';
-import type { BodyType } from './bodyTypeData';
+import type { BalanceKey, BodyType } from './bodyTypeData';
 import type { SilhouetteId } from './bodyTypeGuide';
 
 const BASE = '/new/body';
@@ -25,6 +25,12 @@ const FABRIC_SLUG: Record<string, string> = {
 
 export const bodyAsset = {
   type: (t: BodyType) => `${BASE}/type-${t}.webp`,
+  /** 밸런스 체크 보기 사진 — 3D 모델에서 그 부위만 잘라낸 정사각형 (240×240) */
+  balance: (part: BalanceKey, t: BodyType) => `${BASE}/balance-${part}-${t}.webp`,
+  /** 밸런스 체크 옆모습 사진 — 골반·다리만 앞모습 아래에 같이 보여준다 (240×240) */
+  balanceSide: (part: BalanceKey, t: BodyType) => `${BASE}/balance-${part}-side-${t}.webp`,
+  /** 밸런스 체크 몸 중심 — 코~정강이로 자른 세로 사진 (360×600). 리포트 작은 아이콘은 기존 정사각형 그대로 */
+  balanceCenterCrop: (t: BodyType) => `${BASE}/balance-center-crop-${t}.webp`,
   /** 실루엣 대표 연예인 사진 — celebs 목록 순서대로 1, 2, 3 … (600×800) */
   celeb: (id: SilhouetteId, n: number) => `${BASE}/celeb-${id.toLowerCase()}-${n}.webp`,
   /** 같은 사람 옆모습 — 앞모습과 같은 크기·위치 (900×1200) */

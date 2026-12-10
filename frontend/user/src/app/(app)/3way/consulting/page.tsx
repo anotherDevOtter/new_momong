@@ -31,6 +31,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ConsultingSummary as NewConsultingSummary } from '@/components/new/ConsultingSummary';
 import { FaceAnalysisProcessing as NewFaceAnalysisProcessing } from '@/components/new/FaceAnalysisProcessing';
 import { AIFaceFeature } from '@/components/new/AIFaceFeature';
+import { prefetchLandmarks } from '@/components/new/useFaceLandmarks';
 import { AIFaceResultDerived } from '@/components/new/AIFaceResultDerived';
 import { HairConsulting, type HairConsultingData } from '@/components/new/HairConsulting';
 import { NextDirection as NewNextDirection, type CycleData } from '@/components/new/NextDirection';
@@ -326,6 +327,9 @@ function Inner() {
   const [faceImageUrl, setFaceImageUrl] = useState<string | null>(null);
   // 고객 화면도 보정 없이 원본을 보여 준다 (2026-11-09 현장 요청).
   const displayFaceUrl = faceImageUrl;
+  // 사진이 정해지면 얼굴 점 찾기를 바로 시작해 둔다. 분석 중 화면(약 6초) 동안 끝나서
+  // 이목구비 화면에 들어오자마자 실제 얼굴에 맞춘 가이드선이 그려진다. (2026-12-10)
+  useEffect(() => { prefetchLandmarks(displayFaceUrl); }, [displayFaceUrl]);
   // 디자이너가 확정/수정한 다운스트림 입력값 (저장 + step 간 연동)
   const [faceResultData, setFaceResultData] = useState<FaceResultData | null>(null);
   const [imageDirectionData, setImageDirectionData] = useState<ImageDirectionData | null>(null);
@@ -382,7 +386,7 @@ function Inner() {
           occupation,
           ageGroup: c.age_group || '',
           gender: c.gender === 'male' ? '남자' : '여자',
-          designerName: user?.ownerName || '',
+          designerName: user?.storeName || user?.ownerName || '',
         });
       })
       .catch(() => router.replace('/3way'))
@@ -778,7 +782,7 @@ function Inner() {
     if (currentPage === 'faceAnalysis') {
       return (
         <>
-          <FaceAnalysisCapture onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />
+          <FaceAnalysisCapture layout="editorial" onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />
           {/* 실제 얼굴이 타원 안에 잡혀야 촬영 버튼이 풀린다. 확인 작업에서는 통과가 어려워
               개발 모드에서만 건너뛰기를 둔다. 운영 빌드에서는 렌더되지 않는다. */}
           {devJump && (
@@ -793,7 +797,7 @@ function Inner() {
       );
     }
     if (currentPage === 'faceProcessing') {
-      return <NewFaceAnalysisProcessing onComplete={() => goNext('faceProcessing')} />;
+      return <NewFaceAnalysisProcessing facePhotoUrl={faceImageUrl} onComplete={() => goNext('faceProcessing')} />;
     }
     if (currentPage === 'aiFaceFeature') {
       return (
@@ -971,7 +975,7 @@ function Inner() {
   const renderPage = () => {
     if (isNewFlow) return renderNewCourse();
     if (currentPage === 'preInterview') return <PreInterview onBack={handlePreInterviewBack} onNext={handlePreInterviewNext} />;
-    if (currentPage === 'imagePreference') return <ImagePreferenceDiagnosis onBack={handleImagePreferenceBack} onNext={handleImagePreferenceNext} />;
+    if (currentPage === 'imagePreference') return <ImagePreferenceDiagnosis onBack={handleImagePreferenceBack} onNext={handleImagePreferenceNext} gender={customerData.gender} />;
     if (currentPage === 'fashionPreference') return <FashionPreferenceDiagnosis onBack={handleFashionPreferenceBack} onNext={handleFashionPreferenceNext} />;
     if (currentPage === 'summary') {
       if (!imagePreferenceData || !fashionPreferenceData) {
@@ -1053,7 +1057,9 @@ function Inner() {
 
   // 진행률 — visibleSteps 에 포함된 페이지에서만 ProgressBar 표시
   const visibleSteps = buildVisibleSteps(selectedCourse, stepOpts);
-  const stepIndex = visibleSteps.indexOf(currentPage);
+  // 'new' 코스의 분석 중 화면은 촬영 단계로 친다 — 진행 막대가 그대로 남아 두 화면의 위치가 같아진다
+  const progressPage: PageKey = isNewFlow && currentPage === 'faceProcessing' ? 'faceAnalysis' : currentPage;
+  const stepIndex = visibleSteps.indexOf(progressPage);
   const showProgress = stepIndex >= 0;
 
   // F5: 디자이너가 현재 코스를 인지할 수 있도록 칩 표시
