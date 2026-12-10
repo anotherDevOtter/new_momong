@@ -675,12 +675,12 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
           ];
 
     // 상담 화면(이목구비·헤어 컨설팅)의 '← 돌아가기 / 다음 단계 →' 와 같은 상자: 모서리만 살짝 둥글게,
-    // 주 버튼은 검정 테두리 투명 상자(올리면 검정 채움), 보조 버튼은 연회색 테두리 + 회색 글씨
+    // 버튼은 모두 검정 테두리 투명 상자(올리면 검정 채움)
     const btnShape =
       'inline-flex items-center justify-center gap-2 h-[52px] px-6 rounded-lg text-[15px] font-semibold ' +
       'transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40';
     const btnFill = `${btnShape} border border-[#111111] bg-transparent text-[#111111] hover:bg-[#111111] hover:text-white`;
-    const btnLine = `${btnShape} font-medium border border-[#E5E5E5] bg-white text-[#777777] hover:border-[#111111] hover:text-[#111111]`;
+    const btnLine = btnFill;
     const btnGhost = `${btnShape} px-4 bg-transparent text-[#777777] hover:text-[#111111]`;
 
     return (
