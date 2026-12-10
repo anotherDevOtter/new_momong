@@ -288,41 +288,39 @@ function GuideLines() {
   );
 }
 
-function PctBar({ label, pct }: { label: string; pct: number }) {
-  return (
-    <div className="flex items-center gap-3 mb-2">
-      <span className="text-[12px] text-[#1A1A1A] w-14 shrink-0">{label}</span>
-      <div className="flex-1 h-[3px] bg-[#E8E8E4] rounded-full overflow-hidden">
-        <motion.div className="h-full bg-[#1A1A1A] rounded-full" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} />
-      </div>
-      <span className="text-[11px] text-[#A6A6A2] w-7 text-right" style={{ fontFamily: MONO }}>{pct}%</span>
-    </div>
-  );
-}
+/** 성향 색 — 형태(Warm/Cool)·비율(Soft/Hard) 양끝만 색을 주고, 가운데는 회색. */
+const AXIS_COLOR: Record<string, string> = {
+  Cool: '#4B5B6B', Hard: '#4B5B6B', Warm: '#A0705A', Soft: '#A0705A', Neutral: '#B8B2AB',
+};
+const typeColor = (t: string) => (t === 'Neutral' ? '#A9A49F' : AXIS_COLOR[t] ?? '#6E6A66');
 
+/**
+ * 항목 눈금. 가는 선 하나에 세 구간(왼쪽 · 가운데 · 오른쪽) 눈금을 찍고 지금 위치를 점으로 보인다.
+ * 보이지 않는 range 입력을 위에 덮어 끌어서 바꾼다.
+ */
 function AdjustSlider({ pos, l, r, onChange }: { pos: number; l: string; r: string; onChange: (v: number) => void }) {
   return (
-    <div className="mt-3 mb-1">
-      <div className="relative h-5 flex items-center">
-        <div className="absolute inset-x-0 h-[3px] bg-[#E8E8E4] rounded-full" />
-        <div className="absolute left-0 h-[3px] bg-[#1A1A1A] rounded-full" style={{ width: `${pos * 100}%` }} />
+    <div className="mt-1">
+      <div className="relative h-[22px]">
+        <div className="absolute inset-x-0 top-[10px] h-px bg-[#292625]" />
+        {[0, 33.3, 66.6, 100].map(x => (
+          <div key={x} className="absolute top-[6px] w-px h-[9px] bg-[#A9A49F]"
+            style={{ left: x === 100 ? 'calc(100% - 1px)' : `${x}%` }} />
+        ))}
+        <div className="absolute top-[5px] w-[11px] h-[11px] rounded-full bg-[#4B2928] pointer-events-none"
+          style={{ left: `${pos * 100}%`, transform: 'translateX(-50%)', boxShadow: '0 0 0 4px #FFFFFF' }} />
         <input
           type="range" min={0} max={100} step={1}
           value={Math.round(pos * 100)}
           onChange={e => onChange(Number(e.target.value) / 100)}
-          className="absolute inset-0 w-full opacity-0 cursor-pointer"
-          style={{ height: 20 }}
-        />
-        <div
-          className="absolute w-3.5 h-3.5 rounded-full bg-[#1A1A1A] border-2 border-white shadow pointer-events-none"
-          style={{ left: `${pos * 100}%`, transform: 'translateX(-50%)' }}
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          aria-label={`${l} – ${r}`}
         />
       </div>
-      {/* 양끝 단어와 가운데 수치의 폰트를 맞춘다 — 예전에는 단어만 본문 폰트라 따로 놀았다 (2026-09-11) */}
-      <div className="flex justify-between mt-1.5" style={{ fontFamily: MONO }}>
-        <span className="text-[10px] text-[#AAAAAA]" style={{ letterSpacing: '0.04em' }}>{l}</span>
-        <span className="text-[10px] text-[#1A1A1A] font-semibold" style={{ letterSpacing: '0.04em' }}>{Math.round(pos * 100)}</span>
-        <span className="text-[10px] text-[#AAAAAA]" style={{ letterSpacing: '0.04em' }}>{r}</span>
+      <div className="flex justify-between mt-0.5 text-[11.5px] text-[#6E6A66]">
+        <span>{l}</span>
+        <span className="text-[10.5px] text-[#A9A49F]" style={{ fontFamily: MONO }}>{Math.round(pos * 100)}</span>
+        <span>{r}</span>
       </div>
     </div>
   );
@@ -423,15 +421,6 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
     Hard:    ['#강한', '#또렷한', '#입체적인'],
   };
 
-  const deriveBreakdown = (type: string, pos: number) => {
-    const axis = ['Cool', 'Neutral', 'Warm'].includes(type) ? FORM_AXIS : PROP_AXIS;
-    const [lo, mid, hi] = axis;
-    const intensity = Math.abs(pos - 0.5) * 2;
-    if (type === mid) return [{ label: mid, pct: 55 }, { label: lo, pct: 25 }, { label: hi, pct: 20 }];
-    if (type === hi)  return [{ label: hi, pct: Math.round(35 + intensity * 25) }, { label: mid, pct: Math.round(35 - intensity * 10) }, { label: lo, pct: Math.round(30 - intensity * 15) }];
-    return [{ label: lo, pct: Math.round(35 + intensity * 25) }, { label: mid, pct: Math.round(35 - intensity * 10) }, { label: hi, pct: Math.round(30 - intensity * 15) }];
-  };
-
   const handleZone = (i: number) => { setZoneIdx(i); setStepIdx(0); };
 
   return (
@@ -507,19 +496,6 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
               )}
             </div>
           </div>
-
-          {/* Zone tabs */}
-          <div className="flex border-b border-[#E0E0E0] mt-4">
-            {ZONES.map((z, i) => (
-              <button key={z.tag} onClick={() => handleZone(i)}
-                className="relative pb-3 mr-8 text-[14px] tracking-tight"
-                style={{ fontWeight: i === zoneIdx ? 600 : 400, color: i === zoneIdx ? '#1A1A1A' : '#AAAAAA', background: 'none', border: 'none', cursor: 'pointer' }}>
-                {z.name}
-                <span className="ml-1.5 text-[10px]" style={{ color: '#CCCCCC', fontFamily: MONO }}>{z.count}</span>
-                {i === zoneIdx && <motion.div layoutId="ztab" className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#1A1A1A]" />}
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* ── Photo | Item list | Detail (3 columns) ───────────────── */}
@@ -537,7 +513,6 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
           const liveType = current ? deriveType(current, pos) : '';
           const liveDesc = current ? deriveDesc(current, pos) : '';
           const liveTags = current ? (deriveTags[liveType] ?? current.tags) : [];
-          const liveBd   = current ? deriveBreakdown(liveType, pos) : [];
           // 선택된 항목의 실측 도형. 매핑되지 않은 항목이면 undefined 가 되어 하드코딩 오버레이로 떨어진다.
           const currentMeasurement = current ? measurements?.[current.id] : null;
 
@@ -642,22 +617,49 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
               </div>
             )}
 
-            <div className="flex gap-2 items-center" style={{ height: 580 }}>
+            {/* ── 사진 | 항목 목차 (2026-12-10 시안 A) ─────────────────────
+                잡지 목차처럼 항목을 한 줄씩 보여주고, 고른 줄만 펼쳐 눈금·설명을 보인다.
+                예전 3단(사진 | 작은 목록 | 상세)은 글씨가 작고 눈이 세 군데로 흩어졌다. */}
+            <div className="grid gap-9" style={{ gridTemplateColumns: '300px minmax(0, 1fr)' }}>
 
-              {/* ── Col 1: Face photo + type display ─────────────────── */}
-              <div className="flex flex-col shrink-0" style={{ width: 252 }}>
-              <div className="relative overflow-hidden bg-[#F9F9F7] rounded-sm flex items-center justify-center" style={{ height: 516 }}>
-                {/* 실측 도형이 있으면 그걸 그린다 — 좌표가 실제 사진 기준이라 얼굴이 바뀌어도 맞는다.
-                    없으면(건너뛰기·미매핑 항목) 시안이 예시 사진에 맞춰 그려둔 오버레이로 떨어진다. */}
-                {landmarks ? (
-                  <div className="relative">
-                    <LandmarkGuideImage
-                      imageUrl={facePhotoUrl || FALLBACK_PHOTO}
-                      points={landmarks}
-                      itemId={overlayOn && current ? current.id : null}
-                      maxWidth={252}
-                    />
+              {/* ── 왼쪽: 얼굴 사진 + 지금까지의 결과 ── */}
+              <div>
+                  <div className="relative overflow-hidden bg-[#FAF8F5] flex items-center justify-center" style={{ height: 420 }}>
+                    {/* 실측 도형이 있으면 그걸 그린다 — 좌표가 실제 사진 기준이라 얼굴이 바뀌어도 맞는다.
+                        없으면(건너뛰기·미매핑 항목) 시안이 예시 사진에 맞춰 그려둔 오버레이로 떨어진다. */}
+                    {landmarks ? (
+                      <div className="relative">
+                        <LandmarkGuideImage
+                          imageUrl={facePhotoUrl || FALLBACK_PHOTO}
+                          points={landmarks}
+                          itemId={overlayOn && current ? current.id : null}
+                          maxWidth={300}
+                        />
+                        {guideline && <GuideLines />}
+                        {(
+                          <button
+                            onClick={() => setZoomOpen(true)}
+                            className="absolute bottom-2 right-2 px-2 py-1 rounded-sm text-[10px] tracking-[0.04em] text-white"
+                            style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)', border: 'none', cursor: 'pointer' }}>
+                            크게 보기 ⤢
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                    <>
+                    <img src={facePhotoUrl || FALLBACK_PHOTO} alt="얼굴 분석" className="w-full h-full object-contain" />
+                    <svg viewBox="0 0 1414 2000" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"
+                      className="absolute inset-0 w-full h-full pointer-events-none">
+                      <AnimatePresence mode="wait">
+                        {overlayOn && current && OVERLAYS[current.id] && (
+                          <motion.g key={current.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
+                            <LegacyGuide node={OVERLAYS[current.id]} />
+                          </motion.g>
+                        )}
+                      </AnimatePresence>
+                    </svg>
                     {guideline && <GuideLines />}
+                    {/* 대응 모듈이 없는 항목도 사진을 크게 보고 직접 잡을 수 있어야 한다 */}
                     {(
                       <button
                         onClick={() => setZoomOpen(true)}
@@ -666,269 +668,175 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                         크게 보기 ⤢
                       </button>
                     )}
-                  </div>
-                ) : (
-                <>
-                <img src={facePhotoUrl || FALLBACK_PHOTO} alt="얼굴 분석" className="w-full h-full object-contain" />
-                <svg viewBox="0 0 1414 2000" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"
-                  className="absolute inset-0 w-full h-full pointer-events-none">
-                  <AnimatePresence mode="wait">
-                    {overlayOn && current && OVERLAYS[current.id] && (
-                      <motion.g key={current.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
-                        <LegacyGuide node={OVERLAYS[current.id]} />
-                      </motion.g>
+                    </>
                     )}
-                  </AnimatePresence>
-                </svg>
-                {guideline && <GuideLines />}
-                {/* 대응 모듈이 없는 항목도 사진을 크게 보고 직접 잡을 수 있어야 한다 */}
-                {(
-                  <button
-                    onClick={() => setZoomOpen(true)}
-                    className="absolute bottom-2 right-2 px-2 py-1 rounded-sm text-[10px] tracking-[0.04em] text-white"
-                    style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)', border: 'none', cursor: 'pointer' }}>
-                    크게 보기 ⤢
-                  </button>
-                )}
-                </>
-                )}
-                <div className="absolute top-2 left-2 flex items-center gap-1.5 px-2 py-1 rounded-sm"
-                  style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)' }}>
-                  <motion.div className="w-1.5 h-1.5 rounded-full bg-white"
-                    animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 2.2, repeat: Infinity }} />
-                  <span className="text-[8px] tracking-[0.16em] text-white" style={{ fontFamily: MONO }}>ANALYZING</span>
+                    <div className="absolute top-2 left-2 flex items-center gap-1.5 px-2 py-1 rounded-sm"
+                      style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)' }}>
+                      <motion.div className="w-1.5 h-1.5 rounded-full bg-white"
+                        animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 2.2, repeat: Infinity }} />
+                      <span className="text-[10px] tracking-[0.16em] text-white" style={{ fontFamily: MONO }}>ANALYZING</span>
+                    </div>
+                    <div className="absolute top-2 right-2 px-1.5 py-1 rounded-sm"
+                      style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)' }}>
+                      <span className="text-[10px] tracking-[0.12em] text-white" style={{ fontFamily: MONO }}>
+                        {stepIdx + 1}/{items.length}
+                      </span>
+                    </div>
+                    <button onClick={() => setGuideline(g => !g)}
+                      className="absolute bottom-2 left-2 px-2 py-1 rounded-sm text-[10.5px] tracking-wider transition-colors"
+                      style={{
+                        fontFamily: MONO,
+                        background: guideline ? '#1A1A1A' : 'rgba(255,255,255,0.85)',
+                        color: guideline ? '#FFFFFF' : '#6E6E6B',
+                        border: '1px solid rgba(0,0,0,0.12)',
+                        cursor: 'pointer',
+                      }}>
+                      가이드
+                    </button>
+                    {/* 측정선을 끄고 맨 얼굴을 볼 수 있게 한다. 크게 보기에서도 같은 상태가 유지된다 */}
+                    <button onClick={() => setOverlayOn(v => !v)}
+                      className="absolute bottom-2 left-[70px] px-2 py-1 rounded-sm text-[10.5px] tracking-wider transition-colors"
+                      style={{
+                        fontFamily: MONO,
+                        background: overlayOn ? '#1A1A1A' : 'rgba(255,255,255,0.85)',
+                        color: overlayOn ? '#FFFFFF' : '#6E6E6B',
+                        border: '1px solid rgba(0,0,0,0.12)',
+                        cursor: 'pointer',
+                      }}>
+                      분석 {overlayOn ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+                {/* 사진 밑 결과 — 가운데 정렬. 막대는 지금 탭(형태/비율) 항목들이 어느 쪽에 몰렸는지 */}
+                <div className="mt-[18px] pt-3.5 border-t border-[#292625] text-center">
+                  <p className="text-[10.5px] tracking-[0.22em] text-[#A9A49F]" style={{ fontFamily: MONO }}>CURRENT READING</p>
+                  <p className="mt-1 text-[26px] font-light tracking-[-0.03em] text-[#292625]">
+                    {formDominant} × {propDominant}
+                  </p>
+                  <div className="flex gap-[2px] h-[3px] mt-3.5 mb-2">
+                    {axisLabels.map(a => (axisCounts[a]
+                      ? <i key={a} className="block" style={{ flex: axisCounts[a], background: AXIS_COLOR[a] }} />
+                      : null))}
+                  </div>
+                  <div className="flex justify-center gap-3.5 text-[10.5px] tracking-[0.06em] text-[#6E6A66]" style={{ fontFamily: MONO }}>
+                    {axisLabels.map(a => <span key={a}>{a.toUpperCase()} {axisCounts[a] ?? 0}</span>)}
+                  </div>
                 </div>
-                <div className="absolute top-2 right-2 px-1.5 py-1 rounded-sm"
-                  style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)' }}>
-                  <span className="text-[8px] tracking-[0.12em] text-white" style={{ fontFamily: MONO }}>
-                    {stepIdx + 1}/{items.length}
-                  </span>
-                </div>
-                <button onClick={() => setGuideline(g => !g)}
-                  className="absolute bottom-2 left-2 px-2 py-1 rounded-sm text-[9px] tracking-wider transition-colors"
-                  style={{
-                    fontFamily: MONO,
-                    background: guideline ? '#1A1A1A' : 'rgba(255,255,255,0.85)',
-                    color: guideline ? '#FFFFFF' : '#6E6E6B',
-                    border: '1px solid rgba(0,0,0,0.12)',
-                    cursor: 'pointer',
-                  }}>
-                  가이드
-                </button>
-                {/* 측정선을 끄고 맨 얼굴을 볼 수 있게 한다. 크게 보기에서도 같은 상태가 유지된다 */}
-                <button onClick={() => setOverlayOn(v => !v)}
-                  className="absolute bottom-2 left-[70px] px-2 py-1 rounded-sm text-[9px] tracking-wider transition-colors"
-                  style={{
-                    fontFamily: MONO,
-                    background: overlayOn ? '#1A1A1A' : 'rgba(255,255,255,0.85)',
-                    color: overlayOn ? '#FFFFFF' : '#6E6E6B',
-                    border: '1px solid rgba(0,0,0,0.12)',
-                    cursor: 'pointer',
-                  }}>
-                  분석 {overlayOn ? 'ON' : 'OFF'}
-                </button>
               </div>
 
-              {/* Type display — centered below photo */}
-              <div className="flex flex-col items-center text-center pt-3">
-                <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: '#AAAAAA', marginBottom: 4 }}>
-                  최종  이미지타입
-                </p>
-                <p style={{ fontSize: 20, fontWeight: 700, color: '#111111', letterSpacing: '-0.01em', lineHeight: 1.1 }}>
-                  {formDominant} × {propDominant}
-                </p>
-              </div>
-              </div>
+              {/* ── 오른쪽: 형태/비율 탭 + 항목 목차 ── */}
+              <div className="min-w-0">
+                <div className="flex gap-7 border-b border-[#E7E3DE]">
+                  {ZONES.map((z, i) => (
+                    <button key={z.tag} onClick={() => handleZone(i)}
+                      className="relative pb-3 text-[14px] tracking-tight"
+                      style={{ fontWeight: i === zoneIdx ? 600 : 400, color: i === zoneIdx ? '#292625' : '#A9A49F', background: 'none', border: 'none', cursor: 'pointer' }}>
+                      {z.name}
+                      <span className="ml-1.5 text-[10.5px]" style={{ color: '#A9A49F', fontFamily: MONO }}>{z.items.length}</span>
+                      {i === zoneIdx && <motion.div layoutId="ztab" className="absolute -bottom-px left-0 right-0 h-[2px] bg-[#4B2928]" />}
+                    </button>
+                  ))}
+                </div>
 
-              {/* ── Col 2: Vertical item list + axis count ────────────── */}
-              <div className="flex flex-col shrink-0" style={{ width: 158, height: 516 }}>
-                <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+                <div className="mt-1.5">
                   {items.map((it, i) => {
-                    const liveT = deriveType(it, getPos(it.id, it.defaultPos));
                     const isSel = i === stepIdx;
-                    const initial = liveT.charAt(0);
+                    const itPos = getPos(it.id, it.defaultPos);
+                    const t = deriveType(it, itPos);
+                    // 값이 아직 없는 항목은 등급 대신 '—'. 버튼의 '미측정 N개' 와 같은 기준이다.
+                    const pending = posMap[it.id] == null;
                     return (
-                      <button key={it.id} onClick={() => setStepIdx(i)}
-                        className="w-full flex items-center justify-between px-2.5 py-2 transition-colors"
-                        style={{
-                          background: isSel ? '#1A1A1A' : 'transparent',
-                          borderBottom: '1px solid #F0F0EE',
-                          cursor: 'pointer',
-                          textAlign: 'left',
-                        }}>
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          {done[it.id] && (
-                            <span style={{ fontSize: 8, color: isSel ? 'rgba(255,255,255,0.5)' : '#AAAAAA', flexShrink: 0 }}>✓</span>
-                          )}
-                          <span className="text-[11px] truncate"
-                            style={{ color: isSel ? '#FFFFFF' : '#333333', fontWeight: isSel ? 500 : 400 }}>
-                            {it.num}. {it.title}
+                      <div key={it.id} className="border-b border-[#E7E3DE]">
+                        <button onClick={() => setStepIdx(i)}
+                          className="w-full grid items-baseline py-3.5 text-left"
+                          style={{ gridTemplateColumns: '30px minmax(0, 1fr) auto 70px', background: 'none', border: 'none', cursor: 'pointer' }}>
+                          <span className="text-[11px] text-[#A9A49F]" style={{ fontFamily: MONO }}>{String(i + 1).padStart(2, '0')}</span>
+                          <span className="text-[14px] truncate text-[#292625]" style={{ fontWeight: isSel ? 600 : 400 }}>
+                            {it.title}
+                            {done[it.id] && <span className="ml-1.5 text-[11px] font-normal text-[#A9A49F]">✓</span>}
                           </span>
-                        </div>
-                        {(() => {
-                          // 자동 분석 모듈이 없는 항목은 처음엔 '—'.
-                          // 디자이너가 슬라이더로 잡고 '측정 완료' 를 누르면 그때부터 등급을 보여준다.
-                          // '—' 는 실제로 값이 없을 때만 띄운다 (버튼의 '미측정 N개' 와 같은 기준).
-                          // 예전에는 매핑표(ANALYZED_ITEM_IDS)만 봐서, 모듈은 있는데 등급을 못 받은 항목이
-                          // 등급 글자를 달고도 미측정으로 세어졌다.
-                          const pending = posMap[it.id] == null;
-                          return (
-                            <span className="text-[9px] w-5 text-center shrink-0 ml-1 rounded-sm py-0.5"
-                              title={
-                                pending
-                                  ? (isUnmeasured(it.id)
-                                      ? '자동 분석 모듈이 없는 항목 — 슬라이더로 조정 후 측정 완료'
-                                      : '분석이 이 항목의 등급을 내지 못했습니다 — 슬라이더로 조정 후 측정 완료')
-                                  : undefined
-                              }
-                              style={{
-                                fontFamily: MONO,
-                                background: isSel ? 'rgba(255,255,255,0.15)' : '#F0F0EE',
-                                color: isSel ? 'rgba(255,255,255,0.75)' : '#999999',
-                                opacity: pending ? 0.45 : 1,
-                              }}>
-                              {pending ? '—' : initial}
-                            </span>
-                          );
-                        })()}
-                      </button>
+                          <span className="text-[13px] mr-4" style={{ color: pending ? '#C9C4BF' : '#6E6A66' }}>
+                            {pending ? '미측정' : deriveValue(it, itPos)}
+                          </span>
+                          <span className="text-[10.5px] tracking-[0.12em] text-right"
+                            title={pending
+                              ? (isUnmeasured(it.id)
+                                  ? '자동 분석 모듈이 없는 항목 — 눈금으로 조정 후 측정 완료'
+                                  : '분석이 이 항목의 등급을 내지 못했습니다 — 눈금으로 조정 후 측정 완료')
+                              : undefined}
+                            style={{ fontFamily: MONO, color: pending ? '#C9C4BF' : typeColor(t) }}>
+                            {pending ? '—' : t.toUpperCase()}
+                          </span>
+                        </button>
+
+                        {/* 고른 줄만 펼친다 — 눈금 · 설명 · 태그 · 측정 상태 */}
+                        <AnimatePresence initial={false}>
+                          {isSel && (
+                            <motion.div key="detail"
+                              initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                              className="overflow-hidden">
+                              <div className="pl-[30px] pb-5">
+                                {/* 값이 없는 항목 안내. 이유가 둘이라 문구를 나눈다 —
+                                    (1) 우리 분석에 대응 모듈이 아예 없는 항목
+                                    (2) 모듈은 있는데 이 사진에서 등급이 안 나온 항목 */}
+                                {pending && (
+                                  <p className="mb-3 px-3 py-2 text-[12px] leading-relaxed text-[#8A7645] bg-[#FBF8F0]">
+                                    {isUnmeasured(it.id)
+                                      ? '자동 분석 모듈이 없는 항목입니다.'
+                                      : '이 사진에서는 자동 분석이 등급을 내지 못했습니다.'}
+                                    {' '}지금 눈금은 기본값이라, 사진을 보고 맞춘 뒤 <b>측정 완료</b>를 눌러주세요.
+                                  </p>
+                                )}
+                                {!pending && isUnmeasured(it.id) && (
+                                  <p className="mb-3 px-3 py-2 text-[12px] leading-relaxed text-[#4C7A55] bg-[#F3F7F3]">
+                                    디자이너가 직접 정한 값입니다. 자동 분석 결과가 아닙니다.
+                                  </p>
+                                )}
+
+                                <AdjustSlider pos={itPos} l={it.l} r={it.r}
+                                  onChange={v => {
+                                    setPosMap(m => ({ ...m, [it.id]: v }));
+                                    // 손으로 움직인 순간부터는 자동 분석값이 아니라 디자이너가 정한 값이다.
+                                    setDone(d => ({ ...d, [it.id]: true }));
+                                  }} />
+
+                                <p className="mt-3 mb-2 text-[13px] leading-[1.7] text-[#6E6A66]">{liveDesc}</p>
+
+                                <div className="flex items-center justify-between gap-3">
+                                  <div className="flex flex-wrap gap-x-2.5 gap-y-1">
+                                    {liveTags.map(tag => <span key={tag} className="text-[11.5px] text-[#6E6A66]">{tag}</span>)}
+                                  </div>
+                                  {/* 값이 없는 항목에서만 '측정 완료'. 값이 있으면 출처만 보인다 —
+                                      눈금은 계속 움직일 수 있고, 움직이면 '디자이너 확정' 으로 바뀐다. */}
+                                  {pending ? (
+                                    <button
+                                      onClick={() => {
+                                        // 눈금을 안 움직였어도 지금 위치를 값으로 확정한다 —
+                                        // 그래야 판정에 들어가고 '미측정 남음' 이 풀린다.
+                                        setPosMap(m => ({ ...m, [it.id]: m[it.id] ?? itPos }));
+                                        setDone(d => ({ ...d, [it.id]: true }));
+                                        // 확정했으면 손이 멈추지 않게 다음 항목으로 넘긴다.
+                                        goItem(1);
+                                      }}
+                                      className="shrink-0 px-3.5 py-2 text-[12px] tracking-[0.04em]"
+                                      style={{ background: '#292625', color: '#FFFFFF', border: 'none', cursor: 'pointer' }}>
+                                      측정 완료 →
+                                    </button>
+                                  ) : (
+                                    <span className="shrink-0 text-[11px] text-[#4C7A55]">
+                                      {done[it.id] || isUnmeasured(it.id) ? '✓ 디자이너 확정' : '✓ 자동 측정됨'}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
                     );
                   })}
                 </div>
-
-                {/* Axis count summary */}
-                <div className="pt-2.5 border-t border-[#E8E8E4]" style={{ paddingBottom: 2 }}>
-                  <p className="text-[8px] tracking-[0.16em] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO }}>
-                    {axisLabels.join(' · ')}
-                  </p>
-                  <div className="flex gap-2">
-                    {axisLabels.map(label => (
-                      <div key={label} className="flex items-baseline gap-1">
-                        <span className="text-[10px] text-[#888888]">{label}</span>
-                        <span className="text-[16px] font-light text-[#1A1A1A]" style={{ fontFamily: MONO }}>
-                          {axisCounts[label] ?? 0}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
               </div>
-
-              {/* ── Col 3: Detail panel ───────────────────────────────── */}
-              <div className="flex-1 min-w-0 overflow-y-auto" style={{ height: 516, scrollbarWidth: 'none' }}>
-                {current && (
-                  <AnimatePresence mode="wait">
-                    <motion.div key={current.id}
-                      initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}
-                      transition={{ duration: 0.2 }}>
-
-                      <div className="flex items-start justify-between mb-1">
-                        <p className="text-[13px] font-semibold tracking-tight leading-tight">{current.num}. {current.title}</p>
-                        <AnimatePresence mode="wait">
-                          <motion.span key={liveType}
-                            initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                            transition={{ duration: 0.15 }}
-                            className="text-[9px] px-1.5 py-px bg-[#1A1A1A] rounded-sm text-white shrink-0 mt-0.5 ml-2"
-                            style={{ fontFamily: MONO }}>
-                            {liveType}
-                          </motion.span>
-                        </AnimatePresence>
-                      </div>
-                      <p className="text-[10px] text-[#888888] mb-3">
-                        현재 값 — <span className="text-[#1A1A1A] font-medium">{deriveValue(current, pos)}</span>
-                      </p>
-
-                      {/* 자동 분석 대상이 아닌 항목임을 분명히 알린다 — 값이 실측이 아니라 기본값이다 */}
-                      {/* 값이 없는 항목 안내. 이유가 둘이라 문구를 나눈다 —
-                          (1) 우리 분석에 대응 모듈이 아예 없는 항목
-                          (2) 모듈은 있는데 이 사진에서 등급이 안 나온 항목 */}
-                      {posMap[current.id] == null && (
-                        <div className="mb-3 px-2.5 py-2 rounded-sm border border-[#E8E4D8] bg-[#FBF8F0]">
-                          <p className="text-[10px] text-[#8A7645] leading-relaxed">
-                            {isUnmeasured(current.id)
-                              ? '자동 분석 모듈이 없는 항목입니다.'
-                              : '이 사진에서는 자동 분석이 등급을 내지 못했습니다.'}
-                            {' '}아래 값은 측정값이 아닌 기본값이므로 슬라이더로 조정한 뒤{' '}
-                            <b>측정 완료</b>를 눌러주세요.
-                          </p>
-                        </div>
-                      )}
-                      {posMap[current.id] != null && isUnmeasured(current.id) && (
-                        <div className="mb-3 px-2.5 py-2 rounded-sm border border-[#DDE6DD] bg-[#F3F7F3]">
-                          <p className="text-[10px] text-[#4C7A55] leading-relaxed">
-                            디자이너가 직접 정한 값입니다. 자동 분석 결과가 아닙니다.
-                          </p>
-                        </div>
-                      )}
-
-                      <AdjustSlider pos={pos} l={current.l} r={current.r}
-                        onChange={v => {
-                          setPosMap(m => ({ ...m, [current.id]: v }));
-                          // 손으로 움직인 순간부터는 자동 분석값이 아니라 디자이너가 정한 값이다.
-                          setDone(d => ({ ...d, [current.id]: true }));
-                        }} />
-
-                      <div className="my-3 h-px bg-[#E8E8E4]" />
-
-                      <p className="text-[9px] tracking-[0.2em] text-[#AAAAAA] mb-1" style={{ fontFamily: MONO }}>이미지 영향</p>
-                      <AnimatePresence mode="wait">
-                        <motion.p key={liveDesc}
-                          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                          transition={{ duration: 0.2 }}
-                          className="text-[11px] leading-[1.75] mb-3"
-                          style={{ color: liveType === 'Cool' ? '#1C3070' : liveType === 'Hard' ? '#7A3A10' : '#333333' }}>
-                          {liveDesc}
-                        </motion.p>
-                      </AnimatePresence>
-
-                      <div className="bg-[#F7F7F5] rounded-sm p-3 mb-4">
-                        <p className="text-[9px] tracking-[0.2em] text-[#AAAAAA] mb-1" style={{ fontFamily: MONO }}>대표 성향</p>
-                        <AnimatePresence mode="wait">
-                          <motion.p key={liveType}
-                            initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                            transition={{ duration: 0.18 }}
-                            className="text-[18px] font-light tracking-tight text-[#1A1A1A] mb-1">
-                            {liveType}
-                          </motion.p>
-                        </AnimatePresence>
-                        <div className="flex flex-wrap gap-1 mb-2">
-                          {liveTags.map(t => <span key={t} className="text-[10px] text-[#888888]">{t}</span>)}
-                        </div>
-                        {liveBd.map(b => <PctBar key={b.label} {...b} />)}
-                      </div>
-
-                      {/* 값이 없는 항목에서만 '측정 완료' 를 띄운다.
-                          값이 이미 있으면(자동 분석 or 디자이너 확정) 버튼 대신 출처만 표시한다 —
-                          슬라이더는 계속 움직일 수 있고, 움직이면 '디자이너 확정' 으로 바뀐다. */}
-                      <div className="flex items-center justify-between pt-3 border-t border-[#E8E8E4]">
-                        <p className="text-[9px] tracking-[0.16em] text-[#AAAAAA]" style={{ fontFamily: MONO }}>MEASUREMENT</p>
-                        {posMap[current.id] == null ? (
-                          <button
-                            onClick={() => {
-                              // 슬라이더를 안 움직였어도 지금 위치를 값으로 확정한다 —
-                              // 그래야 판정에 들어가고 '미측정 남음' 이 풀린다.
-                              setPosMap(m => ({ ...m, [current.id]: m[current.id] ?? pos }));
-                              setDone(d => ({ ...d, [current.id]: true }));
-                              // 확정했으면 손이 멈추지 않게 다음 항목으로 넘긴다.
-                              goItem(1);
-                            }}
-                            className="px-3 py-1.5 text-[11px] tracking-[0.06em] rounded-sm transition-colors"
-                            style={{ background: '#1A1A1A', color: '#FFFFFF', border: 'none', cursor: 'pointer' }}>
-                            측정 완료 →
-                          </button>
-                        ) : (
-                          <span
-                            className="px-2.5 py-1.5 text-[10px] tracking-[0.06em] rounded-sm"
-                            style={{ background: '#F2F4F2', color: '#4C7A55' }}>
-                            {done[current.id] || isUnmeasured(current.id) ? '✓ 디자이너 확정' : '✓ 자동 측정됨'}
-                          </span>
-                        )}
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-                )}
-              </div>
-
             </div>
             </>
           );
