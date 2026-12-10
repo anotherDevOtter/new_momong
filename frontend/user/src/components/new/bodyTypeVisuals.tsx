@@ -201,7 +201,7 @@ const BALANCE_ART: Record<Exclude<BalanceKey, 'center'>, Record<BodyType, React.
 /** 밸런스 체크 보기 그림 — 보기 글(BALANCE_ITEMS options)이 말하는 모양 그대로. */
 export function BalanceIcon({ part, type, size = 64 }: { part: BalanceKey; type: BodyType; size?: number }) {
   // 사진(3D 모델에서 그 부위만 잘라낸 것)이 있으면 사진, 없으면 아래 선 그림.
-  // 가슴은 옆모습, 골반·다리는 뒷모습, 나머지는 앞모습에서 잘랐다. 몸 중심은 전신 + 회색 박스.
+  // 가슴은 옆모습, 나머지는 앞모습에서 잘랐다. 몸 중심은 전신 + 회색 박스.
   return (
     <AssetImage src={bodyAsset.balance(part, type)} alt="" width={size} height={size}>
       {part === 'center' ? (
