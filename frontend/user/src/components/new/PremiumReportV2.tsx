@@ -468,67 +468,62 @@ function ReportHeader({ page, total, labels, onBack, onPrev, onNext }: { page: n
 function Cover({ onStart, session, male = false, chapters = CHAPTERS }: { onStart: () => void; session: CustomerSession; male?: boolean; chapters?: typeof CHAPTERS }) {
   return (
     <motion.div key="cover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-      {/* 표지에 목차를 같이 얹는다 — 무엇이 담겼는지 첫 장에서 보이게 (2026-09-12).
-          사진 위에 글을 두 단으로 올리므로 전체를 조금 어둡게 깐다. */}
-      <div className="max-w-3xl mx-auto" style={{ position: 'relative', height: 'calc(100vh - 60px)', minHeight: 560, overflow: 'hidden' }}>
-        <img src={male ? MALE_COVER_IMAGE : COVER_IMAGE} alt="MERCI MOMONG Personal Hair Report" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,8,6,0.80) 0%, rgba(10,8,6,0.42) 55%, rgba(10,8,6,0.30) 100%)' }} />
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
-          <div className="max-w-3xl mx-auto px-5 lg:px-10 grid grid-cols-1 sm:grid-cols-[2.4fr_1fr] gap-8 sm:gap-10 items-end" style={{ paddingBottom: 56 }}>
-          <div>
-            <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.28em', color: 'rgba(255,255,255,0.45)', marginBottom: 20 }}>YOUR PERSONAL REPORT</p>
-            {session.customer.name && (
-              <div style={{ marginBottom: 28 }}>
-                <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.26em', color: 'rgba(255,255,255,0.35)', marginBottom: 7 }}>FOR</p>
-                <p style={{ fontSize: 22, fontWeight: 300, color: 'rgba(255,255,255,0.88)', letterSpacing: '0.04em', lineHeight: 1.2 }}>{session.customer.name}</p>
-              </div>
-            )}
-            <p style={{ fontSize: 32, fontWeight: 200, color: '#FFFFFF', letterSpacing: '-0.01em', lineHeight: 1.35, marginBottom: 10 }} className="text-[26px] lg:text-[32px]">&apos;Be yourself&apos;</p>
-            <p style={{ fontSize: 13, fontWeight: 300, color: 'rgba(255,255,255,0.55)', lineHeight: 1.7, marginBottom: 36 }}>모든 사람들이 자신의 아름다움을 발견하고<br />스스로를 사랑할 수 있도록 돕습니다.</p>
-            <button onClick={onStart} style={{ display: 'inline-flex', alignItems: 'center', gap: 12, padding: '14px 28px', background: '#FFFFFF', border: 'none', cursor: 'pointer', minHeight: 52 }}>
-              <span style={{ fontFamily: MONO, fontSize: 11, color: G1, letterSpacing: '0.14em' }}>리포트 시작하기</span>
-              <ArrowRight size={12} color={G1} strokeWidth={1.5} />
-            </button>
+      {/* 매거진 커버 (2026-12-10) — 컬러 사진 위에 잡지 제목처럼 PERSONAL HAIR REPORT.
+          글씨가 잘 보이도록 사진 전체에 검정 반투명 막(위·아래는 더 진하게)을 깐다.
+          목차는 사진 밖 흰 띠로 빼서 한 줄 칸으로 읽히게 한다. */}
+      <div className="max-w-3xl mx-auto">
+        <div style={{ position: 'relative', height: 'min(calc(100vh - 260px), 720px)', minHeight: 460, overflow: 'hidden' }}>
+          <img src={male ? MALE_COVER_IMAGE : COVER_IMAGE} alt="MERCI MOMONG Personal Hair Report" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.30) 35%, rgba(0,0,0,0.30) 60%, rgba(0,0,0,0.70) 100%)' }} />
+
+          {/* 위: 잡지 제목 */}
+          <div className="px-5 lg:px-10" style={{ position: 'absolute', top: 24, left: 0, right: 0, color: '#FFFFFF' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: MONO, fontSize: 10, letterSpacing: '0.3em', color: 'rgba(255,255,255,0.75)' }}>
+              <span>YOUR PERSONAL REPORT</span>
+              {session.customer.visitDate && <span>{session.customer.visitDate}</span>}
+            </div>
+            <h1 className="text-[44px] sm:text-[64px]" style={{ fontWeight: 200, letterSpacing: '-0.03em', lineHeight: 0.95, marginTop: 14 }}>
+              PERSONAL<br /><span style={{ fontWeight: 700 }}>HAIR REPORT</span>
+            </h1>
           </div>
 
-          {/* CONTENTS — 04장의 '이 리포트에 담긴 것' 과 같은 표를 쓴다 */}
-          <div className="hidden sm:block" style={{ paddingBottom: 6 }}>
-            <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.28em', color: 'rgba(255,255,255,0.40)', marginBottom: 14 }}>CONTENTS</p>
-            <div style={{ height: 1, background: 'rgba(255,255,255,0.22)', marginBottom: 18 }} />
-            {chapters.map((ch, i) => (
-              <div key={ch.num} style={{ marginBottom: i === chapters.length - 1 ? 0 : 22 }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                  <span style={{ fontFamily: MONO, fontSize: 8, color: 'rgba(255,255,255,0.38)' }}>{ch.num}</span>
-                  <span style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: '0.12em', color: 'rgba(255,255,255,0.92)', fontWeight: 500 }}>{ch.title}</span>
-                </div>
-                <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', margin: '3px 0 7px 22px' }}>{ch.ko}</p>
-                <ul style={{ listStyle: 'none', margin: '0 0 0 22px', padding: 0 }}>
-                  {ch.items.map(it => (
-                    <li key={it} style={{ fontSize: 11, color: 'rgba(255,255,255,0.62)', lineHeight: 1.9, display: 'flex', gap: 7 }}>
-                      <span style={{ color: 'rgba(255,255,255,0.3)' }}>·</span>{it}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          {/* 아래: 이름 · Be yourself */}
+          <div className="px-5 lg:px-10" style={{ position: 'absolute', bottom: 28, left: 0, right: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, color: '#FFFFFF' }}>
+            <div>
+              {session.customer.name && (
+                <>
+                  <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.3em', color: 'rgba(255,255,255,0.65)', marginBottom: 8 }}>FOR</p>
+                  <p style={{ fontSize: 26, fontWeight: 300, letterSpacing: '0.02em', lineHeight: 1.2 }}>{session.customer.name} 님</p>
+                </>
+              )}
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <p className="text-[18px] sm:text-[20px]" style={{ fontWeight: 300, lineHeight: 1.3 }}>&apos;Be yourself&apos;</p>
+              <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.80)', lineHeight: 1.7, marginTop: 6 }}>모든 사람이 자신의 아름다움을 발견하고<br />스스로를 사랑할 수 있도록.</p>
+            </div>
           </div>
         </div>
-      </div>
-      <div style={{ borderBottom: `1px solid ${G7}` }}>
-        <div className="max-w-3xl mx-auto px-5 lg:px-10">
-          <div style={{ borderLeft: `1px solid ${G7}`, display: 'flex' }}>
-            {[
-              { label: 'CLIENT',        value: session.customer.name || '—' },
-              { label: 'ANALYSIS DATE', value: session.customer.visitDate || '—' },
-              ...(session.customer.designerName ? [{ label: 'DESIGNER', value: session.customer.designerName }] : []),
-              { label: 'REPORT', value: `01 – ${String(chapters.length - 1).padStart(2, '0')}` },
-            ].map(r => (
-              <div key={r.label} style={{ padding: '18px 20px', borderRight: `1px solid ${G7}`, flex: 1 }}>
-                <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.22em', color: G5, marginBottom: 5 }}>{r.label}</p>
-                <p style={{ fontSize: 13, color: G1, fontWeight: 300 }}>{r.value}</p>
+
+        {/* 흰 띠: 목차 한 줄 + 날짜·디자이너 + 시작 버튼 */}
+        <div className="px-5 lg:px-10" style={{ paddingTop: 22, paddingBottom: 28, borderBottom: `1px solid ${G7}` }}>
+          <div className="grid grid-cols-2 sm:grid-flow-col sm:auto-cols-fr" style={{ borderTop: `1px solid ${G1}`, columnGap: 12 }}>
+            {chapters.map(ch => (
+              <div key={ch.num} style={{ paddingTop: 12, paddingBottom: 6 }}>
+                <p style={{ fontFamily: MONO, fontSize: 10, color: G5 }}>{ch.num}</p>
+                <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.12em', fontWeight: 600, color: G1, marginTop: 4 }}>{ch.title}</p>
+                <p style={{ fontSize: 12, color: G3, marginTop: 3 }}>{ch.ko}</p>
               </div>
             ))}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginTop: 28, flexWrap: 'wrap' }}>
+            <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.18em', color: G5, lineHeight: 1.9 }}>
+              {session.customer.visitDate && <>DATE <span style={{ color: G1 }}>{session.customer.visitDate}</span></>}
+              {session.customer.designerName && <>{session.customer.visitDate && <>&nbsp;·&nbsp;</>}DESIGNER <span style={{ color: G1 }}>{session.customer.designerName}</span></>}
+            </p>
+            <button onClick={onStart} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, height: 48, padding: '0 28px', background: '#FFFFFF', border: `1px solid ${G1}`, borderRadius: 8, cursor: 'pointer' }}>
+              <span style={{ fontSize: 14, fontWeight: 600, color: G1 }}>리포트 시작하기</span>
+              <ArrowRight size={14} color={G1} strokeWidth={1.8} />
+            </button>
           </div>
         </div>
       </div>
