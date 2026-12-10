@@ -680,8 +680,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
       'inline-flex items-center justify-center gap-2 h-[52px] px-6 rounded-lg text-[15px] font-semibold ' +
       'transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40';
     const btnFill = `${btnShape} border border-[#111111] bg-transparent text-[#111111] hover:bg-[#111111] hover:text-white`;
-    const btnLine = btnFill;
-    // '이전' 만 예전처럼 연회색 테두리 + 회색 글씨
+    // '이전' · '다시 찍기' 는 연회색 테두리 + 회색 글씨
     const btnBack = `${btnShape} font-medium border border-[#E5E5E5] bg-white text-[#777777] hover:border-[#111111] hover:text-[#111111]`;
     const btnGhost = `${btnShape} px-4 bg-transparent text-[#777777] hover:text-[#111111]`;
 
@@ -921,7 +920,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
 
               {mode === 'check' && (
                 <div className="flex gap-3">
-                  <button onClick={handleRetake} disabled={isAnalyzing} className={`flex-1 ${btnLine}`}>
+                  <button onClick={handleRetake} disabled={isAnalyzing} className={`flex-1 ${btnBack}`}>
                     {imageSource === 'camera' ? '다시 찍기' : '다른 사진 선택'}
                   </button>
                   <button
