@@ -248,12 +248,12 @@ export function styleOptionOf(axis: StyleAxis, id: string | null | undefined) {
 // ── Hair Condition Data ───────────────────────────────────────────────
 
 export const DAMAGE_LEVELS = [
-  { id: '1', label: '건강모',   pct: '0 ~ 20%',   desc: '큐티클이 촘촘하고\n탄력이 있는 건강한 모발',         cuticleFill: 0.1 },
-  { id: '2', label: '약손상',   pct: '20 ~ 40%',  desc: '약간의 큐티클 손상이 있으며\n컬러/열 시술 이력이 있는 모발', cuticleFill: 0.3 },
-  { id: '3', label: '중손상',   pct: '40 ~ 60%',  desc: '큐티클 일부 손상과\n거칠어짐이 느껴지는 모발',        cuticleFill: 0.5 },
-  { id: '4', label: '강손상',   pct: '60 ~ 80%',  desc: '큐티클 손상이 심하고\n푸석함과 끊어짐이 있는 모발',    cuticleFill: 0.68 },
-  { id: '5', label: '극손상',   pct: '80 ~ 100%', desc: '큐티클이 대부분 손실되고\n탄력 저하가 심한 모발',       cuticleFill: 0.85 },
-  { id: '6', label: '초극손상', pct: '100% 이상', desc: '심한 손상으로 끊어짐이 잦고\n매우 건조한 모발',         cuticleFill: 1.0 },
+  { id: '1', label: '건강모',   pct: '0 ~ 20%',   desc: '탄력 있고 건강한 모발',   cuticleFill: 0.1 },
+  { id: '2', label: '약손상',   pct: '20 ~ 40%',  desc: '시술로 살짝 손상된 모발', cuticleFill: 0.3 },
+  { id: '3', label: '중손상',   pct: '40 ~ 60%',  desc: '거칠어지기 시작한 모발',  cuticleFill: 0.5 },
+  { id: '4', label: '강손상',   pct: '60 ~ 80%',  desc: '푸석하고 끊어지는 모발',  cuticleFill: 0.68 },
+  { id: '5', label: '극손상',   pct: '80 ~ 100%', desc: '탄력을 거의 잃은 모발',   cuticleFill: 0.85 },
+  { id: '6', label: '초극손상', pct: '100% 이상', desc: '끊어짐 잦고 매우 건조',   cuticleFill: 1.0 },
 ];
 
 export const DAMAGE_DETAIL: Record<string, {
@@ -274,9 +274,9 @@ export const CONDITION_SECTIONS = [
     key: 'thickness',
     axisLabel: '굵기',
     levels: [
-      { id: 'fine',   label: '가는 모발', tag: '얇음',   photo: '/new/cond-thickness-1.png', desc: '모발이 얇고 힘이 부족해\n볼륨이 쉽게 가라앉는 타입' },
-      { id: 'medium', label: '보통 모발', tag: '보통',   photo: '/new/cond-thickness-2.png', desc: '일반적인 모발 두께로\n밸런스가 좋은 타입' },
-      { id: 'coarse', label: '굵은 모발', tag: '두꺼움', photo: '/new/cond-thickness-3.png', desc: '모발이 두껍고 탄탄해\n무게감이 느껴지는 타입' },
+      { id: 'fine',   label: '가는 모발', tag: '얇음',   photo: '/new/cond-thickness-1.png', desc: '얇고 볼륨이 꺼지는 모발' },
+      { id: 'medium', label: '보통 모발', tag: '보통',   photo: '/new/cond-thickness-2.png', desc: '밸런스가 좋은 두께' },
+      { id: 'coarse', label: '굵은 모발', tag: '두꺼움', photo: '/new/cond-thickness-3.png', desc: '두껍고 무게감 있는 모발' },
     ],
     note: '모발 굵기는 볼륨감과 질감 표현에 영향을 줍니다. 가는 모발은 볼륨 펌이나 레이어드 컷, 굵은 모발은 질감 정리나 슬라이싱이 도움이 됩니다.',
   },
@@ -284,9 +284,9 @@ export const CONDITION_SECTIONS = [
     key: 'density',
     axisLabel: '숱 밀도',
     levels: [
-      { id: 'thin',   label: '적은 숱', tag: '낮음', photo: '/new/cond-density-1.png', desc: '두피가 비어 보이고\n모발 사이 간격이 넓은 상태' },
+      { id: 'thin',   label: '적은 숱', tag: '낮음', photo: '/new/cond-density-1.png', desc: '두피가 비쳐 보이는 상태' },
       { id: 'normal', label: '보통',    tag: '보통', photo: '/new/cond-density-2.png', desc: '일반적인 숱 밀도' },
-      { id: 'thick',  label: '많은 숱', tag: '높음', photo: '/new/cond-density-3.png', desc: '두피가 거의 보이지 않고\n모발이 촘촘한 상태' },
+      { id: 'thick',  label: '많은 숱', tag: '높음', photo: '/new/cond-density-3.png', desc: '촘촘하고 풍성한 상태' },
     ],
     note: '숱이 적은 경우에는 실루엣과 무게감을 조절합니다. 숱이 많은 경우에는 숱이 적어 보일 수 있는 층내기나 레이어드를 권장합니다.',
   },
@@ -295,9 +295,9 @@ export const CONDITION_SECTIONS = [
     axisLabel: '곱슬',
     // 2026-09-10 시안2 기준으로 4단계(직모·부시시·형태·저항성) → 3단계로 정리했다.
     levels: [
-      { id: 'straight', label: '직모',      tag: '낮음', photo: '/new/cond-curl-1.png', desc: '곧고 매끈한 모발로\n차분하고 정돈된 타입' },
-      { id: 'semi',     label: '반곱슬',    tag: '보통', photo: '/new/cond-curl-2.png', desc: '자연스러운 굴곡이 있어\n볼륨과 결이 함께 느껴지는 타입' },
-      { id: 'strong',   label: '강한 곱슬', tag: '높음', photo: '/new/cond-curl-3.png', desc: '굽이침이 뚜렷하고\n부스스함과 볼륨감이 큰 타입' },
+      { id: 'straight', label: '직모',      tag: '낮음', photo: '/new/cond-curl-1.png', desc: '곧고 매끈한 모발' },
+      { id: 'semi',     label: '반곱슬',    tag: '보통', photo: '/new/cond-curl-2.png', desc: '자연스럽게 굽은 모발' },
+      { id: 'strong',   label: '강한 곱슬', tag: '높음', photo: '/new/cond-curl-3.png', desc: '굽이침이 뚜렷한 모발' },
     ],
     note: '곱슬 정도는 실루엣과 질감 표현에 큰 영향을 줍니다. 직모는 C컬이나 볼륨펌, 반곱슬은 결 정리, 강한 곱슬은 매직이나 질감 조절이 도움됩니다.',
   },
@@ -898,26 +898,23 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                           onClick={() => setSelectedConditions(prev => ({ ...prev, damage: isSel ? null : level.id }))}
                           style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}>
                           <div style={{
-                            display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px',
+                            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 14px',
                             background: isSel ? '#F5F3EE' : '#FAFAF8',
                             border: isSel ? '2px solid #1A1A1A' : '1px solid #EAEAE6',
-                            position: 'relative', height: '100%',
+                            position: 'relative', height: '100%', textAlign: 'center',
                           }}>
-                            {/* Cuticle photo */}
-                            <div style={{ flexShrink: 0, width: 68, height: 68, overflow: 'hidden' }}>
+                            {/* 위 이름 → 가운데 사진 → 아래 설명 (2026-12-10) */}
+                            <p style={{ fontSize: 14, fontWeight: isSel ? 700 : 500, color: '#111111', letterSpacing: '-0.01em' }}>{level.label}</p>
+                            {/* Cuticle photo — 잘 보이게 크게 (2026-12-10) */}
+                            <div style={{ flexShrink: 0, width: 120, height: 120, overflow: 'hidden' }}>
                               <img
                                 src={level.id === '1' ? imgDamage1 : level.id === '2' ? imgDamage2 : level.id === '3' ? imgDamage3 : level.id === '4' ? imgDamage4 : level.id === '5' ? imgDamage5 : imgDamage6}
                                 alt={level.label}
                                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                               />
                             </div>
-                            {/* Text */}
-                            <div style={{ flex: 1 }}>
-                              <p style={{ fontSize: 14, fontWeight: isSel ? 700 : 500, color: '#111111', marginBottom: 5, letterSpacing: '-0.01em' }}>{level.label}</p>
-                              <p style={{ fontSize: 10, color: '#888882', lineHeight: 1.65, fontWeight: 300, whiteSpace: 'pre-line', marginBottom: 8 }}>{level.desc}</p>
-                              <div style={{ width: 24, height: 1, background: '#D8D4CE', marginBottom: 5 }} />
-                              <p style={{ fontSize: 10, color: isSel ? '#555550' : '#AAAAAA', fontFamily: MONO, letterSpacing: '0.04em' }}>손상도 {level.pct}</p>
-                            </div>
+                            {/* 아래 '손상도 0~20%' 줄은 뺐다 (2026-12-10) */}
+                            <p style={{ fontSize: 10, color: '#888882', lineHeight: 1.65, fontWeight: 300, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{level.desc}</p>
                             {/* Check / warning badge */}
                             {isSel ? (
                               <div style={{ position: 'absolute', top: 8, right: 8, width: 22, height: 22, borderRadius: '50%', background: '#1A1A1A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -989,26 +986,20 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                         onClick={() => setSelectedConditions(prev => ({ ...prev, [section.key]: isSel ? null : level.id }))}
                         style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}>
                         <div style={{
-                          display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px',
+                          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 14px',
                           background: isSel ? '#F5F3EE' : '#FAFAF8',
                           border: isSel ? '2px solid #1A1A1A' : '1px solid #EAEAE6',
-                          position: 'relative', height: '100%',
+                          position: 'relative', height: '100%', textAlign: 'center',
                         }}>
-                          {/* 사진이 세로로 길어 정사각에 넣으면 위아래가 잘린다 —
-                              원본 비율(약 3:4)에 맞춰 칸을 잡는다 (2026-09-11) */}
-                          <div style={{ flexShrink: 0, width: 62, height: 78, overflow: 'hidden' }}>
+                          {/* 손상도와 같은 모양: 위 이름 → 가운데 사진 → 아래 설명.
+                              '굵기 얇음' 줄은 뺐다 (2026-12-10) */}
+                          <p style={{ fontSize: 14, fontWeight: isSel ? 700 : 500, color: '#111111', letterSpacing: '-0.01em' }}>{level.label}</p>
+                          {/* 사진이 세로로 길어(약 3:4) 그 비율대로 크게 잡는다 */}
+                          <div style={{ flexShrink: 0, width: 96, height: 120, overflow: 'hidden' }}>
                             <img src={level.photo} alt={level.label}
                               style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                           </div>
-                          <div style={{ flex: 1 }}>
-                            <p style={{ fontSize: 14, fontWeight: isSel ? 700 : 500, color: '#111111', marginBottom: 5, letterSpacing: '-0.01em' }}>{level.label}</p>
-                            <p style={{ fontSize: 10, color: '#888882', lineHeight: 1.65, fontWeight: 300, whiteSpace: 'pre-line', marginBottom: 8 }}>{level.desc}</p>
-                            <div style={{ width: 24, height: 1, background: '#D8D4CE', marginBottom: 5 }} />
-                            {/* 손상도의 '손상도 0~20%' 자리 */}
-                            <p style={{ fontSize: 10, color: isSel ? '#555550' : '#AAAAAA', fontFamily: MONO, letterSpacing: '0.04em' }}>
-                              {section.axisLabel} {level.tag}
-                            </p>
-                          </div>
+                          <p style={{ fontSize: 10, color: '#888882', lineHeight: 1.65, fontWeight: 300, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{level.desc}</p>
                           {isSel && (
                             <div style={{ position: 'absolute', top: 8, right: 8, width: 22, height: 22, borderRadius: '50%', background: '#1A1A1A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                               <span style={{ color: '#FFF', fontSize: 10, fontWeight: 700 }}>✓</span>
