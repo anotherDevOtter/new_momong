@@ -384,7 +384,7 @@ function SkeletonBoard({ types, points, onPick, onPoint }: {
                 <Silhouette id={id} accent={b.accent} />
               </AssetImage>
             </div>
-            <dl className="mt-4 space-y-2 text-[13px] leading-[1.5]">
+            <dl className="mt-4 space-y-2 text-[13px] leading-[1.5] text-center break-keep">
               <div>
                 <dt className="text-[11px] tracking-[0.14em] text-[#999999]">특징</dt>
                 <dd className="text-[#444444]">{b.feature}</dd>
