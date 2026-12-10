@@ -1191,31 +1191,46 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
 
               return (
                 <motion.div key="damage" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-                  {/* 6칸 한 줄 — 사진 · 이름 · 손상도% 만 (설명 글은 뺌, 2026-12-10) */}
-                  <div className="mb-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 10 }}>
+                  {/* 3×2 card grid */}
+                  <div className="mb-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
                     {DAMAGE_LEVELS.map(level => {
                       const isSel = selId === level.id;
                       return (
                         <button key={level.id}
                           onClick={() => setSelectedConditions(prev => ({ ...prev, damage: isSel ? null : level.id }))}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'center' }}>
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}>
                           <div style={{
-                            position: 'relative', aspectRatio: '1 / 1', overflow: 'hidden', marginBottom: 8,
-                            outline: isSel ? '2px solid #111111' : '1px solid #EAEAE6', outlineOffset: isSel ? 0 : -1,
+                            display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px',
+                            background: isSel ? '#F5F3EE' : '#FAFAF8',
+                            border: isSel ? '2px solid #1A1A1A' : '1px solid #EAEAE6',
+                            position: 'relative', height: '100%',
                           }}>
-                            <img
-                              src={level.id === '1' ? imgDamage1 : level.id === '2' ? imgDamage2 : level.id === '3' ? imgDamage3 : level.id === '4' ? imgDamage4 : level.id === '5' ? imgDamage5 : imgDamage6}
-                              alt={level.label}
-                              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                            />
-                            {isSel && (
-                              <div style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: '50%', background: '#111111', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                <span style={{ color: '#FFF', fontSize: 9, fontWeight: 700 }}>✓</span>
+                            {/* Cuticle photo */}
+                            <div style={{ flexShrink: 0, width: 68, height: 68, overflow: 'hidden' }}>
+                              <img
+                                src={level.id === '1' ? imgDamage1 : level.id === '2' ? imgDamage2 : level.id === '3' ? imgDamage3 : level.id === '4' ? imgDamage4 : level.id === '5' ? imgDamage5 : imgDamage6}
+                                alt={level.label}
+                                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                              />
+                            </div>
+                            {/* Text */}
+                            <div style={{ flex: 1 }}>
+                              <p style={{ fontSize: 14, fontWeight: isSel ? 700 : 500, color: '#111111', marginBottom: 5, letterSpacing: '-0.01em' }}>{level.label}</p>
+                              <p style={{ fontSize: 10, color: '#888882', lineHeight: 1.65, fontWeight: 300, whiteSpace: 'pre-line', marginBottom: 8 }}>{level.desc}</p>
+                              <div style={{ width: 24, height: 1, background: '#D8D4CE', marginBottom: 5 }} />
+                              <p style={{ fontSize: 10, color: isSel ? '#555550' : '#AAAAAA', fontFamily: MONO, letterSpacing: '0.04em' }}>손상도 {level.pct}</p>
+                            </div>
+                            {/* Check / warning badge */}
+                            {isSel ? (
+                              <div style={{ position: 'absolute', top: 8, right: 8, width: 22, height: 22, borderRadius: '50%', background: '#1A1A1A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <span style={{ color: '#FFF', fontSize: 10, fontWeight: 700 }}>✓</span>
                               </div>
-                            )}
+                            ) : parseInt(level.id) >= 4 ? (
+                              <div style={{ position: 'absolute', top: 8, right: 8, width: 20, height: 20, borderRadius: '50%', border: '1px solid #CCCCCA', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <span style={{ fontSize: 9, color: '#AAAAAA' }}>!</span>
+                              </div>
+                            ) : null}
                           </div>
-                          <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', letterSpacing: '-0.01em' }}>{level.label}</p>
-                          <p style={{ fontSize: 10, color: isSel ? '#555550' : '#AAAAAA', fontFamily: MONO, marginTop: 3 }}>{level.pct}</p>
                         </button>
                       );
                     })}
