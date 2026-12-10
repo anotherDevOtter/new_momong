@@ -978,7 +978,10 @@ export function NextDirection({
           <button type="button" onClick={onBack} style={{ flex: 1, height: 50, borderRadius: 4, border: `1px solid ${LINE}`, background: '#FFFFFF', color: SUB, fontSize: 14, cursor: 'pointer' }}>
             ← 이전
           </button>
-          <button type="button" onClick={onNext} style={{ flex: 1, height: 50, borderRadius: 4, border: `1px solid ${INK}`, background: INK, color: '#FFFFFF', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+          {/* 다른 화면 '다음' 버튼과 같은 모양 — 검정 테두리 · 투명, 올리면 검정으로 채움 (2026-12-10) */}
+          <button type="button" onClick={onNext}
+            className="bg-transparent text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
+            style={{ flex: 1, height: 50, borderRadius: 4, border: `1px solid ${INK}`, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
             리포트 완성 →
           </button>
         </div>
