@@ -37,6 +37,20 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
     ? Math.abs(tgt[0] - own[0]) + Math.abs(tgt[1] - own[1]) <= 1
     : null;
 
+  // 지도 위에서 어느 쪽으로 움직이는지 한 문장. 세로(행) 0=SOFT·2=HARD, 가로(열) 0=WARM·2=COOL.
+  let moveText: string | null = null;
+  if (own && tgt) {
+    const dirs: string[] = [];
+    if (tgt[0] < own[0]) dirs.push('부드러운(SOFT)');
+    if (tgt[0] > own[0]) dirs.push('또렷한(HARD)');
+    if (tgt[1] < own[1]) dirs.push('따뜻한(WARM)');
+    if (tgt[1] > own[1]) dirs.push('차가운(COOL)');
+    moveText = `${dirs.join(' · ')} 쪽으로 옮겨 갑니다. `
+      + (isAcc
+        ? '바로 옆 칸이라 지금 느낌은 살리고, 그 위에 한 방향을 더해 줍니다.'
+        : '거리가 있는 칸이라 지금 느낌을 조금 덜어내고, 반대 성향을 채워 균형을 맞춥니다.');
+  }
+
   // 칸 가운데 좌표 (viewBox 300×300). 점은 이름 글자 위쪽에 둔다.
   const center = ([r, c]: [number, number]) => ({ x: (c + 0.5) * 100, y: (r + 0.5) * 100 });
   const DOT_DY = -12;
@@ -112,6 +126,30 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
           </>
         )}
         </div>
+
+        {/* 설명 — 넓은 화면에서 문장과 키워드 사이 빈 자리를 채운다 (2026-12-10) */}
+        {(ownCell || tgtCell) && (
+          <div className="hidden md:flex md:flex-col gap-5 my-6">
+            {ownCell && (
+              <div>
+                <p className="text-[11px] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO, letterSpacing: '0.2em' }}>● NOW · 지금 이미지</p>
+                <p className="text-[14px] text-[#555555] leading-relaxed">{ownCell.desc}</p>
+              </div>
+            )}
+            {tgtCell && (
+              <div>
+                <p className="text-[11px] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO, letterSpacing: '0.2em' }}>○ GOAL · 가고 싶은 이미지</p>
+                <p className="text-[14px] text-[#111111] leading-relaxed">{tgtCell.desc}</p>
+              </div>
+            )}
+            {moveText && (
+              <div>
+                <p className="text-[11px] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO, letterSpacing: '0.2em' }}>→ HOW · 방향</p>
+                <p className="text-[14px] text-[#555555] leading-relaxed">{moveText}</p>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* 키워드 — 넓은 화면에서는 문장 아래, 지도 오른쪽 아래 */}
         {keywords('hidden md:grid md:pt-4')}
