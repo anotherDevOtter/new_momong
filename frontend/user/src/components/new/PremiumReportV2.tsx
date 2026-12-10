@@ -613,7 +613,7 @@ function Page01({ session, IMAP }: { session: CustomerSession; IMAP: typeof IMAP
         <div className="grid grid-cols-1 sm:grid-cols-[3fr_2fr] gap-8 sm:gap-12" style={{ paddingBottom: 40, borderBottom: `1px solid ${INK}` }}>
           <div>
             <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.28em', color: G5, marginBottom: 16 }}>CLIENT</p>
-            <p style={{ fontSize: hasName ? 34 : 18, fontWeight: hasName ? 700 : 300, color: hasName ? G1 : G5, letterSpacing: '-0.01em', lineHeight: 1.2, marginBottom: 12 }}>
+            <p style={{ fontSize: hasName ? 34 : 18, fontWeight: hasName ? 500 : 300, color: hasName ? G1 : G5, letterSpacing: '-0.01em', lineHeight: 1.2, marginBottom: 12 }}>
               {hasName ? customer.name : '고객 이름 미입력'}
             </p>
             <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: G6 }}>{session.courseLabel} PERSONAL HAIR CONSULTING</p>
