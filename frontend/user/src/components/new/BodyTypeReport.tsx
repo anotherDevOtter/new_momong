@@ -94,7 +94,7 @@ export function BalanceCheck({
   const checked = Object.keys(value).length;
   const suggested = suggestType(value);
   // 사진 높이 — 6줄(부위)이 세로 한 줄로 한 화면에 다 들어오게 화면 높이에 맞춘다 (가로는 사진 비율대로)
-  const photoH = 'clamp(46px, calc((100svh - 190px) / 6 - 46px), 150px)';
+  const photoH = 'clamp(56px, calc((100svh - 200px) / 6 - 30px), 160px)';
   const votes = tally(value);
 
   return (
@@ -106,11 +106,13 @@ export function BalanceCheck({
       <p className="text-[13px] text-[#888888] mb-5 text-center">부위마다 가장 가까운 그림을 고르면 체형이 정리됩니다.</p>
 
       <style>{'.balance-fill img, .balance-fill svg { width: 100% !important; height: 100% !important; display: block; } .balance-fill img { object-fit: cover; }'}</style>
+      {/* 부위 이름 + 사진 묶음을 한 덩어리로 가운데에 — 이름은 사진 바로 왼쪽에 같은 줄로 */}
       <div className="border-t border-[#111111]">
+       <div className="mx-auto w-fit">
         {BALANCE_ITEMS.map((item) => (
-          <div key={item.key} className="py-1.5 border-b border-[#EEEEEE]">
-            <p className="mb-1 text-center text-[13px] font-medium text-[#111111]"><PartLabel label={item.label} /></p>
-            <div className="flex justify-center gap-1.5">
+          <div key={item.key} className="grid grid-cols-[52px_auto] sm:grid-cols-[72px_auto] items-center py-1.5 border-b border-[#EEEEEE]">
+            <span className="text-[13px] sm:text-[14px] font-medium text-[#111111]"><PartLabel label={item.label} /></span>
+            <div className="flex gap-1.5">
               {BODY_TYPES.map((t) => {
                 const on = value[item.key] === t;
                 return (
@@ -165,6 +167,7 @@ export function BalanceCheck({
             </div>
           </div>
         ))}
+       </div>
       </div>
 
       {/* 결과 — 6칸 중 몇 칸이 어느 타입인지 막대로 */}
