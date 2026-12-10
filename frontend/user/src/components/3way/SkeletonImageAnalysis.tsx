@@ -404,84 +404,107 @@ function SkeletonDetail({ type, points, onPoint, silhouette, onSilhouette }: {
 /** 같은 몸의 옆·뒷모습 — 앞모습(bodyAsset.type)과 같은 크기·위치 (900×1200) */
 const typeView = (id: SkeletonKey, view: 'side' | 'back') => `/new/body/type-${id}-${view}.webp`;
 
+/** 맨 위 사진 묶음이 넘겨 보여 주는 세 방향 */
+const VIEWS = [
+  { key: 'front', label: 'FRONT' },
+  { key: 'side', label: 'SIDE' },
+  { key: 'back', label: 'BACK' },
+] as const;
+const viewSrc = (id: SkeletonKey, v: (typeof VIEWS)[number]['key']) => (v === 'front' ? bodyAsset.type(id) : typeView(id, v));
+
 /**
- * 화면 맨 위 — 세 타입 사진만 크게 나란히.
- * 카드를 누르면 그 타입이 선택되고, 바로 아래에 그 타입의 앞 · 옆 · 뒤 모습이 펼쳐진다(표기 없음).
- * 같은 카드를 다시 누르면 펼침만 접힌다. 밸런스 체크 아래에는 고른 타입 설명만 나온다.
+ * 화면 맨 위 — 세 타입 사진을 나란히.
+ * 옆으로 넘기면(화살표 · 스와이프) 앞모습 → 옆모습 → 뒷모습 비교로 바뀐다.
+ * 카드를 누르면 그 타입이 선택된다(얇은 검정 테두리만, '선택' 표시는 없다).
  */
 function SkeletonViewer({ selected, onPick }: { selected: string; onPick: (id: string) => void }) {
-  const [open, setOpen] = useState<SkeletonKey | null>(null);
-  const cur = open ? SKELETON_BOARD[open] : null;
+  const [view, setView] = useState(0);
+  const [dragX, setDragX] = useState<number | null>(null);
+  const [swiped, setSwiped] = useState(false);
+  const go = (d: number) => setView((v) => Math.min(VIEWS.length - 1, Math.max(0, v + d)));
+  const cur = VIEWS[view];
   return (
-    <div className="bg-[#F5F5F5] p-1.5 sm:p-2 mx-auto" style={{ maxWidth: 480 }}>
-      <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; }'}</style>
-      <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-2.5">
-        {SKELETON_ORDER.map((id) => {
-          const b = SKELETON_BOARD[id];
-          const on = open === id;
-          const picked = selected === id;
-          return (
-            <div
-              key={id}
-              role="button"
-              tabIndex={0}
-              // 누르면 그 타입 선택 + 앞·옆·뒤 펼침. 같은 카드를 다시 누르면 펼침만 접는다(선택은 유지)
-              onClick={() => { onPick(id); setOpen(on ? null : id); }}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(id); setOpen(on ? null : id); } }}
-              aria-pressed={picked}
-              aria-expanded={on}
-              className="relative cursor-pointer bg-white p-1.5 sm:p-2.5 flex flex-col text-left transition-all duration-300"
-              style={{
-                boxShadow: picked ? 'inset 0 0 0 1.5px #111111' : 'inset 0 0 0 1px #E3E3E3',
-                opacity: selected && !picked ? 0.7 : 1,
-              }}
-            >
-              {picked && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#111111] text-white text-[12px] font-semibold whitespace-nowrap">✓ 선택</span>
-              )}
-              <div className="text-center pt-3.5">
-                <span className="text-[15px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
+    <div className="relative mx-auto" style={{ maxWidth: 480 }}>
+      <div
+        className="bg-[#F5F5F5] p-1.5 sm:p-2 select-none touch-pan-y"
+        onPointerDown={(e) => { setDragX(e.clientX); setSwiped(false); }}
+        onPointerUp={(e) => {
+          if (dragX === null) return;
+          const dx = e.clientX - dragX;
+          if (Math.abs(dx) > 40) { go(dx < 0 ? 1 : -1); setSwiped(true); }
+          setDragX(null);
+        }}
+        onPointerLeave={() => setDragX(null)}
+      >
+        <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; pointer-events: none; }'}</style>
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+          {SKELETON_ORDER.map((id) => {
+            const b = SKELETON_BOARD[id];
+            const picked = selected === id;
+            return (
+              <div
+                key={id}
+                role="button"
+                tabIndex={0}
+                // 스와이프로 넘긴 직후의 손 뗌은 선택으로 치지 않는다
+                onClick={() => { if (!swiped) onPick(id); }}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(id); } }}
+                aria-pressed={picked}
+                className="cursor-pointer bg-white p-1.5 sm:p-2.5 flex flex-col text-left transition-all duration-300"
+                style={{
+                  boxShadow: picked ? 'inset 0 0 0 1.5px #111111' : 'inset 0 0 0 1px #E3E3E3',
+                  opacity: selected && !picked ? 0.7 : 1,
+                }}
+              >
+                <div className="text-center pt-3.5">
+                  <span className="text-[15px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
+                </div>
+                <div className="skeleton-photo mt-2 flex items-center justify-center overflow-hidden" style={{ background: b.tint, aspectRatio: '2 / 5' }}>
+                  <motion.div key={cur.key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="w-full h-full">
+                    <AssetImage src={viewSrc(id, cur.key)} alt={`${b.ko} 체형 ${cur.label}`} width={300} height={400}>
+                      {cur.key === 'front' ? <Silhouette id={id} accent={b.accent} /> : null}
+                    </AssetImage>
+                  </motion.div>
+                </div>
               </div>
-              <div className="skeleton-photo mt-2 flex items-center justify-center overflow-hidden" style={{ background: b.tint, aspectRatio: '2 / 5' }}>
-                <AssetImage src={bodyAsset.type(id)} alt={`${b.ko} 체형`} width={300} height={400}>
-                  <Silhouette id={id} accent={b.accent} />
-                </AssetImage>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+        {/* 지금 보는 방향 — 점 세 개 (FRONT · SIDE · BACK) */}
+        <div className="flex items-center justify-center gap-1.5 pt-2.5 pb-1">
+          {VIEWS.map((v, i) => (
+            <button
+              key={v.key}
+              type="button"
+              onClick={() => setView(i)}
+              aria-label={v.label}
+              aria-current={i === view}
+              className={`h-1.5 rounded-full transition-all ${i === view ? 'w-4 bg-[#111111]' : 'w-1.5 bg-[#CCCCCC]'}`}
+            />
+          ))}
+        </div>
       </div>
 
-      {/* 앞 · 옆 · 뒤 비교 — 누른 타입 하나를 크게 */}
-      {open && cur && (
-        <motion.div
-          key={open}
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
-          className="mt-1.5 sm:mt-2 bg-white p-3 sm:p-5"
-          style={{ boxShadow: 'inset 0 0 0 1px #E3E3E3' }}
+      {/* 넘기기 화살표 — 묶음 양옆 바깥 */}
+      {view > 0 && (
+        <button
+          type="button"
+          onClick={() => go(-1)}
+          aria-label="이전 방향"
+          className="absolute top-1/2 -translate-y-1/2 -left-8 sm:-left-10 w-7 h-7 flex items-center justify-center text-[#999999] hover:text-[#111111]"
         >
-          <div className="text-center mb-3">
-            <span className="text-[18px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: cur.accent }}>{cur.name}</span>
-          </div>
-          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-            {([
-              { key: 'front', label: 'FRONT', src: bodyAsset.type(open) },
-              { key: 'side', label: 'SIDE', src: typeView(open, 'side') },
-              { key: 'back', label: 'BACK', src: typeView(open, 'back') },
-            ] as const).map((v) => (
-              <div key={v.key} className="flex flex-col items-center">
-                <div className="skeleton-photo w-full flex items-center justify-center overflow-hidden" style={{ background: cur.tint, aspectRatio: '2 / 5' }}>
-                  <AssetImage src={v.src} alt={`${cur.ko} 체형 ${v.label}`} width={300} height={400}>
-                    {v.key === 'front' ? <Silhouette id={open} accent={cur.accent} /> : null}
-                  </AssetImage>
-                </div>
-                <span className="mt-2 text-[10px] tracking-[0.2em] text-[#999999]">{v.label}</span>
-              </div>
-            ))}
-          </div>
-        </motion.div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+      )}
+      {view < VIEWS.length - 1 && (
+        <button
+          type="button"
+          onClick={() => go(1)}
+          aria-label="다음 방향"
+          className="absolute top-1/2 -translate-y-1/2 -right-8 sm:-right-10 w-7 h-7 flex items-center justify-center text-[#999999] hover:text-[#111111]"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg>
+        </button>
       )}
     </div>
   );
