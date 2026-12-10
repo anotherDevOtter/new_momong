@@ -375,9 +375,11 @@ function SkeletonBoard({ types, points, onPick, onPoint }: {
             </div>
             {/* 체형 3D 사진(앞모습) — 사진이 없으면 선 그림 실루엣 */}
             <div
-              className="mt-4 aspect-[3/4] flex items-center justify-center overflow-hidden [&_img]:!w-full [&_img]:!h-full"
+              className="skeleton-photo mt-4 aspect-[3/4] flex items-center justify-center overflow-hidden"
               style={{ background: b.tint }}
             >
+              {/* 사진이 3:4 칸을 꽉 채우게 (선 그림 svg 는 원래 크기대로) */}
+              <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; }'}</style>
               <AssetImage src={bodyAsset.type(id)} alt={`${b.ko} 체형`} width={300} height={400}>
                 <Silhouette id={id} accent={b.accent} />
               </AssetImage>

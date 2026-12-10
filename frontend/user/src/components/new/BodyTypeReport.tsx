@@ -131,7 +131,8 @@ export function BalanceCheck({
         </div>
       </div>
 
-      {/* 고른 부위의 사진 3장 — 크게 */}
+      {/* 고른 부위의 사진 3장 — 크게. 사진·선 그림이 정사각 칸을 꽉 채우게 */}
+      <style>{'.balance-fill img, .balance-fill svg { width: 100% !important; height: 100% !important; }'}</style>
       <motion.div key={item.key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }} className="grid grid-cols-3 gap-2.5">
         {BODY_TYPES.map((t) => {
           const on = value[item.key] === t;
@@ -144,7 +145,7 @@ export function BalanceCheck({
               style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'center' }}
             >
               <div
-                className="[&_img]:!w-full [&_img]:!h-full [&_svg]:!w-full [&_svg]:!h-full"
+                className="balance-fill"
                 style={{ position: 'relative', overflow: 'hidden', aspectRatio: '1/1', marginBottom: 10, outline: on ? '2px solid #1A1A1A' : '1px solid #E5E5E5', outlineOffset: on ? -2 : -1 }}
               >
                 <BalanceIcon part={item.key} type={t} size={240} />
