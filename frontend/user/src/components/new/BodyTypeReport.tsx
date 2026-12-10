@@ -280,16 +280,26 @@ function FitGuide({ type }: { type: BodyType }) {
 // ── 상담 화면: 실루엣 선택 ────────────────────────────────────────────
 
 /** 대표 골격 타입의 세부 실루엣 3가지 중 하나를 고른다 (S·M·O / I·A·Q / T·Y·W) */
-export function SilhouettePicker({ type, value, onChange }: { type: BodyType; value: string | null; onChange: (id: string | null) => void }) {
+export function SilhouettePicker({ type, value, onChange, compact = false }: {
+  type: BodyType; value: string | null; onChange: (id: string | null) => void;
+  /** 다른 카드 안에 작게 넣을 때 — 제목 작게, 설명 문구 · 영문 이름 생략, 그림 작게 */
+  compact?: boolean;
+}) {
   const guide = TYPE_GUIDE[type];
   const sel = silhouetteOf(type, value);
   return (
     <div>
-      <div className="flex items-baseline justify-between mb-2">
-        <h3 className="text-[17px] font-semibold text-[#111111] tracking-[-0.01em]">실루엣</h3>
-        <span style={{ fontFamily: MONO, fontSize: 11, color: G4 }}>{BODY_TYPE_INFO[type].en}</span>
-      </div>
-      <p className="text-[13px] text-[#888888] mb-5">{SILHOUETTE_NOTE}</p>
+      {compact ? (
+        <p className="text-[11px] tracking-[0.14em] text-[#999999] mb-1.5">실루엣</p>
+      ) : (
+        <>
+          <div className="flex items-baseline justify-between mb-2">
+            <h3 className="text-[17px] font-semibold text-[#111111] tracking-[-0.01em]">실루엣</h3>
+            <span style={{ fontFamily: MONO, fontSize: 11, color: G4 }}>{BODY_TYPE_INFO[type].en}</span>
+          </div>
+          <p className="text-[13px] text-[#888888] mb-5">{SILHOUETTE_NOTE}</p>
+        </>
+      )}
       <div className="grid grid-cols-3 gap-1.5">
         {guide.silhouettes.map((sh) => {
           const on = value === sh.id;
@@ -299,18 +309,18 @@ export function SilhouettePicker({ type, value, onChange }: { type: BodyType; va
               type="button"
               aria-pressed={on}
               onClick={() => onChange(on ? null : sh.id)}
-              className={`flex flex-col items-center gap-3 pt-2 pb-3 px-1 border transition-colors ${on ? 'border-[#111111] shadow-[inset_0_0_0_1px_#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'}`}
+              className={`flex flex-col items-center ${compact ? 'gap-1.5 pt-1.5 pb-2' : 'gap-3 pt-2 pb-3'} px-1 border transition-colors ${on ? 'border-[#111111] shadow-[inset_0_0_0_1px_#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'}`}
             >
               {/* 그림을 크게 — 칸 안 빈 공간을 줄여 세 실루엣이 한눈에 비교되게 */}
-              <SilhouetteShape id={sh.id} active={on || !value} size={200} />
-              <span className="text-[15px] font-semibold text-[#111111]">{sh.label}</span>
-              <span className="text-[12px] text-[#888888] -mt-2">{sh.shape}</span>
+              <SilhouetteShape id={sh.id} active={on || !value} size={compact ? 130 : 200} />
+              <span className={`${compact ? 'text-[13px]' : 'text-[15px]'} font-semibold text-[#111111]`}>{sh.label}</span>
+              <span className={`${compact ? 'text-[11px] -mt-1' : 'text-[12px] -mt-2'} text-[#888888] text-center break-keep`}>{sh.shape}</span>
             </button>
           );
         })}
       </div>
       {sel && (
-        <div className="mt-4 border border-[#EEEEEE] p-4 sm:p-5">
+        <div className={`border border-[#EEEEEE] ${compact ? 'mt-2 p-3' : 'mt-4 p-4 sm:p-5'}`}>
           <p className="text-[13px] text-[#555555] leading-relaxed mb-4">{sel.desc}</p>
           {/* 상담 중 바로 짚어 줄 수 있게 — 리포트 ITEM 칸과 같은 내용 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

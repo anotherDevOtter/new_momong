@@ -169,17 +169,12 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
         {/* 고른 타입 하나만 — 왼쪽 사진, 오른쪽 특징 · 어울리는 헤어 · 포인트 */}
         {showChart && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 0.6 }} className="mb-12">
-            <SkeletonDetail type={selectedType} points={points} onPoint={togglePoint} />
-          </motion.div>
-        )}
-
-        {/* 세부 실루엣 — 고른 대표 타입 기준 (Canva '체형/골격' 의 2D 실루엣) */}
-        {showChart && selectedType && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }} className="mb-12">
-            <SilhouettePicker
-              type={selectedType as BodyType}
-              value={silhouetteId}
-              onChange={(id) => setSilhouette({ of: selectedType, id })}
+            <SkeletonDetail
+              type={selectedType}
+              points={points}
+              onPoint={togglePoint}
+              silhouette={silhouetteId}
+              onSilhouette={(id) => setSilhouette({ of: selectedType, id })}
             />
           </motion.div>
         )}
@@ -343,8 +338,9 @@ const SKELETON_BOARD: Record<SkeletonKey, {
 };
 
 /** 밸런스 체크 아래 — 고른 타입 하나만. 왼쪽 사진, 오른쪽 설명 */
-function SkeletonDetail({ type, points, onPoint }: {
+function SkeletonDetail({ type, points, onPoint, silhouette, onSilhouette }: {
   type: string; points: Record<string, string[]>; onPoint: (id: string, pt: string) => void;
+  silhouette: string | null; onSilhouette: (id: string | null) => void;
 }) {
   if (!SKELETON_ORDER.includes(type as SkeletonKey)) {
     return (
@@ -375,12 +371,12 @@ function SkeletonDetail({ type, points, onPoint }: {
           </AssetImage>
         </div>
         {/* 오른쪽 — 설명 */}
-        <div className="flex-1 min-w-0 flex flex-col justify-center break-keep">
+        <div className="flex-1 min-w-0 flex flex-col break-keep">
           <div className="flex items-baseline gap-2">
             <span className="text-[20px] sm:text-[26px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
             <span className="text-[12px] text-[#999999]">{b.ko}</span>
           </div>
-          <dl className="mt-4 sm:mt-6 space-y-3 sm:space-y-4 text-[13px] sm:text-[14px] leading-[1.6]">
+          <dl className="mt-3 sm:mt-4 space-y-2.5 sm:space-y-3 text-[13px] sm:text-[14px] leading-[1.6]">
             <div>
               <dt className="text-[11px] tracking-[0.14em] text-[#999999] mb-0.5">특징</dt>
               <dd className="text-[#444444]">{b.feature}</dd>
@@ -390,10 +386,14 @@ function SkeletonDetail({ type, points, onPoint }: {
               <dd className="text-[#444444]">{b.hair}</dd>
             </div>
           </dl>
-          <div className="mt-4 sm:mt-6 flex flex-wrap gap-1.5">
+          <div className="mt-3 sm:mt-4 flex flex-wrap gap-1.5">
             {b.points.map((pt) => (
               <PointPill key={pt} label={pt} on={(points[id] ?? []).includes(pt)} onClick={() => onPoint(id, pt)} />
             ))}
+          </div>
+          {/* 설명 아래 — 같은 타입 안의 세부 실루엣 */}
+          <div className="mt-4 sm:mt-6 pt-4 border-t border-[#EEEEEE]">
+            <SilhouettePicker compact type={id as BodyType} value={silhouette} onChange={onSilhouette} />
           </div>
         </div>
       </div>
