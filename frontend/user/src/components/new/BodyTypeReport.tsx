@@ -102,7 +102,8 @@ export function BalanceCheck({
 
       {/* 부위 탭 — 헤어 상담 '스타일 제안' 탭과 같은 모양. 고른 부위엔 작은 점 */}
       <div className="pb-1 mb-6 overflow-x-auto" style={{ borderBottom: '1px solid #E8E8E4' }}>
-        <div className="flex items-center justify-center min-w-max mx-auto">
+        {/* 화면이 좁으면 왼쪽부터 붙고 옆으로 밀어 본다 (가운데 정렬은 넓을 때만) */}
+        <div className="flex items-center w-max mx-auto">
           {BALANCE_ITEMS.map((it, idx) => {
             const isActive = it.key === active;
             const done = Boolean(value[it.key]);
@@ -112,18 +113,18 @@ export function BalanceCheck({
                 type="button"
                 onClick={() => setActive(it.key)}
                 aria-pressed={isActive}
-                style={{ position: 'relative', background: 'none', border: 'none', cursor: 'pointer', padding: '4px 14px 10px' }}
+                style={{ position: 'relative', background: 'none', border: 'none', cursor: 'pointer', padding: '4px 9px 10px' }}
               >
                 {idx > 0 && (
                   <span style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-60%)', color: '#DDDDD8', fontSize: 13, pointerEvents: 'none' }}>|</span>
                 )}
-                <span style={{ fontSize: 15, fontWeight: isActive ? 500 : 300, color: isActive ? G1 : done ? G3 : '#C4C4C0', letterSpacing: '-0.01em', whiteSpace: 'nowrap', transition: 'all 0.2s' }}>
+                <span style={{ fontSize: 14.5, fontWeight: isActive ? 500 : 300, color: isActive ? G1 : done ? G3 : '#C4C4C0', letterSpacing: '-0.01em', whiteSpace: 'nowrap', transition: 'all 0.2s' }}>
                   {it.label}
                 </span>
                 {done && (
-                  <span style={{ position: 'absolute', top: 2, right: 6, width: 4, height: 4, borderRadius: 2, background: G1 }} />
+                  <span style={{ position: 'absolute', top: 2, right: 3, width: 4, height: 4, borderRadius: 2, background: G1 }} />
                 )}
-                <span style={{ position: 'absolute', bottom: 0, left: 14, right: 14, height: 1.5, background: G1, opacity: isActive ? 1 : 0, transition: 'opacity 0.2s' }} />
+                <span style={{ position: 'absolute', bottom: 0, left: 9, right: 9, height: 1.5, background: G1, opacity: isActive ? 1 : 0, transition: 'opacity 0.2s' }} />
               </button>
             );
           })}
@@ -143,7 +144,7 @@ export function BalanceCheck({
               style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'center' }}
             >
               <div
-                className="[&_img]:!w-full [&_img]:!h-auto [&_svg]:!w-full [&_svg]:!h-auto"
+                className="[&_img]:!w-full [&_img]:!h-full [&_svg]:!w-full [&_svg]:!h-full"
                 style={{ position: 'relative', overflow: 'hidden', aspectRatio: '1/1', marginBottom: 10, outline: on ? '2px solid #1A1A1A' : '1px solid #E5E5E5', outlineOffset: on ? -2 : -1 }}
               >
                 <BalanceIcon part={item.key} type={t} size={240} />
