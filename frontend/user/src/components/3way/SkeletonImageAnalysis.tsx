@@ -424,7 +424,7 @@ function SkeletonViewer({ selected, onPick }: { selected: string; onPick: (id: s
   const [view, setView] = useState(0);
   const [dragX, setDragX] = useState<number | null>(null);
   const [swiped, setSwiped] = useState(false);
-  const go = (d: number) => setView((v) => Math.min(VIEWS.length - 1, Math.max(0, v + d)));
+  const go = (d: number) => { setOpen(null); setView((v) => Math.min(VIEWS.length - 1, Math.max(0, v + d))); };
   const cur = VIEWS[view];
   // 사진 높이 — 세 칸이 같은 너비일 때의 2:5 높이를 그대로 써서, 펼쳐도 묶음 높이가 변하지 않게
   const photoH = 'calc((min(100vw - 64px, 480px) - 28px) / 3 * 2.5)';
@@ -450,7 +450,7 @@ function SkeletonViewer({ selected, onPick }: { selected: string; onPick: (id: s
       <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; object-fit: cover; pointer-events: none; }'}</style>
       <div
         className="bg-[#F5F5F5] p-1.5 sm:p-2 select-none touch-pan-y"
-        onPointerDown={(e) => { if (!open) { setDragX(e.clientX); setSwiped(false); } }}
+        onPointerDown={(e) => { setDragX(e.clientX); setSwiped(false); }}
         onPointerUp={(e) => {
           if (dragX === null) return;
           const dx = e.clientX - dragX;
@@ -509,24 +509,24 @@ function SkeletonViewer({ selected, onPick }: { selected: string; onPick: (id: s
             );
           })}
         </div>
-        {/* 지금 보는 방향 — 점 세 개 (펼친 동안에는 숨김) */}
-        {!open && (
+        {/* 지금 보는 방향 — 점 세 개 (펼친 동안에도 보임, 누르면 접히며 그 방향으로) */}
+        {(
           <div className="flex items-center justify-center gap-1.5 pt-2.5 pb-1">
             {VIEWS.map((v, i) => (
               <button
                 key={v.key}
                 type="button"
-                onClick={() => setView(i)}
+                onClick={() => { setOpen(null); setView(i); }}
                 aria-label={v.label}
-                aria-current={i === view}
-                className={`h-1.5 rounded-full transition-all ${i === view ? 'w-4 bg-[#111111]' : 'w-1.5 bg-[#CCCCCC]'}`}
+                aria-current={!open && i === view}
+                className={`h-1.5 rounded-full transition-all ${!open && i === view ? 'w-4 bg-[#111111]' : 'w-1.5 bg-[#CCCCCC]'}`}
               />
             ))}
           </div>
         )}
       </div>
-      {!open && view > 0 && arrow(-1)}
-      {!open && view < VIEWS.length - 1 && arrow(1)}
+      {view > 0 && arrow(-1)}
+      {view < VIEWS.length - 1 && arrow(1)}
     </div>
   );
 }
