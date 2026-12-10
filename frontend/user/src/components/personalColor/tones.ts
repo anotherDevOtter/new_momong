@@ -1455,12 +1455,12 @@ export const TONES: ToneData[] = [
       {
         "src": "/personal-color/winter-bright/style-3.jpg",
         "dot": "#1E2A5A",
-        "label": "네이비 셔츠 + 화이트"
+        "label": "네이비 니트 + 화이트"
       },
       {
         "src": "/personal-color/winter-bright/style-4.jpg",
         "dot": "#141414",
-        "label": "블랙 수트"
+        "label": "블랙 수트 & 터틀넥"
       }
     ],
     "tip": "블랙·화이트 베이스에 비비드 컬러 하나로 포인트를 주세요.",
