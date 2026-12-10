@@ -155,9 +155,21 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
           <p className="text-sm text-[#999999]">얼굴 골격에 어울리는 이미지 타입을 분석합니다</p>
         </motion.div>
 
-        {/* 고객과 같이 보는 골격 차트 (2WAY 신규) */}
+        {/* 밸런스 체크 — 분석 화면 맨 앞. 부위별 사진을 골라 타입을 먼저 확인한다 (Canva 골격 차트의 밸런스 분석) */}
         {showChart && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1, duration: 0.6 }} className="mb-12">
+            <BalanceCheck
+              value={balance}
+              onChange={setBalance}
+              picked={typeList}
+              onSuggest={(t) => { if (!typeList.includes(t)) toggleType(t); }}
+            />
+          </motion.div>
+        )}
+
+        {/* 고객과 같이 보는 골격 차트 (2WAY 신규) */}
+        {showChart && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2, duration: 0.6 }} className="mb-12">
             <SkeletonBoard types={typeList} points={points} onPick={toggleType} onPoint={togglePoint} />
           </motion.div>
         )}
@@ -169,18 +181,6 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
               type={selectedType as BodyType}
               value={silhouetteId}
               onChange={(id) => setSilhouette({ of: selectedType, id })}
-            />
-          </motion.div>
-        )}
-
-        {/* 밸런스 체크 — 부위별 그림을 골라 타입을 확인한다 (Canva 골격 차트의 밸런스 분석) */}
-        {showChart && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2, duration: 0.6 }} className="mb-12">
-            <BalanceCheck
-              value={balance}
-              onChange={setBalance}
-              picked={typeList}
-              onSuggest={(t) => { if (!typeList.includes(t)) toggleType(t); }}
             />
           </motion.div>
         )}
