@@ -517,15 +517,14 @@ function boxStyle(on: boolean): React.CSSProperties {
   };
 }
 
-/** 왼쪽 큰 번호 + 제목, 오른쪽 내용. 좁은 화면에서는 위아래로 쌓인다. */
-function Block({ no, title, en, aside, last, children }: {
-  no: string; title: string; en: string; aside?: React.ReactNode; last?: boolean; children: React.ReactNode;
+/** 섹션 제목(한글 + 영문) 한 줄, 그 아래 내용. */
+function Block({ title, en, aside, last, children }: {
+  title: string; en: string; aside?: React.ReactNode; last?: boolean; children: React.ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : `1px solid ${LINE}` }}>
-      {/* 제목은 내용 위에 한 줄로 (2026-12-10) */}
+      {/* 제목은 내용 위에 한 줄로 (2026-12-10) · 앞의 큰 번호(01~04)는 뺐다 (2026-12-10) */}
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-        <p style={{ fontSize: 34, fontWeight: 200, letterSpacing: '-0.03em', lineHeight: 1, color: INK }}>{no}</p>
         <div style={{ paddingBottom: 2 }}>
           <p style={{ fontSize: 13, fontWeight: 600, color: INK }}>{title}</p>
           <p style={{ fontSize: 10, letterSpacing: '0.18em', color: MUTE, marginTop: 3 }}>{en}</p>
@@ -698,7 +697,7 @@ export function NextDirection({
         </div>
 
         {/* ── 01 다음 방향 — 표 한 장, 줄마다 선택지 ─────────────────── */}
-        <Block no="01" title="다음 방향" en="NEXT DIRECTION">
+        <Block title="다음 방향" en="NEXT DIRECTION">
           <div>
             {directions.map(dir => {
               const selectedOpt = dirSubSel[dir.id];
@@ -745,7 +744,7 @@ export function NextDirection({
         </Block>
 
         {/* ── 02 시술 전 · 후 사진 ─────────────────────────────────── */}
-        <Block no="02" title="전 · 후 사진" en="BEFORE / AFTER">
+        <Block title="전 · 후 사진" en="BEFORE / AFTER">
           <input type="file" accept="image/*" ref={beforeInputRef} style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) onBeforePhotoChange?.(URL.createObjectURL(f)); e.target.value = ''; }} />
           <input type="file" accept="image/*" ref={afterInputRef} style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) onAfterPhotoChange?.(URL.createObjectURL(f)); e.target.value = ''; }} />
 
@@ -800,7 +799,7 @@ export function NextDirection({
 
         {/* ── 03 오늘의 시술 — 다 끝난 뒤 마지막에 체크 ─────────────── */}
         <Block
-          no="03" title="오늘의 시술" en="TODAY SERVICE"
+          title="오늘의 시술" en="TODAY SERVICE"
           aside={(
             <div style={{ display: 'flex', gap: 6 }}>
               {(['female', 'male'] as const).map(g => (
@@ -856,7 +855,7 @@ export function NextDirection({
         </Block>
 
         {/* ── 04 관리 · 다음 방문 — 오늘의 시술로 자동 계산 ───────────── */}
-        <Block no="04" title="관리 · 다음 방문" en="CARE & CYCLE" last>
+        <Block title="관리 · 다음 방문" en="CARE & CYCLE" last>
           {todayServices.length === 0 ? (
             <p style={{ fontSize: 13, color: MUTE, paddingTop: 6 }}>오늘의 시술을 고르면 다음 방문과 6개월 주기가 자동으로 계산돼요</p>
           ) : (
