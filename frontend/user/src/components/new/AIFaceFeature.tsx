@@ -837,7 +837,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                                         // 확정했으면 손이 멈추지 않게 다음 항목으로 넘긴다.
                                         goItem(1);
                                       }}
-                                      className="shrink-0 h-9 px-4 rounded-full font-medium text-[12px] transition-colors bg-transparent text-[#111111] hover:bg-[#111111] hover:text-white"
+                                      className="shrink-0 h-10 px-4 rounded-lg font-semibold text-[13px] transition-colors bg-transparent text-[#111111] hover:bg-[#111111] hover:text-white"
                                       style={{ border: '1px solid #111111', cursor: 'pointer' }}>
                                       측정 완료 →
                                     </button>
