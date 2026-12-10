@@ -827,9 +827,12 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
 
                   {/* 상태 알림 */}
                   {mode !== 'start' && !cameraError && (
-                    <div className="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-white/95 flex items-center gap-2 whitespace-nowrap shadow-sm">
-                      <span className={`w-2 h-2 rounded-full ${faceInOval ? 'bg-[#4B2928] animate-pulse' : 'bg-[#C8C8C4]'}`} />
-                      <span className="text-[12px] font-medium text-[#292625]">
+                    <div
+                      className="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full border border-white bg-transparent flex items-center gap-2 whitespace-nowrap"
+                      style={{ textShadow: '0 1px 3px rgba(0,0,0,.35)' }}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${faceInOval ? 'bg-white animate-pulse' : 'border border-white'}`} />
+                      <span className="text-[12px] font-medium text-white">
                         {!faceDetector.ready ? '얼굴 인식 준비 중…' : faceInOval ? '얼굴 위치가 좋아요' : detectionHint}
                       </span>
                     </div>
