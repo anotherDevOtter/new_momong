@@ -132,15 +132,15 @@ export const CHAPTERS = [
 
 /** 골격 진단이 있는 코스(2WAY 골격·3WAY)의 표지 목차 — 체형 장이 다음 방향 앞에 들어간다 */
 const BODY_CHAPTER = { title: 'BODY TYPE', ko: '체형 & 핏', items: ['체형 타입 · 밸런스', '핏 가이드', '스타일링 · 소재'] };
-/** 퍼스널컬러 진단이 있는 코스(2WAY 퍼스널컬러·3WAY)의 표지 목차 — 체형 장 앞에 들어간다 */
-const COLOR_CHAPTER = { title: 'PERSONAL COLOR', ko: '퍼스널컬러', items: ['어울리는 톤 · 팔레트', '스타일링 무드', '추천 헤어 컬러'] };
+/** 퍼스널 컬러 진단이 있는 코스(2WAY 퍼스널 컬러·3WAY)의 표지 목차 — 체형 장 앞에 들어간다 */
+const COLOR_CHAPTER = { title: 'PERSONAL COLOR', ko: '퍼스널 컬러', items: ['어울리는 톤 · 팔레트', '스타일링 무드', '추천 헤어 컬러'] };
 function chaptersFor(hasBody: boolean, hasColor = false) {
   if (!hasBody && !hasColor) return CHAPTERS;
   const list = [...CHAPTERS.slice(0, 3), ...(hasColor ? [COLOR_CHAPTER] : []), ...(hasBody ? [BODY_CHAPTER] : []), CHAPTERS[3]];
   return list.map((c, i) => ({ ...c, num: String(i + 1).padStart(2, '0') }));
 }
 
-/** 퍼스널컬러 장 — 상담에서 고른 12톤마다 팔레트 · 스타일링 무드 · 추천 헤어 컬러 페이지 (예전 3WAY 리포트와 같은 톤 페이지) */
+/** 퍼스널 컬러 장 — 상담에서 고른 12톤마다 팔레트 · 스타일링 무드 · 추천 헤어 컬러 페이지 (예전 3WAY 리포트와 같은 톤 페이지) */
 function PersonalColorReportPage({ toneKeys, gender }: { toneKeys: string[]; gender?: string | null }) {
   return (
     <motion.div key="color" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
@@ -700,14 +700,14 @@ function Page01({ session, IMAP }: { session: CustomerSession; IMAP: typeof IMAP
 // ── PAGE 02: YOUR HAIR DIRECTION ───────────────────────────────────
 
 
-// ── 퍼스널컬러 · 어울리는 헤어 컬러 ─────────────────────────────────────
-// 2WAY(신규) 퍼스널컬러 분석에서 고른 계절의 추천 헤어 컬러를 염색약 차트 피스 5개로 보여준다. (2026-12-06)
+// ── 퍼스널 컬러 · 어울리는 헤어 컬러 ─────────────────────────────────────
+// 2WAY(신규) 퍼스널 컬러 분석에서 고른 계절의 추천 헤어 컬러를 염색약 차트 피스 5개로 보여준다. (2026-12-06)
 export type ReportPersonalColor = {
   season?: string; seasonName?: string;
   metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'neutral' | 'cool' | null; seasonTones?: string[];
   /** 중복 선택 (2026-12-07) — 있으면 이쪽을 쓴다. 없으면(예전 기록) 위 단일 값으로 그린다 */
   metals?: string[]; baseTones?: string[]; seasons?: string[]; toneMap?: Record<string, string[]>;
-  /** 퍼스널컬러 화면에서 고른 12톤 키 — 있으면 리포트에 퍼스널컬러 장이 붙는다 */
+  /** 퍼스널 컬러 화면에서 고른 12톤 키 — 있으면 리포트에 퍼스널 컬러 장이 붙는다 */
   tones?: string[];
 } | null;
 
@@ -722,7 +722,7 @@ const HAIR_COLOR: Record<string, { en: string; ko: string }> = {
 type HairTone = { key: string; en: string; ko: string; colors: [string, string][] };
 const HAIR_TONES = HAIR_COLOR_PIECES as unknown as Record<string, HairTone[]>;
 
-/** 퍼스널컬러에서 고른 계절 중 추천 헤어 컬러 표가 있는 것 (고른 순서) */
+/** 퍼스널 컬러에서 고른 계절 중 추천 헤어 컬러 표가 있는 것 (고른 순서) */
 function hairColorSeasons(pc: ReportPersonalColor): string[] {
   if (!pc) return [];
   return (pc.seasons?.length ? pc.seasons : pc.season ? [pc.season] : [])
@@ -739,7 +739,7 @@ function HairColorSection({ pc }: { pc: ReportPersonalColor }) {
   const tonesOf = (id: string) => pc.toneMap?.[id] ?? (id === pc.season ? pc.seasonTones ?? [] : []);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <p style={{ fontSize: 12.5, color: SUB }}>퍼스널컬러 분석 결과에 맞춘 추천 헤어 컬러예요.</p>
+      <p style={{ fontSize: 12.5, color: SUB }}>퍼스널 컬러 분석 결과에 맞춘 추천 헤어 컬러예요.</p>
       {seasonIds.map(id => { const hc = HAIR_COLOR[id]; const tones = HAIR_TONES[id]; return (
         <div key={id} style={{ border: `1px solid ${LINE}`, borderRadius: RADIUS }}>
           <div style={{ padding: '12px 14px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, borderBottom: `1px solid ${LINE}` }}>
@@ -1058,7 +1058,7 @@ const nextItemsFor = (gender?: string | null) =>
 
 function Page03({ session, chapterNo = '03', cycleData = null, subSel, setSubSel, memos = {}, beforePhoto = null, afterPhoto = null, onBeforePhotoChange, onAfterPhotoChange, forPrint = false }: {
   session: CustomerSession;
-  /** 장 번호 — 퍼스널컬러 · 체형 장이 끼면 뒤로 밀린다 */
+  /** 장 번호 — 퍼스널 컬러 · 체형 장이 끼면 뒤로 밀린다 */
   chapterNo?: string;
   cycleData?: CycleData | null;
   subSel: Record<string, string>;
@@ -1290,7 +1290,7 @@ interface PremiumReportProps {
   afterPhoto?: string | null;
   onBeforePhotoChange?: (url: string | null) => void;
   onAfterPhotoChange?: (url: string | null) => void;
-  /** 2WAY(신규) 퍼스널컬러 결과 — 어울리는 헤어 컬러 섹션 */
+  /** 2WAY(신규) 퍼스널 컬러 결과 — 어울리는 헤어 컬러 섹션 */
   personalColor?: ReportPersonalColor;
   /** 골격 진단 저장값(SkeletonData). 타입이 있으면 '다음 방향' 앞에 BODY TYPE 장이 들어간다 */
   skeleton?: unknown;
@@ -1310,7 +1310,7 @@ export function PremiumReport({
   const [page, setPage] = useState(0);
   // 체형 장이 있으면 4장, 없으면 3장. 다음 방향은 언제나 마지막 장이다.
   const body = bodyTypeOf(skeleton);
-  // 퍼스널컬러 장 — 고른 톤이 있을 때만. 체형 장 앞에 들어간다.
+  // 퍼스널 컬러 장 — 고른 톤이 있을 때만. 체형 장 앞에 들어간다.
   const toneKeys = (personalColor?.tones ?? []).filter(k => TONE_BY_KEY[k]);
   const hasColor = toneKeys.length > 0;
   const COLOR_PAGE = hasColor ? 3 : -1;
@@ -1318,7 +1318,7 @@ export function PremiumReport({
   const total = 3 + (hasColor ? 1 : 0) + (body ? 1 : 0);
   const NEXT_PAGE = total;
   /** 아래 '다음' 버튼에 쓰는 장 이름 — pageKo[i] 는 (i+1)장 */
-  const pageKo = ['이미지 분석', '헤어 방향', ...(hasColor ? ['퍼스널컬러'] : []), ...(body ? ['체형'] : []), '다음 방향'];
+  const pageKo = ['이미지 분석', '헤어 방향', ...(hasColor ? ['퍼스널 컬러'] : []), ...(body ? ['체형'] : []), '다음 방향'];
   const [subSel, setSubSel] = useState<Record<string, string>>(initialSubSel);
 
   const session = buildSession({

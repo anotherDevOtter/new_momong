@@ -11,9 +11,9 @@ type CourseKey = '1way' | '2way-personal' | '2way-skeleton' | '3way';
 
 const COURSE_LABELS: Record<CourseKey, string> = {
   '1way': '1WAY (얼굴 분석)',
-  '2way-personal': '2WAY (얼굴 + 퍼스널컬러)',
+  '2way-personal': '2WAY (얼굴 + 퍼스널 컬러)',
   '2way-skeleton': '2WAY (얼굴 + 골격 이미지)',
-  '3way': '3WAY (얼굴 + 퍼스널컬러 + 골격)',
+  '3way': '3WAY (얼굴 + 퍼스널 컬러 + 골격)',
 };
 
 export default function FeaturesPage() {

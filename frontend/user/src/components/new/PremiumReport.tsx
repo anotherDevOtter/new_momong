@@ -71,7 +71,7 @@ export function PremiumReport({
   const [currentPage, setCurrentPage] = useState(0);
   const [editedDesignerName, setEditedDesignerName] = useState(designerName);
 
-  // 퍼스널컬러는 그 축을 진단하는 코스에서만 나온다.
+  // 퍼스널 컬러는 그 축을 진단하는 코스에서만 나온다.
   // 1WAY(이식용 'new' 포함) 는 얼굴 한 축만 보므로 이 페이지 자체가 없어야 한다 —
   // 예전에는 항상 껴 있어서, 진단하지 않은 피부톤·팔레트가 리포트에 인쇄됐다.
   const showPersonalColor = selectedCourse === '3way' || selectedCourse === '2way-personal';

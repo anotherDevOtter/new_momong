@@ -307,7 +307,7 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
 
 // ── 골격 차트 ─────────────────────────────────────────────────────────────
 // 타입 카드 3장(스트레이트 · 웨이브 · 내추럴). 가운데 실루엣, 아래 특징 · 어울리는 헤어 · 포인트 체크.
-// 퍼스널컬러 계절 보드와 같은 문법 — 카드를 누르면 켜고 끄고, 포인트를 누르면 그 타입도 함께 골라진다.
+// 퍼스널 컬러 계절 보드와 같은 문법 — 카드를 누르면 켜고 끄고, 포인트를 누르면 그 타입도 함께 골라진다.
 // 실루엣은 그림(SVG)이다. 레퍼런스 사진이 생기면 SKELETON_BOARD 에 photo 를 넣어 바꾼다.
 
 type SkeletonKey = 'straight' | 'wave' | 'natural';
@@ -531,7 +531,7 @@ function SkeletonViewer({ selected, onPick }: { selected: string; onPick: (id: s
   );
 }
 
-/** 퍼스널컬러 화면의 선택 버튼과 같은 모양 — 투명 바탕, 고르면 검은 테두리 + 체크 */
+/** 퍼스널 컬러 화면의 선택 버튼과 같은 모양 — 투명 바탕, 고르면 검은 테두리 + 체크 */
 function PointPill({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
   return (
     <button

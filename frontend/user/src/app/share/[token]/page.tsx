@@ -110,7 +110,7 @@ type SharedThreeWay = {
   } | null;
   /** 예전 '헤어질감' 화면이 저장하던 값. 화면을 뺀 뒤로는 새로 안 쌓인다 */
   hairTexture?: Record<string, string | null> | null;
-  /** 퍼스널컬러 결과 — tones: 고른 12톤 키(톤 페이지), 나머지: 2WAY(신규) 리포트의 '어울리는 헤어 컬러' */
+  /** 퍼스널 컬러 결과 — tones: 고른 12톤 키(톤 페이지), 나머지: 2WAY(신규) 리포트의 '어울리는 헤어 컬러' */
   personalColor?: { tones?: string[]; season?: string; seasonName?: string; metal?: 'gold' | 'silver' | null; baseTone?: 'warm' | 'neutral' | 'cool' | null; seasonTones?: string[]; metals?: string[]; baseTones?: string[]; seasons?: string[]; toneMap?: Record<string, string[]> } | null;
   /** 골격 진단 (타입 · 밸런스 체크) — 리포트 BODY TYPE 장 */
   skeleton?: unknown;
@@ -132,7 +132,7 @@ function courseIdOf(data: ConsultationData): string {
  * 공유 링크로 열리는 리포트.
  * 로그인 없이 열리므로 분석을 다시 조회할 수 없다 → 저장해 둔 값만으로 그린다.
  */
-/** 상담에서 고른 퍼스널컬러 톤 페이지들. 고른 톤이 없으면 아무것도 그리지 않는다 */
+/** 상담에서 고른 퍼스널 컬러 톤 페이지들. 고른 톤이 없으면 아무것도 그리지 않는다 */
 function SharedToneSection({ three, gender }: { three: SharedThreeWay; gender?: string | null }) {
   const tones = (three.personalColor?.tones ?? []).map(k => TONE_BY_KEY[k]).filter(Boolean);
   if (!tones.length) return null;
@@ -380,7 +380,7 @@ function AfterNoteView({ data }: { data: ConsultationData }) {
         </div>
       )}
 
-      {/* 퍼스널컬러 톤 — 예전 흐름(2WAY 퍼스널컬러 등)으로 저장한 상담도 고른 톤을 보여 준다.
+      {/* 퍼스널 컬러 톤 — 예전 흐름(2WAY 퍼스널 컬러 등)으로 저장한 상담도 고른 톤을 보여 준다.
           고른 톤이 없는 기록은 아무것도 그리지 않으므로 이미 나간 링크는 그대로다. */}
       <SharedToneSection three={(data.clientInfo as unknown as { threeWay?: SharedThreeWay })?.threeWay ?? {}} gender={data.clientInfo?.gender} />
 
