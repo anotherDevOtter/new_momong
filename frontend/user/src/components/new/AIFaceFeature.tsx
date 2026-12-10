@@ -261,6 +261,8 @@ const TYPE_EXAMPLES_MALE: typeof TYPE_EXAMPLES_FEMALE = TYPE_EXAMPLES_FEMALE.map
   })),
 }));
 
+const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+
 const isMale = (g?: string) => g === 'male' || g === '남자';
 
 const ZONES = [
@@ -288,27 +290,18 @@ function GuideLines() {
   );
 }
 
-/** 성향 색 — 형태(Warm/Cool)·비율(Soft/Hard) 양끝만 색을 주고, 가운데는 회색. */
-const AXIS_COLOR: Record<string, string> = {
-  Cool: '#4B5B6B', Hard: '#4B5B6B', Warm: '#A0705A', Soft: '#A0705A', Neutral: '#B8B2AB',
-};
-const typeColor = (t: string) => (t === 'Neutral' ? '#A9A49F' : AXIS_COLOR[t] ?? '#6E6A66');
+/** 성향 글자색 — 코스 화면처럼 먹색 하나. 가운데(Neutral)만 옅게. */
+const typeColor = (t: string) => (t === 'Neutral' ? '#AAAAAA' : '#292625');
 
-/**
- * 항목 눈금. 가는 선 하나에 세 구간(왼쪽 · 가운데 · 오른쪽) 눈금을 찍고 지금 위치를 점으로 보인다.
- * 보이지 않는 range 입력을 위에 덮어 끌어서 바꾼다.
- */
+/** 항목 눈금 — 코스 화면의 3px 막대와 같은 모양. 보이지 않는 range 입력을 덮어 끌어서 바꾼다. */
 function AdjustSlider({ pos, l, r, onChange }: { pos: number; l: string; r: string; onChange: (v: number) => void }) {
   return (
     <div className="mt-1">
-      <div className="relative h-[22px]">
-        <div className="absolute inset-x-0 top-[10px] h-px bg-[#292625]" />
-        {[0, 33.3, 66.6, 100].map(x => (
-          <div key={x} className="absolute top-[6px] w-px h-[9px] bg-[#A9A49F]"
-            style={{ left: x === 100 ? 'calc(100% - 1px)' : `${x}%` }} />
-        ))}
-        <div className="absolute top-[5px] w-[11px] h-[11px] rounded-full bg-[#4B2928] pointer-events-none"
-          style={{ left: `${pos * 100}%`, transform: 'translateX(-50%)', boxShadow: '0 0 0 4px #FFFFFF' }} />
+      <div className="relative h-5 flex items-center">
+        <div className="absolute inset-x-0 h-[3px] bg-[#DCE4E9] rounded-full" />
+        <div className="absolute left-0 h-[3px] bg-[#292625] rounded-full" style={{ width: `${pos * 100}%` }} />
+        <div className="absolute w-3.5 h-3.5 rounded-full bg-[#292625] border-2 border-white shadow pointer-events-none"
+          style={{ left: `${pos * 100}%`, transform: 'translateX(-50%)' }} />
         <input
           type="range" min={0} max={100} step={1}
           value={Math.round(pos * 100)}
@@ -317,9 +310,9 @@ function AdjustSlider({ pos, l, r, onChange }: { pos: number; l: string; r: stri
           aria-label={`${l} – ${r}`}
         />
       </div>
-      <div className="flex justify-between mt-0.5 text-[11.5px] text-[#6E6A66]">
+      <div className="flex justify-between mt-1.5 text-[12px] text-[#777777]">
         <span>{l}</span>
-        <span className="text-[10.5px] text-[#A9A49F]" style={{ fontFamily: MONO }}>{Math.round(pos * 100)}</span>
+        <span className="text-[#292625] tabular-nums" style={{ fontFamily: MONO }}>{Math.round(pos * 100)}</span>
         <span>{r}</span>
       </div>
     </div>
@@ -431,15 +424,15 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
 
         {/* ── Header ───────────────────────────────────────────────── */}
         <div className="mb-6">
-          <p className="text-[11px] tracking-[0.2em] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO }}>STEP 02</p>
+          <p className="text-[12px] tracking-[0.22em] text-[#777777] mb-1.5" style={{ fontFamily: MONO }}>STEP 02 · FACE FEATURES</p>
           <div className="flex items-end justify-between">
-            <h1 className="text-[1.6rem] font-light text-[#111111] tracking-tight">이목구비 집중 분석</h1>
+            <h1 className="text-[1.5rem] font-light text-[#292625] tracking-tight">이목구비 집중 분석</h1>
             {/* 다른 화면과 같은 모양의 뒤로가기. onBack 이 없으면 그리지 않는다. */}
             <div className="mb-1 flex items-center gap-2">
               {onBack && (
                 <button
                   onClick={onBack}
-                  className="px-3 py-2 text-[11px] tracking-[0.04em] rounded-sm border border-[#E8E8E4] text-[#888888]"
+                  className="px-3 py-2 text-[12px] tracking-[0.04em] rounded-sm border border-[#DCE4E9] text-[#777777]"
                   style={{ background: 'transparent', cursor: 'pointer' }}>
                   ← 돌아가기
                 </button>
@@ -497,6 +490,8 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
             </div>
           </div>
         </div>
+
+        <div className="-mt-2 mb-6 h-px bg-[#DCE4E9]" />
 
         {/* ── Photo | Item list | Detail (3 columns) ───────────────── */}
         {(() => {
@@ -624,7 +619,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
 
               {/* ── 왼쪽: 얼굴 사진 + 지금까지의 결과 ── */}
               <div>
-                  <div className="relative overflow-hidden bg-[#FAF8F5] flex items-center justify-center" style={{ height: 420 }}>
+                  <div className="relative overflow-hidden rounded-sm bg-[#F9F9F7] flex items-center justify-center" style={{ height: 420 }}>
                     {/* 실측 도형이 있으면 그걸 그린다 — 좌표가 실제 사진 기준이라 얼굴이 바뀌어도 맞는다.
                         없으면(건너뛰기·미매핑 항목) 시안이 예시 사진에 맞춰 그려둔 오버레이로 떨어진다. */}
                     {landmarks ? (
@@ -639,7 +634,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                         {(
                           <button
                             onClick={() => setZoomOpen(true)}
-                            className="absolute bottom-2 right-2 px-2 py-1 rounded-sm text-[10px] tracking-[0.04em] text-white"
+                            className="absolute bottom-2 right-2 px-2 py-1 rounded-sm text-[12px] tracking-[0.04em] text-white"
                             style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)', border: 'none', cursor: 'pointer' }}>
                             크게 보기 ⤢
                           </button>
@@ -663,7 +658,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                     {(
                       <button
                         onClick={() => setZoomOpen(true)}
-                        className="absolute bottom-2 right-2 px-2 py-1 rounded-sm text-[10px] tracking-[0.04em] text-white"
+                        className="absolute bottom-2 right-2 px-2 py-1 rounded-sm text-[12px] tracking-[0.04em] text-white"
                         style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)', border: 'none', cursor: 'pointer' }}>
                         크게 보기 ⤢
                       </button>
@@ -674,16 +669,16 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                       style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)' }}>
                       <motion.div className="w-1.5 h-1.5 rounded-full bg-white"
                         animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 2.2, repeat: Infinity }} />
-                      <span className="text-[10px] tracking-[0.16em] text-white" style={{ fontFamily: MONO }}>ANALYZING</span>
+                      <span className="text-[12px] tracking-[0.16em] text-white" style={{ fontFamily: MONO }}>ANALYZING</span>
                     </div>
                     <div className="absolute top-2 right-2 px-1.5 py-1 rounded-sm"
                       style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)' }}>
-                      <span className="text-[10px] tracking-[0.12em] text-white" style={{ fontFamily: MONO }}>
+                      <span className="text-[12px] tracking-[0.12em] text-white" style={{ fontFamily: MONO }}>
                         {stepIdx + 1}/{items.length}
                       </span>
                     </div>
                     <button onClick={() => setGuideline(g => !g)}
-                      className="absolute bottom-2 left-2 px-2 py-1 rounded-sm text-[10.5px] tracking-wider transition-colors"
+                      className="absolute bottom-2 left-2 px-2 py-1 rounded-sm text-[12px] tracking-wider transition-colors"
                       style={{
                         fontFamily: MONO,
                         background: guideline ? '#1A1A1A' : 'rgba(255,255,255,0.85)',
@@ -695,7 +690,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                     </button>
                     {/* 측정선을 끄고 맨 얼굴을 볼 수 있게 한다. 크게 보기에서도 같은 상태가 유지된다 */}
                     <button onClick={() => setOverlayOn(v => !v)}
-                      className="absolute bottom-2 left-[70px] px-2 py-1 rounded-sm text-[10.5px] tracking-wider transition-colors"
+                      className="absolute bottom-2 left-[78px] px-2 py-1 rounded-sm text-[12px] tracking-wider transition-colors"
                       style={{
                         fontFamily: MONO,
                         background: overlayOn ? '#1A1A1A' : 'rgba(255,255,255,0.85)',
@@ -706,33 +701,39 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                       분석 {overlayOn ? 'ON' : 'OFF'}
                     </button>
                   </div>
-                {/* 사진 밑 결과 — 가운데 정렬. 막대는 지금 탭(형태/비율) 항목들이 어느 쪽에 몰렸는지 */}
-                <div className="mt-[18px] pt-3.5 border-t border-[#292625] text-center">
-                  <p className="text-[10.5px] tracking-[0.22em] text-[#A9A49F]" style={{ fontFamily: MONO }}>CURRENT READING</p>
-                  <p className="mt-1 text-[26px] font-light tracking-[-0.03em] text-[#292625]">
-                    {formDominant} × {propDominant}
+                {/* 사진 밑 결과 — 최종 이미지타입 화면과 같은 모양. 막대는 지금 탭 항목들이 어느 쪽에 몰렸는지 */}
+                <div className="pt-3 text-center">
+                  <p className="text-[12px] tracking-[0.18em] text-[#777777] mb-1" style={{ fontFamily: MONO }}>
+                    현재 이미지타입
                   </p>
-                  <div className="flex gap-[2px] h-[3px] mt-3.5 mb-2">
-                    {axisLabels.map(a => (axisCounts[a]
-                      ? <i key={a} className="block" style={{ flex: axisCounts[a], background: AXIS_COLOR[a] }} />
-                      : null))}
+                  <span className="text-[20px] font-light tracking-tight text-[#292625] leading-none" style={{ fontFamily: MONO }}>
+                    {formDominant} × {propDominant}
+                  </span>
+                  <div className="flex gap-[2px] h-[3px] mt-4 mb-2 rounded-full overflow-hidden">
+                    {axisLabels.map(a => {
+                      const lead = (axisCounts[a] ?? 0) === Math.max(...axisLabels.map(x => axisCounts[x] ?? 0));
+                      return axisCounts[a]
+                        ? <i key={a} className="block" style={{ flex: axisCounts[a], background: lead ? '#292625' : '#D8D8D4' }} />
+                        : null;
+                    })}
                   </div>
-                  <div className="flex justify-center gap-3.5 text-[10.5px] tracking-[0.06em] text-[#6E6A66]" style={{ fontFamily: MONO }}>
-                    {axisLabels.map(a => <span key={a}>{a.toUpperCase()} {axisCounts[a] ?? 0}</span>)}
+                  <div className="flex justify-center gap-3 text-[12px] text-[#777777]" style={{ fontFamily: MONO }}>
+                    {axisLabels.map(a => <span key={a}>{a} {axisCounts[a] ?? 0}</span>)}
                   </div>
                 </div>
               </div>
 
+
               {/* ── 오른쪽: 형태/비율 탭 + 항목 목차 ── */}
               <div className="min-w-0">
-                <div className="flex gap-7 border-b border-[#E7E3DE]">
+                <div className="flex gap-8 border-b border-[#E0E0E0]">
                   {ZONES.map((z, i) => (
                     <button key={z.tag} onClick={() => handleZone(i)}
                       className="relative pb-3 text-[14px] tracking-tight"
-                      style={{ fontWeight: i === zoneIdx ? 600 : 400, color: i === zoneIdx ? '#292625' : '#A9A49F', background: 'none', border: 'none', cursor: 'pointer' }}>
+                      style={{ fontWeight: i === zoneIdx ? 600 : 400, color: i === zoneIdx ? '#292625' : '#AAAAAA', background: 'none', border: 'none', cursor: 'pointer' }}>
                       {z.name}
-                      <span className="ml-1.5 text-[10.5px]" style={{ color: '#A9A49F', fontFamily: MONO }}>{z.items.length}</span>
-                      {i === zoneIdx && <motion.div layoutId="ztab" className="absolute -bottom-px left-0 right-0 h-[2px] bg-[#4B2928]" />}
+                      <span className="ml-1.5 text-[12px]" style={{ color: '#777777', fontFamily: MONO }}>{z.count}</span>
+                      {i === zoneIdx && <motion.div layoutId="ztab" className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#4B2928]" />}
                     </button>
                   ))}
                 </div>
@@ -745,26 +746,26 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                     // 값이 아직 없는 항목은 등급 대신 '—'. 버튼의 '미측정 N개' 와 같은 기준이다.
                     const pending = posMap[it.id] == null;
                     return (
-                      <div key={it.id} className="border-b border-[#E7E3DE]">
+                      <div key={it.id} className="border-b border-[#EBEBEB]">
                         <button onClick={() => setStepIdx(i)}
                           className="w-full grid items-baseline py-3.5 text-left"
-                          style={{ gridTemplateColumns: '30px minmax(0, 1fr) auto 70px', background: 'none', border: 'none', cursor: 'pointer' }}>
-                          <span className="text-[11px] text-[#A9A49F]" style={{ fontFamily: MONO }}>{String(i + 1).padStart(2, '0')}</span>
-                          <span className="text-[14px] truncate text-[#292625]" style={{ fontWeight: isSel ? 600 : 400 }}>
+                          style={{ gridTemplateColumns: '24px minmax(0, 1fr) auto 64px', background: 'none', border: 'none', cursor: 'pointer' }}>
+                          <span className="text-[12px] text-[#777777]">{CIRCLED[i] ?? i + 1}</span>
+                          <span className="text-[13px] truncate text-[#292625]" style={{ fontWeight: isSel ? 600 : 400 }}>
                             {it.title}
-                            {done[it.id] && <span className="ml-1.5 text-[11px] font-normal text-[#A9A49F]">✓</span>}
+                            {done[it.id] && <span className="ml-1.5 text-[12px] font-normal text-[#AAAAAA]">✓</span>}
                           </span>
-                          <span className="text-[13px] mr-4" style={{ color: pending ? '#C9C4BF' : '#6E6A66' }}>
+                          <span className="text-[12px] mr-4" style={{ color: pending ? '#BBBBBB' : '#777777' }}>
                             {pending ? '미측정' : deriveValue(it, itPos)}
                           </span>
-                          <span className="text-[10.5px] tracking-[0.12em] text-right"
+                          <span className="text-[12px] text-right"
                             title={pending
                               ? (isUnmeasured(it.id)
                                   ? '자동 분석 모듈이 없는 항목 — 눈금으로 조정 후 측정 완료'
                                   : '분석이 이 항목의 등급을 내지 못했습니다 — 눈금으로 조정 후 측정 완료')
                               : undefined}
-                            style={{ fontFamily: MONO, color: pending ? '#C9C4BF' : typeColor(t) }}>
-                            {pending ? '—' : t.toUpperCase()}
+                            style={{ fontFamily: MONO, color: pending ? '#BBBBBB' : typeColor(t) }}>
+                            {pending ? '—' : t}
                           </span>
                         </button>
 
@@ -775,12 +776,12 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                               initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
                               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                               className="overflow-hidden">
-                              <div className="pl-[30px] pb-5">
+                              <div className="pl-[24px] pb-5">
                                 {/* 값이 없는 항목 안내. 이유가 둘이라 문구를 나눈다 —
                                     (1) 우리 분석에 대응 모듈이 아예 없는 항목
                                     (2) 모듈은 있는데 이 사진에서 등급이 안 나온 항목 */}
                                 {pending && (
-                                  <p className="mb-3 px-3 py-2 text-[12px] leading-relaxed text-[#8A7645] bg-[#FBF8F0]">
+                                  <p className="mb-3 px-3 py-2 text-[12px] leading-relaxed text-[#8A7645] bg-[#FBF8F0] border border-[#E8E4D8] rounded-sm">
                                     {isUnmeasured(it.id)
                                       ? '자동 분석 모듈이 없는 항목입니다.'
                                       : '이 사진에서는 자동 분석이 등급을 내지 못했습니다.'}
@@ -788,7 +789,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                                   </p>
                                 )}
                                 {!pending && isUnmeasured(it.id) && (
-                                  <p className="mb-3 px-3 py-2 text-[12px] leading-relaxed text-[#4C7A55] bg-[#F3F7F3]">
+                                  <p className="mb-3 px-3 py-2 text-[12px] leading-relaxed text-[#4C7A55] bg-[#F3F7F3] border border-[#DDE6DD] rounded-sm">
                                     디자이너가 직접 정한 값입니다. 자동 분석 결과가 아닙니다.
                                   </p>
                                 )}
@@ -800,11 +801,13 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                                     setDone(d => ({ ...d, [it.id]: true }));
                                   }} />
 
-                                <p className="mt-3 mb-2 text-[13px] leading-[1.7] text-[#6E6A66]">{liveDesc}</p>
+                                <p className="mt-3 mb-3 text-[12px] leading-[1.7] text-[#777777]" style={{ fontWeight: 300 }}>{liveDesc}</p>
 
                                 <div className="flex items-center justify-between gap-3">
-                                  <div className="flex flex-wrap gap-x-2.5 gap-y-1">
-                                    {liveTags.map(tag => <span key={tag} className="text-[11.5px] text-[#6E6A66]">{tag}</span>)}
+                                  <div className="flex flex-wrap gap-2">
+                                    {liveTags.map(tag => (
+                                      <span key={tag} className="text-[12px] px-2.5 py-1 rounded-sm" style={{ background: '#EFEFED', color: '#555550' }}>{tag}</span>
+                                    ))}
                                   </div>
                                   {/* 값이 없는 항목에서만 '측정 완료'. 값이 있으면 출처만 보인다 —
                                       눈금은 계속 움직일 수 있고, 움직이면 '디자이너 확정' 으로 바뀐다. */}
@@ -818,12 +821,12 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                                         // 확정했으면 손이 멈추지 않게 다음 항목으로 넘긴다.
                                         goItem(1);
                                       }}
-                                      className="shrink-0 px-3.5 py-2 text-[12px] tracking-[0.04em]"
+                                      className="shrink-0 px-3.5 py-2 text-[12px] tracking-[0.06em] rounded-sm"
                                       style={{ background: '#292625', color: '#FFFFFF', border: 'none', cursor: 'pointer' }}>
                                       측정 완료 →
                                     </button>
                                   ) : (
-                                    <span className="shrink-0 text-[11px] text-[#4C7A55]">
+                                    <span className="shrink-0 px-2.5 py-1.5 text-[12px] rounded-sm" style={{ background: '#F2F4F2', color: '#4C7A55' }}>
                                       {done[it.id] || isUnmeasured(it.id) ? '✓ 디자이너 확정' : '✓ 자동 측정됨'}
                                     </span>
                                   )}
