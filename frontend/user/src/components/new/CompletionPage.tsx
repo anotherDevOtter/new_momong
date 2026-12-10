@@ -39,7 +39,7 @@ export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, c
 
   return (
     <div className="min-h-screen bg-white px-5 sm:px-10 pt-14 pb-20">
-      <div className="max-w-[900px] mx-auto">
+      <div className="max-w-[920px] mx-auto">
         {/* 머리말 */}
         <motion.div {...fade(0.1)} className="text-center">
           <div
@@ -62,8 +62,8 @@ export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, c
         </motion.div>
 
         {/* 표지 + 목차 */}
-        <div className="mt-10 grid grid-cols-1 sm:grid-cols-[minmax(0,400px)_1fr] gap-8 sm:gap-11 items-stretch">
-          <motion.div {...fade(0.3)} className="relative overflow-hidden rounded-[4px] bg-[#F7F7F7]" style={{ aspectRatio: '806 / 1036' }}>
+        <div className="mt-10 grid grid-cols-1 sm:grid-cols-[minmax(0,420px)_1fr] gap-8 sm:gap-11 items-stretch">
+          <motion.div {...fade(0.3)} className="relative self-start w-full overflow-hidden rounded-[4px] bg-[#F7F7F7]" style={{ aspectRatio: '806 / 1036' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/new/report-cover.png" alt="" className="absolute inset-0 w-full h-full object-cover" />
             <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,.6), transparent 55%)' }} />
