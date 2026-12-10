@@ -674,9 +674,13 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
             { title: '분석 준비', done: faceInOval || imageSource === 'upload', pending: !(faceInOval || imageSource === 'upload') },
           ];
 
-    const btnBase = 'py-5 text-[14px] tracking-[0.04em] transition-colors disabled:cursor-not-allowed';
-    const btnLine = `${btnBase} border border-[#DCE4E9] text-[#292625] bg-white hover:bg-[#F8F8F8] disabled:opacity-50`;
-    const btnFill = `${btnBase} bg-[#4B2928] text-white hover:bg-[#333333] disabled:bg-[#CFC9C4] inline-flex items-center justify-center gap-2`;
+    // 앱 첫 화면(IntroStep) 버튼과 같은 모양: 높이 52px 알약 · 15px, 버건디 채움(주) · 버건디 테두리(보조) · 글자만(가벼운 동작)
+    const btnBase =
+      'inline-flex items-center justify-center gap-2 h-[52px] px-6 rounded-full text-[15px] font-medium ' +
+      'transition-colors duration-200 disabled:cursor-not-allowed disabled:bg-[#DCE4E9] disabled:text-[#777777] disabled:border-transparent';
+    const btnFill = `${btnBase} bg-[#4B2928] text-white hover:bg-[#222222]`;
+    const btnLine = `${btnBase} border border-[#4B2928] bg-white text-[#292625] hover:bg-[#4B2928] hover:text-white`;
+    const btnGhost = `${btnBase} px-4 bg-transparent text-[#777777] hover:text-[#292625]`;
 
     return (
       <div className="min-h-screen bg-white flex flex-col">
@@ -690,17 +694,18 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
               transition={{ duration: 0.5 }}
               className="text-center mb-8"
             >
-              <p className="text-[12px] tracking-[0.3em] text-[#777777] uppercase mb-3" style={{ fontWeight: 500 }}>
+              <p className="text-xs tracking-[0.2em] text-[#777777] uppercase mb-3">
                 {head.label}
               </p>
               <h1
                 onClick={handleTitleTap}
-                className="text-[1.6rem] text-[#292625] tracking-[-0.02em] mb-2 select-none"
-                style={{ fontWeight: 700 }}
+                className="font-semibold text-[#292625] tracking-[-0.02em] mb-4 select-none"
+                style={{ fontSize: 28, lineHeight: 1.3 }}
               >
                 {head.title}
               </h1>
-              <p className="text-[13px] text-[#777777]" style={{ fontWeight: 300 }}>
+              <div className="w-10 h-px bg-[#4B2928] mx-auto mb-4" />
+              <p className="text-[13px] text-[#555555] leading-[170%]">
                 {head.lead}
               </p>
             </motion.div>
@@ -755,11 +760,11 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
                       {cameraError && (
                         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-8 text-center" style={{ background: CAPTURE_BG }}>
                           <Camera className="w-10 h-10 text-[#999999] mb-3" strokeWidth={1} />
-                          <p className="text-[14px] text-[#292625] mb-2" style={{ fontWeight: 600 }}>카메라를 시작할 수 없어요</p>
+                          <p className="text-[14px] font-semibold text-[#292625] mb-2">카메라를 시작할 수 없어요</p>
                           <p className="text-[12px] text-[#777777] leading-relaxed mb-4">
                             {cameraErrorMessage || '알 수 없는 오류가 발생했습니다.'}
                           </p>
-                          <button onClick={() => startCamera()} className="px-5 py-2.5 bg-[#4B2928] text-white text-[12px]">
+                          <button onClick={() => startCamera()} className={btnFill}>
                             다시 시도
                           </button>
                         </div>
@@ -824,7 +829,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
                   {mode !== 'start' && !cameraError && (
                     <div className="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-white/95 flex items-center gap-2 whitespace-nowrap shadow-sm">
                       <span className={`w-2 h-2 rounded-full ${faceInOval ? 'bg-[#4B2928] animate-pulse' : 'bg-[#C8C8C4]'}`} />
-                      <span className="text-[12px] text-[#292625]" style={{ fontWeight: 500 }}>
+                      <span className="text-[12px] font-medium text-[#292625]">
                         {!faceDetector.ready ? '얼굴 인식 준비 중…' : faceInOval ? '얼굴 위치가 좋아요' : detectionHint}
                       </span>
                     </div>
@@ -850,10 +855,9 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
               >
                 {cells.map((c, i) => (
                   <li key={`${mode}-${c.title}`} className="px-1 pt-3 pb-1 text-center border-r last:border-r-0 border-[#E6E3DE]">
-                    <p className="text-[11px] tracking-[0.14em] text-[#999999]">{String(i + 1).padStart(2, '0')}</p>
+                    <p className="text-[11px] tracking-[0.14em] text-[#777777]">{String(i + 1).padStart(2, '0')}</p>
                     <p
-                      className={`mt-1 text-[14px] inline-flex items-center gap-1 ${c.pending ? 'text-[#B3AEA8]' : 'text-[#292625]'}`}
-                      style={{ fontWeight: 600 }}
+                      className={`mt-1 text-[14px] font-semibold inline-flex items-center gap-1 ${c.pending ? 'text-[#B3AEA8]' : 'text-[#292625]'}`}
                     >
                       {c.done && (
                         <motion.span
@@ -867,7 +871,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
                       )}
                       {c.title}
                     </p>
-                    {c.sub && <p className="text-[11px] text-[#999999] mt-0.5">{c.sub}</p>}
+                    {c.sub && <p className="text-[11px] text-[#777777] mt-0.5">{c.sub}</p>}
                   </li>
                 ))}
               </ul>
@@ -890,21 +894,21 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
 
               {mode === 'live' && (
                 <div className="flex items-center justify-between">
-                  <button onClick={onBack} className="w-28 text-left text-[13px] text-[#777777] py-3">이전</button>
+                  <button onClick={onBack} className={`w-32 justify-start ${btnGhost}`}>이전</button>
                   <button
                     onClick={handleCapture}
                     disabled={!faceInOval}
                     aria-label="촬영하기"
-                    className="shrink-0 rounded-full border border-[#292625] flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="shrink-0 rounded-full border-2 border-[#4B2928] flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
                     style={{ width: 76, height: 76 }}
                   >
-                    <span className={`block rounded-full bg-[#4B2928] ${faceInOval ? 'animate-pulse' : ''}`} style={{ width: 62, height: 62 }} />
+                    <span className="block rounded-full bg-[#4B2928]" style={{ width: 62, height: 62 }} />
                   </button>
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-28 text-right text-[13px] text-[#777777] py-3 inline-flex items-center justify-end gap-1.5"
+                    className={`w-32 justify-end ${btnGhost}`}
                   >
-                    <Upload className="w-3.5 h-3.5" strokeWidth={1.8} /> 파일 선택
+                    <Upload className="w-4 h-4" strokeWidth={1.8} /> 파일 선택
                   </button>
                 </div>
               )}
@@ -925,15 +929,14 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
               )}
 
               {mode === 'start' && (
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  className="block mx-auto mt-4 text-[13px] text-[#555555] underline underline-offset-4"
-                >
-                  사진 파일에서 고르기
-                </button>
+                <div className="text-center mt-3">
+                  <button onClick={() => fileInputRef.current?.click()} className={btnGhost}>
+                    <Upload className="w-4 h-4" strokeWidth={1.8} /> 사진 파일에서 고르기
+                  </button>
+                </div>
               )}
 
-              <p className="flex items-center justify-center gap-1.5 text-[12px] text-[#999999] mt-5">
+              <p className="flex items-center justify-center gap-1.5 text-[12px] text-[#777777] mt-5">
                 <Lock className="w-3 h-3" strokeWidth={1.5} />
                 사진은 분석 외 용도로 저장되지 않습니다.
               </p>

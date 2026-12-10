@@ -77,13 +77,14 @@ export function FaceAnalysisProcessing({ facePhotoUrl, onComplete }: FaceAnalysi
             transition={{ duration: 0.5 }}
             className="text-center mb-8"
           >
-            <p className="text-[12px] tracking-[0.3em] text-[#777777] uppercase mb-3" style={{ fontWeight: 500 }}>
+            <p className="text-xs tracking-[0.2em] text-[#777777] uppercase mb-3">
               Analyzing
             </p>
-            <h1 className="text-[1.6rem] text-[#292625] tracking-[-0.02em] mb-2" style={{ fontWeight: 700 }}>
+            <h1 className="font-semibold text-[#292625] tracking-[-0.02em] mb-4" style={{ fontSize: 28, lineHeight: 1.3 }}>
               얼굴을 읽고 있어요
             </h1>
-            <p className="text-[13px] text-[#777777]" style={{ fontWeight: 300 }}>
+            <div className="w-10 h-px bg-[#4B2928] mx-auto mb-4" />
+            <p className="text-[13px] text-[#555555] leading-[170%]">
               보통 10초 안에 끝나요. 화면을 그대로 두세요.
             </p>
           </motion.div>
@@ -137,7 +138,7 @@ export function FaceAnalysisProcessing({ facePhotoUrl, onComplete }: FaceAnalysi
                 const now = i === step && !done;
                 return (
                   <li key={label} className="px-1 pt-3 pb-1 text-center border-r last:border-r-0 border-[#E6E3DE]">
-                    <p className="text-[11px] tracking-[0.14em] text-[#999999]">{String(i + 1).padStart(2, '0')}</p>
+                    <p className="text-[11px] tracking-[0.14em] text-[#777777]">{String(i + 1).padStart(2, '0')}</p>
                     <p
                       className={`mt-1 text-[14px] inline-flex items-center gap-1 ${done || now ? 'text-[#292625]' : 'text-[#B3AEA8]'}`}
                       style={{ fontWeight: now ? 700 : 600 }}
@@ -161,7 +162,7 @@ export function FaceAnalysisProcessing({ facePhotoUrl, onComplete }: FaceAnalysi
             </ul>
           </div>
 
-          <p className="flex items-center justify-center gap-1.5 text-[12px] text-[#999999] mt-10">
+          <p className="flex items-center justify-center gap-1.5 text-[12px] text-[#777777] mt-10">
             <Lock className="w-3 h-3" strokeWidth={1.5} />
             사진은 분석 외 용도로 저장되지 않습니다.
           </p>
