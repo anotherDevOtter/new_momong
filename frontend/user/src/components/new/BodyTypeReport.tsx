@@ -95,9 +95,9 @@ export function BalanceCheck({
   const suggested = suggestType(value);
   // 사진 높이 — 6줄(부위)이 세로 한 줄로 한 화면에 다 들어오게 화면 높이에 맞춘다 (가로는 사진 비율대로)
   const photoH = 'clamp(56px, calc((100svh - 200px) / 6 - 30px), 160px)';
-  // 칸 가로폭 — 다리(앞+옆, 5:4)에 모든 부위를 맞춘다. 좁은 사진은 칸 가운데에 (사진 바탕이 흰색),
-  // 더 넓은 골반은 칸 폭에 맞춰 조금 낮아진다
-  const cellW = `calc(${photoH} * 5 / 4)`;
+  // 칸 가로폭 — 골반/엉덩이를 뺀 부위는 다리(앞+옆, 5:4) 폭에 맞춘다. 좁은 사진은 칸 가운데에 (사진 바탕이 흰색).
+  // 골반/엉덩이는 앞+옆(100:58)이 넓어 제 폭 그대로 둔다
+  const cellW = (key: BalanceKey) => (key === 'pelvis' ? `calc(${photoH} * 100 / 58)` : `calc(${photoH} * 5 / 4)`);
   const votes = tally(value);
 
   return (
@@ -124,7 +124,7 @@ export function BalanceCheck({
                     type="button"
                     onClick={() => choose(item.key, t)}
                     aria-pressed={on}
-                    style={{ width: cellW }}
+                    style={{ width: cellW(item.key) }}
                     className={`flex flex-col items-center overflow-hidden border transition-colors ${
                       // 고른 칸 — 검정으로 꽉 채우면 화면이 무거워서 밝은 회색 박스 + 검정 테두리로 표시한다
                       on ? 'bg-[#EEEEEE] border-[#111111]' : 'bg-white border-[#E5E5E5] hover:border-[#111111]'
