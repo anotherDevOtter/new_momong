@@ -394,6 +394,9 @@ function BestWorst({ best, worst, bestNote, worstNote, render, tiles }: {
   /** 아이템마다 옷 그림 + 이름 칸 */
   tiles?: boolean;
 }) {
+  // 아이템 칸 — 누르면 아래 보기 칸에 크게. best 다음 worst 순서로 이전/다음 넘김
+  const all = [...best.map((n) => ({ n, good: true })), ...worst.map((n) => ({ n, good: false }))];
+  const [sel, setSel] = React.useState<number | null>(null);
   const col = (items: string[], note: string | undefined, good: boolean) => (
     <div style={{ border: `1px solid ${good ? G1 : G8}`, borderRadius: 4, padding: '18px 20px', background: good ? '#FFFFFF' : G9 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 12 }}>
@@ -401,16 +404,30 @@ function BestWorst({ best, worst, bestNote, worstNote, render, tiles }: {
         {note && <span style={{ fontSize: 12, color: G4 }}>{note}</span>}
       </div>
       {tiles ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(88px, 1fr))', gap: '14px 8px' }}>
-          {items.map((n) => (
-            <div key={n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
-              <div style={{ position: 'relative', opacity: good ? 1 : 0.8 }}>
-                <ItemIcon name={n} size={56} color={good ? G1 : G4} />
-                {!good && <span style={{ position: 'absolute', right: -4, top: -4, fontSize: 12, lineHeight: 1, color: G3 }}>×</span>}
-              </div>
-              <span style={{ fontSize: 11.5, lineHeight: 1.45, color: good ? G1 : G3, wordBreak: 'keep-all' }}>{n}</span>
-            </div>
-          ))}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(88px, 1fr))', gap: '10px 6px' }}>
+          {items.map((n) => {
+            const idx = all.findIndex((a) => a.n === n && a.good === good);
+            const on = sel === idx;
+            return (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setSel(on ? null : idx)}
+                aria-pressed={on}
+                style={{
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center',
+                  padding: '8px 4px', borderRadius: 4, cursor: 'pointer', background: on ? (good ? G9 : '#FFFFFF') : 'transparent',
+                  border: `1px solid ${on ? (good ? G1 : G4) : 'transparent'}`,
+                }}
+              >
+                <div style={{ position: 'relative', opacity: good ? 1 : 0.8 }}>
+                  <ItemIcon name={n} size={56} color={good ? G1 : G4} />
+                  {!good && <span style={{ position: 'absolute', right: -4, top: -4, fontSize: 12, lineHeight: 1, color: G3 }}>×</span>}
+                </div>
+                <span style={{ fontSize: 11.5, lineHeight: 1.45, color: good ? G1 : G3, wordBreak: 'keep-all', fontWeight: on ? 600 : 400 }}>{n}</span>
+              </button>
+            );
+          })}
         </div>
       ) : render ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>{items.map((n) => <React.Fragment key={n}>{render(n, good)}</React.Fragment>)}</div>
@@ -425,10 +442,39 @@ function BestWorst({ best, worst, bestNote, worstNote, render, tiles }: {
       )}
     </div>
   );
+  const cur = sel !== null ? all[sel] : null;
+  const go = (d: number) => setSel((s) => (s === null ? 0 : (s + d + all.length) % all.length));
+  const navBtn: React.CSSProperties = { fontSize: 12, color: G1, padding: '8px 14px', border: `1px solid ${G7}`, borderRadius: 4, background: '#FFFFFF', cursor: 'pointer' };
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 10 }}>
-      {col(best, bestNote, true)}
-      {col(worst, worstNote, false)}
+    <div>
+      <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 10 }}>
+        {col(best, bestNote, true)}
+        {col(worst, worstNote, false)}
+      </div>
+      {tiles && !cur && (
+        <p data-html2canvas-ignore style={{ fontSize: 11.5, color: G4, marginTop: 10 }}>아이템을 누르면 크게 볼 수 있어요</p>
+      )}
+      {tiles && cur && (
+        <div className="grid grid-cols-1 sm:grid-cols-[220px_1fr]" style={{ gap: 20, marginTop: 12, border: `1px solid ${cur.good ? G1 : G8}`, borderRadius: 4, padding: 20, alignItems: 'center' }}>
+          <div style={{ background: G9, height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+            <ItemIcon name={cur.n} size={160} color={cur.good ? G1 : G4} />
+            {!cur.good && <span style={{ position: 'absolute', right: 14, top: 10, fontSize: 22, color: G3 }}>×</span>}
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+              <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.2em', fontWeight: 700, color: cur.good ? G1 : G4 }}>{cur.good ? 'BEST' : 'WORST'}</span>
+              <span style={{ fontFamily: MONO, fontSize: 10, color: G4 }}>{(sel ?? 0) + 1} / {all.length}</span>
+            </div>
+            <p style={{ fontSize: 24, fontWeight: 300, color: G1, marginTop: 10, lineHeight: 1.35, wordBreak: 'keep-all' }}>{cur.n}</p>
+            <p style={{ fontSize: 12.5, color: G3, marginTop: 8 }}>{cur.good ? '체형을 살려 주는 아이템이에요' : '이 체형에서는 피하는 게 좋은 아이템이에요'}</p>
+            <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+              <button type="button" onClick={() => go(-1)} style={navBtn}>← 이전</button>
+              <button type="button" onClick={() => go(1)} style={navBtn}>다음 →</button>
+              <button type="button" onClick={() => setSel(null)} style={{ ...navBtn, color: G4, marginLeft: 'auto' }}>닫기</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
