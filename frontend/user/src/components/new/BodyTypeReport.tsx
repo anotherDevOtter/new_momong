@@ -411,7 +411,7 @@ function SilhouetteRow({ data }: { data: BodyTypeData }) {
         <div style={{ background: G9, padding: '14px 18px 16px', marginTop: 14 }}>
           <b style={{ fontSize: 12.5, color: G1 }}>CELEB</b>
           <span style={{ fontSize: 12, color: G4 }}>&nbsp;&nbsp;{sel.label} 실루엣의 대표 연예인</span>
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${CELEB_PHOTOS[sel.id]}, 1fr)`, gap: 8, marginTop: 12, maxWidth: `${(CELEB_PHOTOS[sel.id] ?? 4) * 25}%` }}>
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${CELEB_PHOTOS[sel.id]}, 1fr)`, gap: 8, margin: '12px auto 0', maxWidth: `${(CELEB_PHOTOS[sel.id] ?? 4) * 25}%` }}>
             {sel.celebs.slice(0, CELEB_PHOTOS[sel.id]).map((name, i) => (
               <div key={name}>
                 <div style={{ aspectRatio: '3 / 4', overflow: 'hidden', borderRadius: 2, background: '#FFFFFF' }}>
