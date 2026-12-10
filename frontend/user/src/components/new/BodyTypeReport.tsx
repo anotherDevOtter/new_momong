@@ -346,13 +346,15 @@ export function BodyTypeHeadline({ data }: { data: BodyTypeData }) {
   );
 }
 
-/** 체형 사진 — 앞모습 + 옆모습 나란히 (사진이 없으면 선 그림) */
+/** 체형 사진 — 앞모습 + 옆모습 + 뒷모습 나란히 (사진이 없으면 선 그림) */
 export function TypeFrontSide({ type, height, labels = true }: { type: BodyType; height: number; labels?: boolean }) {
   const ko = BODY_TYPE_INFO[type].ko;
-  const w = Math.round(height * 0.5);
+  // 세 장이 휴대폰 폭에도 들어가게 좁게 — 사진 좌우 여백만 잘린다
+  const w = Math.round(height * 0.42);
   const views = [
     { key: 'front', label: 'FRONT', src: bodyAsset.type(type), alt: `${ko} 체형 앞모습` },
     { key: 'side', label: 'SIDE', src: bodyAsset.typeSide(type), alt: `${ko} 체형 옆모습` },
+    { key: 'back', label: 'BACK', src: bodyAsset.typeBack(type), alt: `${ko} 체형 뒷모습` },
   ];
   return (
     <div style={{ display: 'flex', gap: 4 }}>

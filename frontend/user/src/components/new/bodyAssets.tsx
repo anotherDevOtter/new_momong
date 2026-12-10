@@ -29,6 +29,8 @@ export const bodyAsset = {
   celeb: (id: SilhouetteId, n: number) => `${BASE}/celeb-${id.toLowerCase()}-${n}.webp`,
   /** 같은 사람 옆모습 — 앞모습과 같은 크기·위치 (900×1200) */
   typeSide: (t: BodyType) => `${BASE}/type-${t}-side.webp`,
+  /** 같은 사람 뒷모습 — 앞모습과 같은 크기·위치 (900×1200) */
+  typeBack: (t: BodyType) => `${BASE}/type-${t}-back.webp`,
   silhouette: (id: SilhouetteId) => `${BASE}/sil-${id.toLowerCase()}.webp`,
   fabric: (name: string) => (FABRIC_SLUG[name] ? `${BASE}/fabric-${FABRIC_SLUG[name]}.webp` : null),
 };
