@@ -65,6 +65,20 @@ export const ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>
     '요철이 많은 디자인': ['s-ruffle'],
     '박시핏 셔츠': ['s-boxy-shirt'],
   },
+  M: {
+    '노멀웨이스트 길이 상의': ['m-normal-waist-top'],
+    '너무 붙지 않는 H라인': ['m-h-line'],
+    '세미 A라인 스커트': ['m-semi-a-skirt'],
+    '슬림 부츠컷': ['m-slim-bootcut'],
+    '원피스보다는 투피스': ['m-two-piece'],
+    '플리츠 스커트': ['m-pleats'],
+    '하이웨스트': ['m-high-waist'],
+    // S형과 같은 아이템은 같은 사진을 같이 씀
+    '목선이 답답한 디자인': ['s-high-neck'],
+    '크롭티': ['s-crop-tee'],
+    '요철이 많은 디자인': ['s-ruffle'],
+    '박시핏 셔츠': ['s-boxy-shirt'],
+  },
 };
 
 export function itemPhotos(id: SilhouetteId | undefined, name: string): string[] {
