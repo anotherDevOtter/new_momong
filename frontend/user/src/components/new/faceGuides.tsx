@@ -211,9 +211,13 @@ export function guideFor(
   switch (id) {
     // ── 형태 분석 ──────────────────────────────────────────
     case 'faceline': {
-      // 얼굴 오른쪽 윤곽 바로 바깥을 따라가는 큰 점선 호
-      const arc = [284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152]
-        .map(i => at(P(i), 0.035, 0));
+      // 하안부 턱선 — 왼쪽 광대 아래 → 턱끝 → 오른쪽 광대 아래까지, 윤곽 바로 바깥을 따라가는 점선
+      const c = P(IDX.noseTip);
+      const arc = [132, 58, 172, 136, 150, 149, 176, 148, 152, 377, 400, 378, 379, 365, 397, 288, 361]
+        .map(i => {
+          const p = P(i), d = Math.hypot(p.x - c.x, p.y - c.y) || 1;
+          return { x: p.x + (p.x - c.x) / d * 0.04 * W, y: p.y + (p.y - c.y) / d * 0.04 * W };
+        });
       return <DPath d={smoothPath(arc)} />;
     }
 

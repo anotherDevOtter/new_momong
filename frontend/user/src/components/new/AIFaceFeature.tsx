@@ -325,8 +325,11 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
   // 촬영 사진이 없을 때만 쓰는 예시 얼굴 (개발 중 건너뛰기로 넘어온 경우) — 성별에 맞춘다
   const FALLBACK_PHOTO = samplePhotoFor(gender);
   const [zoneIdx, setZoneIdx]     = useState(0);
-  // 타입 예시 섹션의 상단 바 선택 (위쪽 형태/비율 분석 탭과는 따로 움직인다)
+  // 타입 예시 보기 방식 (0 한 장 지도 · 1 겹쳐 보기) (위쪽 형태/비율 분석 탭과는 따로 움직인다)
   const [exampleIdx, setExampleIdx] = useState(0);
+  // 겹쳐 보기: 형태(0)/비율(1) 중 무엇을 비교하는지, 가운데 선 위치(%)
+  const [cmpIdx, setCmpIdx] = useState(0);
+  const [cmpPos, setCmpPos] = useState(50);
   const [stepIdx, setStepIdx]     = useState(0);
   // 오른쪽 목록은 왼쪽 높이 안에서 스크롤한다. 고른 줄(키보드·측정 완료로 넘어간 줄 포함)이 보이게 맞춘다.
   const listRef = useRef<HTMLDivElement>(null);
@@ -854,42 +857,127 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
           );
         })()}
 
-        {/* ── 타입 예시 사진 ─────────────────────────────────────────── */}
+        {/* ── 타입 예시 — 한 장 지도(기본) + 겹쳐 보기 ─────────────────────── */}
+        {(() => {
+          const MAP = TYPE_EXAMPLES[2];
+          // 2×2 지도: 가로 Warm–Cool, 세로 Soft(위)–Hard(아래). 중립이면 내 칸 표시를 하지 않는다.
+          const myCol = formDominant === 'Warm' ? 0 : formDominant === 'Cool' ? 1 : -1;
+          const myRow = propDominant === 'Soft' ? 0 : propDominant === 'Hard' ? 1 : -1;
+          const myCell = myCol >= 0 && myRow >= 0 ? myRow * 2 + myCol : -1;
+          const AXES = [['WARM · SOFT', 'COOL · SOFT'], ['WARM · HARD', 'COOL · HARD']].flat();
+          const CMP = [
+            { set: TYPE_EXAMPLES[0], k: ['WARM', 'COOL'],
+              diff: [['둥근 얼굴선', '얼굴선', '각진 얼굴선'], ['내려간 눈꼬리', '눈꼬리', '올라간 눈꼬리'], ['둥근 눈썹', '눈썹', '각진 눈썹'], ['도톰한 입술', '입술', '얇은 입술']] },
+            { set: TYPE_EXAMPLES[1], k: ['SOFT', 'HARD'],
+              diff: [['넓은 눈 사이', '눈 사이', '좁은 눈 사이'], ['짧은 코', '코 길이', '긴 코'], ['짧은 인중', '인중', '긴 인중'], ['짧은 턱', '턱 길이', '긴 턱']] },
+          ];
+          const cmp = CMP[cmpIdx];
+          const [lt, rt] = cmp.set.types;
+          const setFromEvent = (e: React.PointerEvent<HTMLDivElement>) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setCmpPos(Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)));
+          };
+          const tabBtn = (on: boolean) => ({ fontWeight: on ? 600 : 400, color: on ? '#111111' : '#AAAAAA', background: 'none', border: 'none', cursor: 'pointer' });
+          return (
         <section className="mt-12 pt-8 border-t border-[#E5E5E5]">
-          <p className="text-[12px] tracking-[0.2em] text-[#777777] mb-1.5" style={{ fontFamily: MONO }}>TYPE EXAMPLES</p>
-          <h2 className="text-[1.1rem] font-light text-[#111111] tracking-tight mb-1">타입 예시</h2>
-          <p className="text-[12px] text-[#777777] mb-4">타입별로 어떤 인상인지 예시 사진으로 비교해 보세요.</p>
+          <div className="flex items-end justify-between gap-4 mb-4">
+            <div>
+              <p className="text-[12px] tracking-[0.2em] text-[#777777] mb-1.5" style={{ fontFamily: MONO }}>TYPE EXAMPLES</p>
+              <h2 className="text-[1.1rem] font-light text-[#111111] tracking-tight mb-1">타입 예시</h2>
+              <p className="text-[12px] text-[#777777]">
+                {exampleIdx === 0 ? '내 위치와 다른 타입을 한 장에서 비교해 보세요.' : '가운데 선을 좌우로 끌어 두 인상을 비교해 보세요.'}
+              </p>
+            </div>
+            {myCell >= 0 && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#111111] text-white whitespace-nowrap">
+                <i className="w-[5px] h-[5px] rounded-full bg-white" />내 타입 · {formDominant} × {propDominant}
+              </span>
+            )}
+          </div>
 
-          {/* 상단 바 — 형태 / 비율을 누르면 해당 예시가 보인다 */}
-          <div className="flex border-b border-[#E0E0E0] mb-4">
-            {TYPE_EXAMPLES.map((ex, i) => (
-              <button key={ex.zone} onClick={() => setExampleIdx(i)}
-                className="relative pb-3 mr-8 text-[14px] tracking-tight"
-                style={{ fontWeight: i === exampleIdx ? 600 : 400, color: i === exampleIdx ? '#111111' : '#AAAAAA', background: 'none', border: 'none', cursor: 'pointer' }}>
-                {ex.zone}
+          {/* 보기 방식 — 한 장 지도 / 겹쳐 보기 */}
+          <div className="flex border-b border-[#E0E0E0] mb-5">
+            {['한 장 지도', '겹쳐 보기'].map((label, i) => (
+              <button key={label} onClick={() => setExampleIdx(i)} className="relative pb-3 mr-8 text-[14px] tracking-tight" style={tabBtn(i === exampleIdx)}>
+                {label}
                 {i === exampleIdx && <motion.div layoutId="extab" className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#111111]" />}
               </button>
             ))}
           </div>
-          {/* fit: 웹에서 4장이 스크롤 없이 한 화면에 꽉 차도록, 화면 높이에 맞춰 폭을 정한다 (최대는 본문 폭) */}
-          <div className="grid gap-3 mx-auto"
-            style={{
-              gridTemplateColumns: `repeat(${TYPE_EXAMPLES[exampleIdx].cols}, minmax(0, 1fr))`,
-              ...(TYPE_EXAMPLES[exampleIdx].fit ? { maxWidth: 'max(300px, calc((100vh - 245px) * 0.75 + 12px))' } : {}),
-            }}>
-            {TYPE_EXAMPLES[exampleIdx].types.map(t => (
-              <figure key={t.label} className="m-0">
-                <div className="relative overflow-hidden bg-[#F9F9F7] rounded-sm flex items-center justify-center"
-                  style={{ aspectRatio: '3 / 4', border: t.photo ? 'none' : '1px dashed #CCCCCA' }}>
-                  {t.photo
-                    ? <img src={t.photo} alt={`${TYPE_EXAMPLES[exampleIdx].zone} ${t.label} 예시`} className="w-full h-full object-cover" />
-                    : <span className="text-[12px] text-[#AAAAAA]">예시 사진 준비 중</span>}
+
+          {exampleIdx === 0 ? (
+            <>
+              <div className="grid gap-1.5" style={{ gridTemplateColumns: '22px minmax(0, 1fr)', gridTemplateRows: 'minmax(0, 1fr) 22px' }}>
+                <div className="flex flex-col justify-between items-center text-[10.5px] tracking-[0.18em] text-[#777777]" style={{ fontFamily: MONO, writingMode: 'vertical-rl', transform: 'rotate(180deg)', flexDirection: 'row' }}>
+                  <span>HARD</span><span>SOFT</span>
                 </div>
-                <figcaption className="mt-2 text-center text-[14px] text-[#111111]">{t.label}</figcaption>
-              </figure>
-            ))}
-          </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {MAP.types.map((t, i) => (
+                    <figure key={t.label} className="m-0 relative" style={i === myCell ? { outline: '2px solid #111111', outlineOffset: 3 } : undefined}>
+                      <div className="relative overflow-hidden bg-[#F7F7F5]" style={{ aspectRatio: '4 / 3.6' }}>
+                        <img src={t.photo} alt={`${AXES[i]} ${t.label} 예시`} className="w-full h-full object-cover" style={{ objectPosition: '50% 56%' }} />
+                        <figcaption className="absolute left-0 right-0 bottom-0 px-3.5 pb-3 pt-7 text-white" style={{ background: 'linear-gradient(transparent, rgba(0,0,0,.55))' }}>
+                          <span className="block text-[10px] tracking-[0.18em] opacity-80" style={{ fontFamily: MONO }}>{AXES[i]}</span>
+                          <span className="block text-[16px] font-semibold mt-0.5">{t.label}</span>
+                        </figcaption>
+                        {i === myCell && (
+                          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#111111] text-white">
+                            <i className="w-[5px] h-[5px] rounded-full bg-white" />내 타입
+                          </span>
+                        )}
+                      </div>
+                    </figure>
+                  ))}
+                </div>
+                <div className="col-start-2 flex items-center justify-between text-[10.5px] tracking-[0.18em] text-[#777777]" style={{ fontFamily: MONO }}>
+                  <span>WARM</span><i className="flex-1 h-px bg-[#E5E5E5] mx-3" /><span>COOL</span>
+                </div>
+              </div>
+              <p className="mt-3 text-right text-[12px] text-[#777777]">형태(Warm–Cool) × 비율(Soft–Hard)</p>
+            </>
+          ) : (
+            <>
+              <div className="flex gap-2 mb-4">
+                {CMP.map((c, i) => (
+                  <button key={c.set.zone} onClick={() => { setCmpIdx(i); setCmpPos(50); }}
+                    className="text-[12.5px] px-3.5 py-1.5 rounded-full border"
+                    style={{ borderColor: i === cmpIdx ? '#111111' : '#E5E5E5', background: i === cmpIdx ? '#111111' : '#FFFFFF', color: i === cmpIdx ? '#FFFFFF' : '#555555', cursor: 'pointer' }}>
+                    {c.set.zone} · {c.k[0]} ↔ {c.k[1]}
+                  </button>
+                ))}
+              </div>
+              {/* 두 사진을 한 틀에 겹치고, 왼쪽 사진을 선 위치까지만 보이게 자른다 */}
+              <div className="relative overflow-hidden bg-[#F7F7F5] select-none touch-none" style={{ aspectRatio: '4 / 3', cursor: 'ew-resize' }}
+                onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setFromEvent(e); }}
+                onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) setFromEvent(e); }}>
+                <img src={rt.photo} alt={`${cmp.set.zone} ${rt.label} 예시`} className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: '50% 58%' }} draggable={false} />
+                <img src={lt.photo} alt={`${cmp.set.zone} ${lt.label} 예시`} className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: '50% 58%', clipPath: `inset(0 ${100 - cmpPos}% 0 0)` }} draggable={false} />
+                <div className="absolute top-0 bottom-0 w-px bg-white" style={{ left: `${cmpPos}%`, boxShadow: '0 0 0 .5px rgba(0,0,0,.2)' }} />
+                <div className="absolute top-1/2 w-[38px] h-[38px] -mt-[19px] -ml-[19px] rounded-full bg-white border border-[#111111] flex items-center justify-center text-[13px]" style={{ left: `${cmpPos}%` }}>⇆</div>
+                <div className="absolute left-4 bottom-4 px-3 py-1.5 bg-white/90">
+                  <span className="block text-[10px] tracking-[0.18em] text-[#777777]" style={{ fontFamily: MONO }}>{cmp.k[0]}</span>
+                  <span className="text-[15px] font-semibold">{lt.label}</span>
+                </div>
+                <div className="absolute right-4 bottom-4 px-3 py-1.5 bg-white/90 text-right">
+                  <span className="block text-[10px] tracking-[0.18em] text-[#777777]" style={{ fontFamily: MONO }}>{cmp.k[1]}</span>
+                  <span className="text-[15px] font-semibold">{rt.label}</span>
+                </div>
+              </div>
+              <p className="text-center text-[11.5px] text-[#AAAAAA] mt-2.5">← 끌어서 비교 →</p>
+              <div className="mt-4 border-t border-[#111111]">
+                {cmp.diff.map(d => (
+                  <div key={d[1]} className="grid items-center py-2.5 border-b border-[#E5E5E5] text-[13.5px]" style={{ gridTemplateColumns: '1fr 110px 1fr' }}>
+                    <span>{d[0]}</span>
+                    <span className="text-center text-[11.5px] text-[#AAAAAA]">{d[1]}</span>
+                    <span className="text-right">{d[2]}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </section>
+          );
+        })()}
       </div>
     </div>
   );
