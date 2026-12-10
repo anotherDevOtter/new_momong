@@ -59,8 +59,8 @@ function PartLabel({ label }: { label: string }) {
 }
 
 /**
- * 부위 6곳 × 3칸. 칸마다 그 체형의 실루엣에 해당 부위를 그어 보여준다 —
- * 글을 읽지 않아도 '어깨가 이렇게 생겼다' 를 그림으로 고른다.
+ * 부위 6곳 × 3칸. 헤어 상담의 스타일 제안처럼 위에 부위 탭을 두고,
+ * 한 부위씩 사진 3장을 크게 보여 준다. 고르면 다음 부위로 넘어간다.
  */
 export function BalanceCheck({
   value, onChange, onSuggest, picked = [],
@@ -72,11 +72,21 @@ export function BalanceCheck({
   /** 골격 차트에서 이미 고른 타입들 */
   picked?: string[];
 }) {
+  const [active, setActive] = React.useState<BalanceKey>(BALANCE_ITEMS[0].key);
+  const item = BALANCE_ITEMS.find((i) => i.key === active) ?? BALANCE_ITEMS[0];
+
   const choose = (key: BalanceKey, t: BodyType) => {
     const next = { ...value };
     if (next[key] === t) delete next[key];
     else next[key] = t;
     onChange(next);
+    // 새로 골랐으면 아직 안 고른 다음 부위로 넘어간다
+    if (next[key]) {
+      const idx = BALANCE_ITEMS.findIndex((i) => i.key === key);
+      const rest = [...BALANCE_ITEMS.slice(idx + 1), ...BALANCE_ITEMS.slice(0, idx)];
+      const nextItem = rest.find((i) => !next[i.key]);
+      if (nextItem) setActive(nextItem.key);
+    }
   };
   const checked = Object.keys(value).length;
   const suggested = suggestType(value);
@@ -88,37 +98,65 @@ export function BalanceCheck({
         <h3 className="text-[17px] font-semibold text-[#111111] tracking-[-0.01em]">밸런스 체크</h3>
         <span style={{ fontFamily: MONO, fontSize: 11, color: G4 }}>{checked} / {BALANCE_ITEMS.length}</span>
       </div>
-      <p className="text-[13px] text-[#888888] mb-5">부위마다 가장 가까운 그림을 고르면 체형이 정리됩니다.</p>
+      <p className="text-[13px] text-[#888888] mb-5">부위마다 가장 가까운 사진을 고르면 체형이 정리됩니다.</p>
 
-      <div className="border-t border-[#111111]">
-        {BALANCE_ITEMS.map((item) => (
-          <div key={item.key} className="grid grid-cols-[44px_1fr] sm:grid-cols-[64px_1fr] items-center gap-2 sm:gap-3 py-3 border-b border-[#EEEEEE]">
-            <span className="text-[14px] font-medium text-[#111111]"><PartLabel label={item.label} /></span>
-            <div className="grid grid-cols-3 gap-1.5">
-              {BODY_TYPES.map((t) => {
-                const on = value[item.key] === t;
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => choose(item.key, t)}
-                    aria-pressed={on}
-                    className={`flex flex-col items-center gap-2 px-1.5 pt-3 pb-2.5 border transition-colors ${
-                      // 고른 칸 — 검정으로 꽉 채우면 화면이 무거워서 밝은 회색 박스 + 검정 테두리로 표시한다
-                      on ? 'bg-[#EEEEEE] border-[#111111]' : 'bg-white border-[#E5E5E5] hover:border-[#111111]'
-                    }`}
-                  >
-                    <BalanceIcon part={item.key} type={t} size={64} />
-                    <span className={`text-[12.5px] leading-snug text-center ${on ? 'text-[#111111] font-semibold' : 'text-[#555555]'}`}>
-                      {item.options[t]}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+      {/* 부위 탭 — 헤어 상담 '스타일 제안' 탭과 같은 모양. 고른 부위엔 작은 점 */}
+      <div className="pb-1 mb-6 overflow-x-auto" style={{ borderBottom: '1px solid #E8E8E4' }}>
+        <div className="flex items-center justify-center min-w-max mx-auto">
+          {BALANCE_ITEMS.map((it, idx) => {
+            const isActive = it.key === active;
+            const done = Boolean(value[it.key]);
+            return (
+              <button
+                key={it.key}
+                type="button"
+                onClick={() => setActive(it.key)}
+                aria-pressed={isActive}
+                style={{ position: 'relative', background: 'none', border: 'none', cursor: 'pointer', padding: '4px 14px 10px' }}
+              >
+                {idx > 0 && (
+                  <span style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-60%)', color: '#DDDDD8', fontSize: 13, pointerEvents: 'none' }}>|</span>
+                )}
+                <span style={{ fontSize: 15, fontWeight: isActive ? 500 : 300, color: isActive ? G1 : done ? G3 : '#C4C4C0', letterSpacing: '-0.01em', whiteSpace: 'nowrap', transition: 'all 0.2s' }}>
+                  {it.label}
+                </span>
+                {done && (
+                  <span style={{ position: 'absolute', top: 2, right: 6, width: 4, height: 4, borderRadius: 2, background: G1 }} />
+                )}
+                <span style={{ position: 'absolute', bottom: 0, left: 14, right: 14, height: 1.5, background: G1, opacity: isActive ? 1 : 0, transition: 'opacity 0.2s' }} />
+              </button>
+            );
+          })}
+        </div>
       </div>
+
+      {/* 고른 부위의 사진 3장 — 크게 */}
+      <motion.div key={item.key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }} className="grid grid-cols-3 gap-2.5">
+        {BODY_TYPES.map((t) => {
+          const on = value[item.key] === t;
+          return (
+            <button
+              key={t}
+              type="button"
+              onClick={() => choose(item.key, t)}
+              aria-pressed={on}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'center' }}
+            >
+              <div
+                className="[&_img]:!w-full [&_img]:!h-auto [&_svg]:!w-full [&_svg]:!h-auto"
+                style={{ position: 'relative', overflow: 'hidden', aspectRatio: '1/1', marginBottom: 10, outline: on ? '2px solid #1A1A1A' : '1px solid #E5E5E5', outlineOffset: on ? -2 : -1 }}
+              >
+                <BalanceIcon part={item.key} type={t} size={240} />
+                {on && (
+                  <div style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, background: G1, color: '#FFFFFF', fontSize: 11, lineHeight: '18px' }}>✓</div>
+                )}
+              </div>
+              <p style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: '0.14em', color: on ? G1 : G5, marginBottom: 3 }}>{BODY_TYPE_INFO[t].en}</p>
+              <p style={{ fontSize: 13.5, color: on ? G1 : G3, fontWeight: on ? 600 : 400, lineHeight: 1.4 }}>{item.options[t]}</p>
+            </button>
+          );
+        })}
+      </motion.div>
 
       {/* 결과 — 6칸 중 몇 칸이 어느 타입인지 막대로 */}
       {checked > 0 && (

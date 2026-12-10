@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { NavigationButtons } from './NavigationButtons';
 import { BalanceCheck, SilhouettePicker } from '@/components/new/BodyTypeReport';
 import type { BalanceSel, BodyType } from '@/components/new/bodyTypeData';
+import { AssetImage, bodyAsset } from '@/components/new/bodyAssets';
 
 // 디자이너가 선택한 골격 타입 결과 — 부모로 끌어올려 저장 (B1)
 export interface SkeletonData {
@@ -372,8 +373,14 @@ function SkeletonBoard({ types, points, onPick, onPoint }: {
               <span className="text-[24px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
               <span className="text-[15px] font-medium text-[#111111]">{b.ko}</span>
             </div>
-            <div className="mt-4 aspect-[3/4] flex items-center justify-center" style={{ background: b.tint }}>
-              <Silhouette id={id} accent={b.accent} />
+            {/* 체형 3D 사진(앞모습) — 사진이 없으면 선 그림 실루엣 */}
+            <div
+              className="mt-4 aspect-[3/4] flex items-center justify-center overflow-hidden [&_img]:!w-full [&_img]:!h-full"
+              style={{ background: b.tint }}
+            >
+              <AssetImage src={bodyAsset.type(id)} alt={`${b.ko} 체형`} width={300} height={400}>
+                <Silhouette id={id} accent={b.accent} />
+              </AssetImage>
             </div>
             <dl className="mt-4 space-y-2 text-[13px] leading-[1.5]">
               <div>
