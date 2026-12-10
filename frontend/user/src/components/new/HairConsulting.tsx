@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
 import { FORM, PROP, MONO, imapFor, imapPos, dominantOf, dominantIdx } from './faceAnalysisData';
-import { btnPrimary, btnSecondary } from '@/components/ui/buttonTone';
+import { btnPrimary, btnPrimarySm, btnSecondary, btnSecondarySm } from '@/components/ui/buttonTone';
 // 스타일 제안 사진은 옵션 id 로 찾는다 — /new/style/<축>-<옵션id>.png
 // (시안이 준 A4 시트 4장에서 옵션별로 잘라낸 것. 시트 통짜를 쓰면 카드마다 같은 그림이 나온다.)
 //
@@ -404,48 +404,6 @@ function MapLegend({
   );
 }
 
-/* ── 시안 B (가운데 정렬 한 줄) 공통 머리말 · 탭 ───────────────────────────
-   얼굴 촬영 화면(C′)과 같은 톤: 회색 대문자 라벨 → 진한 제목 → 짧은 버건디 선 (2026-12-10) */
-const INK = '#292625';
-function SectionHead({ id, num, en, title, children }: { id: string; num: string; en: string; title: string; children?: React.ReactNode }) {
-  return (
-    <div id={id} className="text-center mb-8" style={{ borderTop: '1px solid #F0EEEA', paddingTop: 48, scrollMarginTop: 80 }}>
-      <p style={{ fontSize: 11, letterSpacing: '0.2em', color: '#777777', textTransform: 'uppercase' }}>{num} · {en}</p>
-      <h2 style={{ marginTop: 8, fontSize: 22, fontWeight: 600, color: INK, letterSpacing: '-0.02em' }}>{title}</h2>
-      <div className="mx-auto" style={{ width: 40, height: 1, background: '#4B2928', margin: '14px auto 20px' }} />
-      {children}
-    </div>
-  );
-}
-
-function EdTabs<K extends string | boolean>({ items, active, onSelect, done }: {
-  items: readonly { key: K; label: string }[];
-  active: K;
-  onSelect: (k: K) => void;
-  /** 이미 고른 탭 — 앞에 ✓ 를 달아 남은 탭과 구분한다 */
-  done?: (k: K) => boolean;
-}) {
-  return (
-    <div className="flex justify-center flex-wrap" style={{ gap: 24, borderBottom: '1px solid #E5E5E5' }}>
-      {items.map(({ key, label }) => {
-        const on = key === active;
-        const d = !on && !!done?.(key);
-        return (
-          <button key={String(key)} onClick={() => onSelect(key)}
-            style={{
-              position: 'relative', background: 'none', border: 'none', cursor: 'pointer', paddingBottom: 10,
-              fontSize: 13, fontWeight: on ? 600 : 400, color: on ? INK : d ? '#777777' : '#B5B1AC', transition: 'color 0.2s',
-            }}>
-            {d && <span style={{ fontSize: 10, marginRight: 3 }}>✓</span>}
-            {label}
-            <span style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 1.5, background: INK, opacity: on ? 1 : 0, transition: 'opacity 0.2s' }} />
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gender, variant = 'full' }: Props) {
   const fit = variant === 'fit';
   const isMale = gender === 'male';
@@ -546,26 +504,25 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
 
       <div className="pt-20 pb-40 max-w-3xl mx-auto px-5">
 
-        {/* ── Header — 시안 B: 가운데 정렬 머리말 + 장 바로가기 ─────────── */}
-        <div className="text-center mb-12">
-          <p style={{ fontSize: 12, letterSpacing: '0.2em', color: '#777777', textTransform: 'uppercase' }}>{fit ? 'FIT Hair Style' : 'Hair Consulting'}</p>
-          <h1 style={{ marginTop: 10, fontSize: 28, fontWeight: 600, color: INK, letterSpacing: '-0.02em', lineHeight: 1.3 }}>{fit ? 'FIT 헤어스타일 제안' : '헤어 컨설팅'}</h1>
-          <div style={{ width: 40, height: 1, background: '#4B2928', margin: '16px auto' }} />
-          <p style={{ fontSize: 13, color: '#555555', lineHeight: 1.7 }}>
-            {fit ? '모질을 보고, 어울리는 스타일을 골라요.' : '고유 이미지에서 원하는 이미지로 — 방향을 정하고, 모질을 보고, 스타일을 골라요.'}
-          </p>
-          <nav className="flex justify-center mt-6">
-            {(fit
-              ? [{ id: 'hc-condition', label: '모질' }, { id: 'hc-style', label: '스타일 제안' }]
-              : [{ id: 'hc-map', label: '방향' }, { id: 'hc-guide', label: '스타일 가이드' }, { id: 'hc-condition', label: '모질' }, { id: 'hc-style', label: '스타일 제안' }]
-            ).map((j, i, arr) => (
-              <button key={j.id}
-                onClick={() => document.getElementById(j.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: '#777777', padding: '0 14px', lineHeight: 1, borderRight: i < arr.length - 1 ? '1px solid #E5E5E5' : 'none' }}>
-                {String(i + 1).padStart(2, '0')} {j.label}
+        {/* ── Header ─────────────────────────────────────────────── */}
+        <div className="mb-6">
+          <p className="text-[10px] tracking-[0.22em] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO }}>{fit ? 'FIT HAIR STYLE' : 'HAIR CONSULTING'}</p>
+          <div className="flex items-end justify-between">
+            <h1 className="text-[1.5rem] font-light text-[#111111] tracking-tight">{fit ? 'FIT 헤어스타일 제안' : '헤어컨설팅'}</h1>
+            <div className="flex items-center gap-2 mb-0.5">
+              {onBack && (
+                <button onClick={onBack}
+                  className={btnSecondarySm}>
+                  ← 돌아가기
+                </button>
+              )}
+              <button onClick={onNext}
+                className={btnPrimarySm}>
+                다음 단계 →
               </button>
-            ))}
-          </nav>
+            </div>
+          </div>
+          <div className="mt-4 h-px bg-[#E8E8E4]" />
         </div>
 
         {/* FIT 은 얼굴 분석이 없어 이미지맵·가이드를 쓰지 않는다 */}
@@ -573,13 +530,47 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
         {/* ── Image Map / Hair Map ─────────────────────────────────── */}
         <div className="mb-12">
 
-          <SectionHead id="hc-map" num="01" en="Image Map" title="컨설팅 방향">
-            <EdTabs
-              items={[{ key: false, label: '이미지맵' }, { key: true, label: '헤어이미지맵' }] as const}
-              active={showHairMap}
-              onSelect={setShowHairMap}
-            />
-          </SectionHead>
+          {/* Toggle header */}
+          <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
+            <p className="text-[9px] tracking-[0.22em] text-[#AAAAAA] mb-5" style={{ fontFamily: MONO }}>IMAGE MAP</p>
+            <div className="text-center mb-6">
+              <h2 className="text-[27px] text-[#111111] tracking-tight" style={{ fontWeight: 300, letterSpacing: '-0.01em' }}>
+                컨설팅 방향
+              </h2>
+            </div>
+            <div className="flex items-center justify-center gap-0">
+              {([
+                { key: false, label: '이미지맵' },
+                { key: true,  label: '헤어이미지맵' },
+              ] as const).map(({ key, label }, idx) => {
+                const isActive = showHairMap === key;
+                return (
+                  <button
+                    key={label}
+                    onClick={() => setShowHairMap(key)}
+                    style={{
+                      position: 'relative', background: 'none', border: 'none', cursor: 'pointer',
+                      padding: '4px 22px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center',
+                    }}
+                  >
+                    {idx > 0 && (
+                      <span style={{
+                        position: 'absolute', left: 0, top: '50%', transform: 'translateY(-60%)',
+                        color: '#DDDDD8', fontSize: 14, pointerEvents: 'none',
+                      }}>|</span>
+                    )}
+                    <span style={{ fontSize: 17, fontWeight: isActive ? 500 : 300, color: isActive ? '#111111' : '#C4C4C0', letterSpacing: '-0.01em', transition: 'all 0.2s' }}>
+                      {label}
+                    </span>
+                    <div style={{
+                      position: 'absolute', bottom: 0, left: 22, right: 22, height: 1.5,
+                      background: '#111111', opacity: isActive ? 1 : 0, transition: 'opacity 0.2s',
+                    }} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <AnimatePresence mode="wait">
           {!showHairMap ? (
@@ -1051,9 +1042,32 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           transition={{ delay: 0.05, duration: 0.4 }}
           className="mb-14"
         >
-          <SectionHead id="hc-guide" num="02" en="Hair Style Guide" title="헤어스타일 가이드">
-            <EdTabs items={GUIDES.map(g => ({ key: g.key as string, label: g.en }))} active={activeGuide} onSelect={setActiveGuide} />
-          </SectionHead>
+          <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
+            <p className="text-[9px] tracking-[0.22em] text-[#AAAAAA] mb-5" style={{ fontFamily: MONO }}>HAIR STYLE GUIDE</p>
+            <div className="text-center mb-6">
+              <h2 className="text-[27px] text-[#111111] tracking-tight" style={{ fontWeight: 300, letterSpacing: '-0.01em' }}>
+                헤어스타일 가이드
+              </h2>
+            </div>
+            <div className="flex items-center justify-center gap-0">
+              {GUIDES.map((g, i) => (
+                <span key={g.key} className="flex items-center">
+                  {i > 0 && <span className="mx-3" style={{ color: '#DDDDDA', fontSize: 10 }}>|</span>}
+                  <button
+                    onClick={() => setActiveGuide(g.key)}
+                    className="pb-1.5 transition-colors"
+                    style={{
+                      fontFamily: MONO, fontSize: 10.5, letterSpacing: '0.12em',
+                      color: activeGuide === g.key ? '#111111' : '#BBBBB8',
+                      borderBottom: activeGuide === g.key ? '1px solid #111111' : '1px solid transparent',
+                    }}
+                  >
+                    {g.en}
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
 
           {/* 타입별 사진 — 문구 없이 이미지만 */}
           <AnimatePresence mode="wait">
@@ -1076,19 +1090,36 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           transition={{ delay: 0.05, duration: 0.4 }}
           className="mb-14"
         >
-          <SectionHead id="hc-condition" num={fit ? '01' : '03'} en="Hair Condition" title="모질 분석 및 컨디션">
-            <EdTabs
-              items={[
-                { key: 'damage', label: '손상도' },
+          <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
+            <p className="text-[9px] tracking-[0.22em] text-[#AAAAAA] mb-5" style={{ fontFamily: MONO }}>HAIR CONDITION</p>
+            <div className="text-center mb-6">
+              <h2 className="text-[27px] text-[#111111] tracking-tight" style={{ fontWeight: 300, letterSpacing: '-0.01em' }}>
+                모질 분석 및 컨디션
+              </h2>
+            </div>
+            <div className="flex items-center justify-center gap-0">
+              {([
+                { key: 'damage',    label: '손상도' },
                 { key: 'thickness', label: '굵기' },
-                { key: 'density', label: '숱' },
-                { key: 'curl', label: '곱슬정도' },
-              ] as const}
-              active={activeCondition}
-              onSelect={setActiveCondition}
-              done={k => !!selectedConditions[k]}
-            />
-          </SectionHead>
+                { key: 'density',   label: '숱' },
+                { key: 'curl',      label: '곱슬정도' },
+              ] as const).map(({ key, label }, idx) => {
+                const isActive = activeCondition === key;
+                return (
+                  <button key={key} onClick={() => setActiveCondition(key)} style={{
+                    position: 'relative', background: 'none', border: 'none', cursor: 'pointer',
+                    padding: '4px 18px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center',
+                  }}>
+                    {idx > 0 && (
+                      <span style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-60%)', color: '#DDDDD8', fontSize: 14, pointerEvents: 'none' }}>|</span>
+                    )}
+                    <span style={{ fontSize: 16, fontWeight: isActive ? 500 : 300, color: isActive ? '#111111' : '#C4C4C0', letterSpacing: '-0.01em', transition: 'all 0.2s' }}>{label}</span>
+                    <div style={{ position: 'absolute', bottom: 0, left: 18, right: 18, height: 1.5, background: '#111111', opacity: isActive ? 1 : 0, transition: 'opacity 0.2s' }} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <AnimatePresence mode="wait">
 
@@ -1309,9 +1340,9 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
             className="mb-14 p-4"
-            style={{ background: '#F7F6F3', border: '1px solid #E5E5E5', borderRadius: 8 }}
+            style={{ background: '#F7F7F5', border: '1px solid #EBEBEB', borderRadius: 2 }}
           >
-            <p className="mb-3" style={{ fontSize: 11, letterSpacing: '0.2em', color: '#777777' }}>
+            <p className="text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3" style={{ fontFamily: MONO }}>
               CONDITION SUMMARY
             </p>
             <div className="flex flex-wrap gap-3">
@@ -1338,22 +1369,53 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           transition={{ delay: 0.05, duration: 0.4 }}
           className="mb-14"
         >
-          <SectionHead id="hc-style" num={fit ? '02' : '04'} en="Style Consulting" title="스타일 제안">
-            <EdTabs
-              items={[
-                { key: 'bangs', label: '앞머리' },
+          {/* Toggle header */}
+          <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
+            <p className="text-[9px] tracking-[0.22em] text-[#AAAAAA] mb-5" style={{ fontFamily: MONO }}>STYLE CONSULTING</p>
+            <div className="text-center mb-6">
+              <h2 className="text-[27px] text-[#111111] tracking-tight" style={{ fontWeight: 300, letterSpacing: '-0.01em' }}>
+                스타일 제안
+              </h2>
+            </div>
+            {/* Tab buttons */}
+            <div className="flex items-center justify-center gap-0">
+              {([
+                { key: 'bangs',   label: '앞머리' },
                 { key: 'parting', label: '가르마' },
-                { key: 'length', label: '길이' },
-                { key: 'curl', label: '컬감' },
+                { key: 'length',  label: '길이' },
+                { key: 'curl',    label: '컬감' },
                 // 무게감은 남자 고객만 (2026-12-06)
                 ...(isMale ? [{ key: 'weight', label: '무게감' }] as const : []),
-                { key: 'color', label: '컬러' },
-              ] as const}
-              active={activeStyle}
-              onSelect={setActiveStyle}
-              done={k => ({ bangs: selectedBangs, parting: selectedParting, length: selectedLength, curl: selectedCurl, weight: selectedWeight, color: selectedColor })[k].length > 0}
-            />
-          </SectionHead>
+                { key: 'color',   label: '컬러' },
+              ] as const).map(({ key, label }, idx) => {
+                const isActive = activeStyle === key;
+                return (
+                  <button
+                    key={key}
+                    onClick={() => setActiveStyle(key)}
+                    style={{
+                      position: 'relative', background: 'none', border: 'none', cursor: 'pointer',
+                      padding: '4px 22px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0,
+                    }}
+                  >
+                    {idx > 0 && (
+                      <span style={{
+                        position: 'absolute', left: 0, top: '50%', transform: 'translateY(-60%)',
+                        color: '#DDDDD8', fontSize: 14, pointerEvents: 'none',
+                      }}>|</span>
+                    )}
+                    <span style={{ fontSize: 17, fontWeight: isActive ? 500 : 300, color: isActive ? '#111111' : '#C4C4C0', letterSpacing: '-0.01em', transition: 'all 0.2s' }}>
+                      {label}
+                    </span>
+                    <div style={{
+                      position: 'absolute', bottom: 0, left: 22, right: 22, height: 1.5,
+                      background: '#111111', opacity: isActive ? 1 : 0, transition: 'opacity 0.2s',
+                    }} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {/* Section content — AnimatePresence crossfade */}
           <AnimatePresence mode="wait">
@@ -1675,9 +1737,9 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
             className="mb-8 p-4"
-            style={{ background: '#F7F6F3', border: '1px solid #E5E5E5', borderRadius: 8 }}
+            style={{ background: '#F7F7F5', border: '1px solid #EBEBEB', borderRadius: 2 }}
           >
-            <p className="mb-3" style={{ fontSize: 11, letterSpacing: '0.2em', color: '#777777' }}>
+            <p className="text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3" style={{ fontFamily: MONO }}>
               CONSULTING SUMMARY
             </p>
             <div className="flex flex-wrap gap-3">
@@ -1703,12 +1765,13 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           </motion.div>
         )}
 
-        {/* ── 아래 버튼 — 시안 B: 이전 · 다음 ─────────────────────────────
-            예전처럼 다 고르지 않아도 넘어갈 수는 있다. 다 고르기 전엔 흐리게만 보인다. */}
-        <div className="flex gap-3 pt-8" style={{ borderTop: '1px solid #F0EEEA' }}>
+        {/* ── 아래 버튼 — 이전 · 다음 (글씨는 짧게) ─────────────────────
+            다 고르지 않아도 넘어갈 수는 있다. 다 고르기 전엔 흐리게 + 고른 개수만 작게. */}
+        <div className="flex gap-3 border-t border-[#E8E8E4] pt-6">
           {onBack && <button onClick={onBack} className={`flex-1 ${btnSecondary}`}>이전</button>}
           <button onClick={onNext} className={`flex-1 ${btnPrimary}`} style={allSelected ? undefined : { opacity: 0.45 }}>
-            {allSelected ? '다음 단계 →' : `선택 완료 후 다음 단계 (${selectedCount} / ${requiredStyles.length})`}
+            다음 단계
+            {!allSelected && <span className="text-[12px] font-normal">{selectedCount}/{requiredStyles.length}</span>}
           </button>
         </div>
       </div>
