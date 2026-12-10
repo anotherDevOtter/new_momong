@@ -440,7 +440,7 @@ function SkeletonViewer({ selected, onPick }: { selected: string; onPick: (id: s
               <div className="text-center pt-3.5">
                 <span className="text-[15px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
               </div>
-              <div className="skeleton-photo mt-2 flex items-center justify-center overflow-hidden" style={{ background: b.tint, aspectRatio: '5 / 9' }}>
+              <div className="skeleton-photo mt-2 flex items-center justify-center overflow-hidden" style={{ background: b.tint, aspectRatio: '2 / 5' }}>
                 <AssetImage src={bodyAsset.type(id)} alt={`${b.ko} 체형`} width={300} height={400}>
                   <Silhouette id={id} accent={b.accent} />
                 </AssetImage>
@@ -479,7 +479,7 @@ function SkeletonViewer({ selected, onPick }: { selected: string; onPick: (id: s
               { key: 'back', label: 'BACK', src: typeView(open, 'back') },
             ] as const).map((v) => (
               <div key={v.key} className="flex flex-col items-center">
-                <div className="skeleton-photo w-full flex items-center justify-center overflow-hidden" style={{ background: cur.tint, aspectRatio: '5 / 9' }}>
+                <div className="skeleton-photo w-full flex items-center justify-center overflow-hidden" style={{ background: cur.tint, aspectRatio: '2 / 5' }}>
                   <AssetImage src={v.src} alt={`${cur.ko} 체형 ${v.label}`} width={300} height={400}>
                     {v.key === 'front' ? <Silhouette id={open} accent={cur.accent} /> : null}
                   </AssetImage>
