@@ -931,6 +931,7 @@ function Inner() {
             onShareLink={handleShareLink}
             onGoHome={handleGoHome}
             courseLabel={courseChipLabel}
+            customerName={customerData.name}
           />
           {shareModalOpen && savedConsultId && (
             <ShareLinkModal
