@@ -31,6 +31,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ConsultingSummary as NewConsultingSummary } from '@/components/new/ConsultingSummary';
 import { FaceAnalysisProcessing as NewFaceAnalysisProcessing } from '@/components/new/FaceAnalysisProcessing';
 import { AIFaceFeature } from '@/components/new/AIFaceFeature';
+import { prefetchLandmarks } from '@/components/new/useFaceLandmarks';
 import { AIFaceResultDerived } from '@/components/new/AIFaceResultDerived';
 import { HairConsulting, type HairConsultingData } from '@/components/new/HairConsulting';
 import { NextDirection as NewNextDirection, type CycleData } from '@/components/new/NextDirection';
@@ -326,6 +327,9 @@ function Inner() {
   const [faceImageUrl, setFaceImageUrl] = useState<string | null>(null);
   // 고객 화면도 보정 없이 원본을 보여 준다 (2026-11-09 현장 요청).
   const displayFaceUrl = faceImageUrl;
+  // 사진이 정해지면 얼굴 점 찾기를 바로 시작해 둔다. 분석 중 화면(약 6초) 동안 끝나서
+  // 이목구비 화면에 들어오자마자 실제 얼굴에 맞춘 가이드선이 그려진다. (2026-12-10)
+  useEffect(() => { prefetchLandmarks(displayFaceUrl); }, [displayFaceUrl]);
   // 디자이너가 확정/수정한 다운스트림 입력값 (저장 + step 간 연동)
   const [faceResultData, setFaceResultData] = useState<FaceResultData | null>(null);
   const [imageDirectionData, setImageDirectionData] = useState<ImageDirectionData | null>(null);
