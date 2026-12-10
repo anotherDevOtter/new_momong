@@ -489,10 +489,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                       return next;
                     });
                   }}
-                  className="h-10 px-5 rounded-full font-medium text-[13px] transition-colors duration-200 hover:bg-[#111111] hover:text-white"
-                  style={{
-                    border: '1px solid #111111', color: '#111111', cursor: 'pointer',
-                  }}
+                  className={btnPrimarySm}
                   title={`남은 ${pendingItems.length}개를 지금 슬라이더 위치로 한 번에 확정합니다`}>
                   남은 {pendingItems.length}개 한 번에 확정
                 </button>
@@ -936,7 +933,8 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
               <p className="mt-3 text-right text-[12px] text-[#777777]">형태(Warm–Cool) × 비율(Soft–Hard)</p>
             </>
           ) : (
-            <>
+            // 형태·비율 지도와 같은 폭 — 지도 왼쪽 세로 글자 칸(22px) + 틈(6px) 만큼 들여 시작한다
+            <div style={{ marginLeft: 28 }}>
               {/* 두 사진을 한 틀에 겹치고, 왼쪽 사진을 선 위치까지만 보이게 자른다 */}
               <div className="relative overflow-hidden bg-[#F7F7F5] select-none touch-none" style={{ aspectRatio: '4 / 3', cursor: 'ew-resize' }}
                 onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setFromEvent(e); }}
@@ -964,7 +962,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                   </div>
                 ))}
               </div>
-            </>
+            </div>
           )}
         </section>
           );
