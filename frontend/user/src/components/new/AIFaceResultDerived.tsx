@@ -48,18 +48,6 @@ export function areaScores(posMap: Record<string, number>) {
 /** 선택한 부위의 작은 영문 표기 (에디토리얼 톤) */
 const AREA_EN: Record<string, string> = { 눈: 'EYES', 코: 'NOSE', 입술: 'LIPS', 페이스라인: 'FACELINE', 눈썹: 'BROWS' };
 
-/**
- * 부위별 헤어 팁 — 시안 D(2026-12-10)의 'HAIR TIP' 한 줄.
- * 측정값과 상관없이 부위마다 한 문장이다. 문구는 컨설팅팀 검토가 필요하다.
- */
-const HAIR_TIP: Record<string, string> = {
-  눈: '눈매가 드러나도록 앞머리는 가볍게 올리거나 시스루로 연출해 보세요.',
-  코: '옆머리 볼륨을 줄여 얼굴 가운데의 입체감을 살려 보세요.',
-  입술: '얼굴 아래쪽은 가볍게, 턱선 근처 길이로 시선을 정리해 보세요.',
-  페이스라인: '얼굴선을 감싸는 레이어드 옆머리로 윤곽을 자연스럽게 다듬어 보세요.',
-  눈썹: '눈썹 라인이 보이도록 이마를 살짝 열어 주세요.',
-};
-
 const ALL_ITEMS: MItem[] = [...FORM, ...PROP];
 
 const INK = '#111111';
@@ -293,9 +281,6 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
             {leadText && leadText.tags.length > 0 && (
               <p className="mt-2 text-[12px]" style={{ color: SUB }}>{leadText.tags.slice(0, 3).join('   ')}</p>
             )}
-            <p className="mt-4 pt-3 text-[13px] leading-[1.7]" style={{ color: SUB, borderTop: `1px solid ${LINE}` }}>
-              <b className="mr-2 font-semibold" style={{ color: INK }}>HAIR TIP</b>{HAIR_TIP[area.area]}
-            </p>
           </motion.div>
         </div>
 
