@@ -522,12 +522,15 @@ function Block({ no, title, en, aside, last, children }: {
   no: string; title: string; en: string; aside?: React.ReactNode; last?: boolean; children: React.ReactNode;
 }) {
   return (
-    <section className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-4 sm:gap-7" style={{ padding: '30px 0', borderBottom: last ? 'none' : `1px solid ${LINE}` }}>
-      <div>
+    <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : `1px solid ${LINE}` }}>
+      {/* 제목은 내용 위에 한 줄로 (2026-12-10) */}
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <p style={{ fontSize: 34, fontWeight: 200, letterSpacing: '-0.03em', lineHeight: 1, color: INK }}>{no}</p>
-        <p style={{ fontSize: 13, fontWeight: 600, marginTop: 10, color: INK }}>{title}</p>
-        <p style={{ fontSize: 10, letterSpacing: '0.18em', color: MUTE, marginTop: 3 }}>{en}</p>
-        {aside && <div style={{ marginTop: 14 }}>{aside}</div>}
+        <div style={{ paddingBottom: 2 }}>
+          <p style={{ fontSize: 13, fontWeight: 600, color: INK }}>{title}</p>
+          <p style={{ fontSize: 10, letterSpacing: '0.18em', color: MUTE, marginTop: 3 }}>{en}</p>
+        </div>
+        {aside && <div className="ml-auto">{aside}</div>}
       </div>
       <div style={{ minWidth: 0 }}>{children}</div>
     </section>
