@@ -38,6 +38,34 @@ export const bodyAsset = {
 /** 연예인 사진을 넣어 둔 실루엣과 장 수. 여기 없는 실루엣은 이름만 글자로 보인다. */
 export const CELEB_PHOTOS: Partial<Record<SilhouetteId, number>> = { S: 4, M: 3, O: 4, I: 3, A: 3, Q: 3, T: 3, Y: 3, W: 3 };
 
+/**
+ * 실루엣별 BEST/WORST 아이템 사진 (public/new/body/items/, 세로 사진).
+ * 아이템 이름 → 파일 이름(여러 장이면 크게 볼 때 나란히). 여기 없는 아이템은 선 그림이 나온다.
+ * 핀터레스트에서 고른 참고 사진 — 고객에게 내보내기 전 사용 권리 확인 필요.
+ */
+export const ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>> = {
+  S: {
+    '슬림핏 원피스': ['s-slim-dress'],
+    '크롭티': ['s-crop-tee'],
+    '짧은 숏팬츠': ['s-short-pants'],
+    '라인감 들어간 자켓': ['s-line-jacket'],
+    '면 티셔츠': ['s-cotton-tee'],
+    '펜슬 스커트': ['s-pencil-skirt'],
+    '오버핏 자켓': ['s-oversize-jacket-1', 's-oversize-jacket-2'],
+    '와이드 하이웨스트': ['s-wide-highwaist'],
+    '더블브레스트': ['s-double-breasted'],
+    '목선이 답답한 디자인': ['s-high-neck'],
+    '너무 파인 넥': ['s-deep-neck'],
+    '요철이 많은 디자인': ['s-ruffle'],
+    '박시핏 셔츠': ['s-boxy-shirt'],
+  },
+};
+
+export function itemPhotos(id: SilhouetteId | undefined, name: string): string[] {
+  const files = id ? ITEM_PHOTOS[id]?.[name] : undefined;
+  return (files ?? []).map((f) => `${BASE}/items/${f}.webp`);
+}
+
 export function AssetImage({
   src, alt, width, height, dim = false, fluid = false, children,
 }: {

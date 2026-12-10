@@ -11,7 +11,7 @@ import {
   type BalanceKey, type BalanceSel, type BodyType, type BodyTypeData,
 } from './bodyTypeData';
 import { BodySilhouette, FabricSwatch, FlowIcon, GarmentIcon, NecklineIcon, SilhouetteShape, type GarmentKind } from './bodyTypeVisuals';
-import { AssetImage, bodyAsset, CELEB_PHOTOS } from './bodyAssets';
+import { AssetImage, bodyAsset, CELEB_PHOTOS, itemPhotos } from './bodyAssets';
 import { ItemIcon } from './bodyItemIcons';
 import { BODY_TAGLINE, SILHOUETTE_NOTE, TYPE_GUIDE, silhouetteOf } from './bodyTypeGuide';
 
@@ -454,11 +454,13 @@ function SilhouetteRow({ data }: { data: BodyTypeData }) {
 }
 
 /** Best / Worst — 나란한 두 카드 */
-function BestWorst({ best, worst, bestNote, worstNote, render, tiles }: {
+function BestWorst({ best, worst, bestNote, worstNote, render, tiles, photos }: {
   best: string[]; worst: string[]; bestNote?: string; worstNote?: string;
   render?: (name: string, good: boolean) => React.ReactNode;
   /** 아이템마다 옷 그림 + 이름 칸 */
   tiles?: boolean;
+  /** 아이템 사진 — 있으면 선 그림 대신 사진 */
+  photos?: (name: string) => string[];
 }) {
   // 아이템 칸 — 누르면 아래 보기 칸에 크게. best 다음 worst 순서로 이전/다음 넘김
   const all = [...best.map((n) => ({ n, good: true })), ...worst.map((n) => ({ n, good: false }))];
@@ -489,10 +491,18 @@ function BestWorst({ best, worst, bestNote, worstNote, render, tiles }: {
                   border: `1px solid ${on ? (good ? G1 : G4) : 'transparent'}`,
                 }}
               >
-                <div style={{ position: 'relative', opacity: good ? 1 : 0.8 }}>
-                  <ItemIcon name={n} size={56} color={good ? G1 : G4} />
-                  {!good && <span style={{ position: 'absolute', right: -4, top: -4, fontSize: 12, lineHeight: 1, color: G3 }}>×</span>}
-                </div>
+                {photos?.(n)[0] ? (
+                  <div style={{ position: 'relative', width: '100%' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photos(n)[0]} alt={n} loading="lazy" style={{ display: 'block', width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', borderRadius: 2, filter: good ? undefined : 'grayscale(0.35)', opacity: good ? 1 : 0.85 }} />
+                    {!good && <span style={{ position: 'absolute', right: 4, top: 4, width: 18, height: 18, borderRadius: 9, background: 'rgba(255,255,255,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, lineHeight: 1, color: G3 }}>×</span>}
+                  </div>
+                ) : (
+                  <div style={{ position: 'relative', opacity: good ? 1 : 0.8 }}>
+                    <ItemIcon name={n} size={56} color={good ? G1 : G4} />
+                    {!good && <span style={{ position: 'absolute', right: -4, top: -4, fontSize: 12, lineHeight: 1, color: G3 }}>×</span>}
+                  </div>
+                )}
                 <span style={{ fontSize: 11.5, lineHeight: 1.45, color: good ? G1 : G3, wordBreak: 'keep-all', fontWeight: on ? 600 : 400 }}>{n}</span>
               </button>
             );
@@ -525,10 +535,20 @@ function BestWorst({ best, worst, bestNote, worstNote, render, tiles }: {
       )}
       {tiles && cur && (
         <div ref={viewRef} className="grid grid-cols-1 sm:grid-cols-[220px_1fr]" style={{ gap: 20, marginTop: 12, border: `1px solid ${cur.good ? G1 : G8}`, borderRadius: 4, padding: 20, alignItems: 'center' }}>
-          <div style={{ background: G9, height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-            <ItemIcon name={cur.n} size={160} color={cur.good ? G1 : G4} />
-            {!cur.good && <span style={{ position: 'absolute', right: 14, top: 10, fontSize: 22, color: G3 }}>×</span>}
-          </div>
+          {photos?.(cur.n).length ? (
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${photos(cur.n).length}, 1fr)`, gap: 4, position: 'relative' }}>
+              {photos(cur.n).map((src) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={src} src={src} alt={cur.n} style={{ display: 'block', width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', borderRadius: 2 }} />
+              ))}
+              {!cur.good && <span style={{ position: 'absolute', right: 8, top: 8, width: 26, height: 26, borderRadius: 13, background: 'rgba(255,255,255,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, color: G3 }}>×</span>}
+            </div>
+          ) : (
+            <div style={{ background: G9, height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+              <ItemIcon name={cur.n} size={160} color={cur.good ? G1 : G4} />
+              {!cur.good && <span style={{ position: 'absolute', right: 14, top: 10, fontSize: 22, color: G3 }}>×</span>}
+            </div>
+          )}
           <div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
               <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.2em', fontWeight: 700, color: cur.good ? G1 : G4 }}>{cur.good ? 'BEST' : 'WORST'}</span>
@@ -577,7 +597,7 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
 
         {sh && (
           <Section no={next()} en="ITEM" title="어울리는 아이템">
-            <BestWorst best={sh.best} worst={sh.worst} tiles />
+            <BestWorst best={sh.best} worst={sh.worst} tiles photos={(n) => itemPhotos(sh.id, n)} />
           </Section>
         )}
 
