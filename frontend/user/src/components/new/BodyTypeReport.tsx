@@ -93,6 +93,8 @@ export function BalanceCheck({
   };
   const checked = Object.keys(value).length;
   const suggested = suggestType(value);
+  // 사진 높이 — 6줄(부위)이 한 화면에 다 들어오게 화면 높이에 맞춘다 (가로는 사진 비율대로)
+  const photoH = 'clamp(64px, calc((100svh - 280px) / 6 - 36px), 150px)';
   const votes = tally(value);
 
   return (
@@ -106,9 +108,9 @@ export function BalanceCheck({
       <style>{'.balance-fill img, .balance-fill svg { width: 100% !important; height: 100% !important; display: block; }'}</style>
       <div className="border-t border-[#111111]">
         {BALANCE_ITEMS.map((item) => (
-          <div key={item.key} className="grid grid-cols-[44px_1fr] sm:grid-cols-[64px_1fr] items-center gap-2 sm:gap-3 py-3 border-b border-[#EEEEEE]">
+          <div key={item.key} className="grid grid-cols-[44px_1fr] sm:grid-cols-[64px_1fr] items-center gap-2 sm:gap-3 py-2 border-b border-[#EEEEEE]">
             <span className="text-[14px] font-medium text-[#111111]"><PartLabel label={item.label} /></span>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="flex justify-center gap-1.5">
               {BODY_TYPES.map((t) => {
                 const on = value[item.key] === t;
                 return (
@@ -117,7 +119,7 @@ export function BalanceCheck({
                     type="button"
                     onClick={() => choose(item.key, t)}
                     aria-pressed={on}
-                    className={`flex flex-col items-stretch overflow-hidden border transition-colors ${
+                    className={`w-min flex flex-col items-stretch overflow-hidden border transition-colors ${
                       // 고른 칸 — 검정으로 꽉 채우면 화면이 무거워서 밝은 회색 박스 + 검정 테두리로 표시한다
                       on ? 'bg-[#EEEEEE] border-[#111111]' : 'bg-white border-[#E5E5E5] hover:border-[#111111]'
                     }`}
@@ -129,7 +131,7 @@ export function BalanceCheck({
                       // 몸 중심은 전신 사진 양옆·위아래 여백이 커서 코~정강이로 자른 세로 사진(3:5)을 쓴다
                       if (item.key === 'center') {
                         return (
-                          <div className="balance-fill aspect-[3/5] w-full overflow-hidden">
+                          <div className="balance-fill aspect-[3/5] overflow-hidden" style={{ height: photoH }}>
                             <AssetImage src={bodyAsset.balanceCenterCrop(t)} alt="" width={360} height={600}>
                               <BalanceIcon part={item.key} type={t} size={240} />
                             </AssetImage>
@@ -138,13 +140,13 @@ export function BalanceCheck({
                       }
                       if (!lay) {
                         return (
-                          <div className="balance-fill aspect-square w-full overflow-hidden">
+                          <div className="balance-fill aspect-square overflow-hidden" style={{ height: photoH }}>
                             <BalanceIcon part={item.key} type={t} size={240} />
                           </div>
                         );
                       }
                       return (
-                        <div className={`flex w-full ${lay.box}`}>
+                        <div className={`flex ${lay.box}`} style={{ height: photoH }}>
                           <div className={`balance-fill h-full overflow-hidden ${lay.front}`}>
                             <BalanceIcon part={item.key} type={t} size={240} />
                           </div>
@@ -154,7 +156,7 @@ export function BalanceCheck({
                         </div>
                       );
                     })()}
-                    <span className={`px-1.5 py-2 text-[12.5px] leading-snug text-center ${on ? 'text-[#111111] font-semibold' : 'text-[#555555]'}`}>
+                    <span className={`px-1 py-1 text-[11.5px] leading-tight text-center ${on ? 'text-[#111111] font-semibold' : 'text-[#555555]'}`}>
                       {item.options[t]}
                     </span>
                   </button>
