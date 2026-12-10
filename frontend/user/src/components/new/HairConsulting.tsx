@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
 import { FORM, PROP, MONO, imapFor, imapPos, dominantIdx } from './faceAnalysisData';
-import { recommendedOptions } from './hairPrescription';
-import { btnPrimarySm, btnSecondarySm } from '@/components/ui/buttonTone';
+import { btnPrimary, btnPrimarySm, btnSecondary, btnSecondarySm } from '@/components/ui/buttonTone';
 import { ImageMapPlot } from './ImageMapPlot';
 // 스타일 제안 사진은 옵션 id 로 찾는다 — /new/style/<축>-<옵션id>.png
 // (시안이 준 A4 시트 4장에서 옵션별로 잘라낸 것. 시트 통짜를 쓰면 카드마다 같은 그림이 나온다.)
@@ -416,13 +415,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
   const row = rowIdx ?? 1;
   const imageType = measured ? IMAP[row][col] : null;
 
-  // 8.10 Layer 5 헤어 처방에서 나온 추천 옵션. 얼굴 판정이 없으면 추천도 없다.
-  const rec = recommendedOptions(colIdx, rowIdx);
-  // 헤어 시트 사진으로 확정된 칸(코너 4칸)만 추천을 띄운다.
-  // 문서가 "규칙 생성 · 사진 미검증" 이라고 표시한 5칸은 아무 표시도 하지 않는다.
-  const isRecommended = (axis: 'bangs' | 'length' | 'curl', id: string) =>
-    !!rec && rec.verified && rec[axis].includes(id);
-
   // 추구미 칸도 복원한다 — 저장에는 타입 이름만 있어 맵에서 위치를 되찾는다
   const [selectedCell, setSelectedCell] = useState<[number, number] | null>(() => {
     const en = initial?.targetType?.en;
@@ -460,16 +452,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
     set(prev => (prev.includes(id) ? prev.filter(v => v !== id) : [...prev, id]));
   const [activeCondition, setActiveCondition] = useState<'damage' | 'thickness' | 'density' | 'curl'>('damage');
   const [selectedConditions, setSelectedConditions] = useState<Record<string, string | null>>(initial?.condition ?? {});
-
-  /**
-   * 컬러 추천(RECOMMENDED 뱃지).
-   * 지금 근거로 쓸 수 있는 것은 모발 손상도뿐이다 — 4단계(강손상) 부터는 이 화면의 진단 문구가
-   * "화학 시술은 최소화" · "화학 시술 절대 금지" 라고 이미 못박고 있어서, 그때는 '현재 상태 유지'
-   * 를 권한다. 그 밖의 경우는 아직 추천 근거가 없으므로 뱃지를 띄우지 않는다.
-   * (8.10 문서의 헤어 처방 엔진이 들어오면 그 결과로 바꾼다.)
-   */
-  const damageLevel = Number(selectedConditions['damage'] ?? 0);
-  const recommendedColor = damageLevel >= 4 ? 'keep' : null;
 
   // 선택이 바뀔 때마다 상위로 보고한다. 이 화면은 시안에서 그대로 가져와
   // 값을 자기 안에만 들고 있었고, 그래서 컨설팅을 끝내도 DB 에 아무것도 남지 않았다.
@@ -1143,15 +1125,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                         </div>
                       </>
                     )}
-                    {isRecommended('bangs', opt.id) && (
-                      <div style={{
-                        position: 'absolute', top: 6, left: 6,
-                        background: '#1A1A1A', color: '#FFFFFF',
-                        fontSize: 8, letterSpacing: '0.08em', padding: '3px 7px', fontFamily: MONO,
-                      }}>
-                        RECOMMENDED
-                      </div>
-                    )}
                   </div>
                   {/* Name */}
                   <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 6, letterSpacing: '-0.01em' }}>
@@ -1253,15 +1226,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                         </div>
                       </>
                     )}
-                    {isRecommended('length', opt.id) && (
-                      <div style={{
-                        position: 'absolute', top: 6, left: 6,
-                        background: '#1A1A1A', color: '#FFFFFF',
-                        fontSize: 8, letterSpacing: '0.08em', padding: '3px 7px', fontFamily: MONO,
-                      }}>
-                        RECOMMENDED
-                      </div>
-                    )}
                   </div>
                   <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 6, letterSpacing: '-0.01em' }}>{opt.label}</p>
                   <div style={{ width: 18, height: 1, background: '#D8D4CE', margin: '0 auto 6px' }} />
@@ -1305,15 +1269,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                           <span style={{ color: '#FFF', fontSize: 8, fontWeight: 700 }}>✓</span>
                         </div>
                       </>
-                    )}
-                    {isRecommended('curl', opt.id) && (
-                      <div style={{
-                        position: 'absolute', top: 6, left: 6,
-                        background: '#1A1A1A', color: '#FFFFFF',
-                        fontSize: 8, letterSpacing: '0.08em', padding: '3px 7px', fontFamily: MONO,
-                      }}>
-                        RECOMMENDED
-                      </div>
                     )}
                   </div>
                   <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 6, letterSpacing: '-0.01em' }}>{opt.label}</p>
@@ -1409,11 +1364,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                           </div>
                         </>
                       )}
-                      {recommendedColor === opt.id && (
-                        <div style={{ position: 'absolute', top: 6, left: 6, background: '#1A1A1A', color: '#FFF', fontSize: 8, letterSpacing: '0.08em', padding: '3px 7px', fontFamily: MONO }}>
-                          RECOMMENDED
-                        </div>
-                      )}
                     </div>
                     {/* Label */}
                     <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 8, letterSpacing: '-0.01em', lineHeight: 1.3 }}>{opt.label}</p>
@@ -1485,21 +1435,13 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           </motion.div>
         )}
 
-        {/* ── CTA ────────────────────────────────────────────────── */}
-        <div className="border-t border-[#E8E8E4] pt-5">
-          <p className="text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3" style={{ fontFamily: MONO }}>HAIR CONSULTING</p>
-          <button onClick={onNext}
-            className="w-full py-5 text-[12px] tracking-[0.08em] text-white flex items-center justify-center gap-3 transition-colors"
-            style={{
-              background: allSelected ? '#111111' : '#CCCCCC',
-              border: 'none',
-              cursor: allSelected ? 'pointer' : 'default',
-              fontWeight: 500,
-              borderRadius: 0,
-            }}>
-            {allSelected
-              ? '다음 단계로 진행 →'
-              : `선택 완료 후 다음 단계 가능 (${selectedCount}/${requiredStyles.length})`}
+        {/* ── 아래 버튼 — 이전 · 다음 (글씨는 짧게) ─────────────────────
+            다 고르지 않아도 넘어갈 수는 있다. 다 고르기 전엔 흐리게 + 고른 개수만 작게. */}
+        <div className="flex gap-3 border-t border-[#E8E8E4] pt-6">
+          {onBack && <button onClick={onBack} className={`flex-1 ${btnSecondary}`}>이전</button>}
+          <button onClick={onNext} className={`flex-1 ${btnPrimary}`} style={allSelected ? undefined : { opacity: 0.45 }}>
+            다음 단계
+            {!allSelected && <span className="text-[12px] font-normal">{selectedCount}/{requiredStyles.length}</span>}
           </button>
         </div>
       </div>
