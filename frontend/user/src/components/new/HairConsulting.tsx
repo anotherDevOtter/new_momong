@@ -506,7 +506,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
         <div className="mb-6">
           <p className="text-[10px] tracking-[0.22em] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO }}>{fit ? 'FIT HAIR STYLE' : 'HAIR CONSULTING'}</p>
           <div className="flex items-end justify-between">
-            <h1 className="text-[1.5rem] font-light text-[#111111] tracking-tight">{fit ? 'FIT 헤어스타일 제안' : '헤어컨설팅'}</h1>
+            <h1 className="text-[28px] font-semibold text-[#111111] tracking-[-0.02em]">{fit ? 'FIT 헤어스타일 제안' : '헤어컨설팅'}</h1>
             <div className="flex items-center gap-2 mb-0.5">
               {onBack && (
                 <button onClick={onBack}
@@ -534,7 +534,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
             <p className="text-[9px] tracking-[0.22em] text-[#AAAAAA] mb-5" style={{ fontFamily: MONO }}>IMAGE MAP</p>
             <div className="text-center mb-6">
-              <h2 className="text-[27px] text-[#111111] tracking-tight" style={{ fontWeight: 300, letterSpacing: '-0.01em' }}>
+              <h2 className="text-[24px] text-[#111111]" style={{ fontWeight: 600, letterSpacing: '-0.02em' }}>
                 컨설팅 방향
               </h2>
             </div>
@@ -743,7 +743,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
             <p className="text-[9px] tracking-[0.22em] text-[#AAAAAA] mb-5" style={{ fontFamily: MONO }}>HAIR STYLE GUIDE</p>
             <div className="text-center mb-6">
-              <h2 className="text-[27px] text-[#111111] tracking-tight" style={{ fontWeight: 300, letterSpacing: '-0.01em' }}>
+              <h2 className="text-[24px] text-[#111111]" style={{ fontWeight: 600, letterSpacing: '-0.02em' }}>
                 헤어스타일 가이드
               </h2>
             </div>
@@ -791,7 +791,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
             <p className="text-[9px] tracking-[0.22em] text-[#AAAAAA] mb-5" style={{ fontFamily: MONO }}>HAIR CONDITION</p>
             <div className="text-center mb-6">
-              <h2 className="text-[27px] text-[#111111] tracking-tight" style={{ fontWeight: 300, letterSpacing: '-0.01em' }}>
+              <h2 className="text-[24px] text-[#111111]" style={{ fontWeight: 600, letterSpacing: '-0.02em' }}>
                 모질 분석 및 컨디션
               </h2>
             </div>
@@ -1062,7 +1062,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
             <p className="text-[9px] tracking-[0.22em] text-[#AAAAAA] mb-5" style={{ fontFamily: MONO }}>STYLE CONSULTING</p>
             <div className="text-center mb-6">
-              <h2 className="text-[27px] text-[#111111] tracking-tight" style={{ fontWeight: 300, letterSpacing: '-0.01em' }}>
+              <h2 className="text-[24px] text-[#111111]" style={{ fontWeight: 600, letterSpacing: '-0.02em' }}>
                 스타일 제안
               </h2>
             </div>

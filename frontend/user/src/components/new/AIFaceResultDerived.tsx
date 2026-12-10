@@ -197,7 +197,7 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
         <div className="flex items-end justify-between pb-6">
           <div>
             <Eyebrow>STEP 03 — FINAL IMAGE TYPE</Eyebrow>
-            <h1 className="mt-2 text-[28px] font-light tracking-[-0.03em]">최종 이미지 타입</h1>
+            <h1 className="mt-2 text-[28px] font-semibold tracking-[-0.02em]">최종 이미지 타입</h1>
           </div>
           <span className="text-[12px]" style={{ color: MUTE }}>칸을 누르면 설명이 바뀌어요</span>
         </div>
@@ -263,7 +263,7 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
         <div className="flex items-end justify-between pb-3" style={{ borderBottom: `1px solid ${INK}` }}>
           <div>
             <Eyebrow>IMAGE DECISION FACTORS</Eyebrow>
-            <h2 className="mt-1.5 text-[19px] font-light tracking-[-0.02em]">이미지를 결정짓는 요소</h2>
+            <h2 className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em]">이미지를 결정짓는 요소</h2>
           </div>
           <span className="text-[12px]" style={{ color: MUTE }}>차트의 이름을 눌러 보세요</span>
         </div>
