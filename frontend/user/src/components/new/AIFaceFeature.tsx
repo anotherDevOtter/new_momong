@@ -343,7 +343,10 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
   // 분석 결과(측정선)를 끄고 맨 얼굴만 볼 수 있게 한다. 작은 화면·확대 화면 모두에 적용된다.
   const [overlayOn, setOverlayOn] = useState(true);
   // 가이드선을 실제 얼굴에 맞추기 위한 좌표. 파이썬 모듈 유무와 무관하게 전 항목에 쓴다.
-  const { points: landmarks } = useFaceLandmarks(facePhotoUrl || FALLBACK_PHOTO);
+  const { points: landmarks, loading: findingFace } = useFaceLandmarks(facePhotoUrl || FALLBACK_PHOTO);
+  // 예시 사진에 맞춰 그려 둔 고정 선은 예시 사진에만 쓴다.
+  // 고객 사진 위에 띄우면 얼굴과 어긋난다 — 찾는 중이거나 못 찾았으면 사진만 보여준다. (2026-12-10)
+  const showLegacy = !findingFace && !facePhotoUrl;
 
   // 실제 분석 결과를 출발점으로 잡는다. 디자이너가 슬라이더로 고치면 그 값이 이긴다.
   const [posMap, setPosMap]       = useState<Record<string, number>>(initialPosMap ?? {});
@@ -619,7 +622,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                       // 대응 모듈이 없는 항목 — 실측 도형이 없다. 사진만 크게 보고 직접 잡는다.
                       <div className="relative" style={{ maxWidth: 640 }}>
                         <img src={facePhotoUrl || FALLBACK_PHOTO} alt="얼굴 확대" className="block w-full h-auto" />
-                        {overlayOn && current && OVERLAYS[current.id] && (
+                        {showLegacy && overlayOn && current && OVERLAYS[current.id] && (
                           <svg viewBox="0 0 1414 2000" preserveAspectRatio="xMidYMid meet"
                             xmlns="http://www.w3.org/2000/svg"
                             className="absolute inset-0 w-full h-full pointer-events-none">
@@ -634,7 +637,9 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                     <p className="text-[10px] text-[#999999] leading-relaxed">
                       {landmarks
                         ? '얼굴 좌표로 그린 가이드선입니다. 값은 오른쪽 슬라이더로 조정해주세요.'
-                        : '얼굴을 찾지 못했습니다. 사진을 보고 오른쪽 슬라이더로 직접 잡아주세요.'}
+                        : findingFace
+                          ? '얼굴을 찾는 중입니다. 잠시 후 가이드선이 나타납니다.'
+                          : '얼굴을 찾지 못했습니다. 사진을 보고 오른쪽 슬라이더로 직접 잡아주세요.'}
                       {' '}‹ › 또는 ← → 키로 항목을 넘길 수 있습니다.
                     </p>
                   </div>
@@ -673,7 +678,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                 <svg viewBox="0 0 1414 2000" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"
                   className="absolute inset-0 w-full h-full pointer-events-none">
                   <AnimatePresence mode="wait">
-                    {overlayOn && current && OVERLAYS[current.id] && (
+                    {showLegacy && overlayOn && current && OVERLAYS[current.id] && (
                       <motion.g key={current.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
                         <LegacyGuide node={OVERLAYS[current.id]} />
                       </motion.g>
@@ -696,7 +701,10 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                   style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)' }}>
                   <motion.div className="w-1.5 h-1.5 rounded-full bg-white"
                     animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 2.2, repeat: Infinity }} />
-                  <span className="text-[8px] tracking-[0.16em] text-white" style={{ fontFamily: MONO }}>ANALYZING</span>
+                  <span className="text-[8px] tracking-[0.16em] text-white" style={{ fontFamily: MONO }}>
+                    {/* 얼굴 점을 찾는 동안은 가이드선이 없다 — 지금 무엇을 기다리는지 알려 준다 */}
+                    {findingFace ? 'DETECTING FACE' : 'ANALYZING'}
+                  </span>
                 </div>
                 <div className="absolute top-2 right-2 px-1.5 py-1 rounded-sm"
                   style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)' }}>

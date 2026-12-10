@@ -92,27 +92,64 @@ function detectFrom(img: HTMLImageElement): LandmarkPoint[] | null {
 }
 
 /**
+ * 사진별 결과를 기억해 둔다. 같은 사진은 한 번만 뽑는다.
+ * 처음엔 모델을 내려받느라 몇 초 걸려서, 이목구비 화면에 들어온 직후 가이드선 자리에
+ * 예시 사진용 고정 선이 떴다. 분석 중 화면에서 prefetchLandmarks 로 미리 시작해 둔다. (2026-12-10)
+ */
+const cache = new Map<string, Promise<LandmarkPoint[] | null>>();
+const settled = new Map<string, LandmarkPoint[] | null>();
+
+function landmarksFor(imageUrl: string): Promise<LandmarkPoint[] | null> {
+  let p = cache.get(imageUrl);
+  if (!p) {
+    p = detectLandmarks(imageUrl).then(
+      (pts) => { settled.set(imageUrl, pts); return pts; },
+      (e: unknown) => { cache.delete(imageUrl); throw e; },   // 실패는 기억하지 않는다 — 다음에 다시 시도
+    );
+    cache.set(imageUrl, p);
+  }
+  return p;
+}
+
+/** 화면에 그리기 전에 미리 뽑아 둔다. 실패해도 조용히 넘어간다 (화면에서 다시 시도한다) */
+export function prefetchLandmarks(imageUrl: string | null | undefined) {
+  if (!imageUrl || typeof window === 'undefined') return;
+  landmarksFor(imageUrl).catch(() => {});
+}
+
+/**
  * 사진이 바뀔 때마다 랜드마크를 다시 뽑는다.
- * 모델을 내려받는 동안 loading 이 true 가 된다 (첫 호출만 몇 초 걸린다).
+ * 아직 결과가 없으면 loading 이 true 다 (첫 렌더 포함). 첫 호출만 몇 초 걸린다.
  */
 export function useFaceLandmarks(imageUrl: string | null | undefined) {
-  const [points, setPoints] = useState<LandmarkPoint[] | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [points, setPoints] = useState<LandmarkPoint[] | null>(
+    () => (imageUrl ? settled.get(imageUrl) ?? null : null),
+  );
+  // 결과가 오기 전 첫 렌더부터 "찾는 중" 이어야 예전 고정 선이 잠깐이라도 뜨지 않는다
+  const [loading, setLoading] = useState(() => !!imageUrl && !settled.has(imageUrl));
   const [error, setError] = useState<string | null>(null);
   // 사진을 빠르게 바꿔도 늦게 끝난 결과가 새 결과를 덮지 않게 한다
   const reqRef = useRef(0);
 
   useEffect(() => {
+    const seq = ++reqRef.current;
     if (!imageUrl) {
       setPoints(null);
+      setLoading(false);
       setError(null);
       return;
     }
-    const seq = ++reqRef.current;
+    if (settled.has(imageUrl)) {
+      const pts = settled.get(imageUrl) ?? null;
+      setPoints(pts);
+      setLoading(false);
+      setError(pts ? null : '얼굴을 찾지 못했습니다');
+      return;
+    }
     setLoading(true);
     setError(null);
 
-    detectLandmarks(imageUrl)
+    landmarksFor(imageUrl)
       .then((pts) => {
         if (seq !== reqRef.current) return;
         setPoints(pts);
