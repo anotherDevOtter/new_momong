@@ -388,12 +388,13 @@ function TraitRows({ traits }: { traits: string[] }) {
 function PointText({ text, points, strong }: { text: string; points: string[]; strong: boolean }) {
   const lines = text.split(/(?<=[.,])\s+/);
   const mark = (line: string) => {
-    const found = points.filter((p) => line.includes(p));
+    // 형광펜은 고객이 고른(내) 실루엣에만
+    const found = strong ? points.filter((p) => line.includes(p)) : [];
     if (!found.length) return line;
     const re = new RegExp(`(${found.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`);
     return line.split(re).map((part, i) =>
       found.includes(part) ? (
-        <b key={i} style={{ fontWeight: 600, color: G1, background: `linear-gradient(transparent 58%, ${strong ? '#FFE98A' : '#FFF3BF'} 58%)`, padding: '0 1px' }}>{part}</b>
+        <b key={i} style={{ fontWeight: 600, color: G1, background: 'linear-gradient(transparent 58%, #FFE98A 58%)', padding: '0 1px' }}>{part}</b>
       ) : <React.Fragment key={i}>{part}</React.Fragment>,
     );
   };
