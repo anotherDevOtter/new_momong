@@ -406,8 +406,8 @@ const typeView = (id: SkeletonKey, view: 'side' | 'back') => `/new/body/type-${i
 
 /**
  * 화면 맨 위 — 세 타입 사진만 크게 나란히.
- * 카드 아래 '앞 · 옆 · 뒤 보기' 를 누르면 그 타입의 세 모습을 펼쳐 비교한다.
- * 카드를 누르면 그 타입이 선택되고, 밸런스 체크 아래에 그 타입 설명만 나온다.
+ * 카드를 누르면 그 타입이 선택되고, 바로 아래에 그 타입의 앞 · 옆 · 뒤 모습이 펼쳐진다(표기 없음).
+ * 같은 카드를 다시 누르면 펼침만 접힌다. 밸런스 체크 아래에는 고른 타입 설명만 나온다.
  */
 function SkeletonViewer({ selected, onPick }: { selected: string; onPick: (id: string) => void }) {
   const [open, setOpen] = useState<SkeletonKey | null>(null);
