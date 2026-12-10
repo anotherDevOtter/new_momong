@@ -325,10 +325,9 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
   // 촬영 사진이 없을 때만 쓰는 예시 얼굴 (개발 중 건너뛰기로 넘어온 경우) — 성별에 맞춘다
   const FALLBACK_PHOTO = samplePhotoFor(gender);
   const [zoneIdx, setZoneIdx]     = useState(0);
-  // 타입 예시 보기 방식 (0 한 장 지도 · 1 겹쳐 보기) (위쪽 형태/비율 분석 탭과는 따로 움직인다)
+  // 타입 예시 탭 (0 형태 · 1 비율 → 겹쳐 보기, 2 형태·비율 → 2×2 지도) (위쪽 형태/비율 분석 탭과는 따로 움직인다)
   const [exampleIdx, setExampleIdx] = useState(0);
-  // 겹쳐 보기: 형태(0)/비율(1) 중 무엇을 비교하는지, 가운데 선 위치(%)
-  const [cmpIdx, setCmpIdx] = useState(0);
+  // 겹쳐 보기의 가운데 선 위치(%)
   const [cmpPos, setCmpPos] = useState(50);
   const [stepIdx, setStepIdx]     = useState(0);
   // 오른쪽 목록은 왼쪽 높이 안에서 스크롤한다. 고른 줄(키보드·측정 완료로 넘어간 줄 포함)이 보이게 맞춘다.
@@ -871,7 +870,8 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
             { set: TYPE_EXAMPLES[1], k: ['SOFT', 'HARD'],
               diff: [['넓은 눈 사이', '눈 사이', '좁은 눈 사이'], ['짧은 코', '코 길이', '긴 코'], ['짧은 인중', '인중', '긴 인중'], ['짧은 턱', '턱 길이', '긴 턱']] },
           ];
-          const cmp = CMP[cmpIdx];
+          const isMap = exampleIdx === 2;
+          const cmp = CMP[isMap ? 0 : exampleIdx];
           const [lt, rt] = cmp.set.types;
           const setFromEvent = (e: React.PointerEvent<HTMLDivElement>) => {
             const r = e.currentTarget.getBoundingClientRect();
@@ -885,7 +885,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
               <p className="text-[12px] tracking-[0.2em] text-[#777777] mb-1.5" style={{ fontFamily: MONO }}>TYPE EXAMPLES</p>
               <h2 className="text-[1.1rem] font-light text-[#111111] tracking-tight mb-1">타입 예시</h2>
               <p className="text-[12px] text-[#777777]">
-                {exampleIdx === 0 ? '내 위치와 다른 타입을 한 장에서 비교해 보세요.' : '가운데 선을 좌우로 끌어 두 인상을 비교해 보세요.'}
+                {isMap ? '내 위치와 다른 타입을 한 장에서 비교해 보세요.' : '가운데 선을 좌우로 끌어 두 인상을 비교해 보세요.'}
               </p>
             </div>
             {myCell >= 0 && (
@@ -895,17 +895,17 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
             )}
           </div>
 
-          {/* 보기 방식 — 한 장 지도 / 겹쳐 보기 */}
+          {/* 형태 · 비율 은 두 사진 겹쳐 보기, 형태·비율 은 2×2 지도 */}
           <div className="flex border-b border-[#E0E0E0] mb-5">
-            {['한 장 지도', '겹쳐 보기'].map((label, i) => (
-              <button key={label} onClick={() => setExampleIdx(i)} className="relative pb-3 mr-8 text-[14px] tracking-tight" style={tabBtn(i === exampleIdx)}>
+            {['형태', '비율', '형태·비율'].map((label, i) => (
+              <button key={label} onClick={() => { setExampleIdx(i); setCmpPos(50); }} className="relative pb-3 mr-8 text-[14px] tracking-tight" style={tabBtn(i === exampleIdx)}>
                 {label}
                 {i === exampleIdx && <motion.div layoutId="extab" className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#111111]" />}
               </button>
             ))}
           </div>
 
-          {exampleIdx === 0 ? (
+          {isMap ? (
             <>
               <div className="grid gap-1.5" style={{ gridTemplateColumns: '22px minmax(0, 1fr)', gridTemplateRows: 'minmax(0, 1fr) 22px' }}>
                 <div className="flex flex-col justify-between items-center text-[10.5px] tracking-[0.18em] text-[#777777]" style={{ fontFamily: MONO, writingMode: 'vertical-rl', transform: 'rotate(180deg)', flexDirection: 'row' }}>
@@ -937,15 +937,6 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
             </>
           ) : (
             <>
-              <div className="flex gap-2 mb-4">
-                {CMP.map((c, i) => (
-                  <button key={c.set.zone} onClick={() => { setCmpIdx(i); setCmpPos(50); }}
-                    className="text-[12.5px] px-3.5 py-1.5 rounded-full border"
-                    style={{ borderColor: i === cmpIdx ? '#111111' : '#E5E5E5', background: i === cmpIdx ? '#111111' : '#FFFFFF', color: i === cmpIdx ? '#FFFFFF' : '#555555', cursor: 'pointer' }}>
-                    {c.set.zone} · {c.k[0]} ↔ {c.k[1]}
-                  </button>
-                ))}
-              </div>
               {/* 두 사진을 한 틀에 겹치고, 왼쪽 사진을 선 위치까지만 보이게 자른다 */}
               <div className="relative overflow-hidden bg-[#F7F7F5] select-none touch-none" style={{ aspectRatio: '4 / 3', cursor: 'ew-resize' }}
                 onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setFromEvent(e); }}
