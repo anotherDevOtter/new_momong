@@ -81,7 +81,7 @@ export function FaceAnalysisProcessing({ facePhotoUrl, onComplete }: FaceAnalysi
               Analyzing
             </p>
             <h1 className="font-semibold text-[#292625] tracking-[-0.02em] mb-4" style={{ fontSize: 28, lineHeight: 1.3 }}>
-              얼굴을 읽고 있어요
+              얼굴 정밀 분석 하고 있어요
             </h1>
             <div className="w-10 h-px bg-[#4B2928] mx-auto mb-4" />
             <p className="text-[13px] text-[#555555] leading-[170%]">
