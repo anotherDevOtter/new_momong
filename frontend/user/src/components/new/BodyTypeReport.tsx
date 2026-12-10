@@ -12,6 +12,7 @@ import {
 } from './bodyTypeData';
 import { BodySilhouette, FabricSwatch, FlowIcon, GarmentIcon, NecklineIcon, SilhouetteShape, type GarmentKind } from './bodyTypeVisuals';
 import { AssetImage, bodyAsset } from './bodyAssets';
+import { ItemIcon } from './bodyItemIcons';
 import { BODY_TAGLINE, SILHOUETTE_NOTE, TYPE_GUIDE, silhouetteOf } from './bodyTypeGuide';
 
 const G1 = '#111111';
@@ -387,9 +388,11 @@ function SilhouetteRow({ data }: { data: BodyTypeData }) {
 }
 
 /** Best / Worst — 나란한 두 카드 */
-function BestWorst({ best, worst, bestNote, worstNote, render }: {
+function BestWorst({ best, worst, bestNote, worstNote, render, tiles }: {
   best: string[]; worst: string[]; bestNote?: string; worstNote?: string;
   render?: (name: string, good: boolean) => React.ReactNode;
+  /** 아이템마다 옷 그림 + 이름 칸 */
+  tiles?: boolean;
 }) {
   const col = (items: string[], note: string | undefined, good: boolean) => (
     <div style={{ border: `1px solid ${good ? G1 : G8}`, borderRadius: 4, padding: '18px 20px', background: good ? '#FFFFFF' : G9 }}>
@@ -397,7 +400,19 @@ function BestWorst({ best, worst, bestNote, worstNote, render }: {
         <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.2em', fontWeight: 700, color: good ? G1 : G4 }}>{good ? 'BEST' : 'WORST'}</span>
         {note && <span style={{ fontSize: 12, color: G4 }}>{note}</span>}
       </div>
-      {render ? (
+      {tiles ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: '14px 8px' }}>
+          {items.map((n) => (
+            <div key={n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
+              <div style={{ position: 'relative', opacity: good ? 1 : 0.55 }}>
+                <ItemIcon name={n} size={48} color={good ? G1 : G4} />
+                {!good && <span style={{ position: 'absolute', right: -4, top: -4, fontSize: 12, lineHeight: 1, color: G3 }}>×</span>}
+              </div>
+              <span style={{ fontSize: 11.5, lineHeight: 1.45, color: good ? G1 : G3, wordBreak: 'keep-all' }}>{n}</span>
+            </div>
+          ))}
+        </div>
+      ) : render ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>{items.map((n) => <React.Fragment key={n}>{render(n, good)}</React.Fragment>)}</div>
       ) : (
         <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
@@ -447,7 +462,7 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
 
         {sh && (
           <Section no={next()} en="ITEM" title="어울리는 아이템">
-            <BestWorst best={sh.best} worst={sh.worst} />
+            <BestWorst best={sh.best} worst={sh.worst} tiles />
           </Section>
         )}
 
