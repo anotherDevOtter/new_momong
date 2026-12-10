@@ -778,7 +778,7 @@ function Inner() {
     if (currentPage === 'faceAnalysis') {
       return (
         <>
-          <FaceAnalysisCapture onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />
+          <FaceAnalysisCapture layout="editorial" onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />
           {/* 실제 얼굴이 타원 안에 잡혀야 촬영 버튼이 풀린다. 확인 작업에서는 통과가 어려워
               개발 모드에서만 건너뛰기를 둔다. 운영 빌드에서는 렌더되지 않는다. */}
           {devJump && (
@@ -793,7 +793,7 @@ function Inner() {
       );
     }
     if (currentPage === 'faceProcessing') {
-      return <NewFaceAnalysisProcessing onComplete={() => goNext('faceProcessing')} />;
+      return <NewFaceAnalysisProcessing facePhotoUrl={faceImageUrl} onComplete={() => goNext('faceProcessing')} />;
     }
     if (currentPage === 'aiFaceFeature') {
       return (
@@ -1053,7 +1053,9 @@ function Inner() {
 
   // 진행률 — visibleSteps 에 포함된 페이지에서만 ProgressBar 표시
   const visibleSteps = buildVisibleSteps(selectedCourse, stepOpts);
-  const stepIndex = visibleSteps.indexOf(currentPage);
+  // 'new' 코스의 분석 중 화면은 촬영 단계로 친다 — 진행 막대가 그대로 남아 두 화면의 위치가 같아진다
+  const progressPage: PageKey = isNewFlow && currentPage === 'faceProcessing' ? 'faceAnalysis' : currentPage;
+  const stepIndex = visibleSteps.indexOf(progressPage);
   const showProgress = stepIndex >= 0;
 
   // F5: 디자이너가 현재 코스를 인지할 수 있도록 칩 표시
