@@ -113,15 +113,17 @@ export function BalanceCheck({
                     }`}
                   >
                     {/* 사진이 칸 너비를 꽉 채운다 — 넓은 화면에서도 양옆 여백이 생기지 않게 */}
-                    <div className="balance-fill aspect-square w-full overflow-hidden">
-                      <BalanceIcon part={item.key} type={t} size={240} />
-                    </div>
-                    {/* 골반·다리는 앞모습만으로 엉덩이 높이·다리 라인이 잘 안 보여 옆모습을 아래에 같이 */}
-                    {SIDE_PARTS.includes(item.key) && (
-                      <div className="balance-fill aspect-square w-full overflow-hidden border-t border-[#EEEEEE]">
-                        <AssetImage src={bodyAsset.balanceSide(item.key, t)} alt="" width={240} height={240}>{null}</AssetImage>
+                    {/* 골반·다리는 앞모습만으로 엉덩이 높이·다리 라인이 잘 안 보여 옆모습을 오른쪽에 나란히 */}
+                    <div className="flex w-full">
+                      <div className={`balance-fill aspect-square overflow-hidden ${SIDE_PARTS.includes(item.key) ? 'w-1/2' : 'w-full'}`}>
+                        <BalanceIcon part={item.key} type={t} size={240} />
                       </div>
-                    )}
+                      {SIDE_PARTS.includes(item.key) && (
+                        <div className="balance-fill aspect-square w-1/2 overflow-hidden border-l border-[#EEEEEE]">
+                          <AssetImage src={bodyAsset.balanceSide(item.key, t)} alt="" width={240} height={240}>{null}</AssetImage>
+                        </div>
+                      )}
+                    </div>
                     <span className={`px-1.5 py-2 text-[12.5px] leading-snug text-center ${on ? 'text-[#111111] font-semibold' : 'text-[#555555]'}`}>
                       {item.options[t]}
                     </span>
