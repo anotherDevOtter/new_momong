@@ -812,9 +812,9 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                                 <p className="mt-3 mb-3 text-[12px] leading-[1.7] text-[#777777]" style={{ fontWeight: 300 }}>{liveDesc}</p>
 
                                 <div className="flex items-center justify-between gap-3">
-                                  {/* 태그는 한 줄로만 — 넘치면 줄바꿈 대신 뒤를 잘라낸다 */}
+                                  {/* 태그는 한 줄로만 — 3개까지 보여서 줄바꿈·잘림이 없게 한다 */}
                                   <div className="flex flex-nowrap gap-1.5 min-w-0 overflow-hidden">
-                                    {liveTags.map(tag => (
+                                    {liveTags.slice(0, 3).map(tag => (
                                       <span key={tag} className="shrink-0 whitespace-nowrap text-[12px] px-2.5 py-1 rounded-full border border-[#E5E5E5] text-[#555555]">{tag}</span>
                                     ))}
                                   </div>
