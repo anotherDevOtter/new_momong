@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
 import { FORM, PROP, MONO, imapFor, imapPos, dominantIdx } from './faceAnalysisData';
 import { recommendedOptions } from './hairPrescription';
+import { btnPrimarySm, btnSecondarySm } from '@/components/ui/buttonTone';
 import { ImageMapPlot } from './ImageMapPlot';
 // 스타일 제안 사진은 옵션 id 로 찾는다 — /new/style/<축>-<옵션id>.png
 // (시안이 준 A4 시트 4장에서 옵션별로 잘라낸 것. 시트 통짜를 쓰면 카드마다 같은 그림이 나온다.)
@@ -510,14 +511,12 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             <div className="flex items-center gap-2 mb-0.5">
               {onBack && (
                 <button onClick={onBack}
-                  className="px-3 py-2 text-[11px] tracking-[0.04em] rounded-sm border border-[#E8E8E4] text-[#888888]"
-                  style={{ background: 'transparent', cursor: 'pointer' }}>
+                  className={btnSecondarySm}>
                   ← 돌아가기
                 </button>
               )}
               <button onClick={onNext}
-                className="px-4 py-2.5 text-[11.5px] tracking-[0.06em] rounded-sm"
-                style={{ background: '#1A1A1A', color: '#FFFFFF', border: 'none', cursor: 'pointer', fontWeight: 500 }}>
+                className={btnPrimarySm}>
                 다음 단계 →
               </button>
             </div>

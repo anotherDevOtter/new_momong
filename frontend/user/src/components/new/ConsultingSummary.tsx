@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
 import type { PreInterviewData } from './preSurveyToPreInterview';
 import { imageCardsFor } from '@/data/image-keywords';
+import { btnPrimary, btnSecondary } from '@/components/ui/buttonTone';
 
 
 const styleLabels: Record<string, string> = {
@@ -241,15 +242,13 @@ export function ConsultingSummary({
           >
             <button
               onClick={onBack}
-              className="flex-1 py-5 border border-[#DDDDDD] text-[#111111] text-[14px] tracking-[0.04em] bg-white transition-colors hover:bg-[#F8F8F8]"
-              style={{ fontWeight: 400 }}
+              className={`flex-1 ${btnSecondary}`}
             >
               이전
             </button>
             <button
               onClick={onNext}
-              className="flex-1 py-5 bg-[#111111] text-white text-[14px] tracking-[0.04em] transition-colors hover:bg-[#333333]"
-              style={{ fontWeight: 400 }}
+              className={`flex-1 ${btnPrimary}`}
             >
               다음
             </button>
