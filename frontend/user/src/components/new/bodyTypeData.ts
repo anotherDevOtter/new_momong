@@ -46,12 +46,13 @@ export const BODY_TYPE_INFO: Record<BodyType, {
 
 // ── 밸런스 분석 (진단 입력) ─────────────────────────────────────────────
 
-export type BalanceKey = 'shoulder' | 'pelvis' | 'chest' | 'leg' | 'waist' | 'center';
+/** shoulder 는 예전 상담 기록용으로만 남긴다 (체크 목록에서는 neck 으로 바뀜) */
+export type BalanceKey = 'neck' | 'shoulder' | 'pelvis' | 'chest' | 'leg' | 'waist' | 'center';
 
 export const BALANCE_ITEMS: { key: BalanceKey; label: string; options: Record<BodyType, string> }[] = [
-  { key: 'shoulder', label: '어깨',   options: { straight: '넓고 직선형',   wave: '좁거나 경사형',   natural: '넓고 각짐' } },
-  { key: 'chest',    label: '가슴',   options: { straight: '입체적',        wave: '평평함',          natural: '넓지만 평평' } },
-  { key: 'waist',    label: '허리',   options: { straight: '굴곡 적음',     wave: '굴곡 보통',       natural: '굴곡 뚜렷' } },
+  { key: 'neck',     label: '목',     options: { straight: '다소 짧음',     wave: '길고 가는 편',    natural: '길다' } },
+  { key: 'chest',    label: '가슴',   options: { straight: '위, 입체적',    wave: '아래, 평평함',    natural: '중간, 평평함' } },
+  { key: 'waist',    label: '허리',   options: { straight: '짧음',          wave: '긺',              natural: '보통' } },
   { key: 'pelvis',   label: '골반',   options: { straight: '직선형, 매끈',  wave: '둥근형',          natural: '직선형, 뼈 돌출' } },
   { key: 'leg',      label: '다리',   options: { straight: '곧고 탄탄',     wave: '가늘고 부드러움', natural: '길고 단단함' } },
   { key: 'center',   label: '몸 중심', options: { straight: '몸통(상체)',   wave: '골반~허리',       natural: '전신' } },
