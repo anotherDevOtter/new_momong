@@ -430,12 +430,12 @@ export const TONES: ToneData[] = [
       {
         "src": "/personal-color/spring-bright/style-0.jpg",
         "dot": "#D24E55",
-        "label": "레드 카디건"
+        "label": "레드 니트"
       },
       {
         "src": "/personal-color/spring-bright/style-1.jpg",
-        "dot": "#F27A1A",
-        "label": "오렌지 카디건"
+        "dot": "#D25E33",
+        "label": "오렌지 니트"
       },
       {
         "src": "/personal-color/spring-bright/style-2.jpg",
@@ -1439,8 +1439,8 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/winter-bright/style-0.jpg",
-        "dot": "#D8202E",
-        "label": "레드 니트"
+        "dot": "#B0182E",
+        "label": "레드 카디건"
       },
       {
         "src": "/personal-color/winter-bright/style-1.jpg",
