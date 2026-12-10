@@ -536,7 +536,8 @@ function Cover({ onStart, session, male = false, chapters = CHAPTERS }: { onStar
       <div className="max-w-3xl mx-auto">
         <div style={{ position: 'relative', height: 'min(calc(100vh - 260px), 720px)', minHeight: 460, overflow: 'hidden' }}>
           <img src={male ? MALE_COVER_IMAGE : COVER_IMAGE} alt="MERCI MOMONG Personal Hair Report" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.30) 35%, rgba(0,0,0,0.30) 60%, rgba(0,0,0,0.70) 100%)' }} />
+          {/* 글자가 있는 위·아래만 어둡게 — 얼굴이 있는 가운데는 막 없이 사진 그대로 (2026-12-10, 전체 막은 뿌옇게 보였다) */}
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.12) 22%, rgba(0,0,0,0) 34%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.18) 76%, rgba(0,0,0,0.58) 100%)' }} />
 
           {/* 위: 잡지 제목 */}
           <div className="px-5 lg:px-10" style={{ position: 'absolute', top: 24, left: 0, right: 0, color: '#FFFFFF' }}>
