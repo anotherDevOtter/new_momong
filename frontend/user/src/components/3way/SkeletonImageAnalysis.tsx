@@ -155,25 +155,14 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
           <p className="text-sm text-[#999999]">얼굴 골격에 어울리는 이미지 타입을 분석합니다</p>
         </motion.div>
 
-        {/* 고객과 같이 보는 골격 차트 (2WAY 신규) — 화면 맨 위 */}
+        {/* 화면 맨 위 — 세 타입 사진만 크게 나란히 (고르지 않고 보기만) */}
         {showChart && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1, duration: 0.6 }} className="mb-12">
-            <SkeletonBoard types={typeList} points={points} onPick={toggleType} onPoint={togglePoint} />
+            <SkeletonBoard compact types={typeList} points={points} onPick={toggleType} onPoint={togglePoint} />
           </motion.div>
         )}
 
- {/* 세부 실루엣 — 대표 타입 기준 (Canva '체형/골격' 의 2D 실루엣) */}
-        {showChart && selectedType && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }} className="mb-12">
-            <SilhouettePicker
-              type={selectedType as BodyType}
-              value={silhouetteId}
-              onChange={(id) => setSilhouette({ of: selectedType, id })}
-            />
-          </motion.div>
-        )}
-
-        {/* 밸런스 체크 — 골격 카드·실루엣 다음. 부위별 사진을 골라 타입을 확인한다 (Canva 골격 차트의 밸런스 분석) */}
+        {/* 밸런스 체크 — 부위별 사진을 골라 타입을 확인한다 (Canva 골격 차트의 밸런스 분석) */}
         {showChart && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2, duration: 0.6 }} className="mb-12">
             <BalanceCheck
@@ -181,6 +170,24 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
               onChange={setBalance}
               picked={typeList}
               onSuggest={(t) => { if (!typeList.includes(t)) toggleType(t); }}
+            />
+          </motion.div>
+        )}
+
+        {/* 골격 차트 (특징·어울리는 헤어·포인트) — 밸런스 체크 다음에 여기서 타입을 고른다 */}
+        {showChart && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 0.6 }} className="mb-12">
+            <SkeletonBoard types={typeList} points={points} onPick={toggleType} onPoint={togglePoint} />
+          </motion.div>
+        )}
+
+        {/* 세부 실루엣 — 고른 대표 타입 기준 (Canva '체형/골격' 의 2D 실루엣) */}
+        {showChart && selectedType && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }} className="mb-12">
+            <SilhouettePicker
+              type={selectedType as BodyType}
+              value={silhouetteId}
+              onChange={(id) => setSilhouette({ of: selectedType, id })}
             />
           </motion.div>
         )}
@@ -343,10 +350,34 @@ const SKELETON_BOARD: Record<SkeletonKey, {
   },
 };
 
-function SkeletonBoard({ types, points, onPick, onPoint }: {
+function SkeletonBoard({ types, points, onPick, onPoint, compact = false }: {
   types: string[]; points: Record<string, string[]>;
   onPick: (id: string) => void; onPoint: (id: string, pt: string) => void;
+  /** 화면 맨 위 보기용 — 이름과 사진만, 누를 수 없다 */
+  compact?: boolean;
 }) {
+  if (compact) {
+    return (
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2 bg-[#F5F5F5] p-1.5 sm:p-2">
+        {SKELETON_ORDER.map((id) => {
+          const b = SKELETON_BOARD[id];
+          return (
+            <div key={id} className="bg-white p-1.5 sm:p-2.5 flex flex-col" style={{ boxShadow: 'inset 0 0 0 1px #E3E3E3' }}>
+              <div className="text-center pt-3.5">
+                <span className="text-[15px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
+              </div>
+              <div className="skeleton-photo mt-2 flex items-center justify-center overflow-hidden" style={{ background: b.tint, aspectRatio: '5 / 9' }}>
+                <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; }'}</style>
+                <AssetImage src={bodyAsset.type(id)} alt={`${b.ko} 체형`} width={300} height={400}>
+                  <Silhouette id={id} accent={b.accent} />
+                </AssetImage>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <div className="grid grid-cols-3 gap-1.5 sm:gap-2 bg-[#F5F5F5] p-1.5 sm:p-2 pt-4 sm:pt-4">
       {SKELETON_ORDER.map((id) => {
