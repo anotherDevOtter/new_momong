@@ -46,6 +46,31 @@ function Tag({ children, strong, muted }: { children: string; strong?: boolean; 
 
 // ── 상담 화면: 밸런스 체크 ─────────────────────────────────────────────
 
+/** 부위 이름 — '골반/엉덩이' 처럼 '/' 가 있으면 '/' 뒤에서만 줄을 바꾼다 */
+function PartLabel({ label }: { label: string }) {
+  const parts = label.split('/');
+  return (
+    <>
+      {parts.map((p, i) => (
+        <span key={p} style={{ whiteSpace: 'nowrap', display: 'inline-block' }}>{i < parts.length - 1 ? `${p}/` : p}</span>
+      ))}
+    </>
+  );
+}
+
+/**
+ * 앞모습 오른쪽에 옆모습 사진도 나란히 보여 줄 부위.
+ * 사진은 정사각형이라 몸 양옆에 흰 여백이 많다 — 칸 비율로 양옆만 잘라 몸이 크게 보이게 한다.
+ *   box   : 앞·옆 두 장을 담는 칸의 가로:세로
+ *   front : 앞모습이 차지하는 가로 비율 (나머지가 옆모습)
+ */
+const SIDE_LAYOUT: Partial<Record<BalanceKey, { box: string; front: string; side: string }>> = {
+  // 골반 앞모습은 손·골반 끝까지 꽉 차서 정사각형 그대로, 옆모습만 좁게
+  pelvis: { box: 'aspect-[100/58]', front: 'w-[58%]', side: 'w-[42%]' },
+  // 다리는 앞·옆 모두 가운데만 있어 둘 다 좁게 자르고 세로를 키운다
+  leg: { box: 'aspect-[5/4]', front: 'w-1/2', side: 'w-1/2' },
+};
+
 /**
  * 부위 6곳 × 3칸. 칸마다 그 체형의 실루엣에 해당 부위를 그어 보여준다 —
  * 글을 읽지 않아도 '어깨가 이렇게 생겼다' 를 그림으로 고른다.
@@ -68,21 +93,26 @@ export function BalanceCheck({
   };
   const checked = Object.keys(value).length;
   const suggested = suggestType(value);
+  // 사진 높이 — 6줄(부위)이 세로 한 줄로 한 화면에 다 들어오게 화면 높이에 맞춘다 (가로는 사진 비율대로)
+  const photoH = 'clamp(56px, calc((100svh - 200px) / 6 - 30px), 160px)';
   const votes = tally(value);
 
   return (
     <div>
-      <div className="flex items-baseline justify-between mb-2">
+      <div className="flex items-baseline justify-center gap-2 mb-2">
         <h3 className="text-[17px] font-semibold text-[#111111] tracking-[-0.01em]">밸런스 체크</h3>
         <span style={{ fontFamily: MONO, fontSize: 11, color: G4 }}>{checked} / {BALANCE_ITEMS.length}</span>
       </div>
-      <p className="text-[13px] text-[#888888] mb-5">부위마다 가장 가까운 그림을 고르면 체형이 정리됩니다.</p>
+      <p className="text-[13px] text-[#888888] mb-5 text-center">부위마다 가장 가까운 그림을 고르면 체형이 정리됩니다.</p>
 
+      <style>{'.balance-fill img, .balance-fill svg { width: 100% !important; height: 100% !important; display: block; } .balance-fill img { object-fit: cover; }'}</style>
+      {/* 부위 이름 + 사진 묶음을 한 덩어리로 가운데에 — 이름은 사진 바로 왼쪽에 같은 줄로 */}
       <div className="border-t border-[#111111]">
+       <div className="mx-auto w-fit">
         {BALANCE_ITEMS.map((item) => (
-          <div key={item.key} className="grid grid-cols-[44px_1fr] sm:grid-cols-[64px_1fr] items-center gap-2 sm:gap-3 py-3 border-b border-[#EEEEEE]">
-            <span className="text-[14px] font-medium text-[#111111]">{item.label}</span>
-            <div className="grid grid-cols-3 gap-1.5">
+          <div key={item.key} className="grid grid-cols-[52px_auto] sm:grid-cols-[72px_auto] items-center gap-2 py-1.5 border-b border-[#EEEEEE]">
+            <span className="text-[13px] sm:text-[14px] font-medium text-[#111111]"><PartLabel label={item.label} /></span>
+            <div className="flex gap-1.5">
               {BODY_TYPES.map((t) => {
                 const on = value[item.key] === t;
                 return (
@@ -91,13 +121,44 @@ export function BalanceCheck({
                     type="button"
                     onClick={() => choose(item.key, t)}
                     aria-pressed={on}
-                    className={`flex flex-col items-center gap-2 px-1.5 pt-3 pb-2.5 border transition-colors ${
+                    className={`w-min flex flex-col items-stretch overflow-hidden border transition-colors ${
                       // 고른 칸 — 검정으로 꽉 채우면 화면이 무거워서 밝은 회색 박스 + 검정 테두리로 표시한다
                       on ? 'bg-[#EEEEEE] border-[#111111]' : 'bg-white border-[#E5E5E5] hover:border-[#111111]'
                     }`}
                   >
-                    <BalanceIcon part={item.key} type={t} size={64} />
-                    <span className={`text-[12.5px] leading-snug text-center ${on ? 'text-[#111111] font-semibold' : 'text-[#555555]'}`}>
+                    {/* 사진이 칸 너비를 꽉 채운다 — 넓은 화면에서도 양옆 여백이 생기지 않게 */}
+                    {/* 골반·다리는 앞모습만으로 엉덩이 높이·다리 라인이 잘 안 보여 옆모습을 오른쪽에 나란히 */}
+                    {(() => {
+                      const lay = SIDE_LAYOUT[item.key];
+                      // 몸 중심은 전신 사진 양옆·위아래 여백이 커서 코~정강이로 자른 세로 사진(3:5)을 쓴다
+                      if (item.key === 'center') {
+                        return (
+                          <div className="balance-fill aspect-[3/4] overflow-hidden" style={{ height: photoH }}>
+                            <AssetImage src={bodyAsset.balanceCenterCrop(t)} alt="" width={360} height={600}>
+                              <BalanceIcon part={item.key} type={t} size={240} />
+                            </AssetImage>
+                          </div>
+                        );
+                      }
+                      if (!lay) {
+                        return (
+                          <div className="balance-fill aspect-square overflow-hidden" style={{ height: photoH }}>
+                            <BalanceIcon part={item.key} type={t} size={240} />
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className={`flex ${lay.box}`} style={{ height: photoH }}>
+                          <div className={`balance-fill h-full overflow-hidden ${lay.front}`}>
+                            <BalanceIcon part={item.key} type={t} size={240} />
+                          </div>
+                          <div className={`balance-fill h-full overflow-hidden border-l border-[#EEEEEE] ${lay.side}`}>
+                            <AssetImage src={bodyAsset.balanceSide(item.key, t)} alt="" width={240} height={240}>{null}</AssetImage>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                    <span className={`px-1 py-1 text-[11.5px] leading-tight text-center whitespace-nowrap ${on ? 'text-[#111111] font-semibold' : 'text-[#555555]'}`}>
                       {item.options[t]}
                     </span>
                   </button>
@@ -106,6 +167,7 @@ export function BalanceCheck({
             </div>
           </div>
         ))}
+       </div>
       </div>
 
       {/* 결과 — 6칸 중 몇 칸이 어느 타입인지 막대로 */}
@@ -164,7 +226,7 @@ export function BalanceProfile({ balance, type }: { balance: BalanceSel; type: B
           <div key={item.key} style={{ display: 'grid', gridTemplateColumns: '92px 1fr 1fr 1fr', alignItems: 'center', padding: '10px 0', borderBottom: `1px solid ${G7}` }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <BalanceIcon part={item.key} type={sel ?? type} size={44} />
-              <span style={{ fontSize: 13, color: G1, fontWeight: 500 }}>{item.label}</span>
+              <span style={{ fontSize: 13, color: G1, fontWeight: 500 }}><PartLabel label={item.label} /></span>
             </span>
             {BODY_TYPES.map((t) => {
               const on = sel === t;
@@ -223,17 +285,27 @@ function FitGuide({ type }: { type: BodyType }) {
 // ── 상담 화면: 실루엣 선택 ────────────────────────────────────────────
 
 /** 대표 골격 타입의 세부 실루엣 3가지 중 하나를 고른다 (S·M·O / I·A·Q / T·Y·W) */
-export function SilhouettePicker({ type, value, onChange }: { type: BodyType; value: string | null; onChange: (id: string | null) => void }) {
+export function SilhouettePicker({ type, value, onChange, compact = false }: {
+  type: BodyType; value: string | null; onChange: (id: string | null) => void;
+  /** 다른 카드 안에 작게 넣을 때 — 제목 작게, 설명 문구 · 영문 이름 생략, 그림 작게 */
+  compact?: boolean;
+}) {
   const guide = TYPE_GUIDE[type];
   const sel = silhouetteOf(type, value);
   return (
     <div>
-      <div className="flex items-baseline justify-between mb-2">
-        <h3 className="text-[17px] font-semibold text-[#111111] tracking-[-0.01em]">실루엣</h3>
-        <span style={{ fontFamily: MONO, fontSize: 11, color: G4 }}>{BODY_TYPE_INFO[type].en}</span>
-      </div>
-      <p className="text-[13px] text-[#888888] mb-5">{SILHOUETTE_NOTE}</p>
-      <div className="grid grid-cols-3 gap-2">
+      {compact ? (
+        <p className="text-[11px] tracking-[0.14em] text-[#999999] mb-1.5">실루엣</p>
+      ) : (
+        <>
+          <div className="flex items-baseline justify-between mb-2">
+            <h3 className="text-[17px] font-semibold text-[#111111] tracking-[-0.01em]">실루엣</h3>
+            <span style={{ fontFamily: MONO, fontSize: 11, color: G4 }}>{BODY_TYPE_INFO[type].en}</span>
+          </div>
+          <p className="text-[13px] text-[#888888] mb-5">{SILHOUETTE_NOTE}</p>
+        </>
+      )}
+      <div className="grid grid-cols-3 gap-1.5">
         {guide.silhouettes.map((sh) => {
           const on = value === sh.id;
           return (
@@ -242,38 +314,49 @@ export function SilhouettePicker({ type, value, onChange }: { type: BodyType; va
               type="button"
               aria-pressed={on}
               onClick={() => onChange(on ? null : sh.id)}
-              className={`flex flex-col items-center gap-3 pt-5 pb-4 px-2 border transition-colors ${on ? 'border-[#111111] shadow-[inset_0_0_0_1px_#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'}`}
+              className={`flex flex-col items-center ${compact ? 'gap-1.5 pt-1.5 pb-2' : 'gap-3 pt-2 pb-3'} px-1 border transition-colors ${on ? 'border-[#111111] shadow-[inset_0_0_0_1px_#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'}`}
             >
-              <SilhouetteShape id={sh.id} active={on || !value} size={110} />
-              <span className="text-[15px] font-semibold text-[#111111]">{sh.label}</span>
-              <span className="text-[12px] text-[#888888] -mt-2">{sh.shape}</span>
+              {/* 그림을 크게 — 칸 안 빈 공간을 줄여 세 실루엣이 한눈에 비교되게 */}
+              <SilhouetteShape id={sh.id} active={on || !value} size={compact ? 92 : 200} />
+              <span className={`${compact ? 'text-[13px]' : 'text-[15px]'} font-semibold text-[#111111]`}>{sh.label}</span>
+              <span className={`${compact ? 'text-[11px] -mt-1' : 'text-[12px] -mt-2'} text-[#888888] text-center break-keep`}>{sh.shape}</span>
             </button>
           );
         })}
       </div>
-      {sel && (
-        <div className="mt-4 border border-[#EEEEEE] p-4 sm:p-5">
-          <p className="text-[13px] text-[#555555] leading-relaxed mb-4">{sel.desc}</p>
-          {/* 상담 중 바로 짚어 줄 수 있게 — 리포트 ITEM 칸과 같은 내용 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              { title: 'Best 아이템', items: sel.best, good: true },
-              { title: 'Worst 아이템', items: sel.worst, good: false },
-            ].map((g) => (
-              <div key={g.title}>
-                <p className={`text-[12px] font-semibold mb-2 ${g.good ? 'text-[#111111]' : 'text-[#999999]'}`}>{g.title}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {g.items.map((it) => (
-                    <span key={it} className={`text-[12px] px-2 py-1 border ${g.good ? 'border-[#111111] text-[#111111]' : 'border-[#E5E5E5] text-[#999999]'}`}>
-                      {g.good ? '' : '× '}{it}
-                    </span>
-                  ))}
-                </div>
+      {/* 설명 칸 크기 고정 — 세 실루엣 설명을 같은 자리에 겹쳐 두고 고른 것만 보이게 한다.
+          칸 높이는 셋 중 가장 긴 내용에 맞춰지므로, 실루엣을 바꿔도 화면이 들썩이지 않는다. */}
+      <div className={`grid border border-[#EEEEEE] ${compact ? 'mt-2 p-3' : 'mt-4 p-4 sm:p-5'}`}>
+        {guide.silhouettes.map((sh) => {
+          const shown = sel?.id === sh.id;
+          return (
+            <div key={sh.id} aria-hidden={!shown} style={{ gridArea: '1 / 1', visibility: shown ? 'visible' : 'hidden' }}>
+              <p className={`text-[13px] text-[#555555] leading-relaxed ${compact ? 'mb-2.5' : 'mb-4'}`}>{sh.desc}</p>
+              {/* 상담 중 바로 짚어 줄 수 있게 — 리포트 ITEM 칸과 같은 내용 */}
+              <div className={`grid grid-cols-1 sm:grid-cols-2 ${compact ? 'gap-3' : 'gap-4'}`}>
+                {[
+                  { title: 'Best 아이템', items: sh.best, good: true },
+                  { title: 'Worst 아이템', items: sh.worst, good: false },
+                ].map((g) => (
+                  <div key={g.title}>
+                    <p className={`text-[12px] font-semibold ${compact ? 'mb-1.5' : 'mb-2'} ${g.good ? 'text-[#111111]' : 'text-[#999999]'}`}>{g.title}</p>
+                    <div className={`flex flex-wrap ${compact ? 'gap-1' : 'gap-1.5'}`}>
+                      {g.items.map((it) => (
+                        <span key={it} className={`text-[12px] ${compact ? 'px-1.5 py-0.5' : 'px-2 py-1'} border ${g.good ? 'border-[#111111] text-[#111111]' : 'border-[#E5E5E5] text-[#999999]'}`}>
+                          {g.good ? '' : '× '}{it}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
+          );
+        })}
+        {!sel && (
+          <p className="self-center text-center text-[13px] text-[#999999]" style={{ gridArea: '1 / 1' }}>실루엣을 고르면 어울리는 아이템이 여기에 나와요</p>
+        )}
+      </div>
     </div>
   );
 }
