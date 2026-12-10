@@ -429,28 +429,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/spring-bright/style-0.jpg",
-        "dot": "#D24E55",
-        "label": "레드 카디건"
+        "dot": "#B02A30",
+        "label": "레드 크롭 카디건"
       },
       {
         "src": "/personal-color/spring-bright/style-1.jpg",
-        "dot": "#D25E33",
-        "label": "오렌지 니트"
+        "dot": "#F27A1A",
+        "label": "오렌지 카디건"
       },
       {
         "src": "/personal-color/spring-bright/style-2.jpg",
-        "dot": "#F2D872",
-        "label": "옐로 니트"
+        "dot": "#F2DC92",
+        "label": "옐로 카디건"
       },
       {
         "src": "/personal-color/spring-bright/style-3.jpg",
-        "dot": "#5D894E",
-        "label": "그린 카디건"
+        "dot": "#3E8A2E",
+        "label": "그린 니트 카디건"
       },
       {
         "src": "/personal-color/spring-bright/style-4.jpg",
-        "dot": "#3B4FBF",
-        "label": "코발트 카디건"
+        "dot": "#2442C8",
+        "label": "코발트 니트 카디건"
       }
     ],
     "tip": "포인트 컬러 1개 + 네이비·블랙·화이트 베이스. 원색은 상의(얼굴 가까이)에 두세요.",
@@ -1294,27 +1294,27 @@ export const TONES: ToneData[] = [
       {
         "src": "/personal-color/autumn-dark/style-0.jpg",
         "dot": "#6E1E2A",
-        "label": "버건디 셔츠 + 베스트"
+        "label": "버건디 니트 베스트"
       },
       {
         "src": "/personal-color/autumn-dark/style-1.jpg",
-        "dot": "#6E6440",
-        "label": "카키 플리스"
+        "dot": "#5E5A3E",
+        "label": "카키 플리스 패딩"
       },
       {
         "src": "/personal-color/autumn-dark/style-2.jpg",
-        "dot": "#3E3430",
-        "label": "다크 브라운 수트"
+        "dot": "#3E2A22",
+        "label": "다크 브라운 쓰리피스"
       },
       {
         "src": "/personal-color/autumn-dark/style-3.jpg",
-        "dot": "#5E4632",
-        "label": "트위드 재킷"
+        "dot": "#6A4A32",
+        "label": "브라운 스웨이드 재킷"
       },
       {
         "src": "/personal-color/autumn-dark/style-4.jpg",
-        "dot": "#3A3A2A",
-        "label": "올리브 코트"
+        "dot": "#4E4A30",
+        "label": "올리브 롱코트"
       }
     ],
     "tip": "다크 브라운·차콜 베이스에 버건디·올리브로 깊이를 더하세요.",
@@ -1439,23 +1439,23 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/winter-bright/style-0.jpg",
-        "dot": "#B0182E",
+        "dot": "#D8202E",
         "label": "레드 니트"
       },
       {
         "src": "/personal-color/winter-bright/style-1.jpg",
-        "dot": "#1C7A3A",
-        "label": "그린 코트"
+        "dot": "#1E5A32",
+        "label": "그린 울 코트"
       },
       {
         "src": "/personal-color/winter-bright/style-2.jpg",
-        "dot": "#1E2E9A",
+        "dot": "#1E3AC0",
         "label": "코발트 원피스"
       },
       {
         "src": "/personal-color/winter-bright/style-3.jpg",
         "dot": "#1E2A5A",
-        "label": "화이트 + 네이비"
+        "label": "네이비 셔츠 + 화이트"
       },
       {
         "src": "/personal-color/winter-bright/style-4.jpg",
@@ -1574,7 +1574,7 @@ export const TONES: ToneData[] = [
       {
         "src": "/personal-color/winter-true/style-0.jpg",
         "dot": "#F4F4F2",
-        "label": "화이트 셔츠 셋업"
+        "label": "화이트 셔츠 & 슬랙스"
       },
       {
         "src": "/personal-color/winter-true/style-1.jpg",
@@ -1583,8 +1583,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/winter-true/style-2.jpg",
-        "dot": "#8A1450",
-        "label": "베리 카디건"
+        "dot": "#E0307A",
+        "label": "핫핑크 카디건"
       },
       {
         "src": "/personal-color/winter-true/style-3.jpg",
@@ -1594,7 +1594,7 @@ export const TONES: ToneData[] = [
       {
         "src": "/personal-color/winter-true/style-4.jpg",
         "dot": "#141414",
-        "label": "블랙 셋업"
+        "label": "블랙 수트 셋업"
       }
     ],
     "tip": "화이트·네이비 베이스에 베리·버건디로 포인트를 주세요.",
@@ -1729,17 +1729,17 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/winter-dark/style-2.jpg",
-        "dot": "#3A2C26",
+        "dot": "#3A2622",
         "label": "다크 브라운 코트"
       },
       {
         "src": "/personal-color/winter-dark/style-3.jpg",
-        "dot": "#22263A",
+        "dot": "#1E2240",
         "label": "네이비 드레스"
       },
       {
         "src": "/personal-color/winter-dark/style-4.jpg",
-        "dot": "#1A1C26",
+        "dot": "#1A1E36",
         "label": "핀스트라이프 수트"
       }
     ],
