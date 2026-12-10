@@ -258,7 +258,7 @@ export function SilhouettePicker({ type, value, onChange }: { type: BodyType; va
         <span style={{ fontFamily: MONO, fontSize: 11, color: G4 }}>{BODY_TYPE_INFO[type].en}</span>
       </div>
       <p className="text-[13px] text-[#888888] mb-5">{SILHOUETTE_NOTE}</p>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-1.5">
         {guide.silhouettes.map((sh) => {
           const on = value === sh.id;
           return (
@@ -267,9 +267,10 @@ export function SilhouettePicker({ type, value, onChange }: { type: BodyType; va
               type="button"
               aria-pressed={on}
               onClick={() => onChange(on ? null : sh.id)}
-              className={`flex flex-col items-center gap-3 pt-5 pb-4 px-2 border transition-colors ${on ? 'border-[#111111] shadow-[inset_0_0_0_1px_#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'}`}
+              className={`flex flex-col items-center gap-3 pt-2 pb-3 px-1 border transition-colors ${on ? 'border-[#111111] shadow-[inset_0_0_0_1px_#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'}`}
             >
-              <SilhouetteShape id={sh.id} active={on || !value} size={110} />
+              {/* 그림을 크게 — 칸 안 빈 공간을 줄여 세 실루엣이 한눈에 비교되게 */}
+              <SilhouetteShape id={sh.id} active={on || !value} size={200} />
               <span className="text-[15px] font-semibold text-[#111111]">{sh.label}</span>
               <span className="text-[12px] text-[#888888] -mt-2">{sh.shape}</span>
             </button>

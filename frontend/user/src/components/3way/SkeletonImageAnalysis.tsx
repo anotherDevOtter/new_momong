@@ -155,21 +155,9 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
           <p className="text-sm text-[#999999]">얼굴 골격에 어울리는 이미지 타입을 분석합니다</p>
         </motion.div>
 
-        {/* 밸런스 체크 — 분석 화면 맨 앞. 부위별 사진을 골라 타입을 먼저 확인한다 (Canva 골격 차트의 밸런스 분석) */}
+        {/* 고객과 같이 보는 골격 차트 (2WAY 신규) — 화면 맨 위 */}
         {showChart && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1, duration: 0.6 }} className="mb-12">
-            <BalanceCheck
-              value={balance}
-              onChange={setBalance}
-              picked={typeList}
-              onSuggest={(t) => { if (!typeList.includes(t)) toggleType(t); }}
-            />
-          </motion.div>
-        )}
-
-        {/* 고객과 같이 보는 골격 차트 (2WAY 신규) */}
-        {showChart && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2, duration: 0.6 }} className="mb-12">
             <SkeletonBoard types={typeList} points={points} onPick={toggleType} onPoint={togglePoint} />
           </motion.div>
         )}
@@ -181,6 +169,18 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
               type={selectedType as BodyType}
               value={silhouetteId}
               onChange={(id) => setSilhouette({ of: selectedType, id })}
+            />
+          </motion.div>
+        )}
+
+        {/* 밸런스 체크 — 골격 카드·실루엣 다음. 부위별 사진을 골라 타입을 확인한다 (Canva 골격 차트의 밸런스 분석) */}
+        {showChart && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2, duration: 0.6 }} className="mb-12">
+            <BalanceCheck
+              value={balance}
+              onChange={setBalance}
+              picked={typeList}
+              onSuggest={(t) => { if (!typeList.includes(t)) toggleType(t); }}
             />
           </motion.div>
         )}
@@ -348,7 +348,7 @@ function SkeletonBoard({ types, points, onPick, onPoint }: {
   onPick: (id: string) => void; onPoint: (id: string, pt: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-6 bg-[#F5F5F5] p-4 pt-6">
+    <div className="grid grid-cols-3 gap-1.5 sm:gap-2 bg-[#F5F5F5] p-1.5 sm:p-2 pt-4 sm:pt-4">
       {SKELETON_ORDER.map((id) => {
         const b = SKELETON_BOARD[id];
         const active = types.includes(id);
@@ -360,30 +360,31 @@ function SkeletonBoard({ types, points, onPick, onPoint }: {
             onClick={() => onPick(id)}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(id); } }}
             aria-pressed={active}
-            className="relative cursor-pointer text-left bg-white p-4 flex flex-col transition-all duration-300"
+            className="relative cursor-pointer text-left bg-white p-1.5 sm:p-2.5 flex flex-col transition-all duration-300"
             style={{
               opacity: types.length && !active ? 0.7 : 1,
               boxShadow: active ? 'inset 0 0 0 3px #111111' : 'inset 0 0 0 1px #E3E3E3',
             }}
           >
             {active && (
-              <span className="absolute -top-3 left-4 px-3 py-1 rounded-full bg-[#111111] text-white text-[12px] font-semibold">✓ 선택</span>
+              <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#111111] text-white text-[12px] font-semibold whitespace-nowrap">✓ 선택</span>
             )}
-            <div className="text-center">
-              <span className="text-[24px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
+            <div className="text-center pt-1.5">
+              <span className="text-[15px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
             </div>
-            {/* 체형 3D 사진(앞모습) — 사진이 없으면 선 그림 실루엣 */}
+            {/* 체형 3D 사진(앞모습) — 사진이 없으면 선 그림 실루엣.
+                원본은 3:4 에 양옆 흰 여백이 넓어서, 1:2 칸에 가운데만 보이게 잘라 몸을 크게 비교한다 */}
             <div
-              className="skeleton-photo mt-4 aspect-[3/4] flex items-center justify-center overflow-hidden"
+              className="skeleton-photo mt-2 aspect-[1/2] flex items-center justify-center overflow-hidden"
               style={{ background: b.tint }}
             >
-              {/* 사진이 3:4 칸을 꽉 채우게 (선 그림 svg 는 원래 크기대로) */}
+              {/* 사진이 칸을 꽉 채우게 (선 그림 svg 는 원래 크기대로) */}
               <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; }'}</style>
               <AssetImage src={bodyAsset.type(id)} alt={`${b.ko} 체형`} width={300} height={400}>
                 <Silhouette id={id} accent={b.accent} />
               </AssetImage>
             </div>
-            <dl className="mt-4 space-y-2 text-[13px] leading-[1.5] text-center break-keep">
+            <dl className="mt-3 space-y-2 text-[12px] sm:text-[13px] leading-[1.5] text-center break-keep">
               <div>
                 <dt className="text-[11px] tracking-[0.14em] text-[#999999]">특징</dt>
                 <dd className="text-[#444444]">{b.feature}</dd>
@@ -393,7 +394,7 @@ function SkeletonBoard({ types, points, onPick, onPoint }: {
                 <dd className="text-[#444444]">{b.hair}</dd>
               </div>
             </dl>
-            <div className="mt-auto pt-4 flex flex-wrap items-center justify-center gap-2">
+            <div className="mt-auto pt-3 flex flex-wrap items-center justify-center gap-1.5">
               {b.points.map((pt) => (
                 <PointPill key={pt} label={pt} on={active && (points[id] ?? []).includes(pt)} onClick={() => onPoint(id, pt)} />
               ))}
