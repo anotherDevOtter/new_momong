@@ -425,9 +425,11 @@ function SkeletonViewer({ selected, onPick }: { selected: string; onPick: (id: s
               key={id}
               role="button"
               tabIndex={0}
-              onClick={() => onPick(id)}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(id); } }}
+              // 누르면 그 타입 선택 + 앞·옆·뒤 펼침. 같은 카드를 다시 누르면 펼침만 접는다(선택은 유지)
+              onClick={() => { onPick(id); setOpen(on ? null : id); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(id); setOpen(on ? null : id); } }}
               aria-pressed={picked}
+              aria-expanded={on}
               className="relative cursor-pointer bg-white p-1.5 sm:p-2.5 flex flex-col text-left transition-all duration-300"
               style={{
                 boxShadow: picked ? 'inset 0 0 0 1.5px #111111' : 'inset 0 0 0 1px #E3E3E3',
@@ -440,26 +442,10 @@ function SkeletonViewer({ selected, onPick }: { selected: string; onPick: (id: s
               <div className="text-center pt-3.5">
                 <span className="text-[15px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
               </div>
-              <div className="skeleton-photo relative mt-2 flex items-center justify-center overflow-hidden" style={{ background: b.tint, aspectRatio: '2 / 5' }}>
+              <div className="skeleton-photo mt-2 flex items-center justify-center overflow-hidden" style={{ background: b.tint, aspectRatio: '2 / 5' }}>
                 <AssetImage src={bodyAsset.type(id)} alt={`${b.ko} 체형`} width={300} height={400}>
                   <Silhouette id={id} accent={b.accent} />
                 </AssetImage>
-                {/* 앞 · 옆 · 뒤 보기 — 글 대신 사진 모서리의 작은 360° 아이콘 */}
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setOpen(on ? null : id); }}
-                  aria-expanded={on}
-                  aria-label={on ? `${b.name} 앞·옆·뒤 접기` : `${b.name} 앞·옆·뒤 보기`}
-                  title="앞 · 옆 · 뒤"
-                  className={`absolute bottom-1.5 right-1.5 w-7 h-7 rounded-full flex items-center justify-center border transition-colors ${
-                    on ? 'bg-[#111111] border-[#111111] text-white' : 'bg-white/90 border-[#DDDDDD] text-[#777777] hover:border-[#111111] hover:text-[#111111]'
-                  }`}
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M20 12a8 8 0 1 1-2.34-5.66" />
-                    <path d="M20 4v4h-4" />
-                  </svg>
-                </button>
               </div>
             </div>
           );
