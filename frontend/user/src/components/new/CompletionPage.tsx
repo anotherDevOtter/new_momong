@@ -100,25 +100,27 @@ export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, c
             PDF 다운로드
           </button>
 
-          {/* 링크 공유 버튼 */}
-          <button
-            onClick={onShareLink}
-            className={`w-full ${btnSecondary}`}
-          >
-            <Share2 className="w-4 h-4" strokeWidth={1.5} />
-            링크 공유
-          </button>
-
-          {/* 수정하기 — 시술 후 사진은 상담이 끝난 뒤에 찍으므로 돌아가서 올릴 수 있어야 한다 */}
-          {onEdit && (
+          {/* 링크 공유 · 수정하기 — 한 줄에 반씩. 수정하기가 없으면 링크 공유가 한 줄을 다 쓴다 */}
+          <div className="flex gap-3">
             <button
-              onClick={onEdit}
-              className={`w-full ${btnSecondary}`}
+              onClick={onShareLink}
+              className={`flex-1 ${btnSecondary}`}
             >
-              <PenLine className="w-4 h-4" strokeWidth={1.5} />
-              수정하기 · 시술 사진 추가
+              <Share2 className="w-4 h-4" strokeWidth={1.5} />
+              링크 공유
             </button>
-          )}
+
+            {/* 수정하기 — 시술 후 사진은 상담이 끝난 뒤에 찍으므로 돌아가서 올릴 수 있어야 한다 */}
+            {onEdit && (
+              <button
+                onClick={onEdit}
+                className={`flex-1 ${btnSecondary}`}
+              >
+                <PenLine className="w-4 h-4" strokeWidth={1.5} />
+                수정하기
+              </button>
+            )}
+          </div>
 
           {/* 홈으로 이동 버튼 */}
           <button
