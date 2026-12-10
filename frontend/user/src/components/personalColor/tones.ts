@@ -429,28 +429,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/spring-bright/style-0.jpg",
-        "dot": "#B02A30",
-        "label": "레드 크롭 카디건"
+        "dot": "#D24E55",
+        "label": "레드 카디건"
       },
       {
         "src": "/personal-color/spring-bright/style-1.jpg",
-        "dot": "#F27A1A",
-        "label": "오렌지 카디건"
+        "dot": "#D25E33",
+        "label": "오렌지 니트"
       },
       {
         "src": "/personal-color/spring-bright/style-2.jpg",
-        "dot": "#F2DC92",
-        "label": "옐로 카디건"
+        "dot": "#F2D872",
+        "label": "옐로 니트"
       },
       {
         "src": "/personal-color/spring-bright/style-3.jpg",
-        "dot": "#3E8A2E",
-        "label": "그린 니트 카디건"
+        "dot": "#5D894E",
+        "label": "그린 카디건"
       },
       {
         "src": "/personal-color/spring-bright/style-4.jpg",
-        "dot": "#2442C8",
-        "label": "코발트 니트 카디건"
+        "dot": "#3B4FBF",
+        "label": "코발트 카디건"
       }
     ],
     "tip": "포인트 컬러 1개 + 네이비·블랙·화이트 베이스. 원색은 상의(얼굴 가까이)에 두세요.",
@@ -1444,8 +1444,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/winter-bright/style-1.jpg",
-        "dot": "#1E5A32",
-        "label": "그린 울 코트"
+        "dot": "#2A3E2E",
+        "label": "그린 롱코트"
       },
       {
         "src": "/personal-color/winter-bright/style-2.jpg",
