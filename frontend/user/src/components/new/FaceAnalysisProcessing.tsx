@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { Lock, Check } from 'lucide-react';
 import { useFaceLandmarks, type LandmarkPoint } from './useFaceLandmarks';
-import { baseGuide, GuideScale } from './faceGuides';
 
 interface FaceAnalysisProcessingProps {
   /** 방금 찍은 얼굴 사진. 없으면(개발용 건너뛰기 등) 빈 칸에 단계만 진행된다 */
@@ -18,6 +17,20 @@ const STEPS = ['위치 찾기', '비율 계산', '타입 정하기'];
 /** 마지막 단계가 끝난 뒤 다음 화면으로 넘어가기 전 잠깐 멈춤 */
 const HOLD_MS = 600;
 const TOTAL_MS = STEP_MS * STEPS.length;
+
+/**
+ * 얼굴 위에 찍을 점 (MediaPipe 468점 번호). 시안 C′ 와 같은 12점:
+ * 눈썹 2 · 눈 2 · 코끝 · 입꼬리 2 · 광대 2 · 턱 2 · 턱끝
+ */
+const DOTS = [105, 334, 159, 386, 1, 61, 291, 234, 454, 172, 397, 152];
+/** 점을 잇는 선 */
+const LINES: number[][] = [
+  [105, 334],
+  [159, 386],
+  [159, 1, 386],
+  [61, 0, 291],
+  [234, 172, 152, 397, 454],
+];
 
 /**
  * 분석 중 화면 (1WAY 신규 코스).
@@ -159,33 +172,41 @@ export function FaceAnalysisProcessing({ facePhotoUrl, onComplete }: FaceAnalysi
   );
 }
 
-/**
- * 얼굴 그물망 — 이목구비 분석 화면과 같은 그물(baseGuide)을 같은 모양·같은 등장 모션으로 그린다.
- * 사진과 같은 비율의 좌표계에 그려 object-cover 로 잘린 사진과 겹치게 한다.
- */
+/** 얼굴 점·선. 사진과 같은 비율의 좌표계에 그려 object-cover 로 잘린 사진과 겹치게 한다 */
 function FaceMarks({ points, w, h }: { points: LandmarkPoint[]; w: number; h: number }) {
-  const ref = useRef<SVGSVGElement>(null);
-  // 화면에 보이는 크기 — 선 굵기·점 크기를 이목구비 분석 화면과 같은 기준(640px = 1)으로 맞춘다
-  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const update = () => setBox({ w: el.clientWidth, h: el.clientHeight });
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  // object-cover(slice) 는 사진을 더 많이 키우는 쪽에 맞춘다 → 화면 1px 가 사진 몇 px 인지
-  const shown = box ? Math.max(box.w / w, box.h / h) : 1;
-  const u = box ? Math.min(Math.max(box.w / 640, 0.35), 1.4) : 1;
+  const at = (i: number) => ({ x: points[i].x * w, y: points[i].y * h });
+  const r = Math.max(w, h) / 160;
   return (
-    <svg ref={ref} className="absolute inset-0 w-full h-full pointer-events-none" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid slice">
-      {box && (
-        <GuideScale.Provider value={{ u, k: 1 / shown }}>
-          <g style={{ filter: 'drop-shadow(0 0 1.5px rgba(255,255,255,0.75))' }}>{baseGuide(points, w, h)}</g>
-        </GuideScale.Provider>
-      )}
+    <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid slice">
+      {LINES.map((ids, li) => (
+        <motion.polyline
+          key={li}
+          points={ids.map((i) => { const p = at(i); return `${p.x},${p.y}`; }).join(' ')}
+          fill="none"
+          stroke="rgba(255,255,255,.8)"
+          strokeWidth={1.2}
+          vectorEffect="non-scaling-stroke"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 1.2, delay: 1 + li * 0.25, ease: 'easeOut' }}
+        />
+      ))}
+      {DOTS.map((i, k) => {
+        const p = at(i);
+        return (
+          <motion.circle
+            key={i}
+            cx={p.x}
+            cy={p.y}
+            r={r}
+            fill="#FFFFFF"
+            initial={{ opacity: 0, scale: 0 }}
+            animate={{ opacity: 1, scale: 1 }}
+            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+            transition={{ type: 'spring', stiffness: 500, damping: 16, delay: 0.2 + k * 0.08 }}
+          />
+        );
+      })}
     </svg>
   );
 }
