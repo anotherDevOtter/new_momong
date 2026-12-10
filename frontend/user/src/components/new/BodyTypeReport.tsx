@@ -90,6 +90,7 @@ export function BalanceCheck({
       </div>
       <p className="text-[13px] text-[#888888] mb-5">부위마다 가장 가까운 그림을 고르면 체형이 정리됩니다.</p>
 
+      <style>{'.balance-fill img, .balance-fill svg { width: 100% !important; height: 100% !important; display: block; }'}</style>
       <div className="border-t border-[#111111]">
         {BALANCE_ITEMS.map((item) => (
           <div key={item.key} className="grid grid-cols-[44px_1fr] sm:grid-cols-[64px_1fr] items-center gap-2 sm:gap-3 py-3 border-b border-[#EEEEEE]">
@@ -103,13 +104,16 @@ export function BalanceCheck({
                     type="button"
                     onClick={() => choose(item.key, t)}
                     aria-pressed={on}
-                    className={`flex flex-col items-center gap-2 px-1.5 pt-3 pb-2.5 border transition-colors ${
+                    className={`flex flex-col items-stretch overflow-hidden border transition-colors ${
                       // 고른 칸 — 검정으로 꽉 채우면 화면이 무거워서 밝은 회색 박스 + 검정 테두리로 표시한다
                       on ? 'bg-[#EEEEEE] border-[#111111]' : 'bg-white border-[#E5E5E5] hover:border-[#111111]'
                     }`}
                   >
-                    <BalanceIcon part={item.key} type={t} size={64} />
-                    <span className={`text-[12.5px] leading-snug text-center ${on ? 'text-[#111111] font-semibold' : 'text-[#555555]'}`}>
+                    {/* 사진이 칸 너비를 꽉 채운다 — 넓은 화면에서도 양옆 여백이 생기지 않게 */}
+                    <div className="balance-fill aspect-square w-full overflow-hidden">
+                      <BalanceIcon part={item.key} type={t} size={240} />
+                    </div>
+                    <span className={`px-1.5 py-2 text-[12.5px] leading-snug text-center ${on ? 'text-[#111111] font-semibold' : 'text-[#555555]'}`}>
                       {item.options[t]}
                     </span>
                   </button>
