@@ -454,7 +454,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                 }}
                 className={pendingItems.length ? btnSecondarySm : btnPrimarySm}
                 title={pendingItems.length ? `아직 값이 없는 항목: ${pendingItems.map(i => i.title).join(', ')}` : ''}>
-                {pendingItems.length ? `미측정 ${pendingItems.length}개 남음 →` : '결과 도출 →'}
+                {pendingItems.length ? `미측정 ${pendingItems.length}개 남음 →` : '결과보기 →'}
               </button>
 
               {/* 남은 항목을 한 번에 확정 — 항목마다 '측정 완료' 를 누르는 게 번거롭다는 요청.
