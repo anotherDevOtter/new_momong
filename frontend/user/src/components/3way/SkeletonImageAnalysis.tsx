@@ -405,93 +405,73 @@ function SkeletonDetail({ type, points, onPoint, silhouette, onSilhouette }: {
 const typeView = (id: SkeletonKey, view: 'side' | 'back') => `/new/body/type-${id}-${view}.webp`;
 
 /**
- * 화면 맨 위 — 두 장이 옆으로 이어진 사진 묶음.
- *   1장: 세 타입 앞모습 나란히. 내 타입을 누르면 선택되고 2장으로 옆으로 밀린다.
- *   2장: 고른 타입 하나의 앞 · 옆 · 뒤 모습. 왼쪽 ‹ 를 누르면 1장으로 돌아온다.
+ * 화면 맨 위 — 세 타입 사진 나란히.
+ * 내 타입을 누르면 그 자리에서 그 카드가 넓어지며 앞 · 옆 · 뒤 3장이 펼쳐지고,
+ * 나머지 두 카드는 좁아진다(누르면 그 타입으로 바뀜). 펼친 카드를 다시 누르면 원래대로.
  */
 function SkeletonViewer({ selected, onPick }: { selected: string; onPick: (id: string) => void }) {
-  const [detail, setDetail] = useState<SkeletonKey | null>(null);
-  const d = detail ? SKELETON_BOARD[detail] : null;
-  const photo = (src: string, alt: string, tint: string, fallback: React.ReactNode) => (
-    <div className="skeleton-photo flex items-center justify-center overflow-hidden" style={{ background: tint, aspectRatio: '2 / 5' }}>
-      <AssetImage src={src} alt={alt} width={300} height={400}>{fallback}</AssetImage>
-    </div>
-  );
+  const [open, setOpen] = useState<SkeletonKey | null>(null);
+  // 사진 높이 — 세 칸이 같은 너비일 때의 2:5 높이를 그대로 써서, 펼쳐도 묶음 높이가 변하지 않게
+  const photoH = 'calc((min(100vw - 64px, 480px) - 28px) / 3 * 2.5)';
+  const click = (id: SkeletonKey) => { onPick(id); setOpen(open === id ? null : id); };
   return (
-    <div className="relative mx-auto" style={{ maxWidth: 480 }}>
-      <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; }'}</style>
-      <div className="overflow-hidden bg-[#F5F5F5]">
-        <motion.div
-          className="flex"
-          style={{ width: '200%' }}
-          animate={{ x: detail ? '-50%' : '0%' }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {/* 1장 — 세 타입 앞모습 */}
-          <div className="w-1/2 p-1.5 sm:p-2" aria-hidden={!!detail}>
-            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-              {SKELETON_ORDER.map((id) => {
-                const b = SKELETON_BOARD[id];
-                const picked = selected === id;
-                return (
-                  <div
-                    key={id}
-                    role="button"
-                    tabIndex={detail ? -1 : 0}
-                    onClick={() => { onPick(id); setDetail(id); }}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(id); setDetail(id); } }}
-                    aria-pressed={picked}
-                    className="cursor-pointer bg-white p-1.5 sm:p-2.5 flex flex-col text-left transition-all duration-300"
-                    style={{
-                      boxShadow: picked ? 'inset 0 0 0 1.5px #111111' : 'inset 0 0 0 1px #E3E3E3',
-                      opacity: selected && !picked ? 0.7 : 1,
-                    }}
-                  >
-                    <div className="text-center pt-3.5">
-                      <span className="text-[15px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
-                    </div>
-                    <div className="mt-2">
-                      {photo(bodyAsset.type(id), `${b.ko} 체형`, b.tint, <Silhouette id={id} accent={b.accent} />)}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 2장 — 고른 타입의 앞 · 옆 · 뒤 */}
-          <div className="w-1/2 p-1.5 sm:p-2" aria-hidden={!detail}>
-            {detail && d && (
-              <div className="bg-white p-1.5 sm:p-2.5" style={{ boxShadow: 'inset 0 0 0 1.5px #111111' }}>
-                <div className="relative text-center pt-3.5">
-                  <button
-                    type="button"
-                    onClick={() => setDetail(null)}
-                    aria-label="세 타입 비교로 돌아가기"
-                    className="absolute left-0 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-[#999999] hover:text-[#111111]"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
-                  </button>
-                  <span className="text-[15px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: d.accent }}>{d.name}</span>
-                </div>
-                <div className="mt-2 grid grid-cols-3 gap-1.5 sm:gap-2">
-                  {([
-                    { key: 'front', label: 'FRONT', src: bodyAsset.type(detail) },
-                    { key: 'side', label: 'SIDE', src: typeView(detail, 'side') },
-                    { key: 'back', label: 'BACK', src: typeView(detail, 'back') },
-                  ] as const).map((v) => (
-                    <div key={v.key} className="flex flex-col items-center">
-                      <div className="w-full">
-                        {photo(v.src, `${d.ko} 체형 ${v.label}`, d.tint, v.key === 'front' ? <Silhouette id={detail} accent={d.accent} /> : null)}
-                      </div>
-                      <span className="mt-1.5 text-[10px] tracking-[0.2em] text-[#999999]">{v.label}</span>
-                    </div>
-                  ))}
-                </div>
+    <div className="mx-auto" style={{ maxWidth: 480 }}>
+      <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; object-fit: cover; }'}</style>
+      <div className="flex gap-1.5 sm:gap-2 bg-[#F5F5F5] p-1.5 sm:p-2">
+        {SKELETON_ORDER.map((id) => {
+          const b = SKELETON_BOARD[id];
+          const picked = selected === id;
+          const wide = open === id;
+          const views = wide
+            ? ([
+                { key: 'front', label: 'FRONT', src: bodyAsset.type(id) },
+                { key: 'side', label: 'SIDE', src: typeView(id, 'side') },
+                { key: 'back', label: 'BACK', src: typeView(id, 'back') },
+              ] as const)
+            : ([{ key: 'front', label: '', src: bodyAsset.type(id) }] as const);
+          return (
+            <div
+              key={id}
+              role="button"
+              tabIndex={0}
+              onClick={() => click(id)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(id); } }}
+              aria-pressed={picked}
+              aria-expanded={wide}
+              className="min-w-0 cursor-pointer bg-white p-1.5 sm:p-2.5 flex flex-col transition-[flex-grow,opacity,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                flexGrow: open ? (wide ? 3 : 0.55) : 1,
+                flexBasis: 0,
+                boxShadow: picked ? 'inset 0 0 0 1.5px #111111' : 'inset 0 0 0 1px #E3E3E3',
+                opacity: selected && !picked ? 0.7 : 1,
+              }}
+            >
+              <div className="text-center pt-3.5 overflow-hidden whitespace-nowrap">
+                <span className="text-[15px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>
+                  {open && !wide ? b.name.slice(0, 1) : b.name}
+                </span>
               </div>
-            )}
-          </div>
-        </motion.div>
+              <div className="mt-2 flex gap-1">
+                {views.map((v) => (
+                  <motion.div
+                    key={v.key}
+                    initial={v.key === 'front' ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.35, delay: v.key === 'front' ? 0 : 0.15 }}
+                    className="flex-1 min-w-0 flex flex-col items-center"
+                  >
+                    <div className="skeleton-photo w-full flex items-center justify-center overflow-hidden" style={{ background: b.tint, height: photoH }}>
+                      <AssetImage src={v.src} alt={`${b.ko} 체형 ${v.label}`} width={300} height={400}>
+                        {v.key === 'front' ? <Silhouette id={id} accent={b.accent} /> : null}
+                      </AssetImage>
+                    </div>
+                    {wide && <span className="mt-1.5 text-[10px] tracking-[0.2em] text-[#999999]">{v.label}</span>}
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
