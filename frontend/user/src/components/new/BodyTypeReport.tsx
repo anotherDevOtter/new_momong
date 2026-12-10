@@ -95,8 +95,9 @@ export function BalanceCheck({
   const suggested = suggestType(value);
   // 사진 높이 — 6줄(부위)이 세로 한 줄로 한 화면에 다 들어오게 화면 높이에 맞춘다 (가로는 사진 비율대로)
   const photoH = 'clamp(56px, calc((100svh - 200px) / 6 - 30px), 160px)';
-  // 칸 가로폭 — 가장 넓은 골반(앞+옆, 100:58)에 모든 부위를 맞춘다. 좁은 사진은 칸 가운데에 (사진 바탕이 흰색)
-  const cellW = `calc(${photoH} * 100 / 58)`;
+  // 칸 가로폭 — 다리(앞+옆, 5:4)에 모든 부위를 맞춘다. 좁은 사진은 칸 가운데에 (사진 바탕이 흰색),
+  // 더 넓은 골반은 칸 폭에 맞춰 조금 낮아진다
+  const cellW = `calc(${photoH} * 5 / 4)`;
   const votes = tally(value);
 
   return (
@@ -151,7 +152,7 @@ export function BalanceCheck({
                         );
                       }
                       return (
-                        <div className={`flex ${lay.box}`} style={{ height: photoH }}>
+                        <div className={`flex w-full ${lay.box}`}>
                           <div className={`balance-fill h-full overflow-hidden ${lay.front}`}>
                             <BalanceIcon part={item.key} type={t} size={240} />
                           </div>
