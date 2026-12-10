@@ -140,7 +140,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
                 const on = metal === m.id;
                 return (
                   <button key={m.id} type="button" onClick={() => setMetal(on ? null : m.id)} className="flex items-center gap-2.5 h-11">
-                    <span className={`rounded-full p-[3px] border-[1.5px] transition-colors ${on ? 'border-[#111111]' : 'border-transparent'}`}>
+                    <span className={`rounded-full p-[3px] border transition-colors ${on ? 'border-[#111111]' : 'border-transparent'}`}>
                       <span className="block w-8 h-8 rounded-full" style={{ background: m.bg, boxShadow: METAL_SHADOW }} />
                     </span>
                     <span className={`text-[13px] tracking-[0.14em] transition-colors ${on ? 'text-[#111111] font-semibold' : 'text-[#AAAAAA]'}`}>{m.label}</span>
@@ -193,7 +193,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
               >
                 <div className="relative bg-[#EDEDED]" style={{ aspectRatio: '3 / 4' }}>
                   <img src={`/personal-color/models/${isMale ? 'male/' : ''}${s.id}.jpg`} alt={`${s.en} 모델`} className="w-full h-full object-cover" />
-                  <span className={`absolute inset-0 border-2 transition-colors ${on ? 'border-[#111111]' : 'border-transparent'}`} />
+                  <span className={`absolute inset-0 border transition-colors ${on ? 'border-[#111111]' : 'border-transparent'}`} />
                 </div>
                 <p className="text-[13px] font-medium tracking-[0.16em] text-[#111111] mt-2.5">{s.en}</p>
                 <p className="text-[11px] text-[#999999]">{s.ko}</p>
