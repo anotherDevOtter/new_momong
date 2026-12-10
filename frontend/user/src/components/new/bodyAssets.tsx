@@ -29,6 +29,8 @@ export const bodyAsset = {
   balance: (part: BalanceKey, t: BodyType) => `${BASE}/balance-${part}-${t}.webp`,
   /** 밸런스 체크 옆모습 사진 — 골반·다리만 앞모습 아래에 같이 보여준다 (240×240) */
   balanceSide: (part: BalanceKey, t: BodyType) => `${BASE}/balance-${part}-side-${t}.webp`,
+  /** 밸런스 체크 몸 중심 — 코~정강이로 자른 세로 사진 (360×600). 리포트 작은 아이콘은 기존 정사각형 그대로 */
+  balanceCenterCrop: (t: BodyType) => `${BASE}/balance-center-crop-${t}.webp`,
   silhouette: (id: SilhouetteId) => `${BASE}/sil-${id.toLowerCase()}.webp`,
   fabric: (name: string) => (FABRIC_SLUG[name] ? `${BASE}/fabric-${FABRIC_SLUG[name]}.webp` : null),
 };

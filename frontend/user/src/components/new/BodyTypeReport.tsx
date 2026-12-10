@@ -126,6 +126,16 @@ export function BalanceCheck({
                     {/* 골반·다리는 앞모습만으로 엉덩이 높이·다리 라인이 잘 안 보여 옆모습을 오른쪽에 나란히 */}
                     {(() => {
                       const lay = SIDE_LAYOUT[item.key];
+                      // 몸 중심은 전신 사진 양옆·위아래 여백이 커서 코~정강이로 자른 세로 사진(3:5)을 쓴다
+                      if (item.key === 'center') {
+                        return (
+                          <div className="balance-fill aspect-[3/5] w-full overflow-hidden">
+                            <AssetImage src={bodyAsset.balanceCenterCrop(t)} alt="" width={360} height={600}>
+                              <BalanceIcon part={item.key} type={t} size={240} />
+                            </AssetImage>
+                          </div>
+                        );
+                      }
                       if (!lay) {
                         return (
                           <div className="balance-fill aspect-square w-full overflow-hidden">
