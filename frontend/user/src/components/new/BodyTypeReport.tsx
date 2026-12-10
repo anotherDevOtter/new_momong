@@ -397,6 +397,9 @@ function BestWorst({ best, worst, bestNote, worstNote, render, tiles }: {
   // 아이템 칸 — 누르면 아래 보기 칸에 크게. best 다음 worst 순서로 이전/다음 넘김
   const all = [...best.map((n) => ({ n, good: true })), ...worst.map((n) => ({ n, good: false }))];
   const [sel, setSel] = React.useState<number | null>(null);
+  const viewRef = React.useRef<HTMLDivElement>(null);
+  // 고르면 보기 칸이 화면 밖일 때만 살짝 내려 준다 (모바일에서 카드 아래에 있음)
+  React.useEffect(() => { if (sel !== null) viewRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [sel]);
   const col = (items: string[], note: string | undefined, good: boolean) => (
     <div style={{ border: `1px solid ${good ? G1 : G8}`, borderRadius: 4, padding: '18px 20px', background: good ? '#FFFFFF' : G9 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 12 }}>
@@ -455,7 +458,7 @@ function BestWorst({ best, worst, bestNote, worstNote, render, tiles }: {
         <p data-html2canvas-ignore style={{ fontSize: 11.5, color: G4, marginTop: 10 }}>아이템을 누르면 크게 볼 수 있어요</p>
       )}
       {tiles && cur && (
-        <div className="grid grid-cols-1 sm:grid-cols-[220px_1fr]" style={{ gap: 20, marginTop: 12, border: `1px solid ${cur.good ? G1 : G8}`, borderRadius: 4, padding: 20, alignItems: 'center' }}>
+        <div ref={viewRef} className="grid grid-cols-1 sm:grid-cols-[220px_1fr]" style={{ gap: 20, marginTop: 12, border: `1px solid ${cur.good ? G1 : G8}`, borderRadius: 4, padding: 20, alignItems: 'center' }}>
           <div style={{ background: G9, height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
             <ItemIcon name={cur.n} size={160} color={cur.good ? G1 : G4} />
             {!cur.good && <span style={{ position: 'absolute', right: 14, top: 10, fontSize: 22, color: G3 }}>×</span>}
