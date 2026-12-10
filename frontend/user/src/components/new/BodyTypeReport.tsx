@@ -399,6 +399,10 @@ function SilhouetteRow({ data }: { data: BodyTypeData }) {
               <SilhouetteShape id={sh.id} active={on} size={240} />
               <p style={{ fontSize: 13, fontWeight: picked ? 600 : 400, color: on ? G1 : G5, marginTop: 4 }}>{sh.label}</p>
               <p style={{ fontSize: 11, color: on ? G4 : G6, marginTop: -4 }}>{sh.shape}</p>
+              {/* 실루엣별 특징 — 고르지 않은 것도 읽을 수 있게 연하게만 */}
+              <p style={{ fontSize: 12, lineHeight: 1.65, color: picked ? G1 : on ? G3 : G4, marginTop: 6, padding: '10px 4px 0', borderTop: `1px solid ${G8}`, alignSelf: 'stretch', textAlign: 'center', wordBreak: 'keep-all' }}>
+                {sh.desc}
+              </p>
             </div>
           );
         })}
@@ -407,7 +411,7 @@ function SilhouetteRow({ data }: { data: BodyTypeData }) {
         <div style={{ background: G9, padding: '14px 18px 16px', marginTop: 14 }}>
           <b style={{ fontSize: 12.5, color: G1 }}>CELEB</b>
           <span style={{ fontSize: 12, color: G4 }}>&nbsp;&nbsp;{sel.label} 실루엣의 대표 연예인</span>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${CELEB_PHOTOS[sel.id]}, 1fr)`, gap: 8, marginTop: 12, maxWidth: `${(CELEB_PHOTOS[sel.id] ?? 4) * 25}%` }}>
             {sel.celebs.slice(0, CELEB_PHOTOS[sel.id]).map((name, i) => (
               <div key={name}>
                 <div style={{ aspectRatio: '3 / 4', overflow: 'hidden', borderRadius: 2, background: '#FFFFFF' }}>
