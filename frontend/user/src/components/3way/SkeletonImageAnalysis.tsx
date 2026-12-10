@@ -356,28 +356,7 @@ function SkeletonBoard({ types, points, onPick, onPoint, compact = false }: {
   /** 화면 맨 위 보기용 — 이름과 사진만, 누를 수 없다 */
   compact?: boolean;
 }) {
-  if (compact) {
-    return (
-      <div className="grid grid-cols-3 gap-1.5 sm:gap-2 bg-[#F5F5F5] p-1.5 sm:p-2">
-        {SKELETON_ORDER.map((id) => {
-          const b = SKELETON_BOARD[id];
-          return (
-            <div key={id} className="bg-white p-1.5 sm:p-2.5 flex flex-col" style={{ boxShadow: 'inset 0 0 0 1px #E3E3E3' }}>
-              <div className="text-center pt-3.5">
-                <span className="text-[15px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
-              </div>
-              <div className="skeleton-photo mt-2 flex items-center justify-center overflow-hidden" style={{ background: b.tint, aspectRatio: '5 / 9' }}>
-                <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; }'}</style>
-                <AssetImage src={bodyAsset.type(id)} alt={`${b.ko} 체형`} width={300} height={400}>
-                  <Silhouette id={id} accent={b.accent} />
-                </AssetImage>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
+  if (compact) return <SkeletonViewer />;
   return (
     <div className="grid grid-cols-3 gap-1.5 sm:gap-2 bg-[#F5F5F5] p-1.5 sm:p-2 pt-4 sm:pt-4">
       {SKELETON_ORDER.map((id) => {
@@ -433,6 +412,88 @@ function SkeletonBoard({ types, points, onPick, onPoint, compact = false }: {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** 같은 몸의 옆·뒷모습 — 앞모습(bodyAsset.type)과 같은 크기·위치 (900×1200) */
+const typeView = (id: SkeletonKey, view: 'side' | 'back') => `/new/body/type-${id}-${view}.webp`;
+
+/**
+ * 화면 맨 위 — 세 타입 사진만 크게 나란히.
+ * 카드를 누르면 그 타입의 앞 · 옆 · 뒤 모습을 아래에 펼쳐 비교한다 (한 번 더 누르면 접힘).
+ * 여기서 누르는 건 '보기' 이고, 타입 선택은 밸런스 체크 아래 카드에서 한다.
+ */
+function SkeletonViewer() {
+  const [open, setOpen] = useState<SkeletonKey | null>(null);
+  const cur = open ? SKELETON_BOARD[open] : null;
+  return (
+    <div className="bg-[#F5F5F5] p-1.5 sm:p-2">
+      <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; }'}</style>
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+        {SKELETON_ORDER.map((id) => {
+          const b = SKELETON_BOARD[id];
+          const on = open === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setOpen(on ? null : id)}
+              aria-expanded={on}
+              className="bg-white p-1.5 sm:p-2.5 flex flex-col text-left transition-all duration-300"
+              style={{
+                boxShadow: on ? 'inset 0 0 0 1.5px #111111' : 'inset 0 0 0 1px #E3E3E3',
+                opacity: open && !on ? 0.7 : 1,
+              }}
+            >
+              <div className="text-center pt-3.5">
+                <span className="text-[15px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
+              </div>
+              <div className="skeleton-photo mt-2 flex items-center justify-center overflow-hidden" style={{ background: b.tint, aspectRatio: '5 / 9' }}>
+                <AssetImage src={bodyAsset.type(id)} alt={`${b.ko} 체형`} width={300} height={400}>
+                  <Silhouette id={id} accent={b.accent} />
+                </AssetImage>
+              </div>
+              <span className="mt-2 mb-1 text-center text-[11px] tracking-[0.14em] text-[#999999]">
+                {on ? '접기 ▲' : '앞 · 옆 · 뒤 보기 ▼'}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 앞 · 옆 · 뒤 비교 — 누른 타입 하나를 크게 */}
+      {open && cur && (
+        <motion.div
+          key={open}
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="mt-1.5 sm:mt-2 bg-white p-3 sm:p-5"
+          style={{ boxShadow: 'inset 0 0 0 1px #E3E3E3' }}
+        >
+          <div className="flex items-baseline justify-center gap-2 mb-3">
+            <span className="text-[18px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: cur.accent }}>{cur.name}</span>
+            <span className="text-[12px] text-[#999999]">앞 · 옆 · 뒤</span>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+            {([
+              { key: 'front', label: 'FRONT', src: bodyAsset.type(open) },
+              { key: 'side', label: 'SIDE', src: typeView(open, 'side') },
+              { key: 'back', label: 'BACK', src: typeView(open, 'back') },
+            ] as const).map((v) => (
+              <div key={v.key} className="flex flex-col items-center">
+                <div className="skeleton-photo w-full flex items-center justify-center overflow-hidden" style={{ background: cur.tint, aspectRatio: '5 / 9' }}>
+                  <AssetImage src={v.src} alt={`${cur.ko} 체형 ${v.label}`} width={300} height={400}>
+                    {v.key === 'front' ? <Silhouette id={open} accent={cur.accent} /> : null}
+                  </AssetImage>
+                </div>
+                <span className="mt-2 text-[10px] tracking-[0.2em] text-[#999999]">{v.label}</span>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      )}
     </div>
   );
 }
