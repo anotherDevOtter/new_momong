@@ -879,8 +879,8 @@ export function NextDirection({
 
               {/* 6개월 주기 — 점 타임라인. 방문이 많으면 옆으로 밀어 본다 */}
               <div style={{ marginTop: 22, overflowX: 'auto' }}>
-                <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', minWidth: (cycleEvents.length + 1) * 88 }}>
-                  <div style={{ position: 'absolute', left: 44, right: 44, top: 6, height: 1, background: LINE }} />
+                <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ position: 'absolute', left: 32, right: 32, top: 6, height: 1, background: LINE }} />
                   {[
                     { key: 'today', month: '오늘', text: todayServices.map(k => SERVICE_KO[k]).join(' · '), now: true },
                     ...cycleEvents.map((ev, i) => ({
@@ -889,7 +889,7 @@ export function NextDirection({
                       now: false,
                     })),
                   ].map(p => (
-                    <div key={p.key} style={{ position: 'relative', width: 88, flexShrink: 0, textAlign: 'center' }}>
+                    <div key={p.key} style={{ position: 'relative', flex: '1 0 64px', maxWidth: 110, textAlign: 'center' }}>
                       <i style={{ display: 'block', width: 13, height: 13, borderRadius: '50%', margin: '0 auto 8px', border: `1px solid ${INK}`, background: p.now ? INK : '#FFFFFF' }} />
                       <p style={{ fontSize: 12, fontWeight: 600, color: INK }}>{p.month}</p>
                       <p style={{ fontSize: 11.5, color: SUB, marginTop: 2, lineHeight: 1.4, wordBreak: 'keep-all' }}>{p.text}</p>
