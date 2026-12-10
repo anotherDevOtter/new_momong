@@ -717,7 +717,7 @@ function CleanMarks({ pts, w, h }: { pts: LandmarkPoint[]; w: number; h: number 
         <motion.line
           key={n}
           x1={a.x} y1={a.y}
-          stroke="rgba(255,255,255,.8)" strokeWidth={1.2} strokeLinecap="round"
+          stroke="rgba(255,255,255,.45)" strokeWidth={1} strokeLinecap="round"
           {...STROKE}
           initial={{ x2: a.x, y2: a.y }}
           animate={{ x2: b.x, y2: b.y }}
@@ -733,7 +733,7 @@ function CleanMarks({ pts, w, h }: { pts: LandmarkPoint[]; w: number; h: number 
             fill="#FFFFFF"
             style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
             initial={{ opacity: 0, scale: 0 }}
-            animate={{ opacity: 1, scale: 1 }}
+            animate={{ opacity: 0.6, scale: 1 }}
             transition={{ type: 'spring', stiffness: 500, damping: 16, delay: 0.2 + n * 0.08 }}
           />
         );
