@@ -94,7 +94,7 @@ export function BalanceCheck({
   const checked = Object.keys(value).length;
   const suggested = suggestType(value);
   // 사진 높이 — 6줄(부위)이 세로 한 줄로 한 화면에 다 들어오게 화면 높이에 맞춘다 (가로는 사진 비율대로)
-  const photoH = 'clamp(64px, calc((100svh - 200px) / 6 - 48px), 150px)';
+  const photoH = 'clamp(46px, calc((100svh - 190px) / 6 - 46px), 150px)';
   const votes = tally(value);
 
   return (
