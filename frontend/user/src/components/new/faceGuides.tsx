@@ -671,13 +671,14 @@ export function baseGuide(pts: LandmarkPoint[], w: number, h: number): React.Rea
 function MLine({ a, b, delay }: { a: P; b: P; delay: number }) {
   const u = useU();
   return (
-    // 펜으로 그리듯 이어진다
+    // 펜으로 그리듯 한쪽 점에서 다른 점으로 뻗어 나간다.
+    // (pathLength 방식은 non-scaling-stroke 와 겹치면 다 그린 뒤에도 촘촘한 점선처럼 흐려진다)
     <motion.line
-      x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+      x1={a.x} y1={a.y}
       stroke="#FFFFFF" strokeWidth={0.4 + 0.45 * u} strokeLinecap="round" strokeOpacity={0.45}
       {...STROKE}
-      initial={{ pathLength: 0, opacity: 0 }}
-      animate={{ pathLength: 1, opacity: 1 }}
+      initial={{ x2: a.x, y2: a.y, opacity: 0 }}
+      animate={{ x2: b.x, y2: b.y, opacity: 1 }}
       transition={{ duration: 0.7, delay, ease: 'easeOut' }}
     />
   );
