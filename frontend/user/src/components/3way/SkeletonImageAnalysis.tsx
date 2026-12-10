@@ -363,7 +363,7 @@ function SkeletonBoard({ types, points, onPick, onPoint }: {
             className="relative cursor-pointer text-left bg-white p-1.5 sm:p-2.5 flex flex-col transition-all duration-300"
             style={{
               opacity: types.length && !active ? 0.7 : 1,
-              boxShadow: active ? 'inset 0 0 0 3px #111111' : 'inset 0 0 0 1px #E3E3E3',
+              boxShadow: active ? 'inset 0 0 0 1.5px #111111' : 'inset 0 0 0 1px #E3E3E3',
             }}
           >
             {active && (
