@@ -384,6 +384,22 @@ function TraitRows({ traits }: { traits: string[] }) {
   );
 }
 
+/** 설명 글 — 문장·쉼표마다 줄을 나누고, 핵심 구절은 굵게 + 형광펜 */
+function PointText({ text, points, strong }: { text: string; points: string[]; strong: boolean }) {
+  const lines = text.split(/(?<=[.,])\s+/);
+  const mark = (line: string) => {
+    const found = points.filter((p) => line.includes(p));
+    if (!found.length) return line;
+    const re = new RegExp(`(${found.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`);
+    return line.split(re).map((part, i) =>
+      found.includes(part) ? (
+        <b key={i} style={{ fontWeight: 600, color: G1, background: `linear-gradient(transparent 58%, ${strong ? '#FFE98A' : '#FFF3BF'} 58%)`, padding: '0 1px' }}>{part}</b>
+      ) : <React.Fragment key={i}>{part}</React.Fragment>,
+    );
+  };
+  return <>{lines.map((l, i) => <p key={i} style={{ marginTop: i ? 4 : 0 }}>{mark(l)}</p>)}</>;
+}
+
 /** 실루엣 3종 — 고른 것만 진하게 + 설명 상자 */
 function SilhouetteRow({ data }: { data: BodyTypeData }) {
   const guide = TYPE_GUIDE[data.type];
@@ -400,9 +416,9 @@ function SilhouetteRow({ data }: { data: BodyTypeData }) {
               <p style={{ fontSize: 13, fontWeight: picked ? 600 : 400, color: on ? G1 : G5, marginTop: 4 }}>{sh.label}</p>
               <p style={{ fontSize: 11, color: on ? G4 : G6, marginTop: -4 }}>{sh.shape}</p>
               {/* 실루엣별 특징 — 고르지 않은 것도 읽을 수 있게 연하게만 */}
-              <p style={{ fontSize: 12, lineHeight: 1.65, color: picked ? G1 : on ? G3 : G4, marginTop: 6, padding: '10px 4px 0', borderTop: `1px solid ${G8}`, alignSelf: 'stretch', textAlign: 'center', wordBreak: 'keep-all' }}>
-                {sh.desc}
-              </p>
+              <div style={{ fontSize: 12.5, lineHeight: 1.7, color: picked ? G1 : on ? G3 : G4, marginTop: 6, padding: '12px 4px 0', borderTop: `1px solid ${G8}`, alignSelf: 'stretch', textAlign: 'center', wordBreak: 'keep-all' }}>
+                <PointText text={sh.desc} points={sh.point ?? []} strong={picked} />
+              </div>
             </div>
           );
         })}
