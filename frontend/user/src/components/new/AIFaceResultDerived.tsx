@@ -162,20 +162,30 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
   const shares = raw.map(r => ({ area: r.area, pct: total ? Math.round((r.value / total) * 100) : 0 }));
   const topIdx = shares.reduce((best, s, i) => (s.pct > shares[best].pct ? i : best), 0);
   const [areaIdx, setAreaIdx] = useState(topIdx);
-  const area = shares[areaIdx];
+  // 부위마다 중립에서 가장 많이 벗어난 항목 하나로 이유를 설명한다
+  const explain = (areaName: string) => {
+    let lead: { item: MItem; pos: number } | null = null;
+    let leadStrength = -1;
+    for (const id of AREA_ITEMS.find(a => a.area === areaName)?.ids ?? []) {
+      const item = ALL_ITEMS.find(it => it.id === id);
+      const pos = posMap[id];
+      if (!item || pos == null) continue;
+      const strength = Math.abs(pos - 0.5);
+      if (strength > leadStrength) { lead = { item, pos }; leadStrength = strength; }
+    }
+    const l = lead as { item: MItem; pos: number } | null;
+    return {
+      lead: l,
+      side: l ? (l.pos < 0.33 ? l.item.l : l.pos > 0.67 ? l.item.r : '균형') : null,
+      text: l ? sideText(l.item, l.pos) : null,
+    };
+  };
 
-  // 선택한 부위에서 중립에서 가장 많이 벗어난 항목 하나로 이유를 설명한다
-  let lead: { item: MItem; pos: number } | null = null;
-  let leadStrength = -1;
-  for (const id of AREA_ITEMS.find(a => a.area === area.area)?.ids ?? []) {
-    const item = ALL_ITEMS.find(it => it.id === id);
-    const pos = posMap[id];
-    if (!item || pos == null) continue;
-    const strength = Math.abs(pos - 0.5);
-    if (strength > leadStrength) { lead = { item, pos }; leadStrength = strength; }
-  }
-  const leadSide = lead ? (lead.pos < 0.33 ? lead.item.l : lead.pos > 0.67 ? lead.item.r : '균형') : null;
-  const leadText = lead ? sideText(lead.item, lead.pos) : null;
+  // 영향이 큰 순서로 상위 3가지 부위 (2026-12-10)
+  const top3 = shares
+    .map((s, i) => ({ ...s, i }))
+    .sort((a, b) => b.pct - a.pct)
+    .slice(0, 3);
 
   return (
     <div className="min-h-screen bg-white" style={{ fontFamily: "'Pretendard Variable','Inter',-apple-system,sans-serif", color: INK }}>
@@ -267,21 +277,37 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
             </div>
           </div>
 
-          <motion.div key={area.area} initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
-            <Eyebrow>{String(areaIdx + 1).padStart(2, '0')} / {String(shares.length).padStart(2, '0')} — {AREA_EN[area.area] ?? ''}</Eyebrow>
-            <p className="mt-3 text-[64px] font-extralight tracking-[-0.04em] leading-[0.9]">
-              {area.pct}<span className="ml-0.5 text-[20px]">%</span>
-            </p>
-            <p className="mt-4 text-[17px] font-medium">
-              {area.area}{lead && leadSide ? ` · ${lead.item.title} ${leadSide}` : ''}
-            </p>
-            <p className="mt-2 text-[13px] leading-[1.75]" style={{ color: SUB }}>
-              {leadText ? leadText.desc : '이 부위는 측정값이 없어 설명할 수 없어요.'}
-            </p>
-            {leadText && leadText.tags.length > 0 && (
-              <p className="mt-2 text-[12px]" style={{ color: SUB }}>{leadText.tags.slice(0, 3).join('   ')}</p>
-            )}
-          </motion.div>
+          {/* 영향이 큰 상위 3가지 — 차트에서 이름을 누르면 그 줄이 진해진다 */}
+          <div className="flex flex-col">
+            {top3.map((s, rank) => {
+              const { lead, side, text } = explain(s.area);
+              const on = s.i === areaIdx;
+              return (
+                <motion.button key={s.area} type="button" onClick={() => setAreaIdx(s.i)}
+                  initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, delay: rank * 0.08 }}
+                  className="grid items-start gap-4 py-4 pl-4 text-left"
+                  style={{ gridTemplateColumns: '84px 1fr', borderTop: rank ? `1px solid ${LINE}` : 'none', boxShadow: on ? `inset 2px 0 0 ${INK}` : 'none', cursor: 'pointer', transition: 'box-shadow .2s' }}>
+                  <div>
+                    <Eyebrow>{String(rank + 1).padStart(2, '0')} — {AREA_EN[s.area] ?? ''}</Eyebrow>
+                    <p className="mt-1.5 text-[36px] font-extralight tracking-[-0.04em] leading-[0.9]" style={{ color: INK }}>
+                      {s.pct}<span className="ml-0.5 text-[14px]">%</span>
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[15px] font-medium" style={{ color: INK }}>
+                      {s.area}{lead && side ? ` · ${lead.item.title} ${side}` : ''}
+                    </p>
+                    <p className="mt-1 text-[13px] leading-[1.7]" style={{ color: SUB }}>
+                      {text ? text.desc : '이 부위는 측정값이 없어 설명할 수 없어요.'}
+                    </p>
+                    {text && text.tags.length > 0 && (
+                      <p className="mt-1 text-[12px]" style={{ color: SUB }}>{text.tags.slice(0, 3).join('   ')}</p>
+                    )}
+                  </div>
+                </motion.button>
+              );
+            })}
+          </div>
         </div>
 
         {/* ── 버튼 ─────────────────────────────────────────────── */}
