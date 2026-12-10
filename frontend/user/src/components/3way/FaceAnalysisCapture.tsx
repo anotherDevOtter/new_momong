@@ -681,6 +681,8 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
       'transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40';
     const btnFill = `${btnShape} border border-[#111111] bg-transparent text-[#111111] hover:bg-[#111111] hover:text-white`;
     const btnLine = btnFill;
+    // '이전' 만 예전처럼 연회색 테두리 + 회색 글씨
+    const btnBack = `${btnShape} font-medium border border-[#E5E5E5] bg-white text-[#777777] hover:border-[#111111] hover:text-[#111111]`;
     const btnGhost = `${btnShape} px-4 bg-transparent text-[#777777] hover:text-[#111111]`;
 
     return (
@@ -889,7 +891,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
 
               {mode === 'start' && (
                 <div className="flex gap-3">
-                  <button onClick={onBack} className={`flex-1 ${btnLine}`}>이전</button>
+                  <button onClick={onBack} className={`flex-1 ${btnBack}`}>이전</button>
                   <button onClick={() => startCamera()} className={`flex-1 ${btnFill}`}>
                     카메라 켜기 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                   </button>
