@@ -373,10 +373,10 @@ function SkeletonBoard({ types, points, onPick, onPoint }: {
               <span className="text-[15px] sm:text-[22px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
             </div>
             {/* 체형 3D 사진(앞모습) — 사진이 없으면 선 그림 실루엣.
-                원본은 3:4 에 양옆 흰 여백이 넓어서, 1:2 칸에 가운데만 보이게 잘라 몸을 크게 비교한다 */}
+                원본은 3:4 에 양옆 흰 여백이 넓어서, 5:9 칸에 가운데만 보이게 잘라 몸을 크게 비교한다 */}
             <div
-              className="skeleton-photo mt-2 aspect-[1/2] flex items-center justify-center overflow-hidden"
-              style={{ background: b.tint }}
+              className="skeleton-photo mt-2 flex items-center justify-center overflow-hidden"
+              style={{ background: b.tint, aspectRatio: '5 / 9' }}
             >
               {/* 사진이 칸을 꽉 채우게 (선 그림 svg 는 원래 크기대로) */}
               <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; }'}</style>
