@@ -1308,8 +1308,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/autumn-dark/style-3.jpg",
-        "dot": "#1E5A60",
-        "label": "딥 틸 니트"
+        "dot": "#6A4A32",
+        "label": "브라운 스웨이드 재킷"
       },
       {
         "src": "/personal-color/autumn-dark/style-4.jpg",
@@ -1589,12 +1589,12 @@ export const TONES: ToneData[] = [
       {
         "src": "/personal-color/winter-true/style-3.jpg",
         "dot": "#0E4A3A",
-        "label": "에메랄드 원피스"
+        "label": "에메랄드 니트"
       },
       {
         "src": "/personal-color/winter-true/style-4.jpg",
         "dot": "#D8307A",
-        "label": "핫핑크 수트"
+        "label": "핫핑크 셔츠"
       }
     ],
     "tip": "화이트·네이비 베이스에 베리·버건디로 포인트를 주세요.",
