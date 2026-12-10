@@ -94,22 +94,22 @@ export function BalanceCheck({
   const checked = Object.keys(value).length;
   const suggested = suggestType(value);
   // 사진 높이 — 6줄(부위)이 세로 한 줄로 한 화면에 다 들어오게 화면 높이에 맞춘다 (가로는 사진 비율대로)
-  const photoH = 'clamp(72px, calc((100svh - 200px) / 6 - 30px), 160px)';
+  const photoH = 'clamp(64px, calc((100svh - 200px) / 6 - 48px), 150px)';
   const votes = tally(value);
 
   return (
     <div>
-      <div className="flex items-baseline justify-between mb-2">
+      <div className="flex items-baseline justify-center gap-2 mb-2">
         <h3 className="text-[17px] font-semibold text-[#111111] tracking-[-0.01em]">밸런스 체크</h3>
         <span style={{ fontFamily: MONO, fontSize: 11, color: G4 }}>{checked} / {BALANCE_ITEMS.length}</span>
       </div>
-      <p className="text-[13px] text-[#888888] mb-5">부위마다 가장 가까운 그림을 고르면 체형이 정리됩니다.</p>
+      <p className="text-[13px] text-[#888888] mb-5 text-center">부위마다 가장 가까운 그림을 고르면 체형이 정리됩니다.</p>
 
       <style>{'.balance-fill img, .balance-fill svg { width: 100% !important; height: 100% !important; display: block; } .balance-fill img { object-fit: cover; }'}</style>
       <div className="border-t border-[#111111]">
         {BALANCE_ITEMS.map((item) => (
-          <div key={item.key} className="grid grid-cols-[44px_1fr] sm:grid-cols-[64px_1fr] items-center gap-2 sm:gap-3 py-1.5 border-b border-[#EEEEEE]">
-            <span className="text-[14px] font-medium text-[#111111]"><PartLabel label={item.label} /></span>
+          <div key={item.key} className="py-1.5 border-b border-[#EEEEEE]">
+            <p className="mb-1 text-center text-[13px] font-medium text-[#111111]"><PartLabel label={item.label} /></p>
             <div className="flex justify-center gap-1.5">
               {BODY_TYPES.map((t) => {
                 const on = value[item.key] === t;
