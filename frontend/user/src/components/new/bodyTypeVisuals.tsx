@@ -52,7 +52,7 @@ function outline(type: BodyType): string {
 
 /** 부위별 표시 위치 (실루엣 좌표계) */
 const PART_Y: Record<BalanceKey, number> = {
-  shoulder: 24, chest: 44, waist: 78, pelvis: 108, leg: 146, center: 0,
+  neck: 10, shoulder: 24, chest: 44, waist: 78, pelvis: 108, leg: 146, center: 0,
 };
 
 /** 몸 중심 — 체형마다 무게가 실리는 구간 */
@@ -111,7 +111,7 @@ export function BodySilhouette({
 }
 
 // ── 밸런스 체크 — 보기 글 그대로 그린 그림 ─────────────────────────────
-// 몸 전체에 줄만 긋던 방식은 '입체적/평평함', '굴곡 뚜렷' 같은 글이 그림에 안 보였다.
+// 몸 전체에 줄만 긋던 방식은 '입체적/평평함' 같은 글이 그림에 안 보였다.
 // 그래서 부위마다 그 부위만 크게 잘라, 보기 글이 말하는 차이를 그대로 그린다.
 // 왼쪽 반쪽만 그리고 좌우 대칭으로 뒤집는다. 검정 = 보는 곳, 회색 = 기준선.
 
@@ -123,39 +123,63 @@ function Sym({ d, stroke = INK, width = 2.4 }: { d: string; stroke?: string; wid
 }
 
 const GUIDE = (y: number) => <line x1={6} x2={94} y1={y} y2={y} stroke={LINE} strokeWidth={1} strokeDasharray="3 3" />;
-const SPLIT = <line x1={57} x2={57} y1={10} y2={90} stroke={SOFT} strokeWidth={1.4} />;
 const CROTCH = <path d="M42 92 L50 80 L58 92" fill="none" stroke={LINE} strokeWidth={1.4} />;
 
+/** 목 — chin: 턱 아래 높이, base: 목이 어깨와 만나는 높이, half: 목 반폭 */
+function Neck({ chin, base, half }: { chin: number; base: number; half: number }) {
+  const x = 50 - half;
+  return <>
+    <ellipse cx={50} cy={chin - 15} rx={15} ry={18} fill="none" stroke={LINE} strokeWidth={1.6} />
+    <Sym stroke={LINE} width={1.6} d={`M${x} ${base} Q${x} ${base + 6} ${x - 10} ${base + 8} L14 ${base + 12} Q8 ${base + 14} 8 ${base + 24}`} />
+    <Sym d={`M${x} ${chin - 1} L${x} ${base}`} width={2.6} />
+  </>;
+}
+
+/** 가슴 옆모습 — at: 가슴 높이, depth: 앞으로 나온 정도 */
+function ChestSide({ at, depth }: { at: number; depth: number }) {
+  const x = 56;
+  return <>
+    {GUIDE(at)}
+    <path d="M36 6 Q33 50 37 94" fill="none" stroke={LINE} strokeWidth={1.8} strokeLinecap="round" />
+    <path d={`M${x} 6 C${x} ${at - 18} ${x + depth} ${at - 14} ${x + depth} ${at} C${x + depth} ${at + 14} ${x} ${at + 18} ${x} 94`} fill="none" stroke={INK} strokeWidth={2.4} strokeLinecap="round" />
+  </>;
+}
+
+/** 허리 길이 — 갈비뼈 아래(y=18)부터 골반 위(hip)까지 */
+function WaistLength({ hip }: { hip: number }) {
+  const top = 18;
+  return <>
+    {GUIDE(top)}{GUIDE(hip)}
+    <path d={`M30 4 L30 ${top} Q36 ${(top + hip) / 2} 30 ${hip} Q26 ${hip + 8} 27 96`} fill="none" stroke={LINE} strokeWidth={1.6} transform={MIRROR} />
+    <path d={`M30 4 L30 ${top} Q36 ${(top + hip) / 2} 30 ${hip} Q26 ${hip + 8} 27 96`} fill="none" stroke={LINE} strokeWidth={1.6} />
+    <path d={`M84 ${top} L90 ${top} L90 ${hip} L84 ${hip}`} fill="none" stroke={INK} strokeWidth={2.6} strokeLinejoin="round" />
+  </>;
+}
+
 const BALANCE_ART: Record<Exclude<BalanceKey, 'center'>, Record<BodyType, React.ReactNode>> = {
-  // 어깨 — 정면. 회색 점선 = 수평 기준
+  // 목 — 정면. 회색 = 머리·어깨, 검정 = 목 (길이·굵기)
+  neck: {
+    straight: <Neck chin={40} base={58} half={10} />, // 다소 짧음
+    wave: <Neck chin={22} base={64} half={6} />,      // 길고 가는 편
+    natural: <Neck chin={20} base={64} half={9} />,   // 길다
+  },
+  // 어깨 — 정면. 회색 점선 = 수평 기준 (예전 상담 기록 표시용)
   shoulder: {
     straight: <>{GUIDE(40)}<Sym d="M44 16 L44 34 Q44 40 36 40 L22 40 Q13 40 13 50 L13 88" /></>, // 넓고 직선형
     wave: <>{GUIDE(40)}<Sym d="M45 16 L45 32 Q44 38 37 44 L31 50 Q27 55 27 62 L27 88" /></>,       // 좁거나 경사형
     natural: <>{GUIDE(40)}<Sym d="M44 16 L44 38 L9 40 L9 88" /></>,                                 // 넓고 각짐
   },
-  // 가슴 — 왼쪽 정면(너비) · 오른쪽 옆모습(두께)
+  // 가슴 — 옆모습. 점선 = 가슴 높이, 앞으로 나온 정도 = 입체감
   chest: {
-    // 입체적: 보통 너비, 옆에서 앞으로 도톰
-    straight: <>{SPLIT}
-      <path d="M20 14 L13 20 L14 86 L40 86 L41 20 L34 14" fill="none" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
-      <path d="M66 14 L66 86 M74 14 Q74 22 80 30 Q92 42 82 56 Q78 64 78 86" fill="none" stroke={INK} strokeWidth={2.2} strokeLinecap="round" />
-    </>,
-    // 평평함: 좁고, 옆에서 얇고 납작
-    wave: <>{SPLIT}
-      <path d="M22 14 L17 20 L18 86 L36 86 L37 20 L32 14" fill="none" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
-      <path d="M68 14 L68 86 M75 14 L77 22 L77 86" fill="none" stroke={INK} strokeWidth={2.2} strokeLinecap="round" />
-    </>,
-    // 넓지만 평평: 넓은데, 옆에서 납작
-    natural: <>{SPLIT}
-      <path d="M18 14 L6 18 L6 86 L48 86 L48 18 L36 14" fill="none" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
-      <path d="M66 14 L66 86 M74 14 L79 22 L79 86" fill="none" stroke={INK} strokeWidth={2.2} strokeLinecap="round" />
-    </>,
+    straight: <ChestSide at={30} depth={16} />, // 위, 입체적
+    wave: <ChestSide at={62} depth={5} />,      // 아래, 평평함
+    natural: <ChestSide at={46} depth={5} />,   // 중간, 평평함
   },
-  // 허리 — 정면, 갈비뼈 아래~골반 위
+  // 허리 — 정면. 위 점선 = 갈비뼈 아래, 아래 점선 = 골반 위. 그 사이(허리 길이)를 오른쪽 괄호로
   waist: {
-    straight: <Sym d="M26 10 Q32.5 50 25 92" />, // 굴곡 적음
-    wave: <Sym d="M26 10 Q40.5 50 25 92" />,     // 굴곡 보통
-    natural: <Sym d="M26 10 Q49 50 25 92" />,    // 굴곡 뚜렷
+    straight: <WaistLength hip={50} />, // 짧음
+    wave: <WaistLength hip={82} />,     // 긺
+    natural: <WaistLength hip={66} />,  // 보통
   },
   // 골반 — 정면, 허리~허벅지
   pelvis: {
