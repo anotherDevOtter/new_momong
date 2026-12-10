@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import type { LandmarkPoint } from './useFaceLandmarks';
-import { guideFor, baseGuide, GuideScale } from './faceGuides';
+import { guideFor, cleanGuide, GuideScale } from './faceGuides';
 
 /** 밝은 피부 위에서 골드 선이 묻히지 않게 깔아 주는 아주 옅은 그림자 */
 const HALO_CSS = `
@@ -25,8 +25,6 @@ const HALO_CSS = `
 
 /** 전체 구조층은 더 옅게 — 얼굴 특징을 가리지 않는다 */
 const BASE_OPACITY = 0.95;
-/** 얇은 선이 밝은 배경에서도 떠 보이게 하는 펄 빛 */
-const BASE_GLOW = 'drop-shadow(0 0 1.5px rgba(255,255,255,0.75))';
 /** 분석 중인 부위는 또렷하되 반투명 */
 const ACTIVE_OPACITY = 1;
 /** 분석 중인 부위에만 은은한 골드 빛 */
@@ -69,7 +67,8 @@ export function LandmarkGuideImage({ imageUrl, points, itemId, maxWidth = 480, a
     }
   }, [imageUrl]);
   const guide = points && size && itemId ? guideFor(itemId, points, size.w, size.h) : null;
-  const base = points && size && itemId ? baseGuide(points, size.w, size.h) : null;
+  // 기본 층: 분석 중 화면과 같은 깔끔한 12점·선 (촘촘한 그물 baseGuide 대신)
+  const base = points && size && itemId ? cleanGuide(points, size.w, size.h) : null;
 
   return (
     // alignSelf:flex-start — flex 부모 안에서 늘어나면 SVG 오버레이가 어긋난다
@@ -104,12 +103,7 @@ export function LandmarkGuideImage({ imageUrl, points, itemId, maxWidth = 480, a
           <style>{HALO_CSS}</style>
           <GuideScale.Provider value={{ u: scale, k: size.w / dispW }}>
           {/* 1층: 얼굴 전체 구조 — 샴페인 골드 · 펄 아이보리 */}
-          {base && (
-            <g opacity={BASE_OPACITY} style={{ filter: BASE_GLOW }}>
-              <g className="mm-guide-halo">{base}</g>
-              {base}
-            </g>
-          )}
+          {base && <g opacity={BASE_OPACITY}>{base}</g>}
           {/* 2층: 지금 분석 중인 부위 — 진한 골드 + 은은한 골드 빛 */}
           {guide && (
             // 항목을 바꿀 때마다 그 부위 선이 살짝 떠오른다

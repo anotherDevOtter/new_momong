@@ -683,3 +683,61 @@ function MLine({ a, b, delay }: { a: P; b: P; delay: number }) {
     />
   );
 }
+
+/**
+ * 깔끔한 얼굴 점·선 — 분석 중 화면(FaceAnalysisProcessing)과 같은 12점 + 선.
+ * 촘촘한 그물(baseGuide) 대신 이목구비 분석 화면의 기본 층으로 쓴다. (2026-12-10)
+ * 눈썹 2 · 눈 2 · 코끝 · 입꼬리 2 · 광대 2 · 턱 2 · 턱끝
+ */
+const CLEAN_DOTS = [105, 334, 159, 386, 1, 61, 291, 234, 454, 172, 397, 152];
+const CLEAN_LINES: number[][] = [
+  [105, 334],
+  [159, 386],
+  [159, 1, 386],
+  [61, 0, 291],
+  [234, 172, 152, 397, 454],
+];
+
+export function cleanGuide(pts: LandmarkPoint[], w: number, h: number): React.ReactNode {
+  return <CleanMarks pts={pts} w={w} h={h} />;
+}
+
+function CleanMarks({ pts, w, h }: { pts: LandmarkPoint[]; w: number; h: number }) {
+  const k = useK();
+  const at = (i: number) => toPx(pts, i, w, h);
+  // 화면에서 반지름 약 4px — 사진 표시 크기가 달라도 분석 중 화면과 같은 크기로 보인다
+  const r = 4 * k;
+  // 선은 한 구간씩 — 분석 중 화면처럼 점이 먼저 톡톡 켜지고, 선이 펜으로 그리듯 뒤따른다
+  const segs = CLEAN_LINES.flatMap((ids, li) =>
+    ids.slice(1).map((id, j) => ({ a: at(ids[j]), b: at(id), delay: 1 + li * 0.25 + (j / ids.length) * 1.2, dur: 1.2 / ids.length })),
+  );
+  return (
+    <g>
+      {segs.map(({ a, b, delay, dur }, n) => (
+        <motion.line
+          key={n}
+          x1={a.x} y1={a.y}
+          stroke="rgba(255,255,255,.8)" strokeWidth={1.2} strokeLinecap="round"
+          {...STROKE}
+          initial={{ x2: a.x, y2: a.y }}
+          animate={{ x2: b.x, y2: b.y }}
+          transition={{ duration: dur, delay, ease: 'linear' }}
+        />
+      ))}
+      {CLEAN_DOTS.map((i, n) => {
+        const p = at(i);
+        return (
+          <motion.circle
+            key={i}
+            cx={p.x} cy={p.y} r={r}
+            fill="#FFFFFF"
+            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+            initial={{ opacity: 0, scale: 0 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 16, delay: 0.2 + n * 0.08 }}
+          />
+        );
+      })}
+    </g>
+  );
+}
