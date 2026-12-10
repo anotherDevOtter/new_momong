@@ -525,11 +525,11 @@ function Block({ title, en, aside, last, children }: {
   return (
     <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : `1px solid ${LINE}` }}>
       {/* 제목은 내용 위에 한 줄로 (2026-12-10) · 앞의 큰 번호(01~04)는 뺐다 (2026-12-10)
-          글씨는 앞 화면(헤어컨설팅)의 섹션 제목과 같게 — 작은 영문 위, 얇은 27px 한글 아래 */}
+          글씨는 앞 화면(헤어컨설팅)의 섹션 제목과 같게 — 작은 영문 위, 한글 아래. 한글은 굵게 (2026-12-10) */}
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <div>
           <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
-          <h2 style={{ fontSize: 27, fontWeight: 300, color: INK, letterSpacing: '-0.01em', lineHeight: 1.25 }}>{title}</h2>
+          <h2 style={{ fontSize: 24, fontWeight: 600, color: INK, letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
         </div>
         {aside && <div className="ml-auto">{aside}</div>}
       </div>
@@ -694,9 +694,9 @@ export function NextDirection({
 
         {/* Page header — 시안 D: 왼쪽 제목, 아래 검정 한 줄 */}
         <div style={{ paddingBottom: 26, borderBottom: `1px solid ${INK}` }}>
-          {/* 글씨는 앞 화면(헤어컨설팅) 제목과 같게 (2026-12-10) */}
+          {/* 영문은 앞 화면(헤어컨설팅)과 같게, 한글 제목은 굵게 (2026-12-10) */}
           <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 6 }}>PERSONAL REPORT</p>
-          <h1 style={{ fontSize: 24, fontWeight: 300, color: INK, letterSpacing: '-0.025em', lineHeight: 1.3 }}>퍼스널 리포트</h1>
+          <h1 style={{ fontSize: 28, fontWeight: 600, color: INK, letterSpacing: '-0.02em', lineHeight: 1.3 }}>퍼스널 리포트</h1>
         </div>
 
         {/* ── 01 다음 방향 — 표 한 장, 줄마다 선택지 ─────────────────── */}
