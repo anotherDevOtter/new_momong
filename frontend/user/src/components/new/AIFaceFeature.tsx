@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
 import { FORM, PROP, MONO, dominantOf, samplePhotoFor, type MItem } from './faceAnalysisData';
@@ -328,6 +328,17 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
   // 타입 예시 섹션의 상단 바 선택 (위쪽 형태/비율 분석 탭과는 따로 움직인다)
   const [exampleIdx, setExampleIdx] = useState(0);
   const [stepIdx, setStepIdx]     = useState(0);
+  // 오른쪽 목록은 왼쪽 높이 안에서 스크롤한다. 고른 줄(키보드·측정 완료로 넘어간 줄 포함)이 보이게 맞춘다.
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = listRef.current;
+    const row = box?.children[stepIdx] as HTMLElement | undefined;
+    if (!box || !row) return;
+    const top = row.offsetTop; // 목록 상자가 기준(absolute)이라 상자 안 위치다
+    if (top < box.scrollTop || top > box.scrollTop + box.clientHeight - 80) {
+      box.scrollTo({ top: Math.max(top - 8, 0), behavior: 'smooth' });
+    }
+  }, [stepIdx, zoneIdx]);
   const [guideline, setGuideline] = useState(false);
   const [done, setDone]           = useState<Record<string, boolean>>({});
   // 자동 측정 도형이 얼굴과 잘 맞는지 크게 놓고 확인한다 (보기 전용).
@@ -610,6 +621,20 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
             {/* ── 사진 | 항목 목차 (2026-12-10 시안 A) ─────────────────────
                 잡지 목차처럼 항목을 한 줄씩 보여주고, 고른 줄만 펼쳐 눈금·설명을 보인다.
                 예전 3단(사진 | 작은 목록 | 상세)은 글씨가 작고 눈이 세 군데로 흩어졌다. */}
+            {/* 형태/비율 탭 — 사진·목록 위로 꺼내 화면 전체 폭에 둔다 */}
+            <div className="flex gap-8 border-b border-[#E0E0E0] mb-6">
+              {ZONES.map((z, i) => (
+                <button key={z.tag} onClick={() => handleZone(i)}
+                  className="relative pb-3 text-[14px] tracking-tight"
+                  style={{ fontWeight: i === zoneIdx ? 600 : 400, color: i === zoneIdx ? '#111111' : '#AAAAAA', background: 'none', border: 'none', cursor: 'pointer' }}>
+                  {z.name}
+                  <span className="ml-1.5 text-[12px]" style={{ color: '#777777', fontFamily: MONO }}>{z.count}</span>
+                  {i === zoneIdx && <motion.div layoutId="ztab" className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#111111]" />}
+                </button>
+              ))}
+            </div>
+
+            {/* 두 칸 높이를 왼쪽(사진+결과)에 맞춘다. 오른쪽 목록은 그 높이 안에서 스크롤 — 왼쪽 아래 빈 공간이 생기지 않는다 */}
             <div className="grid gap-9" style={{ gridTemplateColumns: '300px minmax(0, 1fr)' }}>
 
               {/* ── 왼쪽: 얼굴 사진 + 지금까지의 결과 ── */}
@@ -719,21 +744,9 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
               </div>
 
 
-              {/* ── 오른쪽: 형태/비율 탭 + 항목 목차 ── */}
-              <div className="min-w-0">
-                <div className="flex gap-8 border-b border-[#E0E0E0]">
-                  {ZONES.map((z, i) => (
-                    <button key={z.tag} onClick={() => handleZone(i)}
-                      className="relative pb-3 text-[14px] tracking-tight"
-                      style={{ fontWeight: i === zoneIdx ? 600 : 400, color: i === zoneIdx ? '#111111' : '#AAAAAA', background: 'none', border: 'none', cursor: 'pointer' }}>
-                      {z.name}
-                      <span className="ml-1.5 text-[12px]" style={{ color: '#777777', fontFamily: MONO }}>{z.count}</span>
-                      {i === zoneIdx && <motion.div layoutId="ztab" className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#111111]" />}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="mt-1.5">
+              {/* ── 오른쪽: 항목 목차 (높이는 왼쪽에 맞추고 안에서 스크롤) ── */}
+              <div className="relative min-w-0">
+                <div ref={listRef} className="absolute inset-0 overflow-y-auto pr-1" style={{ scrollbarWidth: 'thin' }}>
                   {items.map((it, i) => {
                     const isSel = i === stepIdx;
                     const itPos = getPos(it.id, it.defaultPos);
@@ -799,9 +812,10 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                                 <p className="mt-3 mb-3 text-[12px] leading-[1.7] text-[#777777]" style={{ fontWeight: 300 }}>{liveDesc}</p>
 
                                 <div className="flex items-center justify-between gap-3">
-                                  <div className="flex flex-wrap gap-2">
+                                  {/* 태그는 한 줄로만 — 넘치면 줄바꿈 대신 뒤를 잘라낸다 */}
+                                  <div className="flex flex-nowrap gap-1.5 min-w-0 overflow-hidden">
                                     {liveTags.map(tag => (
-                                      <span key={tag} className="text-[12px] px-3 py-1 rounded-full border border-[#E5E5E5] text-[#555555]">{tag}</span>
+                                      <span key={tag} className="shrink-0 whitespace-nowrap text-[12px] px-2.5 py-1 rounded-full border border-[#E5E5E5] text-[#555555]">{tag}</span>
                                     ))}
                                   </div>
                                   {/* 값이 없는 항목에서만 '측정 완료'. 값이 있으면 출처만 보인다 —
