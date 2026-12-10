@@ -36,7 +36,7 @@ export const bodyAsset = {
 };
 
 /** 연예인 사진을 넣어 둔 실루엣과 장 수. 여기 없는 실루엣은 이름만 글자로 보인다. */
-export const CELEB_PHOTOS: Partial<Record<SilhouetteId, number>> = { S: 4, M: 3, O: 4, I: 3, A: 2, Q: 2 };
+export const CELEB_PHOTOS: Partial<Record<SilhouetteId, number>> = { S: 4, M: 3, O: 4, I: 3, A: 2, Q: 3 };
 
 export function AssetImage({
   src, alt, width, height, dim = false, fluid = false, children,

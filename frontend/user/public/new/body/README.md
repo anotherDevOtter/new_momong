@@ -15,7 +15,7 @@
 | type-wave.webp | Same style. WAVE body type: thin flat torso, narrow sloping shoulders, long slender neck, low bust, soft curves, lower body weighted hips, wearing a soft fitted blouse tucked into a high-waist flared skirt. Face cropped out. No text. |
 | type-natural.webp | Same style. NATURAL body type: wide angular frame, broad square shoulders, prominent collarbones, long limbs, balanced proportions, wearing an oversized linen shirt and wide trousers. Face cropped out. No text. |
 | type-straight-side.webp · type-wave-side.webp · type-natural-side.webp | 같은 사람의 옆모습. 세 명이 나란히 선 원본(1536×1024)을 3등분해 앞모습(type-*.webp)과 같은 키·위치로 900×1200 흰 배경에 맞춤. 리포트 맨 위에 앞모습과 나란히 나온다. |
-| celeb-s-1~4.webp · celeb-m-1~3.webp | S형·M형 실루엣 대표 연예인 사진 (M형: 에스파 닝닝 · 지젤 · 아이브 리즈, O형 celeb-o-1~4: 트와이스 지효 · 조이 · 트와이스 정연 · 현아, I형 celeb-i-1~3: 아이유 · 윈터 · 제니, A형 celeb-a-1~2: 카리나 · 수지, Q형 celeb-q-1~2: 화사 · 효린) (bodyTypeGuide 의 celebs 순서: 안유진 · 가비 · 차주영 · 김혜수). 600×800. 다른 실루엣은 celeb-<실루엣>-<번호>.webp 로 넣고 bodyAssets.tsx 의 CELEB_PHOTOS 에 장 수를 적는다. 연예인 사진은 쓰기 전 사용 권리 확인 필요. |
+| celeb-s-1~4.webp · celeb-m-1~3.webp | S형·M형 실루엣 대표 연예인 사진 (M형: 에스파 닝닝 · 지젤 · 아이브 리즈, O형 celeb-o-1~4: 트와이스 지효 · 조이 · 트와이스 정연 · 현아, I형 celeb-i-1~3: 아이유 · 윈터 · 제니, A형 celeb-a-1~2: 카리나 · 수지, Q형 celeb-q-1~3: 화사 · 효린 · 제시) (bodyTypeGuide 의 celebs 순서: 안유진 · 가비 · 차주영 · 김혜수). 600×800. 다른 실루엣은 celeb-<실루엣>-<번호>.webp 로 넣고 bodyAssets.tsx 의 CELEB_PHOTOS 에 장 수를 적는다. 연예인 사진은 쓰기 전 사용 권리 확인 필요. |
 
 > 세 장은 한 대화에서 연달아 만들어 톤(선 굵기·색)이 같게.
 
