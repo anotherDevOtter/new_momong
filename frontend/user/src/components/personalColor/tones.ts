@@ -1583,8 +1583,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/winter-true/style-2.jpg",
-        "dot": "#E0202A",
-        "label": "레드 니트"
+        "dot": "#A81C30",
+        "label": "레드 케이블 니트"
       },
       {
         "src": "/personal-color/winter-true/style-3.jpg",
@@ -1593,8 +1593,8 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/winter-true/style-4.jpg",
-        "dot": "#C0206A",
-        "label": "마젠타 코트"
+        "dot": "#5A2E8A",
+        "label": "퍼플 니트"
       }
     ],
     "tip": "화이트·네이비 베이스에 베리·버건디로 포인트를 주세요.",
