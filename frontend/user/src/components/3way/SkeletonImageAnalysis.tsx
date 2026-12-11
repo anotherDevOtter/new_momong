@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { NavigationButtons } from './NavigationButtons';
 import { BalanceCheck, SilhouettePicker } from '@/components/new/BodyTypeReport';
-import type { BalanceSel, BodyType } from '@/components/new/bodyTypeData';
+import { suggestType, type BalanceSel, type BodyType } from '@/components/new/bodyTypeData';
 import { AssetImage, bodyAsset } from '@/components/new/bodyAssets';
 
 // 디자이너가 선택한 골격 타입 결과 — 부모로 끌어올려 저장 (B1)
@@ -41,11 +41,14 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
   // 세부 실루엣은 대표 타입(처음 고른 타입)에 딸린다 — 대표가 바뀌면 다시 고른다
   const [silhouette, setSilhouette] = useState<{ of: string; id: string | null }>({ of: '', id: null });
   const [tab, setTab] = useState<ChartTab>('type');
-  const selectedType = typeList[0] ?? '';
+  // 골격 차트 화면에서는 밸런스 체크에서 가장 많이 고른 타입이 곧 골격 타입이다 (골격 타입 탭 사진은 설명용).
+  // 동점이거나 아직 안 골랐으면 타입 없음.
+  const balanceType = suggestType(balance) ?? '';
+  const selectedType = showChart ? balanceType : (typeList[0] ?? '');
   const silhouetteId = silhouette.of === selectedType ? silhouette.id : null;
   const setSelectedType = (id: string) => setTypeList([id]);
   const togglePoint = (id: string, pt: string) => {
-    if (!typeList.includes(id)) setTypeList((prev) => [...prev, id]);
+    if (!showChart && !typeList.includes(id)) setTypeList((prev) => [...prev, id]);
     setPoints((prev) => {
       const cur = prev[id] ?? [];
       return { ...prev, [id]: cur.includes(pt) ? cur.filter((x) => x !== pt) : [...cur, pt] };
@@ -127,12 +130,12 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
       type: selectedType,
       typeName: name,
       ...(showChart
-        ? { types: typeList, pointMap: Object.fromEntries(typeList.map((id) => [id, points[id] ?? []])), balance, silhouette: silhouetteId }
+        ? { types: [selectedType], pointMap: { [selectedType]: points[selectedType] ?? [] }, balance, silhouette: silhouetteId }
         : {}),
     });
     // skeletonTypes 는 컴포넌트 내 상수라 deps 불필요
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typeList, points, balance, silhouetteId]);
+  }, [selectedType, typeList, points, balance, silhouetteId]);
 
   return (
     <div className="min-h-screen bg-white px-8 pt-24 pb-40">
@@ -175,7 +178,7 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
         {/* 골격 타입 — 세 타입 사진. 눌러서 내 골격(대표 타입) 하나를 고른다 */}
         {showChart && tab === 'type' && (
           <motion.div key="tab-type" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="mb-12">
-            <SkeletonViewer selected={selectedType} onPick={setSelectedType} isMale={isMale} />
+            <SkeletonViewer isMale={isMale} />
           </motion.div>
         )}
 
@@ -401,7 +404,7 @@ function SkeletonDetail({ type, points, onPoint, isMale = false }: {
   if (!SKELETON_ORDER.includes(type as SkeletonKey)) {
     return (
       <div className="border border-[#E3E3E3] px-6 py-10 text-center text-[13px] text-[#999999]">
-        골격 타입 탭에서 내 골격과 가장 가까운 타입을 먼저 골라주세요
+        밸런스 체크에서 부위마다 가장 가까운 사진을 골라 주세요. 가장 많이 고른 타입의 실루엣이 여기에 나와요
       </div>
     );
   }
@@ -469,16 +472,15 @@ const viewSrc = (id: SkeletonKey, v: ViewKey, male = false) => {
 /**
  * 화면 맨 위 — 세 타입 사진 나란히.
  *  - '다 같이 돌려보기' 를 누르면 세 타입이 함께 앞 → 옆 → 뒤 로 돈다.
- *  - 사진을 누르면 그 타입으로 고르고, 그 카드가 옆으로 펼쳐져 앞 · 옆 · 뒤 3장이 보인다.
+ *  - 설명용이라 눌러도 타입이 정해지지 않는다(타입은 밸런스 체크에서). 누르면 그 카드가 옆으로 펼쳐져 앞 · 옆 · 뒤 3장이 보인다.
  *    다시 누르면 제자리(세 장)로 돌아간다.
  */
-function SkeletonViewer({ selected, onPick, isMale = false }: { selected: string; onPick: (id: string) => void; isMale?: boolean }) {
+function SkeletonViewer({ isMale = false }: { isMale?: boolean }) {
   const [open, setOpen] = useState<SkeletonKey | null>(null);
   const [view, setView] = useState(0);
   const [spin, setSpin] = useState(0); // 돌릴 때마다 사진을 새로 그려 회전 효과를 다시 낸다
   const turn = () => { setView((v) => (v + 1) % VIEWS.length); setSpin((n) => n + 1); };
   const click = (id: SkeletonKey) => {
-    onPick(id);
     setOpen(open === id ? null : id);
   };
   const photoH = 'clamp(220px, 42vw, 360px)';
@@ -507,7 +509,6 @@ function SkeletonViewer({ selected, onPick, isMale = false }: { selected: string
       <div className={`flex transition-[gap] duration-500 ${open ? 'gap-0' : 'gap-2'}`}>
         {SKELETON_ORDER.map((id) => {
           const b = SKELETON_BOARD[id];
-          const picked = selected === id;
           const wide = open === id;
           const hidden = open !== null && !wide;
           const views = wide ? VIEWS : [VIEWS[view]];
@@ -518,10 +519,9 @@ function SkeletonViewer({ selected, onPick, isMale = false }: { selected: string
               tabIndex={hidden ? -1 : 0}
               onClick={() => click(id)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(id); } }}
-              aria-pressed={picked}
               aria-expanded={wide}
               className={`min-w-0 cursor-pointer select-none overflow-hidden rounded-[10px] bg-white text-center transition-[flex-grow,opacity,padding,border-width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                hidden ? 'opacity-0 p-0 border-0' : `px-1 py-1.5 border ${picked ? 'border-[#111111]' : 'border-[#E5E5E5]'}`
+                hidden ? 'opacity-0 p-0 border-0' : 'px-1 py-1.5 border border-[#E5E5E5]'
               }`}
               style={{ flexGrow: hidden ? 0 : 1, flexBasis: 0 }}
             >
@@ -550,7 +550,7 @@ function SkeletonViewer({ selected, onPick, isMale = false }: { selected: string
         })}
       </div>
       <p className="mt-2 text-center text-[11px] text-[#999999]">
-        돌려보기를 누르면 세 골격이 같이 돌고, 사진을 누르면 그 골격의 앞·옆·뒤가 펼쳐져요.
+        돌려보기를 누르면 세 골격이 같이 돌고, 사진을 누르면 그 골격의 앞·옆·뒤가 펼쳐져요. 내 타입은 밸런스 체크에서 정해져요.
       </p>
     </div>
   );
