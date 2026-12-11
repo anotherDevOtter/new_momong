@@ -109,6 +109,22 @@ export const ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>
     '긴 상의': ['i-long-top'],
     '래글런 디자인': ['i-raglan'],
   },
+  A: {
+    '허리라인을 잡아주는 디자인': ['a-waist-belt'],
+    '크롭 A라인 원피스': ['a-crop-a-dress'],
+    '맥시스커트': ['a-maxi-skirt'],
+    '텐트 원피스': ['a-tent-dress'],
+    '로우라이즈': ['a-low-rise'],
+    // I형과 같은 아이템은 같은 사진을 같이 씀
+    '페플럼': ['i-peplum'],
+    '핀턱 와이드 팬츠': ['i-pintuck-wide'],
+    '반터틀넥 티': ['i-half-turtle'],
+    '플리츠 스커트': ['m-pleats'],
+    '너무 핏한 스타일': ['i-too-tight'],
+    '오버 스타일': ['i-oversize'],
+    '긴 상의': ['i-long-top'],
+    '래글런 디자인': ['i-raglan'],
+  },
 };
 
 export function itemPhotos(id: SilhouetteId | undefined, name: string): string[] {
