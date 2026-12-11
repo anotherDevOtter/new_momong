@@ -198,7 +198,7 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
                 <SilhouettePicker
                   compact
                   title="어울리는 실루엣"
-                  shapeSize={150}
+                  shapeSize={340}
                   type={selectedType as BodyType}
                   value={silhouetteId}
                   onChange={(id) => setSilhouette({ of: selectedType, id })}
