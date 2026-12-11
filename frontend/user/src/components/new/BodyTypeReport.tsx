@@ -609,7 +609,8 @@ function BestWorst({ best, worst, bestNote, worstNote, render, tiles, photos }: 
   const navBtn: React.CSSProperties = { fontSize: 12, color: G1, padding: '8px 14px', border: `1px solid ${G7}`, borderRadius: 4, background: '#FFFFFF', cursor: 'pointer' };
   return (
     <div>
-      <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 10 }}>
+      {/* 아이템 사진은 BEST 위 · WORST 아래로 쌓는다 (나란히 두면 사진이 좁게 두 줄로 밀림) */}
+      <div className={tiles ? 'grid grid-cols-1' : 'grid grid-cols-1 sm:grid-cols-2'} style={{ gap: 10 }}>
         {col(best, bestNote, true)}
         {col(worst, worstNote, false)}
       </div>
