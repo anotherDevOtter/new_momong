@@ -61,14 +61,14 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
 
   // 고유/추구 키워드 줄. 화면 폭에 따라 놓이는 자리만 다르다.
   const keywords = (cls: string) => (ownCell || tgtCell) ? (
-    <div className={`${cls} gap-y-2.5 md:gap-y-6 [grid-template-columns:64px_1fr] md:[grid-template-columns:104px_1fr]`} style={{ borderTop: '1px solid #EEEEEE' }}>
+    <div className={`${cls} gap-y-2.5 md:gap-y-6 [grid-template-columns:64px_1fr] md:[grid-template-columns:84px_1fr]`} style={{ borderTop: '1px solid #EEEEEE' }}>
       {ownCell && (<>
         <span className="text-[12px] md:text-[17px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">●</span> 고유</span>
-        <span className="text-[13px] md:text-[22px] text-[#555555]">{ownCell.kw.join(' · ')}</span>
+        <span className="whitespace-nowrap text-[13px] md:text-[19px] text-[#555555]">{ownCell.kw.join(' · ')}</span>
       </>)}
       {tgtCell && (<>
         <span className="text-[12px] md:text-[17px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">○</span> 추구</span>
-        <span className="text-[13px] md:text-[22px] text-[#111111]">{tgtCell.kw.join(' · ')}</span>
+        <span className="whitespace-nowrap text-[13px] md:text-[19px] text-[#111111]">{tgtCell.kw.join(' · ')}</span>
       </>)}
     </div>
   ) : null;
@@ -91,7 +91,7 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
             <p className="text-[20px] md:text-[42px] md:leading-tight font-bold text-[#111111] tracking-tight mt-1 md:mt-3">
               {tgtCell.ko} 방향으로 {isAcc ? '강조합니다' : '중화합니다'}
             </p>
-            <p className="text-[12px] md:text-[16px] text-[#999999] mt-2 md:mt-5" style={{ fontFamily: MONO, letterSpacing: '0.12em' }}>
+            <p className="whitespace-nowrap text-[12px] md:text-[14px] text-[#999999] mt-2 md:mt-5" style={{ fontFamily: MONO, letterSpacing: '0.08em' }}>
               {ownCell.en} → {tgtCell.en} · {isAcc ? '강조 활용' : '커버 · 중화'}
             </p>
           </>
