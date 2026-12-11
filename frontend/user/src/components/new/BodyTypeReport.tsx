@@ -252,7 +252,7 @@ function FitGuide({ type, male = false }: { type: BodyType; male?: boolean }) {
 // ── 상담 화면: 실루엣 선택 ────────────────────────────────────────────
 
 /** 대표 골격 타입의 세부 실루엣 3가지 중 하나를 고른다 (S·M·O / I·A·Q / T·Y·W) */
-export function SilhouettePicker({ type, value, onChange, compact = false, male = false, title = '실루엣', shapeSize }: {
+export function SilhouettePicker({ type, value, onChange, compact = false, male = false, title = '실루엣', shapeSize, itemsBelow = false }: {
   type: BodyType; value: string | null; onChange: (id: string | null) => void;
   /** 남자 고객 — 남자용 실루엣(골격마다 2개) */
   male?: boolean;
@@ -262,6 +262,8 @@ export function SilhouettePicker({ type, value, onChange, compact = false, male 
   title?: string;
   /** 실루엣 그림 크기 — 기본 compact 92 · 보통 200 */
   shapeSize?: number;
+  /** 아이템을 아래 결과 칸에서 사진으로 보여줄 때 — 설명 상자에는 설명 문장만 */
+  itemsBelow?: boolean;
 }) {
   const guide = (male ? MALE_TYPE_GUIDE : TYPE_GUIDE)[type];
   const sel = (male ? maleSilhouetteOf : silhouetteOf)(type, value);
@@ -306,7 +308,7 @@ export function SilhouettePicker({ type, value, onChange, compact = false, male 
             <div key={sh.id} aria-hidden={!shown} style={{ gridArea: '1 / 1', visibility: shown ? 'visible' : 'hidden' }}>
               <p className={`text-[13px] text-[#555555] leading-relaxed ${compact ? 'mb-2.5' : 'mb-4'}`}>{sh.desc}</p>
               {/* 상담 중 바로 짚어 줄 수 있게 — 리포트 ITEM 칸과 같은 내용 */}
-              <div className={`grid grid-cols-1 sm:grid-cols-2 ${compact ? 'gap-3' : 'gap-4'}`}>
+              {!itemsBelow && <div className={`grid grid-cols-1 sm:grid-cols-2 ${compact ? 'gap-3' : 'gap-4'}`}>
                 {[
                   { title: 'Best 아이템', items: sh.best, good: true },
                   { title: 'Worst 아이템', items: sh.worst, good: false },
@@ -322,12 +324,12 @@ export function SilhouettePicker({ type, value, onChange, compact = false, male 
                     </div>
                   </div>
                 ))}
-              </div>
+              </div>}
             </div>
           );
         })}
         {!sel && (
-          <p className="self-center text-center text-[13px] text-[#999999]" style={{ gridArea: '1 / 1' }}>실루엣을 고르면 어울리는 아이템이 여기에 나와요</p>
+          <p className="self-center text-center text-[13px] text-[#999999]" style={{ gridArea: '1 / 1' }}>{itemsBelow ? '실루엣을 고르면 어울리는 셀럽 · 아이템이 아래에 나와요' : '실루엣을 고르면 어울리는 아이템이 여기에 나와요'}</p>
         )}
       </div>
     </div>
@@ -465,14 +467,42 @@ function PointText({ text, points, strong }: { text: string; points: string[]; s
   return <>{lines.map((l, i) => <p key={i} style={{ marginTop: i ? 4 : 0 }}>{mark(l)}</p>)}</>;
 }
 
+/** 고른 실루엣의 대표 연예인 — 사진이 있으면 사진, 없으면 이름만 */
+function CelebBlock({ data }: { data: BodyTypeData }) {
+  const sel = silOf(data);
+  if (!sel) return null;
+  // 연예인 사진 — 남자 고객은 남자 연예인 사진
+  const PHOTOS = data.male ? MALE_CELEB_PHOTOS : CELEB_PHOTOS;
+  const celebSrc = data.male ? bodyAsset.male.celeb : bodyAsset.celeb;
+  const celebN = PHOTOS[sel.id] ?? 0;
+  return celebN ? (
+        <div style={{ background: G9, padding: '14px 18px 16px', marginTop: 14 }}>
+          <b style={{ fontSize: 12.5, color: G1 }}>CELEB</b>
+          <span style={{ fontSize: 12, color: G4 }}>&nbsp;&nbsp;{sel.label} 실루엣의 대표 연예인</span>
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${PHOTOS[sel.id]}, 1fr)`, gap: 8, margin: '12px auto 0', maxWidth: `${(PHOTOS[sel.id] ?? 4) * 25}%` }}>
+            {sel.celebs.slice(0, PHOTOS[sel.id]).map((name, i) => (
+              <div key={name}>
+                <div style={{ aspectRatio: '3 / 4', overflow: 'hidden', borderRadius: 2, background: '#FFFFFF' }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- PDF(html2canvas) 캡처에 그대로 찍히도록 일반 img */}
+                  <img src={celebSrc(sel.id, i + 1)} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                </div>
+                <p style={{ fontSize: 12, color: G1, textAlign: 'center', marginTop: 6 }}>{name}</p>
+              </div>
+            ))}
+          </div>
+          {sel.celebs.length > (PHOTOS[sel.id] ?? 0) && (
+            <p style={{ fontSize: 12, color: G3, marginTop: 10 }}>{sel.celebs.slice(PHOTOS[sel.id]).join(' · ')}</p>
+          )}
+        </div>
+      ) : sel.celebs.length > 0 && (
+        <Note head="CELEB">{sel.celebs.join(' · ')}</Note>
+      );
+}
+
 /** 실루엣 3종 — 고른 것만 진하게 + 설명 상자 */
 function SilhouetteRow({ data }: { data: BodyTypeData }) {
   const guide = guideOf(data);
   const sel = silOf(data);
-  // 연예인 사진 — 남자 고객은 남자 연예인 사진
-  const PHOTOS = data.male ? MALE_CELEB_PHOTOS : CELEB_PHOTOS;
-  const celebSrc = data.male ? bodyAsset.male.celeb : bodyAsset.celeb;
-  const celebN = sel ? PHOTOS[sel.id] ?? 0 : 0;
   return (
     <div>
       {/* 여자는 실루엣 3개, 남자는 2개 */}
@@ -494,28 +524,7 @@ function SilhouetteRow({ data }: { data: BodyTypeData }) {
           );
         })}
       </div>
-      {sel && (celebN ? (
-        <div style={{ background: G9, padding: '14px 18px 16px', marginTop: 14 }}>
-          <b style={{ fontSize: 12.5, color: G1 }}>CELEB</b>
-          <span style={{ fontSize: 12, color: G4 }}>&nbsp;&nbsp;{sel.label} 실루엣의 대표 연예인</span>
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${PHOTOS[sel.id]}, 1fr)`, gap: 8, margin: '12px auto 0', maxWidth: `${(PHOTOS[sel.id] ?? 4) * 25}%` }}>
-            {sel.celebs.slice(0, PHOTOS[sel.id]).map((name, i) => (
-              <div key={name}>
-                <div style={{ aspectRatio: '3 / 4', overflow: 'hidden', borderRadius: 2, background: '#FFFFFF' }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- PDF(html2canvas) 캡처에 그대로 찍히도록 일반 img */}
-                  <img src={celebSrc(sel.id, i + 1)} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                </div>
-                <p style={{ fontSize: 12, color: G1, textAlign: 'center', marginTop: 6 }}>{name}</p>
-              </div>
-            ))}
-          </div>
-          {sel.celebs.length > (PHOTOS[sel.id] ?? 0) && (
-            <p style={{ fontSize: 12, color: G3, marginTop: 10 }}>{sel.celebs.slice(PHOTOS[sel.id]).join(' · ')}</p>
-          )}
-        </div>
-      ) : sel.celebs.length > 0 && (
-        <Note head="CELEB">{sel.celebs.join(' · ')}</Note>
-      ))}
+      {sel && <CelebBlock data={data} />}
       <p style={{ fontSize: 11.5, color: G4, marginTop: 10 }}>{SILHOUETTE_NOTE}</p>
     </div>
   );
@@ -685,5 +694,42 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
         </Section>
       </div>
     </motion.div>
+  );
+}
+
+/**
+ * 골격 이미지 분석 화면 — 실루엣을 고르면 바로 아래에 리포트와 같은 결과(셀럽 · 아이템 · 소재 · 핏 가이드)를 보여준다.
+ * 내용과 모양은 리포트 BODY TYPE 장의 같은 칸을 그대로 쓴다.
+ */
+export function SilhouetteResultPreview({ data }: { data: BodyTypeData }) {
+  const guide = guideOf(data);
+  const sh = silOf(data);
+  if (!sh) return null;
+  let no = 0;
+  const next = () => ++no;
+  return (
+    <div style={{ color: G1 }}>
+      {sh.celebs.length > 0 && (
+        <Section no={next()} en="CELEB" title={`${sh.label} 실루엣 셀럽`}>
+          <CelebBlock data={data} />
+        </Section>
+      )}
+      <Section no={next()} en="ITEM" title="어울리는 아이템">
+        <BestWorst best={sh.best} worst={sh.worst} tiles photos={data.male ? undefined : (n) => itemPhotos(sh.id, n)} />
+      </Section>
+      <Section no={next()} en="FABRIC" title="어울리는 소재">
+        <BestWorst
+          best={guide.fabric.best} worst={guide.fabric.worst}
+          bestNote={guide.fabric.bestNote} worstNote={guide.fabric.worstNote}
+          render={(n, good) => (
+            <div style={{ opacity: good ? 1 : 0.6 }}><FabricSwatch name={n} size={56} /></div>
+          )}
+        />
+        <Note head="MOOD">{guide.fabric.mood}</Note>
+      </Section>
+      <Section no={next()} en="FIT GUIDE" title="핏 가이드">
+        <FitGuide type={data.type} male={data.male} />
+      </Section>
+    </div>
   );
 }

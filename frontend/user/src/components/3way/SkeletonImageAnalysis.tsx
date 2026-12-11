@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { NavigationButtons } from './NavigationButtons';
-import { BalanceCheck, SilhouettePicker } from '@/components/new/BodyTypeReport';
+import { BalanceCheck, SilhouettePicker, SilhouetteResultPreview } from '@/components/new/BodyTypeReport';
 import { suggestType, type BalanceSel, type BodyType } from '@/components/new/bodyTypeData';
 import { AssetImage, bodyAsset } from '@/components/new/bodyAssets';
 
@@ -203,7 +203,16 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
                   value={silhouetteId}
                   onChange={(id) => setSilhouette({ of: selectedType, id })}
                   male={isMale}
+                  itemsBelow
                 />
+                {/* 실루엣을 고르면 — 리포트와 같은 결과(셀럽 · 아이템 · 소재 · 핏 가이드) */}
+                {silhouetteId && (
+                  <motion.div key={silhouetteId} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+                    <SilhouetteResultPreview
+                      data={{ type: selectedType as BodyType, others: [], balance, silhouette: silhouetteId, male: isMale }}
+                    />
+                  </motion.div>
+                )}
               </div>
             )}
           </motion.div>
