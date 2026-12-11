@@ -294,7 +294,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
               animate={{ y: 0 }}
               exit={{ y: 40 }}
               transition={{ duration: 0.25 }}
-              className="bg-white w-full max-w-6xl h-[92vh] flex flex-col"
+              className="bg-white w-full max-w-6xl max-h-[92vh] flex flex-col"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center gap-2 px-6 h-14 border-b border-[#E5E5E5] shrink-0">
@@ -316,8 +316,9 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
                 </button>
               </div>
               {/* 한 화면에 다 보이게 — 넘치면 요약판이 스스로 줄어든다 */}
-              <div className="flex-1 min-h-0 px-6 sm:px-10 py-6">
-                <PersonalColorToneSummary tone={TONE_BY_KEY[preview]} gender={isMale ? 'male' : null} />
+              {/* 팝업 높이는 내용만큼. 탭 줄(h-14=56) + 이 칸 위아래 여백(py-6=48) = 104 를 요약판에 알려 준다 */}
+              <div className="px-6 sm:px-10 py-6">
+                <PersonalColorToneSummary tone={TONE_BY_KEY[preview]} gender={isMale ? 'male' : null} reserved={104} />
               </div>
             </motion.div>
           </motion.div>
