@@ -163,7 +163,7 @@ export function BalanceCheck({
 
       {suggested && (
         <p className="mt-3 rounded-[10px] border border-[#111111] px-3 py-2.5 text-center text-[12.5px] leading-[1.5] text-[#111111]">
-          체크가 가장 많은 타입은 <b className="tracking-[0.1em]">{BODY_TYPE_INFO[suggested].en}</b> 예요. 맞으면 골격 타입 탭에서 사진을 눌러 확정해 주세요.
+          체크가 가장 많은 타입은 <b className="tracking-[0.1em]">{BODY_TYPE_INFO[suggested].en}</b> 예요. 실루엣 타입 탭에서 어울리는 실루엣을 골라 주세요.
         </p>
       )}
     </div>
