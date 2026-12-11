@@ -506,8 +506,8 @@ function CelebBlock({ data }: { data: BodyTypeData }) {
       );
 }
 
-/** 실루엣 3종 — 고른 것만 진하게 + 설명 상자 */
-function SilhouetteRow({ data }: { data: BodyTypeData }) {
+/** 실루엣 3종 — 고른 것만 진하게 + 설명 상자. children 은 실루엣 카드와 셀럽 사이에 들어간다(부위별 밸런스) */
+function SilhouetteRow({ data, children }: { data: BodyTypeData; children?: React.ReactNode }) {
   const guide = guideOf(data);
   const sel = silOf(data);
   return (
@@ -531,6 +531,7 @@ function SilhouetteRow({ data }: { data: BodyTypeData }) {
           );
         })}
       </div>
+      {children}
       {sel && <CelebBlock data={data} />}
       <p style={{ fontSize: 11.5, color: G4, marginTop: 10 }}>{SILHOUETTE_NOTE}</p>
     </div>
@@ -673,14 +674,19 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
           <Note head="TIP">{BODY_TAGLINE}</Note>
         </Section>
 
-        {hasBalance && (
-          <Section no={next()} en="BALANCE" title="부위별 밸런스">
-            <BalanceProfile balance={data.balance} type={data.type} male={data.male} />
-          </Section>
-        )}
-
         <Section no={next()} en="SILHOUETTE" title="나의 실루엣">
-          <SilhouetteRow data={data} />
+          <SilhouetteRow data={data}>
+            {/* 부위별 밸런스 — 실루엣 카드와 셀럽 사이 */}
+            {hasBalance && (
+              <div style={{ marginTop: 28 }}>
+                <b style={{ fontSize: 12.5, color: G1 }}>BALANCE</b>
+                <span style={{ fontSize: 12, color: G4 }}>&nbsp;&nbsp;부위별 밸런스</span>
+                <div style={{ marginTop: 10 }}>
+                  <BalanceProfile balance={data.balance} type={data.type} male={data.male} />
+                </div>
+              </div>
+            )}
+          </SilhouetteRow>
         </Section>
 
         {sh && (
