@@ -200,12 +200,19 @@ const BALANCE_ART: Record<Exclude<BalanceKey, 'center'>, Record<BodyType, React.
 
 /** 밸런스 체크 보기 그림 — 보기 글(BALANCE_ITEMS options)이 말하는 모양 그대로. */
 export function BalanceIcon({ part, type, size = 64 }: { part: BalanceKey; type: BodyType; size?: number }) {
-  // 몸 중심은 같은 몸에서 무게가 실리는 구간만 다르게 칠한다
-  if (part === 'center') return <BodySilhouette type="straight" highlight="center" centerOf={type} size={size} />;
+  // 사진(3D 모델에서 그 부위만 잘라낸 것)이 있으면 사진, 없으면 아래 선 그림.
+  // 가슴은 옆모습, 나머지는 앞모습에서 잘랐다. 몸 중심은 전신 + 회색 박스.
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden style={{ display: 'block', flexShrink: 0 }}>
-      {BALANCE_ART[part][type]}
-    </svg>
+    <AssetImage src={bodyAsset.balance(part, type)} alt="" width={size} height={size}>
+      {part === 'center' ? (
+        // 몸 중심은 같은 몸에서 무게가 실리는 구간만 다르게 칠한다
+        <BodySilhouette type="straight" highlight="center" centerOf={type} size={size} />
+      ) : (
+        <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden style={{ display: 'block', flexShrink: 0 }}>
+          {BALANCE_ART[part][type]}
+        </svg>
+      )}
+    </AssetImage>
   );
 }
 
@@ -416,9 +423,10 @@ export function FabricSwatch({ name, size = 56 }: { name: string; size?: number 
   const f = FABRIC[ALIAS[name] ?? name];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, minWidth: size }}>
-      <div style={{ border: `1px solid ${SOFT}` }}>
+      {/* 소재 사진은 배경이 투명해 테두리 없이 천만 보인다. 사진이 없을 때 그리는 무늬에만 테두리. */}
+      <div>
       <AssetImage src={bodyAsset.fabric(name)} alt={name} width={size} height={size}>
-      <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden style={{ display: 'block' }}>
+      <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden style={{ display: 'block', outline: `1px solid ${SOFT}` }}>
         {f ? (
           <>
             <defs>{f.draw(id)}</defs>
@@ -452,11 +460,14 @@ const SHAPE_BODY: Record<SilhouetteId, React.ReactNode> = {
   W: <rect x={25} y={34} width={50} height={96} rx={1} />,
 };
 
-export function SilhouetteShape({ id, active = true, size = 96 }: { id: SilhouetteId; active?: boolean; size?: number }) {
+export function SilhouetteShape({ id, active = true, size = 96, flat = false }: {
+  id: SilhouetteId; active?: boolean; size?: number;
+  /** true 면 3D 사진 없이 2D 선 그림만 */
+  flat?: boolean;
+}) {
   const stroke = active ? INK : '#C9C9C4';
-  return (
-    <AssetImage src={bodyAsset.silhouette(id)} alt={`${id}형 실루엣`} width={(size * 100) / 200} height={size} dim={!active}>
-    <svg width={(size * 100) / 200} height={size} viewBox="0 0 100 200" aria-hidden style={{ display: 'block' }}>
+  const svg = (
+    <svg width={(size * 100) / 200} height={size} viewBox="0 0 100 200" aria-hidden style={{ display: 'block', maxWidth: '100%', height: 'auto' }}>
       <circle cx={50} cy={16} r={10} fill="none" stroke={stroke} strokeWidth={1.6} />
       <line x1={50} y1={26} x2={50} y2={34} stroke={stroke} strokeWidth={1.6} />
       <g fill={active ? 'rgba(17,17,17,0.10)' : 'none'} stroke={stroke} strokeWidth={1.8} strokeLinejoin="round">
@@ -464,6 +475,11 @@ export function SilhouetteShape({ id, active = true, size = 96 }: { id: Silhouet
       </g>
       <path d="M42 130 L41 196 M58 130 L59 196" stroke={stroke} strokeWidth={1.6} strokeLinecap="round" />
     </svg>
+  );
+  if (flat) return svg;
+  return (
+    <AssetImage src={bodyAsset.silhouette(id)} alt={`${id}형 실루엣`} width={(size * 100) / 200} height={size} dim={!active} fluid>
+      {svg}
     </AssetImage>
   );
 }

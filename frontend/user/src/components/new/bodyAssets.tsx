@@ -6,7 +6,7 @@
 //   public/new/body/README.md 참고.
 
 import React, { useCallback, useState } from 'react';
-import type { BodyType } from './bodyTypeData';
+import type { BalanceKey, BodyType } from './bodyTypeData';
 import type { SilhouetteId } from './bodyTypeGuide';
 
 const BASE = '/new/body';
@@ -25,12 +25,117 @@ const FABRIC_SLUG: Record<string, string> = {
 
 export const bodyAsset = {
   type: (t: BodyType) => `${BASE}/type-${t}.webp`,
+  /** 밸런스 체크 보기 사진 — 3D 모델에서 그 부위만 잘라낸 정사각형 (240×240) */
+  balance: (part: BalanceKey, t: BodyType) => `${BASE}/balance-${part}-${t}.webp`,
+  /** 밸런스 체크 옆모습 사진 — 골반·다리만 앞모습 아래에 같이 보여준다 (240×240) */
+  balanceSide: (part: BalanceKey, t: BodyType) => `${BASE}/balance-${part}-side-${t}.webp`,
+  /** 밸런스 체크 몸 중심 — 코~정강이로 자른 세로 사진 (360×600). 리포트 작은 아이콘은 기존 정사각형 그대로 */
+  balanceCenterCrop: (t: BodyType) => `${BASE}/balance-center-crop-${t}.webp`,
+  /** 밸런스 체크 다리 — 뒷모습(type-*-back)에서 엉덩이~발목을 자른 정사각형 (240×240) */
+  balanceLegBack: (t: BodyType) => `${BASE}/balance-leg-back-${t}.webp`,
+  /** 실루엣 대표 연예인 사진 — celebs 목록 순서대로 1, 2, 3 … (600×800) */
+  celeb: (id: SilhouetteId, n: number) => `${BASE}/celeb-${id.toLowerCase()}-${n}.webp`,
+  /** 같은 사람 옆모습 — 앞모습과 같은 크기·위치 (900×1200) */
+  typeSide: (t: BodyType) => `${BASE}/type-${t}-side.webp`,
+  /** 같은 사람 뒷모습 — 앞모습과 같은 크기·위치 (900×1200) */
+  typeBack: (t: BodyType) => `${BASE}/type-${t}-back.webp`,
   silhouette: (id: SilhouetteId) => `${BASE}/sil-${id.toLowerCase()}.webp`,
   fabric: (name: string) => (FABRIC_SLUG[name] ? `${BASE}/fabric-${FABRIC_SLUG[name]}.webp` : null),
 };
 
+/** 연예인 사진을 넣어 둔 실루엣과 장 수. 여기 없는 실루엣은 이름만 글자로 보인다. */
+export const CELEB_PHOTOS: Partial<Record<SilhouetteId, number>> = { S: 4, M: 3, O: 4, I: 3, A: 3, Q: 3, T: 3, Y: 3, W: 3 };
+
+/**
+ * 실루엣별 BEST/WORST 아이템 사진 (public/new/body/items/, 세로 사진).
+ * 아이템 이름 → 파일 이름(여러 장이면 크게 볼 때 나란히). 여기 없는 아이템은 선 그림이 나온다.
+ * 핀터레스트에서 고른 참고 사진 — 고객에게 내보내기 전 사용 권리 확인 필요.
+ */
+export const ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>> = {
+  S: {
+    '슬림핏 원피스': ['s-slim-dress'],
+    '크롭티': ['s-crop-tee'],
+    '짧은 숏팬츠': ['s-short-pants'],
+    '라인감 들어간 자켓': ['s-line-jacket'],
+    '면 티셔츠': ['s-cotton-tee'],
+    '펜슬 스커트': ['s-pencil-skirt'],
+    '오버핏 자켓': ['s-oversize-jacket-1', 's-oversize-jacket-2'],
+    '와이드 하이웨스트': ['s-wide-highwaist'],
+    '더블브레스트': ['s-double-breasted'],
+    '목선이 답답한 디자인': ['s-high-neck'],
+    '너무 파인 넥': ['s-deep-neck'],
+    '요철이 많은 디자인': ['s-ruffle'],
+    '박시핏 셔츠': ['s-boxy-shirt'],
+  },
+  M: {
+    '노멀웨이스트 길이 상의': ['m-normal-waist-top'],
+    '너무 붙지 않는 H라인': ['m-h-line'],
+    '세미 A라인 스커트': ['m-semi-a-skirt'],
+    '슬림 부츠컷': ['m-slim-bootcut'],
+    '원피스보다는 투피스': ['m-two-piece'],
+    '플리츠 스커트': ['m-pleats'],
+    '하이웨스트': ['m-high-waist'],
+    // S형과 같은 아이템은 같은 사진을 같이 씀
+    '목선이 답답한 디자인': ['s-high-neck'],
+    '크롭티': ['s-crop-tee'],
+    '요철이 많은 디자인': ['s-ruffle'],
+    '박시핏 셔츠': ['s-boxy-shirt'],
+  },
+  O: {
+    '정핏 자켓': ['o-fit-jacket'],
+    '노멀웨이스트 기장감': ['o-normal-length'],
+    'H라인 스커트': ['o-h-skirt'],
+    '캐주얼 셔츠': ['o-casual-shirt'],
+    '넥라인이 파인 면 티셔츠': ['o-open-neck-tee'],
+    '여유 있는 소매': ['o-loose-sleeve'],
+    '너무 많은 노출': ['o-exposure'],
+    '어깨를 강조하는 홀터넥': ['o-halter'],
+    '얇은 티(텐셀·리오셀)': ['o-thin-tee'],
+    '과한 레이어드': ['o-layered'],
+    '어중간한 7부 소매': ['o-three-quarter-sleeve'],
+    '크롭티': ['s-crop-tee'],
+    '두꺼운 벨트': ['o-thick-belt'],
+    '두꺼운 기모 후드티': ['o-fleece-hoodie'],
+  },
+  I: {
+    '부피감을 채워주는 디자인': ['i-volume'],
+    '페플럼 라인': ['i-peplum'],
+    '핀턱 와이드 팬츠': ['i-pintuck-wide'],
+    '투피스': ['m-two-piece'],
+    '반터틀넥 티': ['i-half-turtle'],
+    '플리츠 스커트': ['m-pleats'],
+    '너무 핏한 스타일': ['i-too-tight'],
+    '오버 스타일': ['i-oversize'],
+    '스키니진': ['i-skinny'],
+    '박시핏 셔츠': ['s-boxy-shirt'],
+    '긴 상의': ['i-long-top'],
+    '래글런 디자인': ['i-raglan'],
+  },
+  A: {
+    '허리라인을 잡아주는 디자인': ['a-waist-belt'],
+    '크롭 A라인 원피스': ['a-crop-a-dress'],
+    '맥시스커트': ['a-maxi-skirt'],
+    '텐트 원피스': ['a-tent-dress'],
+    '로우라이즈': ['a-low-rise'],
+    // I형과 같은 아이템은 같은 사진을 같이 씀
+    '페플럼': ['i-peplum'],
+    '핀턱 와이드 팬츠': ['i-pintuck-wide'],
+    '반터틀넥 티': ['i-half-turtle'],
+    '플리츠 스커트': ['m-pleats'],
+    '너무 핏한 스타일': ['i-too-tight'],
+    '오버 스타일': ['i-oversize'],
+    '긴 상의': ['i-long-top'],
+    '래글런 디자인': ['i-raglan'],
+  },
+};
+
+export function itemPhotos(id: SilhouetteId | undefined, name: string): string[] {
+  const files = id ? ITEM_PHOTOS[id]?.[name] : undefined;
+  return (files ?? []).map((f) => `${BASE}/items/${f}.webp`);
+}
+
 export function AssetImage({
-  src, alt, width, height, dim = false, children,
+  src, alt, width, height, dim = false, fluid = false, children,
 }: {
   src: string | null;
   alt: string;
@@ -38,6 +143,8 @@ export function AssetImage({
   height: number;
   /** 고르지 않은 항목처럼 흐리게 */
   dim?: boolean;
+  /** 칸보다 크면 비율 그대로 줄이기 (이미지 비율 = width:height 일 때만) */
+  fluid?: boolean;
   /** 이미지가 없을 때 그릴 것 (기존 SVG) */
   children: React.ReactNode;
 }) {
@@ -56,7 +163,8 @@ export function AssetImage({
       width={width}
       height={height}
       onError={() => { missing.add(src); setFailed(true); }}
-      style={{ display: 'block', width, height, objectFit: 'cover', opacity: dim ? 0.4 : 1 }}
+      // fluid: 칸이 좁으면(휴대폰) 비율을 지킨 채 칸 너비에 맞춰 줄어든다.
+      style={{ display: 'block', width, height: fluid ? 'auto' : height, maxWidth: fluid ? '100%' : undefined, objectFit: 'cover', opacity: dim ? 0.4 : 1 }}
     />
   );
 }

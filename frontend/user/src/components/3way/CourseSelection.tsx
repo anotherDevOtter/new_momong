@@ -28,7 +28,7 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
       id: '3way',
       title: '3WAY 헤어컨설팅',
       recommended: true,
-      description: '얼굴 정밀 분석 + 퍼스널컬러 + 골격 이미지 진단',
+      description: '얼굴 정밀 분석 + 퍼스널 컬러 + 골격 이미지 진단',
       services: '헤어컨설팅 + CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공',
       footer: '가장 정밀한 분석 시스템',
     },
@@ -38,7 +38,7 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
       // 기능 설정에서 켜진 옵션만 카드에 적는다 — 꺼진 골격 진단이 설명에 보이지 않게 (2026-12-08)
       options: [
         ...(features.courses['2way-personal']
-          ? [{ label: '옵션 A:', items: ['얼굴 정밀 분석', '퍼스널컬러'] }]
+          ? [{ label: '옵션 A:', items: ['얼굴 정밀 분석', '퍼스널 컬러'] }]
           : []),
         ...(features.courses['2way-skeleton']
           ? [{ label: '옵션 B:', items: ['얼굴 정밀 분석', '골격 이미지 진단'] }]
@@ -59,19 +59,19 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
       description: '개편 시안 적용본 — 내부 테스트용',
       services: '사전인터뷰 통합 · 이목구비/이미지타입 분리 · 헤어컨설팅 통합',
     },
-    // 2WAY 시안 이식본 — 'new' 흐름 + 진단 1축(퍼스널컬러 또는 골격). 옵션 A/B 는 기존 2WAY 와 같다.
+    // 2WAY 시안 이식본 — 'new' 흐름 + 진단 1축(퍼스널 컬러 또는 골격). 옵션 A/B 는 기존 2WAY 와 같다.
     {
       id: 'new2',
       title: '2WAY 헤어컨설팅 (신규)',
       description: '개편 시안 적용본 — 내부 테스트용',
-      services: '1WAY (신규) 흐름 + 퍼스널컬러 또는 골격 이미지 진단',
+      services: '1WAY (신규) 흐름 + 퍼스널 컬러 또는 골격 이미지 진단',
     },
-    // 3WAY 시안 이식본 — 'new' 흐름 + 진단 2축(퍼스널컬러 → 골격). 2WAY(신규) 두 화면을 모두 거친다.
+    // 3WAY 시안 이식본 — 'new' 흐름 + 진단 2축(퍼스널 컬러 → 골격). 2WAY(신규) 두 화면을 모두 거친다.
     {
       id: 'new3',
       title: '3WAY 헤어컨설팅 (신규)',
       description: '개편 시안 적용본 — 내부 테스트용',
-      services: '1WAY (신규) 흐름 + 퍼스널컬러 + 골격 이미지 진단 · 리포트 BODY TYPE 장',
+      services: '1WAY (신규) 흐름 + 퍼스널 컬러 + 골격 이미지 진단 · 리포트 BODY TYPE 장',
     },
     // 테스트 전용 — FIT 수정본 (2026-10-28). 3WAY 코스가 아니라 /fit-new 로 들어간다.
     // 기존 FIT 을 이것으로 교체하는 시점에 이 카드를 지운다.
@@ -83,7 +83,7 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
     },
   ];
 
-  // 옵션 A/B(퍼스널컬러·골격)를 고르는 코스. 선택 결과는 `${코스}-${옵션}` 으로 넘어간다
+  // 옵션 A/B(퍼스널 컬러·골격)를 고르는 코스. 선택 결과는 `${코스}-${옵션}` 으로 넘어간다
   //   2way → 2way-personal / 2way-skeleton,  new2 → new2-personal / new2-skeleton
   const hasOptions = (id: string | null) => id === '2way' || id === 'new2';
 
@@ -165,7 +165,7 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
                     원하는 진단 조합을 선택해주세요
                   </p>
                   
-                  {/* 옵션 A: 퍼스널컬러 */}
+                  {/* 옵션 A: 퍼스널 컬러 */}
                   {features.courses['2way-personal'] && (
                   <div
                     onClick={() => setSelected2WayOption('personal')}
@@ -186,9 +186,9 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
                         )}
                       </div>
                       <div>
-                        <p className="text-sm font-medium text-[#111111] mb-1">옵션 A: 퍼스널컬러</p>
+                        <p className="text-sm font-medium text-[#111111] mb-1">옵션 A: 퍼스널 컬러</p>
                         <p className="text-xs text-[#777777]">
-                          얼굴 정밀 분석 + 퍼스널컬러 진단
+                          얼굴 정밀 분석 + 퍼스널 컬러 진단
                         </p>
                       </div>
                     </div>

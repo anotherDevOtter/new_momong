@@ -53,7 +53,7 @@ export const BALANCE_ITEMS: { key: BalanceKey; label: string; options: Record<Bo
   { key: 'neck',     label: '목',     options: { straight: '다소 짧음',     wave: '길고 가는 편',    natural: '길다' } },
   { key: 'chest',    label: '가슴',   options: { straight: '위, 입체적',    wave: '아래, 평평함',    natural: '중간, 평평함' } },
   { key: 'waist',    label: '허리',   options: { straight: '짧음',          wave: '긺',              natural: '보통' } },
-  { key: 'pelvis',   label: '골반',   options: { straight: '직선형, 매끈',  wave: '둥근형',          natural: '직선형, 뼈 돌출' } },
+  { key: 'pelvis',   label: '골반/엉덩이', options: { straight: '직선형, 위', wave: '둥근형, 아래',    natural: '직선형, 뼈 돌출' } },
   { key: 'leg',      label: '다리',   options: { straight: '곧고 탄탄',     wave: '가늘고 부드러움', natural: '길고 단단함' } },
   { key: 'center',   label: '몸 중심', options: { straight: '몸통(상체)',   wave: '골반~허리',       natural: '전신' } },
 ];

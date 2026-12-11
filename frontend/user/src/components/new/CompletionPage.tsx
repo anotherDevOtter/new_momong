@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { Download, Share2, Home, PenLine } from 'lucide-react';
 import { CHAPTERS } from './PremiumReportV2';
+import { btnPrimary, btnSecondary } from '@/components/ui/buttonTone';
 
 interface CompletionPageProps {
   onDownloadPDF: () => void;
@@ -93,40 +94,38 @@ export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, c
           {/* PDF 다운로드 버튼 */}
           <button
             onClick={onDownloadPDF}
-            className="w-full bg-[#111111] text-white py-4 text-[13px] tracking-[0.05em] transition-all hover:bg-[#222222] flex items-center justify-center gap-3"
-            style={{ fontWeight: 400 }}
+            className={`w-full ${btnPrimary}`}
           >
             <Download className="w-4 h-4" strokeWidth={1.5} />
             PDF 다운로드
           </button>
 
-          {/* 링크 공유 버튼 */}
-          <button
-            onClick={onShareLink}
-            className="w-full bg-white text-[#111111] py-4 text-[13px] tracking-[0.05em] border border-[#111111] transition-all hover:bg-[#FAFAFA] flex items-center justify-center gap-3"
-            style={{ fontWeight: 300 }}
-          >
-            <Share2 className="w-4 h-4" strokeWidth={1.5} />
-            링크 공유
-          </button>
-
-          {/* 수정하기 — 시술 후 사진은 상담이 끝난 뒤에 찍으므로 돌아가서 올릴 수 있어야 한다 */}
-          {onEdit && (
+          {/* 링크 공유 · 수정하기 — 한 줄에 반씩. 수정하기가 없으면 링크 공유가 한 줄을 다 쓴다 */}
+          <div className="flex gap-3">
             <button
-              onClick={onEdit}
-              className="w-full bg-white text-[#111111] py-4 text-[13px] tracking-[0.05em] border border-[#111111] transition-all hover:bg-[#FAFAFA] flex items-center justify-center gap-3"
-              style={{ fontWeight: 300 }}
+              onClick={onShareLink}
+              className={`flex-1 ${btnSecondary}`}
             >
-              <PenLine className="w-4 h-4" strokeWidth={1.5} />
-              수정하기 · 시술 사진 추가
+              <Share2 className="w-4 h-4" strokeWidth={1.5} />
+              링크 공유
             </button>
-          )}
+
+            {/* 수정하기 — 시술 후 사진은 상담이 끝난 뒤에 찍으므로 돌아가서 올릴 수 있어야 한다 */}
+            {onEdit && (
+              <button
+                onClick={onEdit}
+                className={`flex-1 ${btnSecondary}`}
+              >
+                <PenLine className="w-4 h-4" strokeWidth={1.5} />
+                수정하기
+              </button>
+            )}
+          </div>
 
           {/* 홈으로 이동 버튼 */}
           <button
             onClick={onGoHome}
-            className="w-full bg-white text-[#777777] py-4 text-[13px] tracking-[0.05em] border border-[#E5E5E5] transition-all hover:bg-[#FAFAFA] flex items-center justify-center gap-3"
-            style={{ fontWeight: 300 }}
+            className={`w-full ${btnSecondary}`}
           >
             <Home className="w-4 h-4" strokeWidth={1.5} />
             홈으로 이동

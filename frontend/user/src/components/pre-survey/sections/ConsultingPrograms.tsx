@@ -13,7 +13,7 @@ const PROGRAMS = [
   {
     number: '01',
     title: '3WAY HAIR CONSULTING',
-    description: '퍼스널컬러 + 골격이미지진단 + 이미지분석',
+    description: '퍼스널 컬러 + 골격이미지진단 + 이미지분석',
     description2: ' 헤어컨설팅 + 커트 및 스타일링코칭 + 포트폴리오',
     subtitle:
       '고객님의 타고난 컬러와 체형, 이미지를 가장 세밀하게 분석하여 진정으로 어울리는 스타일을 찾아드립니다. 메르시모몽의 모든 노하우가 담긴 시그니처 컨설팅 프로그램입니다.',
@@ -22,7 +22,7 @@ const PROGRAMS = [
   {
     number: '02',
     title: '2WAY HAIR CONSULTING',
-    description: '퍼스널컬러 + 이미지분석',
+    description: '퍼스널 컬러 + 이미지분석',
     description2: ' 헤어컨설팅 + 커트 및 스타일링코칭 + 포트폴리오',
     subtitle:
       '고객님의 피부톤과 분위기를 중심으로 자연스럽게 어울리는 헤어 스타일과 컬러를 제안합니다. 톤을 이해하면 스타일의 방향이 명확해집니다.',
