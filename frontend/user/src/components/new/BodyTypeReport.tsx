@@ -238,7 +238,11 @@ function FitGuide({ type, male = false }: { type: BodyType; male?: boolean }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                 {row.key === 'flow' && <FlowIcon type={type} size={40} />}
                 {/* 남자는 남자 옷 그림 (웨이브 하의는 치마 대신 턱 팬츠) */}
-                {garment && <GarmentIcon kind={garment} type={type} size={48} male={male} />}
+                {garment && (
+                  <AssetImage src={bodyAsset.garment(garment, type, male)} alt={opts[0]} width={48} height={48}>
+                    <GarmentIcon kind={garment} type={type} size={48} male={male} />
+                  </AssetImage>
+                )}
                 <span style={{ fontSize: 14, color: G1, lineHeight: 1.6 }}>{opts.join(' · ')}</span>
               </div>
             )}
