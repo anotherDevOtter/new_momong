@@ -673,15 +673,15 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
           <Note head="TIP">{BODY_TAGLINE}</Note>
         </Section>
 
-        <Section no={next()} en="SILHOUETTE" title="나의 실루엣">
-          <SilhouetteRow data={data} />
-        </Section>
-
         {hasBalance && (
           <Section no={next()} en="BALANCE" title="부위별 밸런스">
             <BalanceProfile balance={data.balance} type={data.type} male={data.male} />
           </Section>
         )}
+
+        <Section no={next()} en="SILHOUETTE" title="나의 실루엣">
+          <SilhouetteRow data={data} />
+        </Section>
 
         {sh && (
           <Section no={next()} en="ITEM" title="어울리는 아이템">
