@@ -52,6 +52,8 @@ export const bodyAsset = {
   typeBack: (t: BodyType) => `${BASE}/type-${t}-back.webp`,
   silhouette: (id: SilhouetteId) => `${BASE}/sil-${id.toLowerCase()}.webp`,
   fabric: (name: string) => (FABRIC_SLUG[name] ? `${BASE}/fabric-${FABRIC_SLUG[name]}.webp` : null),
+  /** 핏 가이드 옷 사진 — 선 그림 대신 배경 없는 제품컷 (240×240, 투명). 남자는 male/ 아래. 없으면 선 그림 */
+  garment: (kind: string, t: BodyType, male = false) => `${BASE}/${male ? 'male/' : ''}fit-${kind}-${t}.webp`,
 };
 
 /** 연예인 사진을 넣어 둔 실루엣과 장 수. 여기 없는 실루엣은 이름만 글자로 보인다. */
