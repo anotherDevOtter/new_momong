@@ -167,6 +167,17 @@ export const ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>
     '퍼프 소매': ['t-puff-sleeve'],
     '너무 딱 맞는 옷': ['q-lower-fit'],
   },
+  W: {
+    '세로로 파인 네크라인': ['w-v-neck'],
+    '부드러운 소재감': ['w-soft-knit'],
+    '베이직 · 심플': ['w-basic'],
+    '과한 허리 강조': ['w-waist-over'],
+    // 다른 체형과 같은 아이템은 같은 사진을 같이 씀
+    '허리라인을 살릴 수 있는 디자인': ['a-waist-belt'],
+    '너무 핏한 옷': ['i-too-tight'],
+    '과한 어깨 볼륨': ['y-power-shoulder'],
+    '퍼프 소매': ['t-puff-sleeve'],
+  },
 };
 
 export function itemPhotos(id: SilhouetteId | undefined, name: string): string[] {
