@@ -55,32 +55,25 @@ function PartLabel({ label }: { label: string }) {
   );
 }
 
-/**
- * 앞모습 오른쪽에 옆모습 사진도 나란히 보여 줄 부위.
- * 사진은 정사각형이라 몸 양옆에 흰 여백이 많다 — 칸 비율로 양옆만 잘라 몸이 크게 보이게 한다.
- *   box   : 앞·옆 두 장을 담는 칸의 가로:세로
- *   front : 앞모습이 차지하는 가로 비율 (나머지가 옆모습)
- */
-const SIDE_LAYOUT: Partial<Record<BalanceKey, { box: string; front: string; side: string }>> = {
-  // 골반 앞모습은 손·골반 끝까지 꽉 차서 정사각형 그대로, 옆모습만 좁게
-  pelvis: { box: 'aspect-[100/58]', front: 'w-[58%]', side: 'w-[42%]' },
-  // 다리는 앞·옆 모두 가운데만 있어 둘 다 좁게 자르고 세로를 키운다
-  leg: { box: 'aspect-[5/4]', front: 'w-1/2', side: 'w-1/2' },
-};
+/** 부위 이름 아래 작은 글 — 어느 방향 사진인지 */
+const VIEW_NOTE: Partial<Record<BalanceKey, string>> = { pelvis: '앞모습', leg: '뒷모습' };
+
+/** 칸 사진 — 부위마다 가장 잘 보이는 한 장 */
+function balancePhoto(key: BalanceKey, t: BodyType) {
+  if (key === 'center') return bodyAsset.balanceCenterCrop(t); // 목부터 보이게 자른 세로 사진
+  if (key === 'leg') return bodyAsset.balanceLegBack(t); // 다리는 뒷모습이 라인이 잘 보인다
+  return bodyAsset.balance(key, t);
+}
 
 /**
- * 부위 6곳 × 3칸. 칸마다 그 체형의 실루엣에 해당 부위를 그어 보여준다 —
- * 글을 읽지 않아도 '어깨가 이렇게 생겼다' 를 그림으로 고른다.
+ * 밸런스 체크 — 세 타입을 세로줄로 세우고, 부위 사진을 그 타입 아래에 줄 맞춰 둔다.
+ * 부위마다 한 칸을 고르면 줄마다 개수가 쌓이고, 가장 많은 타입을 아래에 알려 준다.
  */
 export function BalanceCheck({
-  value, onChange, onSuggest, picked = [],
+  value, onChange,
 }: {
   value: BalanceSel;
   onChange: (next: BalanceSel) => void;
-  /** 체크 결과로 나온 추천 타입을 고를 때 */
-  onSuggest?: (t: BodyType) => void;
-  /** 골격 차트에서 이미 고른 타입들 */
-  picked?: string[];
 }) {
   const choose = (key: BalanceKey, t: BodyType) => {
     const next = { ...value };
@@ -90,118 +83,76 @@ export function BalanceCheck({
   };
   const checked = Object.keys(value).length;
   const suggested = suggestType(value);
-  // 사진 높이 — 6줄(부위)이 세로 한 줄로 한 화면에 다 들어오게 화면 높이에 맞춘다 (가로는 사진 비율대로)
-  const photoH = 'clamp(56px, calc((100svh - 200px) / 6 - 30px), 160px)';
-  // 칸 가로폭 — 골반/엉덩이를 뺀 부위는 다리(앞+옆, 5:4) 폭에 맞춘다. 좁은 사진은 칸 가운데에 (사진 바탕이 흰색).
-  // 골반/엉덩이는 앞+옆(100:58)이 넓어 제 폭 그대로 둔다
-  const cellW = (key: BalanceKey) => (key === 'pelvis' ? `calc(${photoH} * 100 / 58)` : `calc(${photoH} * 5 / 4)`);
   const votes = tally(value);
+  const cols = 'grid grid-cols-[56px_1fr_1fr_1fr] gap-1.5';
 
   return (
-    <div>
-      <div className="flex items-baseline justify-center gap-2 mb-2">
-        <h3 className="text-[17px] font-semibold text-[#111111] tracking-[-0.01em]">밸런스 체크</h3>
-        <span style={{ fontFamily: MONO, fontSize: 11, color: G4 }}>{checked} / {BALANCE_ITEMS.length}</span>
+    <div className="mx-auto" style={{ maxWidth: 500 }}>
+      <div className="flex flex-col items-center gap-0.5 pb-1.5 border-b border-[#111111]">
+        <h3 className="text-[15px] font-semibold text-[#111111] tracking-[-0.01em]">밸런스 체크</h3>
+        <span className="text-[12px] text-[#999999]">{checked} / {BALANCE_ITEMS.length} 완료</span>
       </div>
-      <p className="text-[13px] text-[#888888] mb-5 text-center">부위마다 가장 가까운 그림을 고르면 체형이 정리됩니다.</p>
 
-      <style>{'.balance-fill img, .balance-fill svg { width: 100% !important; height: 100% !important; display: block; } .balance-fill img { object-fit: cover; }'}</style>
-      {/* 부위 이름 + 사진 묶음을 한 덩어리로 가운데에 — 이름은 사진 바로 왼쪽에 같은 줄로 */}
-      <div className="border-t border-[#111111]">
-       <div className="mx-auto w-fit">
-        {BALANCE_ITEMS.map((item) => (
-          <div key={item.key} className="grid grid-cols-[56px_auto] sm:grid-cols-[96px_auto] items-center gap-2 py-1.5 border-b border-[#EEEEEE]">
-            <span className="text-[13px] sm:text-[14px] font-medium text-[#111111]"><PartLabel label={item.label} /></span>
-            <div className="flex gap-1.5">
-              {BODY_TYPES.map((t) => {
-                const on = value[item.key] === t;
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => choose(item.key, t)}
-                    aria-pressed={on}
-                    style={{ width: cellW(item.key) }}
-                    className={`flex flex-col items-center overflow-hidden border transition-colors ${
-                      // 고른 칸 — 검정으로 꽉 채우면 화면이 무거워서 밝은 회색 박스 + 검정 테두리로 표시한다
-                      on ? 'bg-[#EEEEEE] border-[#111111]' : 'bg-white border-[#E5E5E5] hover:border-[#111111]'
-                    }`}
-                  >
-                    {/* 사진이 칸 너비를 꽉 채운다 — 넓은 화면에서도 양옆 여백이 생기지 않게 */}
-                    {/* 골반·다리는 앞모습만으로 엉덩이 높이·다리 라인이 잘 안 보여 옆모습을 오른쪽에 나란히 */}
-                    {(() => {
-                      const lay = SIDE_LAYOUT[item.key];
-                      // 몸 중심은 전신 사진 양옆·위아래 여백이 커서 코~정강이로 자른 세로 사진(3:5)을 쓴다
-                      if (item.key === 'center') {
-                        return (
-                          <div className="balance-fill aspect-[3/4] overflow-hidden" style={{ height: photoH }}>
-                            <AssetImage src={bodyAsset.balanceCenterCrop(t)} alt="" width={360} height={600}>
-                              <BalanceIcon part={item.key} type={t} size={240} />
-                            </AssetImage>
-                          </div>
-                        );
-                      }
-                      if (!lay) {
-                        return (
-                          <div className="balance-fill aspect-square overflow-hidden" style={{ height: photoH }}>
-                            <BalanceIcon part={item.key} type={t} size={240} />
-                          </div>
-                        );
-                      }
-                      return (
-                        <div className={`flex w-full ${lay.box}`}>
-                          <div className={`balance-fill h-full overflow-hidden ${lay.front}`}>
-                            <BalanceIcon part={item.key} type={t} size={240} />
-                          </div>
-                          <div className={`balance-fill h-full overflow-hidden border-l border-[#EEEEEE] ${lay.side}`}>
-                            <AssetImage src={bodyAsset.balanceSide(item.key, t)} alt="" width={240} height={240}>{null}</AssetImage>
-                          </div>
-                        </div>
-                      );
-                    })()}
-                    <span className={`w-full px-1 py-1 text-[11.5px] leading-tight text-center whitespace-nowrap ${on ? 'text-[#111111] font-semibold' : 'text-[#555555]'}`}>
-                      {item.options[t]}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+      <style>{'.balance-cell img, .balance-cell svg { width: 100% !important; height: 100% !important; display: block; } .balance-cell img { object-fit: cover; }'}</style>
+      {/* 맨 위 — 타입 이름. 아래 사진 줄과 칸을 맞춘다 */}
+      <div className={`${cols} pt-2 pb-1 border-b border-[#F0F0F0]`}>
+        <span />
+        {BODY_TYPES.map((t) => (
+          <span key={t} className="text-center text-[10px] font-bold tracking-[0.14em] text-[#111111]">{BODY_TYPE_INFO[t].en}</span>
         ))}
-       </div>
       </div>
 
-      {/* 결과 — 6칸 중 몇 칸이 어느 타입인지 막대로 */}
-      {checked > 0 && (
-        <div className="mt-5 grid grid-cols-3 gap-2">
+      {BALANCE_ITEMS.map((item) => (
+        <div key={item.key} className={`${cols} items-center py-1 border-b border-[#F0F0F0]`}>
+          <span className="text-center text-[12px] font-semibold leading-tight text-[#111111]">
+            <PartLabel label={item.label} />
+            {VIEW_NOTE[item.key] && <span className="block mt-0.5 text-[9.5px] font-normal text-[#999999]">{VIEW_NOTE[item.key]}</span>}
+          </span>
           {BODY_TYPES.map((t) => {
-            const top = suggested === t;
-            const already = picked.includes(t);
+            const on = value[item.key] === t;
             return (
-              <div key={t} className={`p-3 border ${top ? 'border-[#111111]' : 'border-[#EEEEEE]'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <span style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: '0.1em', color: top ? G1 : G4 }}>{BODY_TYPE_INFO[t].en}</span>
-                  <span style={{ fontFamily: MONO, fontSize: 11, color: top ? G1 : G5 }}>{votes[t]}</span>
+              <button
+                key={t}
+                type="button"
+                onClick={() => choose(item.key, t)}
+                aria-pressed={on}
+                className={`overflow-hidden rounded-lg text-center transition-colors ${
+                  // 고른 칸 — 검정 테두리 + 반투명 검정 박스
+                  on ? 'border-[1.5px] border-[#111111] bg-[rgba(17,17,17,0.06)]' : 'border border-[#EEEEEE] bg-white hover:border-[#111111]'
+                }`}
+              >
+                <div className={`balance-cell w-full overflow-hidden ${item.key === 'center' ? 'aspect-square [&_img]:[object-position:center_15%]' : 'aspect-[5/4]'}`}>
+                  <AssetImage src={balancePhoto(item.key, t)} alt="" width={240} height={240}>
+                    <BalanceIcon part={item.key} type={t} size={240} />
+                  </AssetImage>
                 </div>
-                <div className="flex gap-1">
-                  {BALANCE_ITEMS.map((_, i) => (
-                    <span key={i} className="h-1 flex-1" style={{ background: i < votes[t] ? G1 : '#EEEEEE' }} />
-                  ))}
-                </div>
-                {top && onSuggest && (
-                  <button
-                    type="button"
-                    disabled={already}
-                    onClick={() => onSuggest(t)}
-                    className={`mt-3 w-full text-[12px] py-1.5 border ${already ? 'border-[#EEEEEE] text-[#AAAAAA]' : 'border-[#111111] text-[#111111] hover:bg-[#111111] hover:text-white'}`}
-                  >
-                    {already ? '선택됨' : '이 타입 선택'}
-                  </button>
-                )}
-              </div>
+                <span className={`block px-0.5 py-1 text-[11px] leading-tight whitespace-nowrap ${on ? 'bg-[rgba(17,17,17,0.12)] text-[#111111] font-bold' : 'text-[#666666]'}`}>
+                  {item.options[t]}
+                </span>
+              </button>
             );
           })}
         </div>
+      ))}
+
+      {/* 결과 — 줄마다 몇 칸 골랐는지 */}
+      <div className={`${cols} pt-2 border-t border-[#111111]`}>
+        <span />
+        {BODY_TYPES.map((t) => (
+          <div key={t} className="text-center">
+            <span className={`text-[17px] font-bold ${suggested === t ? 'text-[#111111]' : 'text-[#555555]'}`}>{votes[t]}</span>
+            <span className="text-[10px] text-[#999999]"> / {BALANCE_ITEMS.length}</span>
+            <div className="relative h-1 mx-2 mt-1 rounded-sm bg-[#EEEEEE]">
+              <span className="absolute left-0 top-0 h-1 rounded-sm bg-[#111111]" style={{ width: `${(votes[t] / BALANCE_ITEMS.length) * 100}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {suggested && (
+        <p className="mt-3 rounded-[10px] border border-[#111111] px-3 py-2.5 text-center text-[12.5px] leading-[1.5] text-[#111111]">
+          체크가 가장 많은 타입은 <b className="tracking-[0.1em]">{BODY_TYPE_INFO[suggested].en}</b> 예요. 맞으면 위 사진을 눌러 확정해 주세요.
+        </p>
       )}
     </div>
   );

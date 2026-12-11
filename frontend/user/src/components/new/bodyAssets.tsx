@@ -31,6 +31,8 @@ export const bodyAsset = {
   balanceSide: (part: BalanceKey, t: BodyType) => `${BASE}/balance-${part}-side-${t}.webp`,
   /** 밸런스 체크 몸 중심 — 코~정강이로 자른 세로 사진 (360×600). 리포트 작은 아이콘은 기존 정사각형 그대로 */
   balanceCenterCrop: (t: BodyType) => `${BASE}/balance-center-crop-${t}.webp`,
+  /** 밸런스 체크 다리 — 뒷모습(type-*-back)에서 엉덩이~발목을 자른 정사각형 (240×240) */
+  balanceLegBack: (t: BodyType) => `${BASE}/balance-leg-back-${t}.webp`,
   /** 실루엣 대표 연예인 사진 — celebs 목록 순서대로 1, 2, 3 … (600×800) */
   celeb: (id: SilhouetteId, n: number) => `${BASE}/celeb-${id.toLowerCase()}-${n}.webp`,
   /** 같은 사람 옆모습 — 앞모습과 같은 크기·위치 (900×1200) */
