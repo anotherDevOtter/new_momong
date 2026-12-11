@@ -99,8 +99,8 @@ export function PersonalColorToneSummary({ tone, gender }: { tone: ToneData; gen
           </div>
         </div>
 
-        {/* 오른쪽 — 스타일링 무드 + 헤어 컬러 */}
-        <div>
+        {/* 오른쪽 — 스타일링 무드 + 헤어 컬러. 헤어 블록을 아래로 붙여 왼쪽 팔레트 끝선과 맞춘다 */}
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
           <Label>02 · STYLE MOOD</Label>
           <div className="grid grid-cols-5" style={{ gap: 6 }}>
             {style.map(s => (
@@ -117,7 +117,7 @@ export function PersonalColorToneSummary({ tone, gender }: { tone: ToneData; gen
             <b style={{ color: G1 }}>TIP</b>&nbsp;&nbsp;{tone.tip}
           </div>
 
-          <div style={{ paddingTop: 20 }}>
+          <div style={{ marginTop: 'auto', paddingTop: 20 }}>
             <Label>03 · HAIR COLOR</Label>
             <div className="grid grid-cols-4" style={{ gap: 8 }}>
               {tone.hair.map(h => (
