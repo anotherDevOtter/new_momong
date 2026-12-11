@@ -311,8 +311,9 @@ export function SilhouettePicker({ type, value, onChange, compact = false, male 
         {guide.silhouettes.map((sh) => {
           const shown = sel?.id === sh.id;
           return (
-            <div key={sh.id} aria-hidden={!shown} style={{ gridArea: '1 / 1', visibility: shown ? 'visible' : 'hidden' }}>
-              <p className={`text-[13px] text-[#555555] leading-relaxed ${compact ? 'mb-2.5' : 'mb-4'}`}>{sh.desc}</p>
+            <div key={sh.id} aria-hidden={!shown} className="self-center" style={{ gridArea: '1 / 1', visibility: shown ? 'visible' : 'hidden' }}>
+              {/* 아이템이 아래로 빠지면 설명 한 줄만 남으니 아래 여백 없이 칸 위아래 가운데에 */}
+              <p className={`text-[13px] text-[#555555] leading-relaxed ${itemsBelow ? '' : compact ? 'mb-2.5' : 'mb-4'}`}>{sh.desc}</p>
               {/* 상담 중 바로 짚어 줄 수 있게 — 리포트 ITEM 칸과 같은 내용 */}
               {!itemsBelow && <div className={`grid grid-cols-1 sm:grid-cols-2 ${compact ? 'gap-3' : 'gap-4'}`}>
                 {[
