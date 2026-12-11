@@ -60,15 +60,16 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
   const halo = { paintOrder: 'stroke' as const, stroke: '#FFFFFF', strokeWidth: 4, strokeLinejoin: 'round' as const };
 
   // 고유/추구 키워드 줄. 화면 폭에 따라 놓이는 자리만 다르다.
+  // 넓은 화면에서는 오른쪽 칸이 좁아서 '고유/추구' 글씨를 키워드 위에 올리고, 키워드는 한 줄로 둔다.
   const keywords = (cls: string) => (ownCell || tgtCell) ? (
-    <div className={`${cls} gap-y-2.5 md:gap-y-6 [grid-template-columns:64px_1fr] md:[grid-template-columns:84px_1fr]`} style={{ borderTop: '1px solid #EEEEEE' }}>
+    <div className={`${cls} gap-y-2.5 md:gap-y-1.5 [grid-template-columns:64px_1fr] md:[grid-template-columns:1fr]`} style={{ borderTop: '1px solid #EEEEEE' }}>
       {ownCell && (<>
-        <span className="text-[12px] md:text-[17px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">●</span> 고유</span>
-        <span className="whitespace-nowrap text-[13px] md:text-[19px] text-[#555555]">{ownCell.kw.join(' · ')}</span>
+        <span className="text-[12px] md:text-[15px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">●</span> 고유</span>
+        <div className="@container min-w-0"><span className="block whitespace-nowrap text-[length:min(13px,6.2cqw)] md:text-[length:min(20px,6.2cqw)] text-[#555555]">{ownCell.kw.join(' · ')}</span></div>
       </>)}
       {tgtCell && (<>
-        <span className="text-[12px] md:text-[17px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">○</span> 추구</span>
-        <span className="whitespace-nowrap text-[13px] md:text-[19px] text-[#111111]">{tgtCell.kw.join(' · ')}</span>
+        <span className="text-[12px] md:text-[15px] md:mt-5 text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">○</span> 추구</span>
+        <div className="@container min-w-0"><span className="block whitespace-nowrap text-[length:min(13px,6.2cqw)] md:text-[length:min(20px,6.2cqw)] text-[#111111]">{tgtCell.kw.join(' · ')}</span></div>
       </>)}
     </div>
   ) : null;
@@ -82,23 +83,24 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
     <div className="flex flex-col md:flex-row md:items-stretch md:gap-10">
       {/* 결론 한 문장 */}
       <div className="mb-7 md:mb-0 md:order-2 md:flex-1 md:min-w-0 md:flex md:flex-col md:justify-between md:py-6">
-        <div>
+        {/* 칸 폭 기준으로 글자 크기를 줄여, 좁은 화면에서도 영문 요약·키워드가 한 줄에 들어가게 */}
+        <div className="@container">
         {ownCell && tgtCell ? (
           <>
             <p className="text-[13px] md:text-[20px] text-[#777777]">
               지금의 <b className="text-[#111111] font-semibold">{ownCell.ko}</b> 느낌을 {isAcc ? '살려,' : '덜고,'}
             </p>
-            <p className="text-[20px] md:text-[42px] md:leading-tight font-bold text-[#111111] tracking-tight mt-1 md:mt-3">
+            <p className="break-keep text-[20px] md:text-[42px] md:leading-tight font-bold text-[#111111] tracking-tight mt-1 md:mt-3">
               {tgtCell.ko} 방향으로 {isAcc ? '강조합니다' : '중화합니다'}
             </p>
-            <p className="whitespace-nowrap text-[12px] md:text-[14px] text-[#999999] mt-2 md:mt-5" style={{ fontFamily: MONO, letterSpacing: '0.08em' }}>
+            <p className="whitespace-nowrap text-[length:min(12px,4.4cqw)] md:text-[length:min(14px,4.4cqw)] text-[#999999] mt-2 md:mt-5" style={{ fontFamily: MONO, letterSpacing: '0.08em' }}>
               {ownCell.en} → {tgtCell.en} · {isAcc ? '강조 활용' : '커버 · 중화'}
             </p>
           </>
         ) : ownCell ? (
           <>
             <p className="text-[13px] md:text-[20px] text-[#777777]">지금 이미지는</p>
-            <p className="text-[20px] md:text-[42px] md:leading-tight font-bold text-[#111111] tracking-tight mt-1 md:mt-3">
+            <p className="break-keep text-[20px] md:text-[42px] md:leading-tight font-bold text-[#111111] tracking-tight mt-1 md:mt-3">
               {ownCell.ko} <span className="text-[14px] font-normal text-[#999999]" style={{ fontFamily: MONO }}>{ownCell.en}</span>
             </p>
             <p className="text-[12px] md:text-[16px] text-[#999999] mt-2 md:mt-5">가고 싶은 방향의 칸을 눌러 주세요</p>
@@ -106,7 +108,7 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
         ) : (
           <>
             <p className="text-[13px] md:text-[20px] text-[#777777]">얼굴 분석 결과가 없어 지금 이미지는 미측정이에요</p>
-            <p className="text-[20px] md:text-[42px] md:leading-tight font-bold text-[#111111] tracking-tight mt-1 md:mt-3">
+            <p className="break-keep text-[20px] md:text-[42px] md:leading-tight font-bold text-[#111111] tracking-tight mt-1 md:mt-3">
               {tgtCell ? `${tgtCell.ko} 방향을 목표로 합니다` : '가고 싶은 이미지 칸을 눌러 주세요'}
             </p>
           </>
@@ -118,7 +120,7 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
       </div>
 
       {/* 지도 */}
-      <div className="mx-auto md:mx-0 md:order-1 w-full md:shrink-0" style={{ maxWidth: 480 }}>
+      <div className="mx-auto md:mx-0 md:order-1 w-full md:shrink-0 max-w-[480px] md:max-w-[420px]">
         <p className="text-center text-[11px] text-[#AAAAAA] mb-2" style={{ fontFamily: MONO, letterSpacing: '0.28em' }}>SOFT</p>
         <div className="flex items-center gap-2">
           <p className="text-[11px] text-[#AAAAAA] shrink-0"
