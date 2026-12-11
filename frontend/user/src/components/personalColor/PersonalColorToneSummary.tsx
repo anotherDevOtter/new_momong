@@ -38,34 +38,39 @@ function Axis({ left, right, value }: { left: string; right: string; value: numb
 
 /** 톤 하나를 한 화면에 — 왼쪽: 톤 이름·설명·팔레트 / 오른쪽: 스타일링 무드·헤어 컬러.
  *  화면이 작으면 전체를 같은 비율로 줄여서라도 스크롤 없이 다 보이게 한다. */
-export function PersonalColorToneSummary({ tone, gender }: { tone: ToneData; gender?: string | null }) {
+export function PersonalColorToneSummary({ tone, gender, reserved = 104 }: {
+  tone: ToneData;
+  gender?: string | null;
+  /** 팝업에서 이 요약판 말고 차지하는 높이(위 탭 줄 + 위아래 안쪽 여백). 화면 92% 에서 이만큼 빼고 남는 높이에 맞춘다 */
+  reserved?: number;
+}) {
   const [first, ...rest] = tone.name.split(' ');
   const style = isMaleGender(gender) ? MALE_STYLE[tone.key] : tone.style;
 
-  const boxRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
+  const [natural, setNatural] = useState(0);
   const [scale, setScale] = useState(1);
 
-  // 들어갈 자리(box)보다 내용(inner)이 크면 그만큼 줄인다. transform 은 자리 계산에 영향이 없어 높이를 그대로 잴 수 있다.
+  // 팝업은 내용 높이만큼만 커진다(위아래 빈 공간 없음). 화면보다 크면 그만큼 줄여 스크롤 없이 다 보이게.
+  // transform 은 자리 계산에 영향이 없어 원래 높이를 그대로 잴 수 있다.
   useLayoutEffect(() => {
-    const box = boxRef.current;
     const inner = innerRef.current;
-    if (!box || !inner) return;
+    if (!inner) return;
     const fit = () => {
-      const natural = inner.offsetHeight;
-      const avail = box.clientHeight;
-      setScale(natural > avail ? Math.max(0.5, avail / natural) : 1);
+      const h = inner.offsetHeight;
+      const avail = window.innerHeight * 0.92 - reserved;
+      setNatural(h);
+      setScale(h > avail ? Math.max(0.5, avail / h) : 1);
     };
     fit();
     const ro = new ResizeObserver(fit);
-    ro.observe(box);
     ro.observe(inner);
-    return () => ro.disconnect();
-  }, [tone.key, gender]);
+    window.addEventListener('resize', fit);
+    return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
+  }, [tone.key, gender, reserved]);
 
   return (
-    // 자리가 남으면 위아래 가운데. 줄여야 할 때는 위에서부터 (transform 은 자리 크기를 안 바꿔 가운데 계산이 어긋난다)
-    <div ref={boxRef} style={{ height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: scale < 1 ? 'flex-start' : 'center' }}>
+    <div style={{ height: natural ? natural * scale : 'auto', overflow: 'hidden' }}>
       <div
         ref={innerRef}
         className="grid grid-cols-1 md:grid-cols-2"
@@ -85,7 +90,7 @@ export function PersonalColorToneSummary({ tone, gender }: { tone: ToneData; gen
             <Axis left="LIGHT" right="DEEP" value={tone.axes[2]} />
           </div>
 
-          <div style={{ paddingTop: 16 }}>
+          <div style={{ paddingTop: 32 }}>
             <Label>01 · BEST PALETTE</Label>
             {tone.palette.map(row => (
               <div key={row.en} style={{ display: 'grid', gridTemplateColumns: '76px 1fr', gap: 10, alignItems: 'center', padding: '4px 0', borderBottom: `1px solid ${G8}` }}>
@@ -118,7 +123,7 @@ export function PersonalColorToneSummary({ tone, gender }: { tone: ToneData; gen
             <b style={{ color: G1 }}>TIP</b>&nbsp;&nbsp;{tone.tip}
           </div>
 
-          <div style={{ marginTop: 'auto', paddingTop: 20 }}>
+          <div style={{ marginTop: 'auto', paddingTop: 36 }}>
             <Label>03 · HAIR COLOR</Label>
             <div className="grid grid-cols-4" style={{ gap: 8 }}>
               {tone.hair.map(h => (
