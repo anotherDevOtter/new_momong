@@ -1444,23 +1444,23 @@ export const TONES: ToneData[] = [
       },
       {
         "src": "/personal-color/winter-bright/style-1.jpg",
-        "dot": "#1E6A3A",
-        "label": "그린 울 코트"
+        "dot": "#1E9A4A",
+        "label": "그린 터틀넥"
       },
       {
         "src": "/personal-color/winter-bright/style-2.jpg",
-        "dot": "#1E3AC0",
-        "label": "코발트 원피스"
+        "dot": "#1E44C8",
+        "label": "코발트 블루 점퍼"
       },
       {
         "src": "/personal-color/winter-bright/style-3.jpg",
-        "dot": "#1E2A5A",
-        "label": "네이비 니트 + 화이트"
+        "dot": "#C0187A",
+        "label": "핫핑크 니트"
       },
       {
         "src": "/personal-color/winter-bright/style-4.jpg",
         "dot": "#141414",
-        "label": "블랙 수트 & 터틀넥"
+        "label": "블랙 코트·화이트 팬츠"
       }
     ],
     "tip": "블랙·화이트 베이스에 비비드 컬러 하나로 포인트를 주세요.",
