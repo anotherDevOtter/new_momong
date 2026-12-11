@@ -142,6 +142,17 @@ export const ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>
     '와이드 팬츠': ['s-wide-highwaist'],
     '래글런 디자인': ['i-raglan'],
   },
+  T: {
+    '카고 디자인': ['t-cargo'],
+    '오프숄더': ['t-off-shoulder'],
+    '맥시 코트': ['t-maxi-coat'],
+    '퍼프 소매': ['t-puff-sleeve'],
+    // 다른 체형과 같은 아이템은 같은 사진을 같이 씀
+    '(세미)와이드 핀턱 팬츠': ['i-pintuck-wide'],
+    'A라인 · 플리츠 · 게더 · 티어드 스커트': ['m-pleats'],
+    '너무 슬림한 핏': ['i-skinny'],
+    '너무 딱 맞는 옷': ['i-too-tight'],
+  },
 };
 
 export function itemPhotos(id: SilhouetteId | undefined, name: string): string[] {
