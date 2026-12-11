@@ -715,7 +715,7 @@ export function SilhouetteResultPreview({ data }: { data: BodyTypeData }) {
         </Section>
       )}
       <Section no={next()} en="ITEM" title="어울리는 아이템">
-        <BestWorst best={sh.best} worst={sh.worst} tiles photos={data.male ? undefined : (n) => itemPhotos(sh.id, n)} />
+        <BestWorst best={sh.best} worst={sh.worst} tiles photos={(n) => (data.male ? maleItemPhotos : itemPhotos)(sh.id, n)} />
       </Section>
       <Section no={next()} en="FABRIC" title="어울리는 소재">
         <BestWorst
