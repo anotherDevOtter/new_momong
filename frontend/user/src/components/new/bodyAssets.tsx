@@ -79,6 +79,22 @@ export const ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>
     '요철이 많은 디자인': ['s-ruffle'],
     '박시핏 셔츠': ['s-boxy-shirt'],
   },
+  O: {
+    '정핏 자켓': ['o-fit-jacket'],
+    '노멀웨이스트 기장감': ['o-normal-length'],
+    'H라인 스커트': ['o-h-skirt'],
+    '캐주얼 셔츠': ['o-casual-shirt'],
+    '넥라인이 파인 면 티셔츠': ['o-open-neck-tee'],
+    '여유 있는 소매': ['o-loose-sleeve'],
+    '너무 많은 노출': ['o-exposure'],
+    '어깨를 강조하는 홀터넥': ['o-halter'],
+    '얇은 티(텐셀·리오셀)': ['o-thin-tee'],
+    '과한 레이어드': ['o-layered'],
+    '어중간한 7부 소매': ['o-three-quarter-sleeve'],
+    '크롭티': ['s-crop-tee'],
+    '두꺼운 벨트': ['o-thick-belt'],
+    '두꺼운 기모 후드티': ['o-fleece-hoodie'],
+  },
 };
 
 export function itemPhotos(id: SilhouetteId | undefined, name: string): string[] {
