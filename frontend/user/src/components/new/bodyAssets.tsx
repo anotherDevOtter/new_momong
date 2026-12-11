@@ -153,6 +153,20 @@ export const ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>
     '너무 슬림한 핏': ['i-skinny'],
     '너무 딱 맞는 옷': ['i-too-tight'],
   },
+  Y: {
+    '로우게이지': ['y-low-gauge'],
+    '과한 어깨 볼륨': ['y-power-shoulder'],
+    // 다른 체형과 같은 아이템은 같은 사진을 같이 씀
+    '레이어드': ['o-layered'],
+    '오버핏': ['i-oversize'],
+    '와이드 팬츠': ['s-wide-highwaist'],
+    '박시핏': ['s-boxy-shirt'],
+    '오프숄더': ['t-off-shoulder'],
+    '홀터넥': ['o-halter'],
+    '너무 핏한 옷': ['i-too-tight'],
+    '퍼프 소매': ['t-puff-sleeve'],
+    '너무 딱 맞는 옷': ['q-lower-fit'],
+  },
 };
 
 export function itemPhotos(id: SilhouetteId | undefined, name: string): string[] {
