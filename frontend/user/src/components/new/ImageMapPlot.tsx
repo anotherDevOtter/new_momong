@@ -61,14 +61,14 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
 
   // 고유/추구 키워드 줄. 화면 폭에 따라 놓이는 자리만 다르다.
   const keywords = (cls: string) => (ownCell || tgtCell) ? (
-    <div className={`${cls} gap-y-2.5 md:gap-y-6 [grid-template-columns:64px_1fr] md:[grid-template-columns:104px_1fr]`} style={{ borderTop: '1px solid #EEEEEE' }}>
+    <div className={`${cls} gap-y-2.5 md:gap-y-3 [grid-template-columns:64px_1fr] md:[grid-template-columns:72px_1fr]`} style={{ borderTop: '1px solid #EEEEEE' }}>
       {ownCell && (<>
-        <span className="text-[12px] md:text-[17px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">●</span> 고유</span>
-        <span className="text-[13px] md:text-[22px] text-[#555555]">{ownCell.kw.join(' · ')}</span>
+        <span className="text-[12px] md:text-[13px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">●</span> 고유</span>
+        <span className="text-[13px] md:text-[15px] text-[#555555]">{ownCell.kw.join(' · ')}</span>
       </>)}
       {tgtCell && (<>
-        <span className="text-[12px] md:text-[17px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">○</span> 추구</span>
-        <span className="text-[13px] md:text-[22px] text-[#111111]">{tgtCell.kw.join(' · ')}</span>
+        <span className="text-[12px] md:text-[13px] text-[#999999]" style={{ letterSpacing: '0.12em' }}><span className="text-[#111111]">○</span> 추구</span>
+        <span className="text-[13px] md:text-[15px] text-[#111111]">{tgtCell.kw.join(' · ')}</span>
       </>)}
     </div>
   ) : null;
@@ -85,28 +85,28 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
         <div>
         {ownCell && tgtCell ? (
           <>
-            <p className="text-[13px] md:text-[20px] text-[#777777]">
+            <p className="text-[13px] md:text-[15px] text-[#777777]">
               지금의 <b className="text-[#111111] font-semibold">{ownCell.ko}</b> 느낌을 {isAcc ? '살려,' : '덜고,'}
             </p>
-            <p className="text-[20px] md:text-[42px] md:leading-tight font-bold text-[#111111] tracking-tight mt-1 md:mt-3">
+            <p className="text-[20px] md:text-[28px] md:leading-snug font-bold text-[#111111] tracking-tight mt-1 md:mt-2">
               {tgtCell.ko} 방향으로 {isAcc ? '강조합니다' : '중화합니다'}
             </p>
-            <p className="text-[12px] md:text-[16px] text-[#999999] mt-2 md:mt-5" style={{ fontFamily: MONO, letterSpacing: '0.12em' }}>
+            <p className="text-[12px] md:text-[12px] text-[#999999] mt-2 md:mt-3" style={{ fontFamily: MONO, letterSpacing: '0.12em' }}>
               {ownCell.en} → {tgtCell.en} · {isAcc ? '강조 활용' : '커버 · 중화'}
             </p>
           </>
         ) : ownCell ? (
           <>
-            <p className="text-[13px] md:text-[20px] text-[#777777]">지금 이미지는</p>
-            <p className="text-[20px] md:text-[42px] md:leading-tight font-bold text-[#111111] tracking-tight mt-1 md:mt-3">
+            <p className="text-[13px] md:text-[15px] text-[#777777]">지금 이미지는</p>
+            <p className="text-[20px] md:text-[28px] md:leading-snug font-bold text-[#111111] tracking-tight mt-1 md:mt-2">
               {ownCell.ko} <span className="text-[14px] font-normal text-[#999999]" style={{ fontFamily: MONO }}>{ownCell.en}</span>
             </p>
-            <p className="text-[12px] md:text-[16px] text-[#999999] mt-2 md:mt-5">가고 싶은 방향의 칸을 눌러 주세요</p>
+            <p className="text-[12px] md:text-[12px] text-[#999999] mt-2 md:mt-3">가고 싶은 방향의 칸을 눌러 주세요</p>
           </>
         ) : (
           <>
-            <p className="text-[13px] md:text-[20px] text-[#777777]">얼굴 분석 결과가 없어 지금 이미지는 미측정이에요</p>
-            <p className="text-[20px] md:text-[42px] md:leading-tight font-bold text-[#111111] tracking-tight mt-1 md:mt-3">
+            <p className="text-[13px] md:text-[15px] text-[#777777]">얼굴 분석 결과가 없어 지금 이미지는 미측정이에요</p>
+            <p className="text-[20px] md:text-[28px] md:leading-snug font-bold text-[#111111] tracking-tight mt-1 md:mt-2">
               {tgtCell ? `${tgtCell.ko} 방향을 목표로 합니다` : '가고 싶은 이미지 칸을 눌러 주세요'}
             </p>
           </>
@@ -114,7 +114,7 @@ export function ImageMapPlot({ map, own, target, onPick }: Props) {
         </div>
 
         {/* 키워드 — 넓은 화면에서는 문장 아래, 지도 오른쪽 아래 */}
-        {keywords('hidden md:grid md:pt-8')}
+        {keywords('hidden md:grid md:pt-5')}
       </div>
 
       {/* 지도 */}
