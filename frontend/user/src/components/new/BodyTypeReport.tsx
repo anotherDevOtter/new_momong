@@ -586,7 +586,7 @@ function BestWorst({ best, worst, bestNote, worstNote, render, tiles, photos }: 
           })}
         </div>
       ) : render ? (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>{items.map((n) => <React.Fragment key={n}>{render(n, good)}</React.Fragment>)}</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 20px' }}>{items.map((n) => <React.Fragment key={n}>{render(n, good)}</React.Fragment>)}</div>
       ) : (
         <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
           {items.map((n) => (
