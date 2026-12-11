@@ -127,6 +127,21 @@ export const ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>
     '긴 상의': ['i-long-top'],
     '래글런 디자인': ['i-raglan'],
   },
+  Q: {
+    '허리 강조 + 승마살 커버': ['q-waist-cover'],
+    'H팬츠': ['q-h-pants'],
+    '하트넥': ['q-heart-neck'],
+    '샤 스커트': ['q-sheer-skirt'],
+    '하체 강조': ['q-lower-fit'],
+    // 다른 체형과 같은 아이템은 같은 사진을 같이 씀
+    'H스커트': ['o-h-skirt'],
+    '크롭티': ['s-crop-tee'],
+    '페플럼 블라우스': ['i-peplum'],
+    '오버 스타일': ['i-oversize'],
+    '플리츠 스커트': ['m-pleats'],
+    '와이드 팬츠': ['s-wide-highwaist'],
+    '래글런 디자인': ['i-raglan'],
+  },
 };
 
 export function itemPhotos(id: SilhouetteId | undefined, name: string): string[] {
