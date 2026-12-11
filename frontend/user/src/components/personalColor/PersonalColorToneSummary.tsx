@@ -64,7 +64,8 @@ export function PersonalColorToneSummary({ tone, gender }: { tone: ToneData; gen
   }, [tone.key, gender]);
 
   return (
-    <div ref={boxRef} style={{ height: '100%', overflow: 'hidden' }}>
+    // 자리가 남으면 위아래 가운데. 줄여야 할 때는 위에서부터 (transform 은 자리 크기를 안 바꿔 가운데 계산이 어긋난다)
+    <div ref={boxRef} style={{ height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: scale < 1 ? 'flex-start' : 'center' }}>
       <div
         ref={innerRef}
         className="grid grid-cols-1 md:grid-cols-2"
