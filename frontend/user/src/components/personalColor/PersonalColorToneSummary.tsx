@@ -87,8 +87,8 @@ export function PersonalColorToneSummary({ tone, gender }: { tone: ToneData; gen
           <div style={{ paddingTop: 16 }}>
             <Label>01 · BEST PALETTE</Label>
             {tone.palette.map(row => (
-              <div key={row.en} style={{ display: 'grid', gridTemplateColumns: '64px 1fr', gap: 10, alignItems: 'center', padding: '4px 0', borderBottom: `1px solid ${G8}` }}>
-                <p style={{ fontSize: 11, color: G1 }}>{row.ko}</p>
+              <div key={row.en} style={{ display: 'grid', gridTemplateColumns: '76px 1fr', gap: 10, alignItems: 'center', padding: '4px 0', borderBottom: `1px solid ${G8}` }}>
+                <p style={{ fontSize: 11, color: G1, whiteSpace: 'nowrap' }}>{row.ko}</p>
                 <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(9, row.colors.length)}, 1fr)`, gap: 3 }}>
                   {row.colors.map(c => (
                     <div key={c} title={c} style={{ height: 20, borderRadius: 2, background: c, border: isLight(c) ? `1px solid ${G7}` : 'none' }} />
