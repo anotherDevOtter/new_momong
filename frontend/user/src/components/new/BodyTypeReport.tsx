@@ -7,7 +7,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { MONO } from './faceAnalysisData';
 import {
-  BALANCE_ITEMS, BODY_TYPES, BODY_TYPE_INFO, FIT_GUIDE, STYLING, suggestType, tally,
+  balanceItemsOf, BODY_TYPES, BODY_TYPE_INFO, FIT_GUIDE, STYLING, suggestType, tally,
   type BalanceKey, type BalanceSel, type BodyType, type BodyTypeData,
 } from './bodyTypeData';
 import { BalanceIcon, BodySilhouette, FabricSwatch, FlowIcon, GarmentIcon, NecklineIcon, SilhouetteShape, type GarmentKind } from './bodyTypeVisuals';
@@ -62,9 +62,12 @@ function PartLabel({ label }: { label: string }) {
 
 /** 부위 이름 아래 작은 글 — 어느 방향 사진인지 */
 const VIEW_NOTE: Partial<Record<BalanceKey, string>> = { pelvis: '앞모습', leg: '뒷모습' };
+/** 남자 — 가슴·쇄골, 허리·엉덩이는 옆모습에서 잘랐다 */
+const MALE_VIEW_NOTE: Partial<Record<BalanceKey, string>> = { chest: '옆모습', pelvis: '옆모습' };
 
 /** 칸 사진 — 부위마다 가장 잘 보이는 한 장 */
-function balancePhoto(key: BalanceKey, t: BodyType) {
+function balancePhoto(key: BalanceKey, t: BodyType, male = false) {
+  if (male) return bodyAsset.male.balance(key, t);
   if (key === 'center') return bodyAsset.balanceCenterCrop(t); // 목부터 보이게 자른 세로 사진
   if (key === 'leg') return bodyAsset.balanceLegBack(t); // 다리는 뒷모습이 라인이 잘 보인다
   return bodyAsset.balance(key, t);
@@ -75,11 +78,15 @@ function balancePhoto(key: BalanceKey, t: BodyType) {
  * 부위마다 한 칸을 고르면 줄마다 개수가 쌓이고, 가장 많은 타입을 아래에 알려 준다.
  */
 export function BalanceCheck({
-  value, onChange,
+  value, onChange, male = false,
 }: {
   value: BalanceSel;
   onChange: (next: BalanceSel) => void;
+  /** 남자 고객 — 남자 부위(목·어깨·가슴쇄골·허리엉덩이·다리무릎·손목)와 남자 사진 */
+  male?: boolean;
 }) {
+  const ITEMS = balanceItemsOf(male);
+  const NOTE = male ? MALE_VIEW_NOTE : VIEW_NOTE;
   const choose = (key: BalanceKey, t: BodyType) => {
     const next = { ...value };
     if (next[key] === t) delete next[key];
@@ -95,7 +102,7 @@ export function BalanceCheck({
     <div className="mx-auto" style={{ maxWidth: 500 }}>
       <div className="flex flex-col items-center gap-0.5 pb-1.5 border-b border-[#111111]">
         <h3 className="text-[15px] font-semibold text-[#111111] tracking-[-0.01em]">밸런스 체크</h3>
-        <span className="text-[12px] text-[#999999]">{checked} / {BALANCE_ITEMS.length} 완료</span>
+        <span className="text-[12px] text-[#999999]">{checked} / {ITEMS.length} 완료</span>
       </div>
 
       <style>{'.balance-cell img, .balance-cell svg { width: 100% !important; height: 100% !important; display: block; } .balance-cell img { object-fit: cover; }'}</style>
@@ -107,11 +114,11 @@ export function BalanceCheck({
         ))}
       </div>
 
-      {BALANCE_ITEMS.map((item) => (
+      {ITEMS.map((item) => (
         <div key={item.key} className={`${cols} items-center py-1 border-b border-[#F0F0F0]`}>
           <span className="text-center text-[12px] font-semibold leading-tight text-[#111111]">
             <PartLabel label={item.label} />
-            {VIEW_NOTE[item.key] && <span className="block mt-0.5 text-[9.5px] font-normal text-[#999999]">{VIEW_NOTE[item.key]}</span>}
+            {NOTE[item.key] && <span className="block mt-0.5 text-[9.5px] font-normal text-[#999999]">{NOTE[item.key]}</span>}
           </span>
           {BODY_TYPES.map((t) => {
             const on = value[item.key] === t;
@@ -123,12 +130,12 @@ export function BalanceCheck({
                 aria-pressed={on}
                 className={`overflow-hidden rounded-lg text-center transition-colors ${
                   // 고른 칸 — 검정 테두리 + 반투명 검정 박스
-                  on ? 'border-[1.5px] border-[#111111] bg-[rgba(17,17,17,0.06)]' : 'border border-[#EEEEEE] bg-white hover:border-[#111111]'
+                  on ? 'border border-[#111111] bg-[rgba(17,17,17,0.06)]' : 'border border-[#EEEEEE] bg-white hover:border-[#111111]'
                 }`}
               >
                 <div className={`balance-cell w-full overflow-hidden ${item.key === 'center' ? 'aspect-square [&_img]:[object-position:center_15%]' : 'aspect-[5/4]'}`}>
-                  <AssetImage src={balancePhoto(item.key, t)} alt="" width={240} height={240}>
-                    <BalanceIcon part={item.key} type={t} size={240} />
+                  <AssetImage src={balancePhoto(item.key, t, male)} alt="" width={240} height={240}>
+                    <BalanceIcon part={item.key} type={t} size={240} male={male} />
                   </AssetImage>
                 </div>
                 <span className={`block px-0.5 py-1 text-[11px] leading-tight whitespace-nowrap ${on ? 'bg-[rgba(17,17,17,0.12)] text-[#111111] font-bold' : 'text-[#666666]'}`}>
@@ -146,9 +153,9 @@ export function BalanceCheck({
         {BODY_TYPES.map((t) => (
           <div key={t} className="text-center">
             <span className={`text-[17px] font-bold ${suggested === t ? 'text-[#111111]' : 'text-[#555555]'}`}>{votes[t]}</span>
-            <span className="text-[10px] text-[#999999]"> / {BALANCE_ITEMS.length}</span>
+            <span className="text-[10px] text-[#999999]"> / {ITEMS.length}</span>
             <div className="relative h-1 mx-2 mt-1 rounded-sm bg-[#EEEEEE]">
-              <span className="absolute left-0 top-0 h-1 rounded-sm bg-[#111111]" style={{ width: `${(votes[t] / BALANCE_ITEMS.length) * 100}%` }} />
+              <span className="absolute left-0 top-0 h-1 rounded-sm bg-[#111111]" style={{ width: `${(votes[t] / ITEMS.length) * 100}%` }} />
             </div>
           </div>
         ))}
@@ -156,7 +163,7 @@ export function BalanceCheck({
 
       {suggested && (
         <p className="mt-3 rounded-[10px] border border-[#111111] px-3 py-2.5 text-center text-[12.5px] leading-[1.5] text-[#111111]">
-          체크가 가장 많은 타입은 <b className="tracking-[0.1em]">{BODY_TYPE_INFO[suggested].en}</b> 예요. 맞으면 위 사진을 눌러 확정해 주세요.
+          체크가 가장 많은 타입은 <b className="tracking-[0.1em]">{BODY_TYPE_INFO[suggested].en}</b> 예요. 맞으면 골격 타입 탭에서 사진을 눌러 확정해 주세요.
         </p>
       )}
     </div>
@@ -166,7 +173,7 @@ export function BalanceCheck({
 // ── 리포트 ────────────────────────────────────────────────────────────
 
 /** 부위마다 3점 눈금 + 그 부위를 그은 실루엣. 고르지 않은 칸은 흐리게. */
-export function BalanceProfile({ balance, type }: { balance: BalanceSel; type: BodyType }) {
+export function BalanceProfile({ balance, type, male = false }: { balance: BalanceSel; type: BodyType; male?: boolean }) {
   return (
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: '92px 1fr 1fr 1fr', paddingBottom: 10, borderBottom: `1px solid ${G7}` }}>
@@ -177,12 +184,12 @@ export function BalanceProfile({ balance, type }: { balance: BalanceSel; type: B
           </span>
         ))}
       </div>
-      {BALANCE_ITEMS.map((item) => {
+      {balanceItemsOf(male).map((item) => {
         const sel = balance[item.key];
         return (
           <div key={item.key} style={{ display: 'grid', gridTemplateColumns: '92px 1fr 1fr 1fr', alignItems: 'center', padding: '10px 0', borderBottom: `1px solid ${G7}` }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <BalanceIcon part={item.key} type={sel ?? type} size={44} />
+              <BalanceIcon part={item.key} type={sel ?? type} size={44} male={male} />
               <span style={{ fontSize: 13, color: G1, fontWeight: 500 }}><PartLabel label={item.label} /></span>
             </span>
             {BODY_TYPES.map((t) => {
@@ -245,19 +252,23 @@ function FitGuide({ type, male = false }: { type: BodyType; male?: boolean }) {
 // ── 상담 화면: 실루엣 선택 ────────────────────────────────────────────
 
 /** 대표 골격 타입의 세부 실루엣 3가지 중 하나를 고른다 (S·M·O / I·A·Q / T·Y·W) */
-export function SilhouettePicker({ type, value, onChange, compact = false, male = false }: {
+export function SilhouettePicker({ type, value, onChange, compact = false, male = false, title = '실루엣', shapeSize }: {
   type: BodyType; value: string | null; onChange: (id: string | null) => void;
   /** 남자 고객 — 남자용 실루엣(골격마다 2개) */
   male?: boolean;
   /** 다른 카드 안에 작게 넣을 때 — 제목 작게, 설명 문구 · 영문 이름 생략, 그림 작게 */
   compact?: boolean;
+  /** compact 일 때 위 작은 제목 */
+  title?: string;
+  /** 실루엣 그림 크기 — 기본 compact 92 · 보통 200 */
+  shapeSize?: number;
 }) {
   const guide = (male ? MALE_TYPE_GUIDE : TYPE_GUIDE)[type];
   const sel = (male ? maleSilhouetteOf : silhouetteOf)(type, value);
   return (
     <div>
       {compact ? (
-        <p className="text-[11px] tracking-[0.14em] text-[#999999] mb-1.5">실루엣</p>
+        <p className="text-[11px] tracking-[0.14em] text-[#999999] mb-1.5">{title}</p>
       ) : (
         <>
           <div className="flex items-baseline justify-between mb-2">
@@ -276,10 +287,10 @@ export function SilhouettePicker({ type, value, onChange, compact = false, male 
               type="button"
               aria-pressed={on}
               onClick={() => onChange(on ? null : sh.id)}
-              className={`flex flex-col items-center ${compact ? 'gap-1.5 pt-1.5 pb-2' : 'gap-3 pt-2 pb-3'} px-1 border transition-colors ${on ? 'border-[#111111] shadow-[inset_0_0_0_1px_#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'}`}
+              className={`flex flex-col items-center ${compact ? 'gap-1.5 pt-1.5 pb-2' : 'gap-3 pt-2 pb-3'} px-1 border transition-colors ${on ? 'border-[#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'}`}
             >
               {/* 그림을 크게 — 칸 안 빈 공간을 줄여 세 실루엣이 한눈에 비교되게 */}
-              <SilhouetteShape id={sh.id} active={on || !value} size={compact ? 92 : 200} male={male} />
+              <SilhouetteShape id={sh.id} active={on || !value} size={shapeSize ?? (compact ? 92 : 200)} male={male} />
               <span className={`${compact ? 'text-[13px]' : 'text-[15px]'} font-semibold text-[#111111]`}>{sh.label}</span>
               <span className={`${compact ? 'text-[11px] -mt-1' : 'text-[12px] -mt-2'} text-[#888888] text-center break-keep`}>{sh.shape}</span>
             </button>
@@ -648,7 +659,7 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
 
         {hasBalance && (
           <Section no={next()} en="BALANCE" title="부위별 밸런스">
-            <BalanceProfile balance={data.balance} type={data.type} />
+            <BalanceProfile balance={data.balance} type={data.type} male={data.male} />
           </Section>
         )}
 

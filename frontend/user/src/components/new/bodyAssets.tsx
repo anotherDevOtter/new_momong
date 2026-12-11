@@ -30,6 +30,8 @@ export const bodyAsset = {
     typeSide: (t: BodyType) => `${BASE}/male/type-${t}-side.webp`,
     typeBack: (t: BodyType) => `${BASE}/male/type-${t}-back.webp`,
     silhouette: (id: SilhouetteId) => `${BASE}/male/sil-${id.toLowerCase()}.webp`,
+    /** 밸런스 체크 보기 사진 — 같은 남자 모델에서 그 부위만 자른 것 (300×240). 가슴·허리엉덩이는 옆모습 */
+    balance: (part: BalanceKey, t: BodyType) => `${BASE}/male/balance-${part}-${t}.webp`,
     /** 남자 실루엣 대표 연예인 — celebs 목록 순서대로 (600×800) */
     celeb: (id: SilhouetteId, n: number) => `${BASE}/male/celeb-${id.toLowerCase()}-${n}.webp`,
   },

@@ -52,7 +52,7 @@ function outline(type: BodyType): string {
 
 /** 부위별 표시 위치 (실루엣 좌표계) */
 const PART_Y: Record<BalanceKey, number> = {
-  neck: 10, shoulder: 24, chest: 44, waist: 78, pelvis: 108, leg: 146, center: 0,
+  neck: 10, shoulder: 24, chest: 44, waist: 78, pelvis: 108, leg: 146, center: 0, hand: 100,
 };
 
 /** 몸 중심 — 체형마다 무게가 실리는 구간 */
@@ -156,7 +156,8 @@ function WaistLength({ hip }: { hip: number }) {
   </>;
 }
 
-const BALANCE_ART: Record<Exclude<BalanceKey, 'center'>, Record<BodyType, React.ReactNode>> = {
+/** 손(hand)은 남자 밸런스에만 있고 사진만 쓴다 — 선 그림 없음 */
+const BALANCE_ART: Record<Exclude<BalanceKey, 'center' | 'hand'>, Record<BodyType, React.ReactNode>> = {
   // 목 — 정면. 회색 = 머리·어깨, 검정 = 목 (길이·굵기)
   neck: {
     straight: <Neck chin={40} base={58} half={10} />, // 다소 짧음
@@ -199,15 +200,15 @@ const BALANCE_ART: Record<Exclude<BalanceKey, 'center'>, Record<BodyType, React.
 };
 
 /** 밸런스 체크 보기 그림 — 보기 글(BALANCE_ITEMS options)이 말하는 모양 그대로. */
-export function BalanceIcon({ part, type, size = 64 }: { part: BalanceKey; type: BodyType; size?: number }) {
+export function BalanceIcon({ part, type, size = 64, male = false }: { part: BalanceKey; type: BodyType; size?: number; male?: boolean }) {
   // 사진(3D 모델에서 그 부위만 잘라낸 것)이 있으면 사진, 없으면 아래 선 그림.
   // 가슴은 옆모습, 나머지는 앞모습에서 잘랐다. 몸 중심은 전신 + 회색 박스.
   return (
-    <AssetImage src={bodyAsset.balance(part, type)} alt="" width={size} height={size}>
+    <AssetImage src={(male ? bodyAsset.male : bodyAsset).balance(part, type)} alt="" width={size} height={size}>
       {part === 'center' ? (
         // 몸 중심은 같은 몸에서 무게가 실리는 구간만 다르게 칠한다
         <BodySilhouette type="straight" highlight="center" centerOf={type} size={size} />
-      ) : (
+      ) : part === 'hand' ? null : (
         <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden style={{ display: 'block', flexShrink: 0 }}>
           {BALANCE_ART[part][type]}
         </svg>
