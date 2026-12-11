@@ -576,9 +576,6 @@ function SkeletonViewer({ isMale = false }: { isMale?: boolean }) {
           </div>
         </motion.div>
       )}
-      <p className="mt-2 text-center text-[11px] text-[#999999]">
-        돌려보기를 누르면 세 골격이 같이 돌고, 사진을 누르면 그 골격의 앞·옆·뒤와 실루엣 형태가 펼쳐져요. 내 타입은 밸런스 체크에서 정해져요.
-      </p>
     </div>
   );
 }
