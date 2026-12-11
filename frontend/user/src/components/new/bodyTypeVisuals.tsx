@@ -423,9 +423,10 @@ export function FabricSwatch({ name, size = 56 }: { name: string; size?: number 
   const f = FABRIC[ALIAS[name] ?? name];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, minWidth: size }}>
-      <div style={{ border: `1px solid ${SOFT}` }}>
+      {/* 소재 사진은 배경이 투명해 테두리 없이 천만 보인다. 사진이 없을 때 그리는 무늬에만 테두리. */}
+      <div>
       <AssetImage src={bodyAsset.fabric(name)} alt={name} width={size} height={size}>
-      <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden style={{ display: 'block' }}>
+      <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden style={{ display: 'block', outline: `1px solid ${SOFT}` }}>
         {f ? (
           <>
             <defs>{f.draw(id)}</defs>
