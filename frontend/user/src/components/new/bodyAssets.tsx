@@ -194,7 +194,7 @@ export const ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>
 };
 
 /**
- * 남자 실루엣별 BEST 아이템 사진 (public/new/body/male/items/, 600×800).
+ * 남자 실루엣별 BEST·WORST 아이템 사진 (WORST 파일은 이름에 -w-) (public/new/body/male/items/, 600×800).
  * 핀터레스트에서 원장님이 고른 참고 사진 — 고객에게 내보내기 전 사용 권리 확인 필요.
  */
 export const MALE_ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>> = {
@@ -205,6 +205,12 @@ export const MALE_ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, strin
     '센터프레스 슬랙스': ['m-pressed-slacks'],
     '화이트 티셔츠': ['m-white-tee'],
     '레더 자켓': ['m-leather-jacket'],
+    '너무 넓은 와이드 팬츠': ['m-w-too-wide-pants'],  // Worst
+    '과한 오버핏': ['m-w-oversize'],  // Worst
+    '두꺼운 로우게이지 니트': ['m-w-chunky-knit'],  // Worst
+    '터틀넥': ['m-w-turtleneck'],  // Worst
+    '요철이 많은 디자인': ['m-w-busy-detail'],  // Worst
+    '박시핏 셔츠': ['m-w-boxy-shirt'],  // Worst
   },
   O: {
     '정핏 자켓': ['o-regular-jacket'],
@@ -213,6 +219,12 @@ export const MALE_ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, strin
     '다크톤 셔츠': ['o-dark-shirt'],
     '센터프레스 슬랙스': ['o-pressed-slacks'],
     '앞을 여는 아우터': ['o-open-outer'],
+    '몸에 붙는 티셔츠': ['o-w-tight-tee'],  // Worst
+    '얇은 티셔츠': ['o-w-thin-tee'],  // Worst
+    '두꺼운 기모 후드티': ['o-w-thick-hoodie'],  // Worst
+    '과한 레이어드': ['o-w-over-layered'],  // Worst
+    '크롭 기장 상의': ['o-w-crop-top'],  // Worst
+    '두꺼운 벨트': ['o-w-thick-belt'],  // Worst
   },
   I: {
     '셔츠 위 얇은 니트 레이어드': ['i-shirt-knit-layer'],
@@ -221,6 +233,12 @@ export const MALE_ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, strin
     '핀턱 슬랙스': ['i-pintuck-slacks'],
     '터틀넥': ['i-turtleneck'],
     '노카라 자켓': ['i-collarless-jacket'],
+    '롱코트': ['i-w-long-coat'],  // Worst
+    '두꺼운 가죽 자켓': ['i-w-heavy-leather'],  // Worst
+    '과한 오버핏': ['i-w-oversize'],  // Worst
+    '깊게 파인 브이넥': ['i-w-deep-vneck'],  // Worst
+    '박시핏 셔츠': ['i-w-boxy-shirt'],  // Worst
+    '드롭숄더': ['i-w-drop-shoulder'],  // Worst
   },
   A: {
     '어깨 패드가 살짝 있는 가디건': ['a-cardigan'],
@@ -229,6 +247,12 @@ export const MALE_ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, strin
     '하이웨이스트 턱 팬츠': ['a-tuck-pants'],
     '다크톤 하의': ['a-dark-bottom'],
     '셔츠 넣어 입기': ['a-tucked-shirt'],
+    '긴 기장 상의': ['a-w-long-top'],  // Worst
+    '로우라이즈': ['a-w-low-rise'],  // Worst
+    '스키니진': ['a-w-skinny-jeans'],  // Worst
+    '밝은 색 하의': ['a-w-light-bottom'],  // Worst
+    '카고 팬츠': ['a-w-cargo-pants'],  // Worst
+    '트렌치 코트': ['a-w-trench-coat'],  // Worst
   },
   T: {
     '(세미)와이드 핀턱 팬츠': ['t-wide-pintuck'],
@@ -237,6 +261,10 @@ export const MALE_ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, strin
     '로우게이지 니트': ['t-lowgauge-knit'],
     '워크 자켓': ['t-work-jacket'],
     '롱코트': ['t-long-coat'],
+    '너무 슬림한 핏': ['t-w-too-slim'],  // Worst
+    '어깨 패드 자켓': ['t-w-shoulder-pad'],  // Worst
+    '스키니진': ['t-w-skinny-jeans'],  // Worst
+    '짧고 컴팩트한 기장': ['t-w-short-compact'],  // Worst
   },
   H: {
     '레이어드': ['h-layered'],
@@ -245,6 +273,10 @@ export const MALE_ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, strin
     '셔츠 자켓': ['h-shirt-jacket'],
     '스트레이트 데님': ['h-straight-denim'],
     '허리 위치를 잡아주는 기장': ['h-waist-length'],
+    '과한 허리 강조': ['h-w-waist-emphasis'],  // Worst
+    '너무 핏한 옷': ['h-w-too-fitted'],  // Worst
+    '깊게 파인 셔츠': ['h-w-deep-shirt'],  // Worst
+    '광택 있는 매끈한 소재': ['h-w-glossy'],  // Worst
   },
 };
 
