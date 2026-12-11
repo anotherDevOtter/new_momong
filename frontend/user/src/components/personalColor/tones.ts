@@ -1573,28 +1573,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/winter-true/style-0.jpg",
-        "dot": "#B0101E",
-        "label": "레드 롱코트"
+        "dot": "#F4F4F2",
+        "label": "화이트 롱코트"
       },
       {
         "src": "/personal-color/winter-true/style-1.jpg",
         "dot": "#141414",
-        "label": "블랙 니트 & 화이트 팬츠"
+        "label": "블랙 레더 재킷"
       },
       {
         "src": "/personal-color/winter-true/style-2.jpg",
-        "dot": "#1E3AB0",
-        "label": "로열 블루 수트"
+        "dot": "#E0202A",
+        "label": "레드 니트"
       },
       {
         "src": "/personal-color/winter-true/style-3.jpg",
-        "dot": "#0E4A3A",
-        "label": "에메랄드 니트"
+        "dot": "#1E3AC8",
+        "label": "코발트 니트"
       },
       {
         "src": "/personal-color/winter-true/style-4.jpg",
-        "dot": "#D8307A",
-        "label": "핫핑크 셔츠"
+        "dot": "#C0206A",
+        "label": "마젠타 코트"
       }
     ],
     "tip": "화이트·네이비 베이스에 베리·버건디로 포인트를 주세요.",
@@ -1719,28 +1719,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/winter-dark/style-0.jpg",
-        "dot": "#5A1A22",
-        "label": "버건디 니트"
+        "dot": "#5A1A28",
+        "label": "버건디 롱코트"
       },
       {
         "src": "/personal-color/winter-dark/style-1.jpg",
-        "dot": "#EEE8DC",
-        "label": "아이보리 니트"
+        "dot": "#141414",
+        "label": "블랙 터틀넥 셋업"
       },
       {
         "src": "/personal-color/winter-dark/style-2.jpg",
-        "dot": "#3A2622",
-        "label": "다크 브라운 코트"
+        "dot": "#1E2440",
+        "label": "네이비 롱코트"
       },
       {
         "src": "/personal-color/winter-dark/style-3.jpg",
-        "dot": "#1E2240",
-        "label": "네이비 드레스"
+        "dot": "#1E3A2A",
+        "label": "다크 그린 코트"
       },
       {
         "src": "/personal-color/winter-dark/style-4.jpg",
-        "dot": "#1A1E36",
-        "label": "핀스트라이프 수트"
+        "dot": "#3A1E40",
+        "label": "플럼 니트"
       }
     ],
     "tip": "블랙·차콜 톤온톤에 아이보리나 버건디로 대비를 주세요.",
