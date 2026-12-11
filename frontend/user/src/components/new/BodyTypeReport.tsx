@@ -11,7 +11,7 @@ import {
   type BalanceKey, type BalanceSel, type BodyType, type BodyTypeData,
 } from './bodyTypeData';
 import { BalanceIcon, BodySilhouette, FabricSwatch, FlowIcon, GarmentIcon, NecklineIcon, SilhouetteShape, type GarmentKind } from './bodyTypeVisuals';
-import { AssetImage, bodyAsset, CELEB_PHOTOS, itemPhotos, MALE_CELEB_PHOTOS } from './bodyAssets';
+import { AssetImage, bodyAsset, CELEB_PHOTOS, itemPhotos, MALE_CELEB_PHOTOS, maleItemPhotos } from './bodyAssets';
 import { ItemIcon } from './bodyItemIcons';
 import { BODY_TAGLINE, SILHOUETTE_NOTE, TYPE_GUIDE, silhouetteOf } from './bodyTypeGuide';
 import { MALE_FIT_GUIDE, MALE_STYLING, MALE_TYPE_GUIDE, maleSilhouetteOf } from './bodyTypeGuideMale';
@@ -665,7 +665,7 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
 
         {sh && (
           <Section no={next()} en="ITEM" title="어울리는 아이템">
-            <BestWorst best={sh.best} worst={sh.worst} tiles photos={data.male ? undefined : (n) => itemPhotos(sh.id, n)} />
+            <BestWorst best={sh.best} worst={sh.worst} tiles photos={(n) => (data.male ? maleItemPhotos : itemPhotos)(sh.id, n)} />
           </Section>
         )}
 
