@@ -1839,14 +1839,14 @@ export const MALE_STYLE: Record<ToneKey, ToneData['style']> = {
   ],
   'winter-bright': [
     { src: '/personal-color/male/winter-bright/style-0.jpg', dot: '#6E3FB0', label: '퍼플 윈드브레이커' },
-    { src: '/personal-color/male/winter-bright/style-1.jpg', dot: '#1F4FD0', label: '코발트 블루 니트' },
+    { src: '/personal-color/male/winter-bright/style-1.jpg', dot: '#2347B5', label: '로열 블루 니트' },
     { src: '/personal-color/male/winter-bright/style-2.jpg', dot: '#9A9A9A', label: '그레이 니트 & 화이트 티셔츠' },
     { src: '/personal-color/male/winter-bright/style-3.jpg', dot: '#0F7A55', label: '에메랄드 그린 니트' },
     { src: '/personal-color/male/winter-bright/style-4.jpg', dot: '#E0257A', label: '핫핑크 니트 & 그레이 팬츠' },
   ],
   'winter-true': [
     { src: '/personal-color/male/winter-true/style-0.jpg', dot: '#16161A', label: '블랙 니트 & 화이트 팬츠' },
-    { src: '/personal-color/male/winter-true/style-1.jpg', dot: '#2347B5', label: '로열 블루 니트' },
+    { src: '/personal-color/male/winter-true/style-1.jpg', dot: '#1F4FD0', label: '코발트 블루 니트' },
     { src: '/personal-color/male/winter-true/style-2.jpg', dot: '#9A9A9A', label: '그레이 니트 집업' },
     { src: '/personal-color/male/winter-true/style-3.jpg', dot: '#6E3FB0', label: '퍼플 브이넥 니트' },
     { src: '/personal-color/male/winter-true/style-4.jpg', dot: '#6E1E2B', label: '버건디 카라 맨투맨 & 화이트 팬츠' },
