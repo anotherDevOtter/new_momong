@@ -608,18 +608,8 @@ function BestWorst({ best, worst, bestNote, worstNote, render, tiles, photos }: 
   const cur = sel !== null ? all[sel] : null;
   const go = (d: number) => setSel((s) => (s === null ? 0 : (s + d + all.length) % all.length));
   const navBtn: React.CSSProperties = { fontSize: 12, color: G1, padding: '8px 14px', border: `1px solid ${G7}`, borderRadius: 4, background: '#FFFFFF', cursor: 'pointer' };
-  return (
-    <div>
-      {/* 아이템 사진은 BEST 위 · WORST 아래로 쌓는다 (나란히 두면 사진이 좁게 두 줄로 밀림) */}
-      <div className={tiles ? 'grid grid-cols-1' : 'grid grid-cols-1 sm:grid-cols-2'} style={{ gap: 10 }}>
-        {col(best, bestNote, true)}
-        {col(worst, worstNote, false)}
-      </div>
-      {tiles && !cur && (
-        <p data-html2canvas-ignore style={{ fontSize: 11.5, color: G4, marginTop: 10 }}>아이템을 누르면 크게 볼 수 있어요</p>
-      )}
-      {tiles && cur && (
-        <div ref={viewRef} className="grid grid-cols-1 sm:grid-cols-[220px_1fr]" style={{ gap: 20, marginTop: 12, border: `1px solid ${cur.good ? G1 : G8}`, borderRadius: 4, padding: 20, alignItems: 'center' }}>
+  const view = tiles && cur ? (
+        <div ref={viewRef} className="grid grid-cols-1 sm:grid-cols-[220px_1fr]" style={{ gap: 20, border: `1px solid ${cur.good ? G1 : G8}`, borderRadius: 4, padding: 20, alignItems: 'center' }}>
           {photos?.(cur.n).length ? (
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${photos(cur.n).length}, 1fr)`, gap: 4, position: 'relative' }}>
               {photos(cur.n).map((src) => (
@@ -648,6 +638,19 @@ function BestWorst({ best, worst, bestNote, worstNote, render, tiles, photos }: 
             </div>
           </div>
         </div>
+  ) : null;
+  return (
+    <div>
+      {/* 아이템 사진은 BEST 위 · WORST 아래로 쌓는다 (나란히 두면 사진이 좁게 두 줄로 밀림) */}
+      {/* 크게 보기 칸 — BEST 아이템은 BEST 바로 아래, WORST 아이템은 WORST 바로 아래에 연다 */}
+      <div className={tiles ? 'grid grid-cols-1' : 'grid grid-cols-1 sm:grid-cols-2'} style={{ gap: 10 }}>
+        {col(best, bestNote, true)}
+        {cur?.good && view}
+        {col(worst, worstNote, false)}
+        {cur && !cur.good && view}
+      </div>
+      {tiles && !cur && (
+        <p data-html2canvas-ignore style={{ fontSize: 11.5, color: G4, marginTop: 10 }}>아이템을 누르면 크게 볼 수 있어요</p>
       )}
     </div>
   );
