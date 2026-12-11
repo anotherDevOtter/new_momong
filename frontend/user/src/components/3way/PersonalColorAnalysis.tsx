@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { NavigationButtons } from './NavigationButtons';
 import { TONE_BY_KEY } from '@/components/personalColor/tones';
-import { PersonalColorTonePage } from '@/components/personalColor/PersonalColorTonePage';
+import { PersonalColorToneSummary } from '@/components/personalColor/PersonalColorToneSummary';
 
 // 디자이너가 선택한 퍼스널컬러 결과 — 부모로 끌어올려 저장 (B1)
 export interface PersonalColorData {
@@ -277,7 +277,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
         />
       </div>
 
-      {/* 리포트 미리보기 — 실제 리포트에 들어가는 톤 페이지와 같은 화면 */}
+      {/* 리포트 미리보기 — 실제 리포트 톤 페이지 내용을 한 화면에 요약 */}
       <AnimatePresence>
         {preview && TONE_BY_KEY[preview] && (
           <motion.div
@@ -294,7 +294,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
               animate={{ y: 0 }}
               exit={{ y: 40 }}
               transition={{ duration: 0.25 }}
-              className="bg-white w-full max-w-4xl max-h-[92vh] flex flex-col"
+              className="bg-white w-full max-w-6xl h-[92vh] flex flex-col"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center gap-2 px-6 h-14 border-b border-[#E5E5E5] shrink-0">
@@ -315,8 +315,9 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
                   닫기
                 </button>
               </div>
-              <div className="overflow-y-auto px-6 sm:px-10 py-8">
-                <PersonalColorTonePage tone={TONE_BY_KEY[preview]} gender={isMale ? 'male' : null} />
+              {/* 한 화면에 다 보이게 — 넘치면 요약판이 스스로 줄어든다 */}
+              <div className="flex-1 min-h-0 px-6 sm:px-10 py-6">
+                <PersonalColorToneSummary tone={TONE_BY_KEY[preview]} gender={isMale ? 'male' : null} />
               </div>
             </motion.div>
           </motion.div>
