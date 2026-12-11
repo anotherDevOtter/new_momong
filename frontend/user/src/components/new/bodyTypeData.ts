@@ -65,7 +65,7 @@ export const BALANCE_ITEMS: { key: BalanceKey; label: string; options: Record<Bo
  */
 export const MALE_BALANCE_ITEMS: { key: BalanceKey; label: string; options: Record<BodyType, string> }[] = [
   { key: 'neck',     label: '목',          options: { straight: '굵고 짧은 편',         wave: '가늘고 긺',         natural: '힘줄이 보임' } },
-  { key: 'shoulder', label: '어깨',        options: { straight: '목~어깨 직각',         wave: '좁고 완만',         natural: '넓음' } },
+  { key: 'shoulder', label: '어깨',        options: { straight: '둥글고 입체적',        wave: '완만하고 얇음',     natural: '각지고 뼈감이 강함' } },
   { key: 'chest',    label: '가슴·쇄골',   options: { straight: '두껍고 쇄골 안 보임',  wave: '얇고 쇄골 가늘게',  natural: '쇄골·어깨뼈 뚜렷' } },
   { key: 'pelvis',   label: '허리·엉덩이', options: { straight: '허리 높고 입체적',     wave: '허리 낮고 완만',    natural: '골반 두껍고 평평' } },
   { key: 'leg',      label: '다리·무릎',   options: { straight: '허벅지 탄탄, 무릎 작음', wave: '허벅지 가는 편',  natural: '무릎뼈 크고 뚜렷' } },
