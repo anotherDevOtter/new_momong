@@ -377,7 +377,7 @@ export function BodyTypeHeadline({ data }: { data: BodyTypeData }) {
           </p>
         )}
       </div>
-      <div className="justify-self-center sm:justify-self-end" style={{ background: G9, padding: '16px 18px 12px' }}>
+      <div className="justify-self-center sm:justify-self-end">
         <TypeFrontSide type={data.type} height={240} />
       </div>
     </div>
