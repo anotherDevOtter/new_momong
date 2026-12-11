@@ -1719,22 +1719,22 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/winter-dark/style-0.jpg",
-        "dot": "#5A1A28",
+        "dot": "#4A1A2A",
         "label": "버건디 롱코트"
       },
       {
         "src": "/personal-color/winter-dark/style-1.jpg",
         "dot": "#141414",
-        "label": "블랙 터틀넥 셋업"
+        "label": "블랙 니트 셋업"
       },
       {
         "src": "/personal-color/winter-dark/style-2.jpg",
-        "dot": "#1E2440",
-        "label": "네이비 롱코트"
+        "dot": "#141414",
+        "label": "블랙 레더 재킷"
       },
       {
         "src": "/personal-color/winter-dark/style-3.jpg",
-        "dot": "#1E3A2A",
+        "dot": "#2A3424",
         "label": "다크 그린 코트"
       },
       {
