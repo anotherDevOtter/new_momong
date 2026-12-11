@@ -834,7 +834,7 @@ function Inner() {
       return <PersonalColorAnalysis onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} showToneTable isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     }
     if (currentPage === 'skeletonImage') {
-      return <SkeletonImageAnalysis onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} showChart />;
+      return <SkeletonImageAnalysis onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} showChart isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     }
     if (currentPage === 'hairDesign') {
       // 8.10 헤어 처방 — 이목구비 판정 좌표에서 바로 나온다. 촬영 전이면 null 이라 추천이 안 뜬다.
