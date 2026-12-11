@@ -11,9 +11,14 @@ import {
   type BalanceKey, type BalanceSel, type BodyType, type BodyTypeData,
 } from './bodyTypeData';
 import { BalanceIcon, BodySilhouette, FabricSwatch, FlowIcon, GarmentIcon, NecklineIcon, SilhouetteShape, type GarmentKind } from './bodyTypeVisuals';
-import { AssetImage, bodyAsset, CELEB_PHOTOS, itemPhotos } from './bodyAssets';
+import { AssetImage, bodyAsset, CELEB_PHOTOS, itemPhotos, MALE_CELEB_PHOTOS } from './bodyAssets';
 import { ItemIcon } from './bodyItemIcons';
 import { BODY_TAGLINE, SILHOUETTE_NOTE, TYPE_GUIDE, silhouetteOf } from './bodyTypeGuide';
+import { MALE_FIT_GUIDE, MALE_STYLING, MALE_TYPE_GUIDE, maleSilhouetteOf } from './bodyTypeGuideMale';
+
+/** 남자 고객이면 남자용 가이드(문구·아이템·소재·핏) */
+const guideOf = (d: BodyTypeData) => (d.male ? MALE_TYPE_GUIDE : TYPE_GUIDE)[d.type];
+const silOf = (d: BodyTypeData) => (d.male ? maleSilhouetteOf : silhouetteOf)(d.type, d.silhouette);
 
 const G1 = '#111111';
 const G3 = '#555550';
@@ -199,14 +204,16 @@ export function BalanceProfile({ balance, type }: { balance: BalanceSel; type: B
 }
 
 const GARMENT_ROW: Record<string, GarmentKind> = { top: 'top', bottom: 'bottom', dress: 'dress' };
+/** 남자 핏 가이드는 소매·아우터 줄에도 그림 */
+const MALE_GARMENT_ROW: Record<string, GarmentKind> = { top: 'top', sleeve: 'sleeve', bottom: 'bottom', outer: 'outer' };
 
 /** 핏 가이드 — 줄마다 그림 + 글 */
-function FitGuide({ type }: { type: BodyType }) {
+function FitGuide({ type, male = false }: { type: BodyType; male?: boolean }) {
   return (
     <div style={{ borderTop: `1px solid ${G7}` }}>
-      {FIT_GUIDE.map((row) => {
+      {(male ? MALE_FIT_GUIDE : FIT_GUIDE).map((row) => {
         const opts = row.options[type];
-        const garment = GARMENT_ROW[row.key];
+        const garment = (male ? MALE_GARMENT_ROW : GARMENT_ROW)[row.key];
         return (
           <div key={row.key} className="grid grid-cols-[64px_1fr] sm:grid-cols-[88px_1fr]" style={{ alignItems: 'center', gap: 12, padding: '14px 0', borderBottom: `1px solid ${G7}` }}>
             <span style={{ fontSize: 12, color: G4 }}>{row.label}</span>
@@ -223,7 +230,8 @@ function FitGuide({ type }: { type: BodyType }) {
             ) : (
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                 {row.key === 'flow' && <FlowIcon type={type} size={40} />}
-                {garment && <GarmentIcon kind={garment} type={type} size={48} />}
+                {/* 남자는 남자 옷 그림 (웨이브 하의는 치마 대신 턱 팬츠) */}
+                {garment && <GarmentIcon kind={garment} type={type} size={48} male={male} />}
                 <span style={{ fontSize: 14, color: G1, lineHeight: 1.6 }}>{opts.join(' · ')}</span>
               </div>
             )}
@@ -237,13 +245,15 @@ function FitGuide({ type }: { type: BodyType }) {
 // ── 상담 화면: 실루엣 선택 ────────────────────────────────────────────
 
 /** 대표 골격 타입의 세부 실루엣 3가지 중 하나를 고른다 (S·M·O / I·A·Q / T·Y·W) */
-export function SilhouettePicker({ type, value, onChange, compact = false }: {
+export function SilhouettePicker({ type, value, onChange, compact = false, male = false }: {
   type: BodyType; value: string | null; onChange: (id: string | null) => void;
+  /** 남자 고객 — 남자용 실루엣(골격마다 2개) */
+  male?: boolean;
   /** 다른 카드 안에 작게 넣을 때 — 제목 작게, 설명 문구 · 영문 이름 생략, 그림 작게 */
   compact?: boolean;
 }) {
-  const guide = TYPE_GUIDE[type];
-  const sel = silhouetteOf(type, value);
+  const guide = (male ? MALE_TYPE_GUIDE : TYPE_GUIDE)[type];
+  const sel = (male ? maleSilhouetteOf : silhouetteOf)(type, value);
   return (
     <div>
       {compact ? (
@@ -257,9 +267,9 @@ export function SilhouettePicker({ type, value, onChange, compact = false }: {
           <p className="text-[13px] text-[#888888] mb-5">{SILHOUETTE_NOTE}</p>
         </>
       )}
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${guide.silhouettes.length}, 1fr)` }}>
         {guide.silhouettes.map((sh) => {
-          const on = value === sh.id;
+          const on = sel?.id === sh.id;
           return (
             <button
               key={sh.id}
@@ -269,7 +279,7 @@ export function SilhouettePicker({ type, value, onChange, compact = false }: {
               className={`flex flex-col items-center ${compact ? 'gap-1.5 pt-1.5 pb-2' : 'gap-3 pt-2 pb-3'} px-1 border transition-colors ${on ? 'border-[#111111] shadow-[inset_0_0_0_1px_#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'}`}
             >
               {/* 그림을 크게 — 칸 안 빈 공간을 줄여 세 실루엣이 한눈에 비교되게 */}
-              <SilhouetteShape id={sh.id} active={on || !value} size={compact ? 92 : 200} />
+              <SilhouetteShape id={sh.id} active={on || !value} size={compact ? 92 : 200} male={male} />
               <span className={`${compact ? 'text-[13px]' : 'text-[15px]'} font-semibold text-[#111111]`}>{sh.label}</span>
               <span className={`${compact ? 'text-[11px] -mt-1' : 'text-[12px] -mt-2'} text-[#888888] text-center break-keep`}>{sh.shape}</span>
             </button>
@@ -346,9 +356,9 @@ function Note({ head, children }: { head: string; children: React.ReactNode }) {
 /** 맨 위 — 타입 이름 · 실루엣 · 핵심 설명 · 살릴 부위 · 키워드 + 체형 사진 */
 export function BodyTypeHeadline({ data }: { data: BodyTypeData }) {
   const info = BODY_TYPE_INFO[data.type];
-  const guide = TYPE_GUIDE[data.type];
-  const sh = silhouetteOf(data.type, data.silhouette);
-  const styling = STYLING[data.type];
+  const guide = guideOf(data);
+  const sh = silOf(data);
+  const styling = (data.male ? MALE_STYLING : STYLING)[data.type];
   return (
     <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-8 sm:gap-10" style={{ paddingBottom: 32, borderBottom: `1px solid ${G7}`, alignItems: 'center' }}>
       <div>
@@ -377,22 +387,25 @@ export function BodyTypeHeadline({ data }: { data: BodyTypeData }) {
           </p>
         )}
       </div>
+      {/* 체형 사진 — 남자 고객은 남자 3D 모델 */}
       <div className="justify-self-center sm:justify-self-end" style={{ background: G9, padding: '16px 18px 12px' }}>
-        <TypeFrontSide type={data.type} height={240} />
+        <TypeFrontSide type={data.type} height={240} male={data.male} />
       </div>
     </div>
   );
 }
 
 /** 체형 사진 — 앞모습 + 옆모습 + 뒷모습 나란히 (사진이 없으면 선 그림) */
-export function TypeFrontSide({ type, height, labels = true }: { type: BodyType; height: number; labels?: boolean }) {
+export function TypeFrontSide({ type, height, labels = true, male = false }: { type: BodyType; height: number; labels?: boolean; male?: boolean }) {
   const ko = BODY_TYPE_INFO[type].ko;
+  // 남자 고객은 남자 3D 모델 사진
+  const A = male ? bodyAsset.male : bodyAsset;
   // 세 장이 휴대폰 폭에도 들어가게 좁게 — 사진 좌우 여백만 잘린다
   const w = Math.round(height * 0.42);
   const views = [
-    { key: 'front', label: 'FRONT', src: bodyAsset.type(type), alt: `${ko} 체형 앞모습` },
-    { key: 'side', label: 'SIDE', src: bodyAsset.typeSide(type), alt: `${ko} 체형 옆모습` },
-    { key: 'back', label: 'BACK', src: bodyAsset.typeBack(type), alt: `${ko} 체형 뒷모습` },
+    { key: 'front', label: 'FRONT', src: A.type(type), alt: `${ko} 체형 앞모습` },
+    { key: 'side', label: 'SIDE', src: A.typeSide(type), alt: `${ko} 체형 옆모습` },
+    { key: 'back', label: 'BACK', src: A.typeBack(type), alt: `${ko} 체형 뒷모습` },
   ];
   return (
     <div style={{ display: 'flex', gap: 4 }}>
@@ -443,17 +456,23 @@ function PointText({ text, points, strong }: { text: string; points: string[]; s
 
 /** 실루엣 3종 — 고른 것만 진하게 + 설명 상자 */
 function SilhouetteRow({ data }: { data: BodyTypeData }) {
-  const guide = TYPE_GUIDE[data.type];
-  const sel = silhouetteOf(data.type, data.silhouette);
+  const guide = guideOf(data);
+  const sel = silOf(data);
+  // 연예인 사진 — 남자 고객은 남자 연예인 사진
+  const PHOTOS = data.male ? MALE_CELEB_PHOTOS : CELEB_PHOTOS;
+  const celebSrc = data.male ? bodyAsset.male.celeb : bodyAsset.celeb;
+  const celebN = sel ? PHOTOS[sel.id] ?? 0 : 0;
   return (
     <div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+      {/* 여자는 실루엣 3개, 남자는 2개 */}
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${guide.silhouettes.length}, 1fr)`, gap: 10 }}>
         {guide.silhouettes.map((sh) => {
           const on = !sel || sel.id === sh.id;
           const picked = sel?.id === sh.id;
           return (
             <div key={sh.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '18px 8px 14px', borderRadius: 4, border: `1px solid ${picked ? G1 : G8}` }}>
-              <SilhouetteShape id={sh.id} active={on} size={240} />
+              {/* 3D 사진은 여자 모델이라 남자 고객은 남자용 선 그림만 */}
+              <SilhouetteShape id={sh.id} active={on} size={240} male={data.male} />
               <p style={{ fontSize: 13, fontWeight: picked ? 600 : 400, color: on ? G1 : G5, marginTop: 4 }}>{sh.label}</p>
               <p style={{ fontSize: 11, color: on ? G4 : G6, marginTop: -4 }}>{sh.shape}</p>
               {/* 실루엣별 특징 — 고르지 않은 것도 읽을 수 있게 연하게만 */}
@@ -464,26 +483,26 @@ function SilhouetteRow({ data }: { data: BodyTypeData }) {
           );
         })}
       </div>
-      {sel && (CELEB_PHOTOS[sel.id] ? (
+      {sel && (celebN ? (
         <div style={{ background: G9, padding: '14px 18px 16px', marginTop: 14 }}>
           <b style={{ fontSize: 12.5, color: G1 }}>CELEB</b>
           <span style={{ fontSize: 12, color: G4 }}>&nbsp;&nbsp;{sel.label} 실루엣의 대표 연예인</span>
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${CELEB_PHOTOS[sel.id]}, 1fr)`, gap: 8, margin: '12px auto 0', maxWidth: `${(CELEB_PHOTOS[sel.id] ?? 4) * 25}%` }}>
-            {sel.celebs.slice(0, CELEB_PHOTOS[sel.id]).map((name, i) => (
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${PHOTOS[sel.id]}, 1fr)`, gap: 8, margin: '12px auto 0', maxWidth: `${(PHOTOS[sel.id] ?? 4) * 25}%` }}>
+            {sel.celebs.slice(0, PHOTOS[sel.id]).map((name, i) => (
               <div key={name}>
                 <div style={{ aspectRatio: '3 / 4', overflow: 'hidden', borderRadius: 2, background: '#FFFFFF' }}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- PDF(html2canvas) 캡처에 그대로 찍히도록 일반 img */}
-                  <img src={bodyAsset.celeb(sel.id, i + 1)} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  <img src={celebSrc(sel.id, i + 1)} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                 </div>
                 <p style={{ fontSize: 12, color: G1, textAlign: 'center', marginTop: 6 }}>{name}</p>
               </div>
             ))}
           </div>
-          {sel.celebs.length > (CELEB_PHOTOS[sel.id] ?? 0) && (
-            <p style={{ fontSize: 12, color: G3, marginTop: 10 }}>{sel.celebs.slice(CELEB_PHOTOS[sel.id]).join(' · ')}</p>
+          {sel.celebs.length > (PHOTOS[sel.id] ?? 0) && (
+            <p style={{ fontSize: 12, color: G3, marginTop: 10 }}>{sel.celebs.slice(PHOTOS[sel.id]).join(' · ')}</p>
           )}
         </div>
-      ) : (
+      ) : sel.celebs.length > 0 && (
         <Note head="CELEB">{sel.celebs.join(' · ')}</Note>
       ))}
       <p style={{ fontSize: 11.5, color: G4, marginTop: 10 }}>{SILHOUETTE_NOTE}</p>
@@ -609,8 +628,8 @@ function BestWorst({ best, worst, bestNote, worstNote, render, tiles, photos }: 
 /** 리포트 한 장 — BODY TYPE */
 export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
   const hasBalance = Object.keys(data.balance).length > 0;
-  const guide = TYPE_GUIDE[data.type];
-  const sh = silhouetteOf(data.type, data.silhouette);
+  const guide = guideOf(data);
+  const sh = silOf(data);
   let no = 0;
   const next = () => ++no;
   return (
@@ -635,7 +654,7 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
 
         {sh && (
           <Section no={next()} en="ITEM" title="어울리는 아이템">
-            <BestWorst best={sh.best} worst={sh.worst} tiles photos={(n) => itemPhotos(sh.id, n)} />
+            <BestWorst best={sh.best} worst={sh.worst} tiles photos={data.male ? undefined : (n) => itemPhotos(sh.id, n)} />
           </Section>
         )}
 
@@ -651,7 +670,7 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
         </Section>
 
         <Section no={next()} en="FIT GUIDE" title="핏 가이드">
-          <FitGuide type={data.type} />
+          <FitGuide type={data.type} male={data.male} />
         </Section>
       </div>
     </motion.div>
