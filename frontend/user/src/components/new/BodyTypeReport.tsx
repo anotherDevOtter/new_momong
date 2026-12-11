@@ -210,7 +210,7 @@ export function BalanceProfile({ balance, type, male = false }: { balance: Balan
   );
 }
 
-const GARMENT_ROW: Record<string, GarmentKind> = { top: 'top', bottom: 'bottom', dress: 'dress' };
+const GARMENT_ROW: Record<string, GarmentKind> = { top: 'top', sleeve: 'sleeve', bottom: 'bottom', dress: 'dress' };
 /** 남자 핏 가이드는 소매·아우터 줄에도 그림 */
 const MALE_GARMENT_ROW: Record<string, GarmentKind> = { top: 'top', sleeve: 'sleeve', bottom: 'bottom', outer: 'outer' };
 
@@ -229,7 +229,9 @@ function FitGuide({ type, male = false }: { type: BodyType; male?: boolean }) {
               <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
                 {opts.map((o) => (
                   <div key={o} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                    <NecklineIcon name={o} size={46} />
+                    <AssetImage src={bodyAsset.neck(o, male)} alt={o} width={46} height={46}>
+                      <NecklineIcon name={o} size={46} />
+                    </AssetImage>
                     <span style={{ fontSize: 13, color: G1 }}>{o}</span>
                   </div>
                 ))}

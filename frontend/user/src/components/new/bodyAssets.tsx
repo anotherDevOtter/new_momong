@@ -54,6 +54,13 @@ export const bodyAsset = {
   fabric: (name: string) => (FABRIC_SLUG[name] ? `${BASE}/fabric-${FABRIC_SLUG[name]}.webp` : null),
   /** 핏 가이드 옷 사진 — 선 그림 대신 배경 없는 제품컷 (240×240, 투명). 남자는 male/ 아래. 없으면 선 그림 */
   garment: (kind: string, t: BodyType, male = false) => `${BASE}/${male ? 'male/' : ''}fit-${kind}-${t}.webp`,
+  /** 핏 가이드 넥라인 사진 — 목 부분만 보이게 자른 배경 없는 제품컷 (240×240, 투명). 없으면 선 그림 */
+  neck: (name: string, male = false) => (NECK_SLUG[name] ? `${BASE}/${male ? 'male/' : ''}neck-${NECK_SLUG[name]}.webp` : null),
+};
+
+/** 넥라인 이름 → 사진 파일 이름 (neck-*.webp) */
+const NECK_SLUG: Record<string, string> = {
+  '브이': 'v', '유': 'u', '라운드': 'round', '오프숄더': 'off-shoulder', '스퀘어': 'square', '보트': 'boat', '오픈칼라': 'open-collar', '터틀넥': 'turtleneck',
 };
 
 /** 연예인 사진을 넣어 둔 실루엣과 장 수. 여기 없는 실루엣은 이름만 글자로 보인다. */
