@@ -95,6 +95,20 @@ export const ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>
     '두꺼운 벨트': ['o-thick-belt'],
     '두꺼운 기모 후드티': ['o-fleece-hoodie'],
   },
+  I: {
+    '부피감을 채워주는 디자인': ['i-volume'],
+    '페플럼 라인': ['i-peplum'],
+    '핀턱 와이드 팬츠': ['i-pintuck-wide'],
+    '투피스': ['m-two-piece'],
+    '반터틀넥 티': ['i-half-turtle'],
+    '플리츠 스커트': ['m-pleats'],
+    '너무 핏한 스타일': ['i-too-tight'],
+    '오버 스타일': ['i-oversize'],
+    '스키니진': ['i-skinny'],
+    '박시핏 셔츠': ['s-boxy-shirt'],
+    '긴 상의': ['i-long-top'],
+    '래글런 디자인': ['i-raglan'],
+  },
 };
 
 export function itemPhotos(id: SilhouetteId | undefined, name: string): string[] {
