@@ -428,7 +428,7 @@ function SkeletonDetail({ type, points, onPoint, isMale = false }: {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
-      className="bg-white border border-[#E3E3E3] flex items-start gap-4 sm:gap-6 p-3 sm:p-5"
+      className="bg-white border border-[#E3E3E3] flex items-center gap-4 sm:gap-6 p-3 sm:p-5"
     >
       {/* 왼쪽 — 사진 */}
       <div
@@ -443,7 +443,7 @@ function SkeletonDetail({ type, points, onPoint, isMale = false }: {
       {/* 오른쪽 — 설명 */}
       <div className="flex-1 min-w-0 flex flex-col break-keep">
         <div className="flex items-baseline gap-2">
-          <span className="text-[20px] sm:text-[26px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
+          <span className="text-[16px] sm:text-[19px] leading-none font-bold tracking-[0.16em] text-[#111111]">{b.name}</span>
           <span className="text-[12px] text-[#999999]">{b.ko}</span>
         </div>
         <dl className="mt-3 space-y-2 text-[13px] sm:text-[14px] leading-[1.55]">
