@@ -1309,7 +1309,9 @@ export function PremiumReport({
   const IMAP = imapFor(gender);
   const [page, setPage] = useState(0);
   // 체형 장이 있으면 4장, 없으면 3장. 다음 방향은 언제나 마지막 장이다.
-  const body = bodyTypeOf(skeleton);
+  const bodyBase = bodyTypeOf(skeleton);
+  // 남자 고객이면 체형 장도 남자용 문구·아이템으로
+  const body = bodyBase && { ...bodyBase, male: gender === 'male' || gender === '남자' };
   // 퍼스널 컬러 장 — 고른 톤이 있을 때만. 체형 장 앞에 들어간다.
   const toneKeys = (personalColor?.tones ?? []).filter(k => TONE_BY_KEY[k]);
   const hasColor = toneKeys.length > 0;

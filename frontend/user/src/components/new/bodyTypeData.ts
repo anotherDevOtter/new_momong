@@ -105,6 +105,8 @@ export interface BodyTypeData {
   balance: BalanceSel;
   /** 세부 실루엣 (S·M·O / I·A·Q / T·Y·W). 대표 타입 기준 */
   silhouette: string | null;
+  /** 남자 고객 — 남자용 문구·아이템으로 보여준다 */
+  male?: boolean;
 }
 
 /** 부위별 표를 세어 타입별 점수로. */

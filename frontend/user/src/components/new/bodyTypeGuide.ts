@@ -11,7 +11,8 @@
 
 import type { BodyType } from './bodyTypeData';
 
-export type SilhouetteId = 'S' | 'M' | 'O' | 'I' | 'A' | 'Q' | 'T' | 'Y' | 'W';
+// H 는 남자 전용 (내추럴 직선형) — bodyTypeGuideMale.ts
+export type SilhouetteId = 'S' | 'M' | 'O' | 'I' | 'A' | 'Q' | 'T' | 'Y' | 'W' | 'H';
 
 export interface SilhouetteGuide {
   id: SilhouetteId;

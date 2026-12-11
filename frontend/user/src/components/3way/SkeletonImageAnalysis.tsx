@@ -29,9 +29,11 @@ interface SkeletonImageAnalysisProps {
    * 2WAY(신규) 에서만 켠다 — 기존 3WAY·2WAY 화면은 그대로 둔다.
    */
   showChart?: boolean;
+  /** 남자 고객 — 실루엣을 남자용(골격마다 2개)으로 */
+  isMale?: boolean;
 }
 
-export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = false }: SkeletonImageAnalysisProps) {
+export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = false, isMale = false }: SkeletonImageAnalysisProps) {
   // 차트 화면은 타입 여러 개 · 타입마다 포인트 여러 개
   const [typeList, setTypeList] = useState<string[]>([]);
   const [points, setPoints] = useState<Record<string, string[]>>({});
@@ -167,6 +169,7 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
         {showChart && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 0.6 }} className="mb-12">
             <SkeletonDetail
+              isMale={isMale}
               type={selectedType}
               points={points}
               onPoint={togglePoint}
@@ -335,9 +338,10 @@ const SKELETON_BOARD: Record<SkeletonKey, {
 };
 
 /** 밸런스 체크 아래 — 고른 타입 하나만. 왼쪽 사진, 오른쪽 설명 */
-function SkeletonDetail({ type, points, onPoint, silhouette, onSilhouette }: {
+function SkeletonDetail({ type, points, onPoint, silhouette, onSilhouette, isMale = false }: {
   type: string; points: Record<string, string[]>; onPoint: (id: string, pt: string) => void;
   silhouette: string | null; onSilhouette: (id: string | null) => void;
+  isMale?: boolean;
 }) {
   if (!SKELETON_ORDER.includes(type as SkeletonKey)) {
     return (
@@ -390,7 +394,7 @@ function SkeletonDetail({ type, points, onPoint, silhouette, onSilhouette }: {
           </div>
           {/* 설명 아래 — 같은 타입 안의 세부 실루엣 */}
           <div className="mt-4 pt-3 border-t border-[#EEEEEE]">
-            <SilhouettePicker compact type={id as BodyType} value={silhouette} onChange={onSilhouette} />
+            <SilhouettePicker compact type={id as BodyType} value={silhouette} onChange={onSilhouette} male={isMale} />
           </div>
         </div>
       </div>
