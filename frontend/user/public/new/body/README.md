@@ -47,7 +47,11 @@
 
 ## 3. 소재 (20장) — 리포트 FABRIC · 1:1, 600×600
 
-공통: `Extreme close-up macro photo of folded ___ fabric, soft natural daylight, neutral color, fills the frame, no text.`
+현재 들어 있는 20장(2026-12-11): ChatGPT 이미지 생성으로 10개씩 한 장(5×2)에 만들어 칸별로 잘라 320×320 으로 저장.
+모두 같은 조명·배경(#F2F0EC)·살짝 접힌 3D 렌더 스타일. 프롬프트 요지: `photorealistic 3D render of a small square fabric swatch with a soft gentle fold, studio soft lighting, subtle shadow, plain very light warm-grey background, no text`.
+하나만 바꿀 때도 같은 스타일로 맞춰 주세요.
+
+(예전) 공통: `Extreme close-up macro photo of folded ___ fabric, soft natural daylight, neutral color, fills the frame, no text.`
 
 | 파일 | 소재 | ___ 에 넣을 말 |
 |---|---|---|
