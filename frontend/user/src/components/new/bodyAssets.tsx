@@ -193,9 +193,69 @@ export const ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>
   },
 };
 
+/**
+ * 남자 실루엣별 BEST 아이템 사진 (public/new/body/male/items/, 600×800).
+ * 핀터레스트에서 원장님이 고른 참고 사진 — 고객에게 내보내기 전 사용 권리 확인 필요.
+ */
+export const MALE_ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>> = {
+  M: {
+    '정핏 셔츠': ['m-regular-shirt', 'm-regular-shirt-2'],
+    '테일러드 자켓': ['m-tailored-jacket'],
+    '브이넥 하이게이지 니트': ['m-vneck-knit'],
+    '센터프레스 슬랙스': ['m-pressed-slacks'],
+    '화이트 티셔츠': ['m-white-tee'],
+    '레더 자켓': ['m-leather-jacket'],
+  },
+  O: {
+    '정핏 자켓': ['o-regular-jacket'],
+    '오픈칼라 셔츠': ['o-open-collar-shirt'],
+    '노멀 기장 상의': ['o-normal-length-top'],
+    '다크톤 셔츠': ['o-dark-shirt'],
+    '센터프레스 슬랙스': ['o-pressed-slacks'],
+    '앞을 여는 아우터': ['o-open-outer'],
+  },
+  I: {
+    '셔츠 위 얇은 니트 레이어드': ['i-shirt-knit-layer'],
+    '하이게이지 니트': ['i-highgauge-knit'],
+    '짧은 블루종': ['i-short-blouson'],
+    '핀턱 슬랙스': ['i-pintuck-slacks'],
+    '터틀넥': ['i-turtleneck'],
+    '노카라 자켓': ['i-collarless-jacket'],
+  },
+  A: {
+    '어깨 패드가 살짝 있는 가디건': ['a-cardigan'],
+    '짧은 블루종': ['a-short-blouson'],
+    '상체 포인트 셔츠': ['a-point-shirt'],
+    '하이웨이스트 턱 팬츠': ['a-tuck-pants'],
+    '다크톤 하의': ['a-dark-bottom'],
+    '셔츠 넣어 입기': ['a-tucked-shirt'],
+  },
+  T: {
+    '(세미)와이드 핀턱 팬츠': ['t-wide-pintuck'],
+    '카고 팬츠': ['t-cargo-pants'],
+    '드롭숄더 셔츠': ['t-dropshoulder-shirt'],
+    '로우게이지 니트': ['t-lowgauge-knit'],
+    '워크 자켓': ['t-work-jacket'],
+    '롱코트': ['t-long-coat'],
+  },
+  H: {
+    '레이어드': ['h-layered'],
+    '오픈칼라 셔츠': ['h-open-collar-shirt'],
+    '린넨 셔츠': ['h-linen-shirt'],
+    '셔츠 자켓': ['h-shirt-jacket'],
+    '스트레이트 데님': ['h-straight-denim'],
+    '허리 위치를 잡아주는 기장': ['h-waist-length'],
+  },
+};
+
 export function itemPhotos(id: SilhouetteId | undefined, name: string): string[] {
   const files = id ? ITEM_PHOTOS[id]?.[name] : undefined;
   return (files ?? []).map((f) => `${BASE}/items/${f}.webp`);
+}
+
+export function maleItemPhotos(id: SilhouetteId | undefined, name: string): string[] {
+  const files = id ? MALE_ITEM_PHOTOS[id]?.[name] : undefined;
+  return (files ?? []).map((f) => `${BASE}/male/items/${f}.webp`);
 }
 
 export function AssetImage({
