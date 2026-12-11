@@ -430,7 +430,7 @@ export const TONES: ToneData[] = [
       {
         "src": "/personal-color/spring-bright/style-0.jpg",
         "dot": "#D24E55",
-        "label": "레드 카디건"
+        "label": "레드 니트"
       },
       {
         "src": "/personal-color/spring-bright/style-1.jpg",
@@ -1293,28 +1293,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/autumn-dark/style-0.jpg",
-        "dot": "#6E1E2A",
-        "label": "버건디 셔츠 + 베스트"
+        "dot": "#5E1A24",
+        "label": "버건디 터틀넥"
       },
       {
         "src": "/personal-color/autumn-dark/style-1.jpg",
-        "dot": "#6E6440",
-        "label": "카키 플리스"
+        "dot": "#3E2A24",
+        "label": "초콜릿 브라운 코트"
       },
       {
         "src": "/personal-color/autumn-dark/style-2.jpg",
-        "dot": "#3E3430",
-        "label": "다크 브라운 수트"
+        "dot": "#4A4A30",
+        "label": "올리브 트렌치 코트"
       },
       {
         "src": "/personal-color/autumn-dark/style-3.jpg",
-        "dot": "#5E4632",
-        "label": "트위드 재킷"
+        "dot": "#6A4A32",
+        "label": "브라운 스웨이드 재킷"
       },
       {
         "src": "/personal-color/autumn-dark/style-4.jpg",
-        "dot": "#3A3A2A",
-        "label": "올리브 코트"
+        "dot": "#B04A1E",
+        "label": "러스트 터틀넥"
       }
     ],
     "tip": "다크 브라운·차콜 베이스에 버건디·올리브로 깊이를 더하세요.",
@@ -1440,27 +1440,27 @@ export const TONES: ToneData[] = [
       {
         "src": "/personal-color/winter-bright/style-0.jpg",
         "dot": "#B0182E",
-        "label": "레드 니트"
+        "label": "레드 카디건"
       },
       {
         "src": "/personal-color/winter-bright/style-1.jpg",
-        "dot": "#1C7A3A",
-        "label": "그린 코트"
+        "dot": "#1E9A4A",
+        "label": "그린 터틀넥"
       },
       {
         "src": "/personal-color/winter-bright/style-2.jpg",
-        "dot": "#1E2E9A",
-        "label": "코발트 원피스"
+        "dot": "#1E44C8",
+        "label": "코발트 블루 점퍼"
       },
       {
         "src": "/personal-color/winter-bright/style-3.jpg",
-        "dot": "#1E2A5A",
-        "label": "화이트 + 네이비"
+        "dot": "#C0187A",
+        "label": "핫핑크 니트"
       },
       {
         "src": "/personal-color/winter-bright/style-4.jpg",
         "dot": "#141414",
-        "label": "블랙 수트"
+        "label": "블랙 코트·화이트 팬츠"
       }
     ],
     "tip": "블랙·화이트 베이스에 비비드 컬러 하나로 포인트를 주세요.",
@@ -1574,27 +1574,27 @@ export const TONES: ToneData[] = [
       {
         "src": "/personal-color/winter-true/style-0.jpg",
         "dot": "#F4F4F2",
-        "label": "화이트 셔츠 셋업"
+        "label": "화이트 롱코트"
       },
       {
         "src": "/personal-color/winter-true/style-1.jpg",
-        "dot": "#8E1A24",
-        "label": "레드 레더 재킷"
+        "dot": "#141414",
+        "label": "블랙 레더 재킷"
       },
       {
         "src": "/personal-color/winter-true/style-2.jpg",
-        "dot": "#8A1450",
-        "label": "베리 카디건"
+        "dot": "#A81C30",
+        "label": "레드 케이블 니트"
       },
       {
         "src": "/personal-color/winter-true/style-3.jpg",
-        "dot": "#1E2240",
-        "label": "네이비 블레이저"
+        "dot": "#1E3AC8",
+        "label": "코발트 니트"
       },
       {
         "src": "/personal-color/winter-true/style-4.jpg",
-        "dot": "#141414",
-        "label": "블랙 셋업"
+        "dot": "#5A2E8A",
+        "label": "퍼플 니트"
       }
     ],
     "tip": "화이트·네이비 베이스에 베리·버건디로 포인트를 주세요.",
@@ -1719,28 +1719,28 @@ export const TONES: ToneData[] = [
     "style": [
       {
         "src": "/personal-color/winter-dark/style-0.jpg",
-        "dot": "#5A1A22",
-        "label": "버건디 니트"
+        "dot": "#4A1A2A",
+        "label": "버건디 롱코트"
       },
       {
         "src": "/personal-color/winter-dark/style-1.jpg",
-        "dot": "#EEE8DC",
-        "label": "아이보리 니트"
+        "dot": "#1E2440",
+        "label": "네이비 롱코트"
       },
       {
         "src": "/personal-color/winter-dark/style-2.jpg",
-        "dot": "#3A2C26",
-        "label": "다크 브라운 코트"
+        "dot": "#141414",
+        "label": "블랙 레더 재킷"
       },
       {
         "src": "/personal-color/winter-dark/style-3.jpg",
-        "dot": "#22263A",
-        "label": "네이비 드레스"
+        "dot": "#2A3424",
+        "label": "다크 그린 코트"
       },
       {
         "src": "/personal-color/winter-dark/style-4.jpg",
-        "dot": "#1A1C26",
-        "label": "핀스트라이프 수트"
+        "dot": "#3A1E40",
+        "label": "플럼 니트"
       }
     ],
     "tip": "블랙·차콜 톤온톤에 아이보리나 버건디로 대비를 주세요.",
