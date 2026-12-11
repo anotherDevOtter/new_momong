@@ -4,6 +4,9 @@ import { NavigationButtons } from './NavigationButtons';
 import { BalanceCheck, SilhouettePicker, SilhouetteResultPreview } from '@/components/new/BodyTypeReport';
 import { suggestType, type BalanceSel, type BodyType } from '@/components/new/bodyTypeData';
 import { AssetImage, bodyAsset } from '@/components/new/bodyAssets';
+import { SilhouetteShape } from '@/components/new/bodyTypeVisuals';
+import { TYPE_GUIDE } from '@/components/new/bodyTypeGuide';
+import { MALE_TYPE_GUIDE } from '@/components/new/bodyTypeGuideMale';
 
 // 디자이너가 선택한 골격 타입 결과 — 부모로 끌어올려 저장 (B1)
 export interface SkeletonData {
@@ -198,7 +201,7 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
                 <SilhouettePicker
                   compact
                   title="어울리는 실루엣"
-                  shapeSize={150}
+                  shapeSize={317}
                   type={selectedType as BodyType}
                   value={silhouetteId}
                   onChange={(id) => setSilhouette({ of: selectedType, id })}
@@ -425,7 +428,7 @@ function SkeletonDetail({ type, points, onPoint, isMale = false }: {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
-      className="bg-white border border-[#E3E3E3] flex items-start gap-4 sm:gap-6 p-3 sm:p-5"
+      className="bg-white border border-[#E3E3E3] flex items-center gap-4 sm:gap-6 p-3 sm:p-5"
     >
       {/* 왼쪽 — 사진 */}
       <div
@@ -440,7 +443,7 @@ function SkeletonDetail({ type, points, onPoint, isMale = false }: {
       {/* 오른쪽 — 설명 */}
       <div className="flex-1 min-w-0 flex flex-col break-keep">
         <div className="flex items-baseline gap-2">
-          <span className="text-[20px] sm:text-[26px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
+          <span className="text-[16px] sm:text-[19px] leading-none font-bold tracking-[0.16em] text-[#111111]">{b.name}</span>
           <span className="text-[12px] text-[#999999]">{b.ko}</span>
         </div>
         <dl className="mt-3 space-y-2 text-[13px] sm:text-[14px] leading-[1.55]">
@@ -558,8 +561,23 @@ function SkeletonViewer({ isMale = false }: { isMale?: boolean }) {
           );
         })}
       </div>
+      {/* 펼친 골격의 실루엣 형태 — 앞·옆·뒤 아래에 그 타입이 가질 수 있는 실루엣들 */}
+      {open && (
+        <motion.div key={`sil-${open}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }} className="mt-4">
+          <p className="text-[11px] tracking-[0.14em] text-[#999999] mb-1.5">실루엣 형태</p>
+          <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${(isMale ? MALE_TYPE_GUIDE : TYPE_GUIDE)[open].silhouettes.length}, 1fr)` }}>
+            {(isMale ? MALE_TYPE_GUIDE : TYPE_GUIDE)[open].silhouettes.map((sh) => (
+              <div key={sh.id} className="flex flex-col items-center gap-1.5 pt-1.5 pb-2 px-1 border border-[#E5E5E5]">
+                <SilhouetteShape id={sh.id} size={317} male={isMale} />
+                <span className="text-[13px] font-semibold text-[#111111]">{sh.label}</span>
+                <span className="text-[11px] -mt-1 text-[#888888] text-center break-keep">{sh.shape}</span>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      )}
       <p className="mt-2 text-center text-[11px] text-[#999999]">
-        돌려보기를 누르면 세 골격이 같이 돌고, 사진을 누르면 그 골격의 앞·옆·뒤가 펼쳐져요. 내 타입은 밸런스 체크에서 정해져요.
+        돌려보기를 누르면 세 골격이 같이 돌고, 사진을 누르면 그 골격의 앞·옆·뒤와 실루엣 형태가 펼쳐져요. 내 타입은 밸런스 체크에서 정해져요.
       </p>
     </div>
   );
