@@ -10,7 +10,8 @@ import { NavigationButtons } from '@/components/new/NavigationButtons';
 //   기존 LoadingStep 은 /fit 이 그대로 쓰므로 건드리지 않고 /fit-new 만 이 화면을 쓴다.
 //   라벨 · 제목 → 원형 링(3구간이 차례로 차오름) + 가운데 큰 가는 퍼센트
 //   → 가는 진행선 + 3단계 글자(시안 A 모양, 지나간 단계가 진해짐)
-//   → '담당 디자이너가 곧 이어 상담을 도와드립니다.' → 이전 / 상담 시작.
+//   → 고객 안내 '상담 시작 버튼은 담당 디자이너가 눌러드려요' → 이전 / 상담 시작.
+//   (고객이 버튼을 자꾸 눌러서, 디자이너가 누르는 버튼이라고 고객에게 알려준다)
 //   자동으로 넘어가지 않고, 디자이너가 버튼을 눌러 상담을 시작한다.
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -126,8 +127,10 @@ export function PreparingEditorial({ clientName, onNext, onBack }: Props) {
             })}
           </ul>
 
-          <p className="mt-28 text-center text-[13px] text-[#555555] leading-[170%]">
-            담당 디자이너가 곧 이어 상담을 도와드립니다.
+          <p className="mt-20 text-center text-[13px] text-[#555555] leading-[170%]">
+            잠시만 기다려주세요.
+            <br />
+            &apos;상담 시작&apos; 버튼은 담당 디자이너가 눌러드려요.
           </p>
         </div>
 
