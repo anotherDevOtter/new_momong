@@ -16,9 +16,8 @@ import type { TodayDesign, NextDirection } from '@/types';
 //
 //   1WAY 톤: 작은 영문 라벨 → 큰 한글 제목 → 짧은 선 → 회색 안내문,
 //            섹션 제목은 내용 위(작은 영문 + 한글).
-//            길이 · 앞머리 · 컬/질감 · 컬러는 1WAY 헤어컨설팅 '스타일 제안' 사진 카드로 고른다
-//            (같은 사진 /new/style/<축>-<id>.png · 남자 사진이 있으면 남자 사진, 사진 없는 칸은 회색 칸).
-//            고르면 검정 테두리 + 오른쪽 위 ✓, 제목 오른쪽 '+ 메모' 로 메모 칸을 연다.
+//            길이 · 앞머리 · 컬/질감 · 컬러는 사진 없이 글자 선택 박스로 고른다 (2026-12-13 사진 제거).
+//            고르면 검정 테두리, 제목 오른쪽 '+ 메모' 로 메모 칸을 연다.
 //            NEXT DIRECTION 은 1WAY '다음 방향' 표 모양(메모 없음), 아래 '이전 / 다음 →'.
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -31,23 +30,6 @@ const NEXT_LENGTH_OPTIONS = ['롱', '미디움', '단발', '숏'];
 const NEXT_COLOR_OPTIONS = ['톤업', '톤다운', '탈색', '특수컬러'];
 const NEXT_OTHER_OPTIONS = ['앞머리 디자인 변경', '펌 / 볼륨 추가', '손상도 회복 후 디자인 확장', '이미지 변화 컨설팅'];
 
-// 1WAY 헤어컨설팅 '스타일 제안' 사진 — 같은 파일을 쓴다 (HairConsulting.tsx 의 stylePhoto 와 같은 규칙)
-const PHOTO_ID: Record<string, Record<string, string>> = {
-  length: { 숏: 'short', 단발: 'bob', 미디움: 'medium', 롱: 'long' },
-  bangs: { 시스루: 'seethrough', 풀뱅: 'full', 사이드뱅: 'side', 스틱뱅: 'stick', 처피뱅: 'choppy' },
-  curl: { 스트레이트: 'straight', C컬: 'ccurl', S컬: 'scurl', CS컬: 'cscurl', 웨이브: 'wave' },
-  color: { 톤다운: 'tonedown', 톤업: 'toneup', 뿌리: 'roots', 탈색: 'bleach', '현재 상태 유지': 'keep' },
-};
-const MALE_PHOTOS: Record<string, string[]> = {
-  length: ['short', 'medium', 'long'],
-  curl: ['straight', 'ccurl', 'wave'],
-};
-function photoFor(axis: string, label: string, male: boolean): string | null {
-  const id = PHOTO_ID[axis]?.[label];
-  if (!id) return null;
-  return male && MALE_PHOTOS[axis]?.includes(id) ? `/new/style/male/${axis}-${id}.jpg` : `/new/style/${axis}-${id}.png`;
-}
-
 const HIGH_DAMAGE = ['중손상', '강손상', '극손상', '초극손상'];
 
 interface Props {
@@ -56,7 +38,7 @@ interface Props {
   clientName: string;
   imageType: string;
   damageLevel: string;
-  /** 남자 고객이면 남자 사진이 있는 칸은 남자 사진으로 */
+  /** 예전에 사진 고를 때 쓰던 값 — 지금은 안 쓰지만 부르는 쪽 그대로 두려고 남김 */
   gender?: string;
   onTodayDesignChange: (data: TodayDesign) => void;
   onNextDirectionChange: (data: NextDirection) => void;
@@ -65,7 +47,7 @@ interface Props {
 }
 
 export function TodayDesignEditorial({
-  todayDesign, nextDirection, clientName, imageType, damageLevel, gender,
+  todayDesign, nextDirection, clientName, imageType, damageLevel,
   onTodayDesignChange, onNextDirectionChange, onNext, onBack,
 }: Props) {
   // 기존과 같은 규칙 — 길이 · 앞머리 · 컬/질감 · 컬러를 하나씩은 골라야 다음으로
@@ -74,7 +56,6 @@ export function TodayDesignEditorial({
   const isHighDamage = HIGH_DAMAGE.includes(damageLevel);
   // 메모 칸은 한 번에 하나만 연다 (1WAY 다음 방향과 같게)
   const [openMemo, setOpenMemo] = useState<'length' | 'bangs' | 'curl' | 'color' | null>(null);
-  const male = gender === 'male';
   const toggleMemo = (key: 'length' | 'bangs' | 'curl' | 'color') => setOpenMemo((cur) => (cur === key ? null : key));
 
   return (
@@ -100,13 +81,13 @@ export function TodayDesignEditorial({
           </p>
         </motion.div>
 
-        {/* 오늘의 디자인 (필수) — 항목마다 1WAY '스타일 제안' 사진 카드 */}
+        {/* 오늘의 디자인 (필수) — 항목마다 글자 선택 박스 */}
         <div style={{ borderTop: `1px solid ${INK}` }}>
           {([
-            { key: 'length', axis: 'length', title: '길이', en: 'LENGTH', options: LENGTH_OPTIONS, field: 'length', memoField: 'lengthMemo' },
-            { key: 'bangs', axis: 'bangs', title: '앞머리', en: 'BANG', options: BANGS_OPTIONS, field: 'bangs', memoField: 'bangsMemo' },
-            { key: 'curl', axis: 'curl', title: '컬 · 질감', en: 'TEXTURE', options: CURL_OPTIONS, field: 'curlTexture', memoField: 'curlTextureMemo' },
-            { key: 'color', axis: 'color', title: '컬러', en: 'COLOR', options: COLOR_OPTIONS, field: 'color', memoField: 'colorMemo' },
+            { key: 'length', title: '길이', en: 'LENGTH', options: LENGTH_OPTIONS, field: 'length', memoField: 'lengthMemo' },
+            { key: 'bangs', title: '앞머리', en: 'BANG', options: BANGS_OPTIONS, field: 'bangs', memoField: 'bangsMemo' },
+            { key: 'curl', title: '컬 · 질감', en: 'TEXTURE', options: CURL_OPTIONS, field: 'curlTexture', memoField: 'curlTextureMemo' },
+            { key: 'color', title: '컬러', en: 'COLOR', options: COLOR_OPTIONS, field: 'color', memoField: 'colorMemo' },
           ] as const).map((g) => {
             const selected = todayDesign[g.field];
             const memo = todayDesign[g.memoField];
@@ -128,11 +109,9 @@ export function TodayDesignEditorial({
                   </div>
                 }
               >
-                <PhotoGrid
-                  axis={g.axis}
+                <ChipGrid
                   options={g.options}
                   selected={selected}
-                  male={male}
                   onChange={(v) => onTodayDesignChange({ ...todayDesign, [g.field]: v })}
                 />
                 {openMemo === g.key ? (
@@ -288,45 +267,19 @@ function DesignRow({ label, en, options, selected, onChange, memo, memoOpen, onT
   );
 }
 
-// 1WAY 헤어컨설팅 '스타일 제안' 카드와 같은 모양 — 한 줄 가운데 정렬, 사진(2:3) · 고르면 검정 테두리 + ✓ · 아래 이름
-// 여러 개 고르기: 누르면 넣고 / 다시 누르면 뺀다 (기존과 같음)
-function PhotoGrid({ axis, options, selected, male, onChange }: {
-  axis: string; options: string[]; selected: string[]; male: boolean; onChange: (v: string[]) => void;
+// 글자 선택 박스 — 여러 개 고르기: 누르면 넣고 / 다시 누르면 뺀다 (기존과 같음)
+function ChipGrid({ options, selected, onChange }: {
+  options: readonly string[]; selected: string[]; onChange: (v: string[]) => void;
 }) {
   const toggle = (opt: string) =>
     onChange(selected.includes(opt) ? selected.filter((s) => s !== opt) : [...selected, opt]);
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${options.length}, minmax(0, 120px))`, justifyContent: 'center', gap: 10 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
       {options.map((opt) => {
         const on = selected.includes(opt);
-        const photo = photoFor(axis, opt, male);
         return (
-          <button
-            key={opt}
-            type="button"
-            onClick={() => toggle(opt)}
-            aria-pressed={on}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'center', alignSelf: 'start' }}
-          >
-            <div style={{
-              position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10, background: PAPER,
-              outline: on ? `2px solid ${INK}` : '2px solid transparent', outlineOffset: -2,
-            }}>
-              {photo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={photo} alt={opt} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: on ? 'none' : 'brightness(0.93)' }} />
-              ) : (
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 10, letterSpacing: '0.18em', color: '#BBBBBB' }}>
-                  NO IMAGE
-                </div>
-              )}
-              {on && (
-                <div style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, background: INK, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <span style={{ color: '#FFFFFF', fontSize: 12, fontWeight: 700 }}>✓</span>
-                </div>
-              )}
-            </div>
-            <p style={{ fontSize: 13, fontWeight: on ? 600 : 400, color: on ? INK : SUB, letterSpacing: '-0.01em' }}>{opt}</p>
+          <button key={opt} type="button" onClick={() => toggle(opt)} aria-pressed={on} style={boxStyle(on)}>
+            {opt}
           </button>
         );
       })}
