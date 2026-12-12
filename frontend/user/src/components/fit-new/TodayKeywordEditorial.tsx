@@ -11,7 +11,7 @@ import type { TodayKeyword } from '@/types';
 //   /fit-new 만 이 화면을 쓴다. 담는 값(TodayKeyword)과 선택지는 기존과 같다.
 //
 //   1WAY 톤: 작은 영문 라벨 → 큰 한글 제목 → 짧은 선 → 회색 안내문,
-//            번호 붙은 질문 머리줄(검정 선), 모서리 8px 선택 칸(고르면 '다음' 버튼과 같은 검정 테두리),
+//            큰 번호 + 질문 머리줄(검정 선), 테두리 없는 한 줄 목록(고르면 진한 글씨 + 검정 점),
 //            아래 '이전 / 다음 →' 버튼(NavigationButtons).
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -133,16 +133,17 @@ function Question({ no, title, options, selected, onChange, memo, memoPlaceholde
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.5 }}
     >
-      {/* 질문 머리줄 — 번호 · 질문 · 고른 개수, 아래 검정 선 */}
-      <div className="flex items-baseline gap-3 pb-3 border-b border-[#111111]">
-        <span className="text-xs tracking-[0.15em] text-[#777777]">{no}</span>
-        <h2 className="text-[17px] font-semibold text-[#111111] tracking-[-0.01em]">{title}</h2>
-        <span className="ml-auto text-xs text-[#999999]">
+      {/* 질문 머리줄 — 큰 가는 번호 · 질문 · 고른 개수, 아래 검정 선 (시안 A, 제목을 목록 위로) */}
+      <div className="flex items-end gap-4 pb-4 border-b border-[#111111]">
+        <span className="text-[34px] font-extralight leading-none tracking-[-0.02em] text-[#111111]">{no}</span>
+        <h2 className="text-[17px] font-semibold text-[#111111] tracking-[-0.01em] pb-0.5">{title}</h2>
+        <span className="ml-auto text-xs text-[#999999] pb-1">
           {selected.length > 0 ? `${selected.length}개 선택` : '복수 선택'}
         </span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-5">
+      {/* 한 줄 목록 — 칸 테두리 없이 가는 밑줄, 오른쪽 동그라미(고르면 검정 점) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
         {options.map((opt) => {
           const on = selected.includes(opt);
           return (
@@ -152,13 +153,20 @@ function Question({ no, title, options, selected, onChange, memo, memoPlaceholde
               onClick={() => toggle(opt)}
               aria-pressed={on}
               className={
-                'min-h-[52px] px-3 py-2 rounded-lg border text-[14px] leading-snug tracking-[-0.01em] transition-colors duration-200 ' +
-                (on
-                  ? 'bg-transparent border-[#111111] text-[#111111] font-semibold'
-                  : 'bg-white border-[#E5E5E5] text-[#555555] hover:border-[#111111] hover:text-[#111111]')
+                'group flex items-center justify-between gap-3 h-[52px] border-b border-[#F0F0EE] text-left text-[15px] tracking-[-0.01em] transition-colors duration-200 ' +
+                (on ? 'text-[#111111] font-semibold' : 'text-[#888888] hover:text-[#111111]')
               }
             >
-              {opt.replace(/\//g, ' · ')}
+              <span>{opt.replace(/\//g, ' · ')}</span>
+              <span
+                aria-hidden
+                className={
+                  'relative flex-none w-[18px] h-[18px] rounded-full border transition-colors duration-200 ' +
+                  (on ? 'border-[#111111]' : 'border-[#D5D5D2] group-hover:border-[#111111]')
+                }
+              >
+                {on && <span className="absolute inset-[4px] rounded-full bg-[#111111]" />}
+              </span>
             </button>
           );
         })}
