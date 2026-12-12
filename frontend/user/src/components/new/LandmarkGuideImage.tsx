@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import type { LandmarkPoint } from './useFaceLandmarks';
-import { guideFor, cleanGuide, idealFrame, GuideScale } from './faceGuides';
+import { guideFor, cleanGuide, idealFrame, detectHairlineY, GuideScale } from './faceGuides';
 
 /** 밝은 피부 위에서 골드 선이 묻히지 않게 깔아 주는 아주 옅은 그림자 */
 const HALO_CSS = `
@@ -73,7 +73,13 @@ export function LandmarkGuideImage({ imageUrl, points, itemId, maxWidth = 480, a
   const guide = points && size && itemId && !plain ? guideFor(itemId, points, size.w, size.h) : null;
   // 기본 층: 분석 중 화면과 같은 깔끔한 12점·선 (촘촘한 그물 baseGuide 대신)
   const base = points && size && itemId && !plain ? cleanGuide(points, size.w, size.h) : null;
-  const ideal = points && size && idealRatio ? idealFrame(points, size.w, size.h, idealRatio) : null;
+  // 이마 시작선 — 사진 밝기로 한 번 찾아 둔다 (기준선을 켤 때만)
+  const [hairY, setHairY] = useState<number | null>(null);
+  useEffect(() => {
+    const el = imgRef.current;
+    setHairY(el && points && size && idealRatio ? detectHairlineY(el, points) : null);
+  }, [points, size, idealRatio, imageUrl]);
+  const ideal = points && size && idealRatio ? idealFrame(points, size.w, size.h, idealRatio, hairY) : null;
 
   return (
     // alignSelf:flex-start — flex 부모 안에서 늘어나면 SVG 오버레이가 어긋난다
