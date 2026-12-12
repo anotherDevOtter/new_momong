@@ -702,6 +702,55 @@ const CLEAN_LINES: number[][] = [
   [234, 172, 152, 397, 454],
 ];
 
+/**
+ * 크게보기 전용 '이상 비율' 기준선 (2026-12-12).
+ * 고객 얼굴 폭을 그대로 두고, 턱끝에서 위로 이상 길이(여 1:1.4 · 남 1:1.5)만큼 틀을 세운다.
+ * 그 틀을 가로 3등분(상·중·하안부 1:1:1), 세로 5등분해 아주 연한 잔점선으로 보여준다.
+ * 실제 분석선(흰 점선)과 섞이지 않게 더 옅고 촘촘한 점으로 그린다.
+ */
+export function idealFrame(pts: LandmarkPoint[], w: number, h: number, ratio: number): React.ReactNode {
+  return <IdealFrame pts={pts} w={w} h={h} ratio={ratio} />;
+}
+
+function IdealFrame({ pts, w, h, ratio }: { pts: LandmarkPoint[]; w: number; h: number; ratio: number }) {
+  const k = useK();
+  const L = toPx(pts, IDX.cheekL, w, h), R = toPx(pts, IDX.cheekR, w, h);
+  const chin = toPx(pts, IDX.chin, w, h);
+  const x1 = Math.min(L.x, R.x), x2 = Math.max(L.x, R.x);
+  const fw = x2 - x1;
+  const yBot = chin.y, yTop = chin.y - fw * ratio;
+  const third = (yBot - yTop) / 3, fifth = fw / 5;
+  const line = (a: P, b: P, key: string, strong?: boolean) => (
+    <line key={key} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+      stroke="#FFFFFF" strokeOpacity={strong ? 0.6 : 0.45} strokeWidth={strong ? 1 : 0.8}
+      strokeDasharray="1.5 3.5" strokeLinecap="round" {...STROKE} />
+  );
+  const fs = 11 * k;
+  // 흰 배경·흰 피부 위에서도 읽히게 글자에 짙은 테두리를 두른다
+  const label = (x: number, y: number, t: string, key: string, anchor: 'start' | 'end' | 'middle' = 'start') => (
+    <text key={key} x={x} y={y} fill="#FFFFFF" fontSize={fs} fontWeight={600}
+      textAnchor={anchor} dominantBaseline="middle"
+      style={{ fontFamily: 'ui-monospace, monospace', letterSpacing: '0.05em', paintOrder: 'stroke', stroke: 'rgba(17,17,17,0.6)', strokeWidth: 3 * k, strokeLinejoin: 'round' }}>
+      {t}
+    </text>
+  );
+  const els: React.ReactNode[] = [];
+  // 바깥 틀 (폭 1 : 길이 ratio)
+  els.push(line({ x: x1, y: yTop }, { x: x2, y: yTop }, 't', true));
+  els.push(line({ x: x1, y: yBot }, { x: x2, y: yBot }, 'b', true));
+  els.push(line({ x: x1, y: yTop }, { x: x1, y: yBot }, 'l', true));
+  els.push(line({ x: x2, y: yTop }, { x: x2, y: yBot }, 'r', true));
+  // 상·중·하안부 1:1:1
+  for (let i = 1; i < 3; i++) els.push(line({ x: x1, y: yTop + third * i }, { x: x2, y: yTop + third * i }, `h${i}`));
+  // 세로 5등분
+  for (let i = 1; i < 5; i++) els.push(line({ x: x1 + fifth * i, y: yTop }, { x: x1 + fifth * i, y: yBot }, `v${i}`));
+  // 이름표 — 틀 오른쪽 바깥에 상/중/하, 위에 비율
+  const lx = x2 + 6 * k;
+  ['상', '중', '하'].forEach((t, i) => els.push(label(lx, yTop + third * (i + 0.5), t, `lt${i}`)));
+  els.push(label((x1 + x2) / 2, yTop - 9 * k, `1 : ${ratio}`, 'ratio', 'middle'));
+  return <g>{els}</g>;
+}
+
 export function cleanGuide(pts: LandmarkPoint[], w: number, h: number): React.ReactNode {
   return <CleanMarks pts={pts} w={w} h={h} />;
 }
