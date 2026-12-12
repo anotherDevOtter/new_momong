@@ -7,7 +7,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ClientInfoStep } from '@/components/steps/ClientInfoStep';
 import { TodayKeywordStep } from '@/components/steps/TodayKeywordStep';
 import { FashionStyleStep } from '@/components/steps/FashionStyleStep';
-import { LoadingStep } from '@/components/steps/LoadingStep';
+import { PreparingEditorial } from '@/components/fit-new/PreparingEditorial';
 import { DesignSummaryStep } from '@/components/steps/DesignSummaryStep';
 import { FaceImageTypeStep } from '@/components/steps/FaceImageTypeStep';
 import { HairConsulting } from '@/components/new/HairConsulting';
@@ -202,8 +202,9 @@ function FitPageInner() {
           />
         );
       case 4:
+        // 1WAY 신규 '분석 중' 화면 톤의 준비 화면 (기존 /fit 은 LoadingStep 그대로)
         return (
-          <LoadingStep
+          <PreparingEditorial
             clientName={consultationData.clientInfo.name}
             onNext={() => setCurrentStep(5)}
             onBack={handleBack}
