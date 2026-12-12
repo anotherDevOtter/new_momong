@@ -1309,7 +1309,9 @@ export function PremiumReport({
   const IMAP = imapFor(gender);
   const [page, setPage] = useState(0);
   // 체형 장이 있으면 4장, 없으면 3장. 다음 방향은 언제나 마지막 장이다.
-  const body = bodyTypeOf(skeleton);
+  const bodyBase = bodyTypeOf(skeleton);
+  // 남자 고객이면 체형 장도 남자용 문구·아이템으로
+  const body = bodyBase && { ...bodyBase, male: gender === 'male' || gender === '남자' };
   // 퍼스널 컬러 장 — 고른 톤이 있을 때만. 체형 장 앞에 들어간다.
   const toneKeys = (personalColor?.tones ?? []).filter(k => TONE_BY_KEY[k]);
   const hasColor = toneKeys.length > 0;
@@ -1317,8 +1319,6 @@ export function PremiumReport({
   const BODY_PAGE = body ? (hasColor ? 4 : 3) : -1;
   const total = 3 + (hasColor ? 1 : 0) + (body ? 1 : 0);
   const NEXT_PAGE = total;
-  /** 아래 '다음' 버튼에 쓰는 장 이름 — pageKo[i] 는 (i+1)장 */
-  const pageKo = ['이미지 분석', '헤어 방향', ...(hasColor ? ['퍼스널 컬러'] : []), ...(body ? ['체형'] : []), '다음 방향'];
   const [subSel, setSubSel] = useState<Record<string, string>>(initialSubSel);
 
   const session = buildSession({
@@ -1494,11 +1494,11 @@ export function PremiumReport({
           {/* 이전은 회색 상자, 다음은 검정 테두리 투명 상자 */}
           <button onClick={() => { if (page > 1) goTo(page - 1); else { setPage(0); toTop(); } }}
             style={{ fontSize: 13, color: MUTE, background: 'transparent', border: '1px solid #C9C9C9', borderRadius: RADIUS, padding: '9px 14px', minHeight: 44, cursor: 'pointer' }}>
-            ← {page === 1 ? '표지' : `${page - 1}장`}
+            ← 이전
           </button>
           <button onClick={() => { if (page < total) goTo(page + 1); else onBack(); }}
             style={{ fontSize: 13, fontWeight: 600, color: INK, background: 'transparent', border: `1px solid ${INK}`, borderRadius: RADIUS, padding: '9px 16px', minHeight: 44, cursor: 'pointer' }}>
-            {page === total ? '완료' : `${page + 1}장 ${pageKo[page] ?? ''} →`}
+            {page === total ? '완료' : '다음 →'}
           </button>
         </div>
         </div>

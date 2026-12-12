@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { NavigationButtons } from './NavigationButtons';
 import { TONE_BY_KEY } from '@/components/personalColor/tones';
+import { PersonalColorToneSummary } from '@/components/personalColor/PersonalColorToneSummary';
 
 // 디자이너가 선택한 퍼스널컬러 결과 — 부모로 끌어올려 저장 (B1)
 export interface PersonalColorData {
@@ -25,6 +26,8 @@ interface PersonalColorAnalysisProps {
   isMale?: boolean;
   /** 2WAY(신규) 가 넘기던 옵션. 지금 화면은 모든 코스가 같은 12톤 화면이라 쓰지 않는다 */
   showToneTable?: boolean;
+  /** 앞서 고른 값 — 뒤 화면에서 돌아오거나 저장된 상담을 다시 열 때 그 값에서 시작한다 (FIT 컬러컨설팅, 2026-12-12) */
+  initial?: PersonalColorData | null;
 }
 
 type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
@@ -80,11 +83,15 @@ const METAL_SHADOW = 'inset 0 1px 3px rgba(0,0,0,0.15)';
 
 const undertoneOf = (p: number): PersonalColorData['undertone'] => (p < 1 / 3 ? 'warm' : p > 2 / 3 ? 'cool' : 'neutral');
 
-export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false }: PersonalColorAnalysisProps) {
-  const [metal, setMetal] = useState<PersonalColorData['metal']>(null);
-  const [tonePos, setTonePos] = useState(0.5);
-  const [seasons, setSeasons] = useState<SeasonId[]>([]);
-  const [tones, setTones] = useState<string[]>([]);
+export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false, initial }: PersonalColorAnalysisProps) {
+  const [metal, setMetal] = useState<PersonalColorData['metal']>(initial?.metal ?? null);
+  const [tonePos, setTonePos] = useState(initial?.tonePosition ?? 0.5);
+  const [seasons, setSeasons] = useState<SeasonId[]>(() =>
+    [...new Set((initial?.tones ?? []).map(k => TONE_BY_KEY[k]?.season).filter(Boolean))] as SeasonId[],
+  );
+  const [tones, setTones] = useState<string[]>(initial?.tones ?? []);
+  // 리포트 미리보기 — 톤을 고르면 그 톤의 리포트 페이지를 바로 띄워 고객에게 설명한다
+  const [preview, setPreview] = useState<string | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
 
   const undertone = undertoneOf(tonePos);
@@ -100,8 +107,20 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
   };
   const toggleTone = (season: SeasonId, key: string) => {
     if (!seasons.includes(season)) setSeasons(s => [...s, season]);
+    const adding = !tones.includes(key);
     setTones(t => (t.includes(key) ? t.filter(k => k !== key) : [...t, key]));
+    if (adding) setPreview(key);
   };
+
+  // 미리보기가 열려 있으면 뒤 화면 스크롤을 막고, Esc 로 닫는다
+  useEffect(() => {
+    if (!preview) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPreview(null); };
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+  }, [preview]);
 
   // 슬라이더 — 누른 자리로 바로 옮기고 끌면 따라온다
   const setFromPointer = (clientX: number) => {
@@ -233,9 +252,21 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
         {tones.length > 0 && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-16 border border-[#111111] p-8">
             <h3 className="text-lg font-semibold text-[#111111] tracking-[-0.01em] mb-3">리포트에 들어갈 톤</h3>
-            <p className="text-sm text-[#777777] leading-[1.7]">
-              {tones.map(k => TONE_BY_KEY[k]?.name).join(' · ')} — 톤마다 팔레트·스타일링 무드·추천 헤어 컬러 페이지가 리포트에 들어갑니다.
+            <p className="text-sm text-[#777777] leading-[1.7] mb-5">
+              톤마다 팔레트·스타일링 무드·추천 헤어 컬러 페이지가 리포트에 들어갑니다. 톤 이름을 누르면 리포트 화면을 미리 볼 수 있어요.
             </p>
+            <div className="flex flex-wrap gap-2">
+              {tones.map(k => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setPreview(k)}
+                  className="h-9 px-4 border border-[#111111] text-[12.5px] text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
+                >
+                  {TONE_BY_KEY[k]?.name} 리포트 보기 →
+                </button>
+              ))}
+            </div>
           </motion.div>
         )}
 
@@ -249,6 +280,54 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
           showNext={true}
         />
       </div>
+
+      {/* 리포트 미리보기 — 실제 리포트 톤 페이지 내용을 한 화면에 요약 */}
+      <AnimatePresence>
+        {preview && TONE_BY_KEY[preview] && (
+          <motion.div
+            key="tone-preview"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 bg-black/40 flex justify-center items-end sm:items-center sm:p-6"
+            onClick={() => setPreview(null)}
+          >
+            <motion.div
+              initial={{ y: 40 }}
+              animate={{ y: 0 }}
+              exit={{ y: 40 }}
+              transition={{ duration: 0.25 }}
+              className="bg-white w-full max-w-6xl max-h-[92vh] flex flex-col"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex items-center gap-2 px-6 h-14 border-b border-[#E5E5E5] shrink-0">
+                <p className="text-[11px] tracking-[0.2em] text-[#999999] mr-2">REPORT PREVIEW</p>
+                <div className="flex gap-1.5 overflow-x-auto flex-1">
+                  {tones.map(k => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setPreview(k)}
+                      className={`h-8 px-3 shrink-0 border text-[12px] transition-colors ${preview === k ? 'border-[#111111] text-[#111111] font-semibold' : 'border-[#E5E5E5] text-[#999999]'}`}
+                    >
+                      {TONE_BY_KEY[k]?.name}
+                    </button>
+                  ))}
+                </div>
+                <button type="button" onClick={() => setPreview(null)} className="h-8 px-4 bg-[#111111] text-white text-[12px] shrink-0">
+                  닫기
+                </button>
+              </div>
+              {/* 한 화면에 다 보이게 — 넘치면 요약판이 스스로 줄어든다 */}
+              {/* 팝업 높이는 내용만큼. 탭 줄(h-14=56) + 이 칸 위아래 여백(py-6=48) = 104 를 요약판에 알려 준다 */}
+              <div className="px-6 sm:px-10 py-6">
+                <PersonalColorToneSummary tone={TONE_BY_KEY[preview]} gender={isMale ? 'male' : null} reserved={104} />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

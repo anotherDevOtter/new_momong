@@ -347,6 +347,8 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
   const [zoomOpen, setZoomOpen] = useState(false);
   // 분석 결과(측정선)를 끄고 맨 얼굴만 볼 수 있게 한다. 작은 화면·확대 화면 모두에 적용된다.
   const [overlayOn, setOverlayOn] = useState(true);
+  // 크게보기 전용 이상 비율 기준선 (2026-12-12)
+  const [idealOn, setIdealOn] = useState(true);
   // 가이드선을 실제 얼굴에 맞추기 위한 좌표. 파이썬 모듈 유무와 무관하게 전 항목에 쓴다.
   const { points: landmarks, loading: findingFace } = useFaceLandmarks(facePhotoUrl || FALLBACK_PHOTO);
   // 예시 사진에 맞춰 그려 둔 고정 선은 예시 사진에만 쓴다.
@@ -427,7 +429,8 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
     Cool:    ['#세련된', '#도시적인', '#지적인', '#성숙한'],
     Neutral: ['#자연스러운', '#균형잡힌', '#편안한'],
     Warm:    ['#따뜻한', '#부드러운', '#친근한'],
-    Soft:    ['#온화한', '#부드러운', '#여성적인'],
+    // 남자 고객에게 '#여성적인'이 붙지 않게 (사용자 요청 12/12)
+    Soft:    isMale(gender) ? ['#온화한', '#부드러운', '#섬세한'] : ['#온화한', '#부드러운', '#여성적인'],
     Hard:    ['#강한', '#또렷한', '#입체적인'],
   };
 
@@ -566,14 +569,15 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                                  cursor: flatIdx >= flatItems.length - 1 ? 'default' : 'pointer' }}>›</button>
                     </div>
                     <div className="flex items-center gap-2">
-                      {/* 분석 결과 on/off — 작은 화면과 같은 스위치를 쓴다 */}
+                      {/* 크게보기는 비율을 보려고 여는 창 — 분석선 스위치 없이 기준선만 둔다 (2026-12-12) */}
+                      {/* 이상 비율 기준선 — 여 1:1.4 · 남 1:1.5, 상중하 1:1:1 */}
                       <button
-                        onClick={() => setOverlayOn(v => !v)}
+                        onClick={() => setIdealOn(v => !v)}
                         className="px-2.5 py-1.5 text-[12px] rounded-full"
-                        style={{ background: overlayOn ? '#111111' : 'transparent',
-                                 color: overlayOn ? '#FFFFFF' : '#666666',
-                                 border: '1px solid ' + (overlayOn ? '#111111' : '#E5E5E5'), cursor: 'pointer' }}>
-                        분석 결과 {overlayOn ? 'ON' : 'OFF'}
+                        style={{ background: idealOn ? '#111111' : 'transparent',
+                                 color: idealOn ? '#FFFFFF' : '#666666',
+                                 border: '1px solid ' + (idealOn ? '#111111' : '#E5E5E5'), cursor: 'pointer' }}>
+                        기준선 {idealOn ? 'ON' : 'OFF'}
                       </button>
                       <button
                         onClick={() => setZoomOpen(false)}
@@ -592,6 +596,8 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                         itemId={overlayOn && current ? current.id : null}
                         maxWidth={640}
                         alt="얼굴 분석 확대"
+                        idealRatio={idealOn ? (isMale(gender) ? 1.5 : 1.4) : null}
+                        plain
                       />
                     ) : (
                       // 대응 모듈이 없는 항목 — 실측 도형이 없다. 사진만 크게 보고 직접 잡는다.
@@ -611,7 +617,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                   <div className="px-5 py-3 border-t border-[#E8E8E4]">
                     <p className="text-[10px] text-[#999999] leading-relaxed">
                       {landmarks
-                        ? '얼굴 좌표로 그린 가이드선입니다. 값은 오른쪽 슬라이더로 조정해주세요.'
+                        ? `연한 점선은 이상 비율 기준선입니다 (얼굴 가로:세로 1:${isMale(gender) ? '1.5' : '1.4'} · 상중하 1:1:1). 값은 오른쪽 슬라이더로 조정해주세요.`
                         : findingFace
                           ? '얼굴을 찾는 중입니다. 잠시 후 가이드선이 나타납니다.'
                           : '얼굴을 찾지 못했습니다. 사진을 보고 오른쪽 슬라이더로 직접 잡아주세요.'}

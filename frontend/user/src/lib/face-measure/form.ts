@@ -286,7 +286,9 @@ export function lips(input: MeasureInput): MeasureResult | null {
   const lower = Math.abs(lb[1] - lt[1]);
   const mouthW = dist(rc, lc);
   const ratio = mouthW > 0 ? (upper + lower) / mouthW : 0;
-  const grade: FormGrade = ratio >= 0.286 ? 'W' : ratio >= 0.23 ? 'N' : 'C';
+  // 기준 상향 (사용자 요청 12/12): 예전 0.286 / 0.23 은 얇은 입술(0.25 안팎)도 보통·도톰으로 나왔다.
+  // 남녀 같은 기준. 0.40 이상 도톰(W) · 0.32~0.40 보통(N) · 0.32 미만 얇음(C).
+  const grade: FormGrade = ratio >= 0.40 ? 'W' : ratio >= 0.32 ? 'N' : 'C';
 
   const shapes: MeasurementShape[] = [
     line(xy(ut[0], ut[1]), xy(ut[0], ub[1]), '윗입술 두께', true),

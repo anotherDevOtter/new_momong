@@ -24,6 +24,17 @@ const FABRIC_SLUG: Record<string, string> = {
 };
 
 export const bodyAsset = {
+  /** 남자 고객 — 같은 남자 3D 모델의 앞·옆·뒤(900×1200)와 실루엣 6가지(600×1200, M·O·I·A·T·H) */
+  male: {
+    type: (t: BodyType) => `${BASE}/male/type-${t}.webp`,
+    typeSide: (t: BodyType) => `${BASE}/male/type-${t}-side.webp`,
+    typeBack: (t: BodyType) => `${BASE}/male/type-${t}-back.webp`,
+    silhouette: (id: SilhouetteId) => `${BASE}/male/sil-${id.toLowerCase()}.webp`,
+    /** 밸런스 체크 보기 사진 — 같은 남자 모델에서 그 부위만 자른 것 (300×240). 가슴·허리엉덩이는 옆모습 */
+    balance: (part: BalanceKey, t: BodyType) => `${BASE}/male/balance-${part}-${t}.webp`,
+    /** 남자 실루엣 대표 연예인 — celebs 목록 순서대로 (600×800) */
+    celeb: (id: SilhouetteId, n: number) => `${BASE}/male/celeb-${id.toLowerCase()}-${n}.webp`,
+  },
   type: (t: BodyType) => `${BASE}/type-${t}.webp`,
   /** 밸런스 체크 보기 사진 — 3D 모델에서 그 부위만 잘라낸 정사각형 (240×240) */
   balance: (part: BalanceKey, t: BodyType) => `${BASE}/balance-${part}-${t}.webp`,
@@ -41,10 +52,21 @@ export const bodyAsset = {
   typeBack: (t: BodyType) => `${BASE}/type-${t}-back.webp`,
   silhouette: (id: SilhouetteId) => `${BASE}/sil-${id.toLowerCase()}.webp`,
   fabric: (name: string) => (FABRIC_SLUG[name] ? `${BASE}/fabric-${FABRIC_SLUG[name]}.webp` : null),
+  /** 핏 가이드 옷 사진 — 선 그림 대신 배경 없는 제품컷 (240×240, 투명). 남자는 male/ 아래. 없으면 선 그림 */
+  garment: (kind: string, t: BodyType, male = false) => `${BASE}/${male ? 'male/' : ''}fit-${kind}-${t}.webp`,
+  /** 핏 가이드 넥라인 사진 — 목 부분만 보이게 자른 배경 없는 제품컷 (240×240, 투명). 없으면 선 그림 */
+  neck: (name: string, male = false) => (NECK_SLUG[name] ? `${BASE}/${male ? 'male/' : ''}neck-${NECK_SLUG[name]}.webp` : null),
+};
+
+/** 넥라인 이름 → 사진 파일 이름 (neck-*.webp) */
+const NECK_SLUG: Record<string, string> = {
+  '브이': 'v', '유': 'u', '라운드': 'round', '오프숄더': 'off-shoulder', '스퀘어': 'square', '보트': 'boat', '오픈칼라': 'open-collar', '터틀넥': 'turtleneck',
 };
 
 /** 연예인 사진을 넣어 둔 실루엣과 장 수. 여기 없는 실루엣은 이름만 글자로 보인다. */
 export const CELEB_PHOTOS: Partial<Record<SilhouetteId, number>> = { S: 4, M: 3, O: 4, I: 3, A: 3, Q: 3, T: 3, Y: 3, W: 3 };
+/** 남자 실루엣 연예인 사진 장 수 (public/new/body/male/celeb-*.webp, 핀터레스트 참고 사진 — 사용 권리 확인 필요) */
+export const MALE_CELEB_PHOTOS: Partial<Record<SilhouetteId, number>> = { M: 3, O: 3, I: 3, A: 3, T: 3, H: 3 };
 
 /**
  * 실루엣별 BEST/WORST 아이템 사진 (public/new/body/items/, 세로 사진).
@@ -180,9 +202,101 @@ export const ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>
   },
 };
 
+/**
+ * 남자 실루엣별 BEST·WORST 아이템 사진 (WORST 파일은 이름에 -w-) (public/new/body/male/items/, 600×800).
+ * 핀터레스트에서 원장님이 고른 참고 사진 — 고객에게 내보내기 전 사용 권리 확인 필요.
+ */
+export const MALE_ITEM_PHOTOS: Partial<Record<SilhouetteId, Record<string, string[]>>> = {
+  M: {
+    '정핏 셔츠': ['m-regular-shirt', 'm-regular-shirt-2'],
+    '테일러드 자켓': ['m-tailored-jacket'],
+    '브이넥 하이게이지 니트': ['m-vneck-knit'],
+    '센터프레스 슬랙스': ['m-pressed-slacks'],
+    '화이트 티셔츠': ['m-white-tee'],
+    '레더 자켓': ['m-leather-jacket'],
+    '너무 넓은 와이드 팬츠': ['m-w-too-wide-pants'],  // Worst
+    '과한 오버핏': ['m-w-oversize'],  // Worst
+    '두꺼운 로우게이지 니트': ['m-w-chunky-knit'],  // Worst
+    '터틀넥': ['m-w-turtleneck'],  // Worst
+    '요철이 많은 디자인': ['m-w-busy-detail'],  // Worst
+    '박시핏 셔츠': ['m-w-boxy-shirt'],  // Worst
+  },
+  O: {
+    '정핏 자켓': ['o-regular-jacket'],
+    '오픈칼라 셔츠': ['o-open-collar-shirt'],
+    '노멀 기장 상의': ['o-normal-length-top'],
+    '다크톤 셔츠': ['o-dark-shirt'],
+    '센터프레스 슬랙스': ['o-pressed-slacks'],
+    '앞을 여는 아우터': ['o-open-outer'],
+    '몸에 붙는 티셔츠': ['o-w-tight-tee'],  // Worst
+    '얇은 티셔츠': ['o-w-thin-tee'],  // Worst
+    '두꺼운 기모 후드티': ['o-w-thick-hoodie'],  // Worst
+    '과한 레이어드': ['o-w-over-layered'],  // Worst
+    '크롭 기장 상의': ['o-w-crop-top'],  // Worst
+    '두꺼운 벨트': ['o-w-thick-belt'],  // Worst
+  },
+  I: {
+    '셔츠 위 얇은 니트 레이어드': ['i-shirt-knit-layer'],
+    '하이게이지 니트': ['i-highgauge-knit'],
+    '짧은 블루종': ['i-short-blouson'],
+    '핀턱 슬랙스': ['i-pintuck-slacks'],
+    '터틀넥': ['i-turtleneck'],
+    '노카라 자켓': ['i-collarless-jacket'],
+    '롱코트': ['i-w-long-coat'],  // Worst
+    '두꺼운 가죽 자켓': ['i-w-heavy-leather'],  // Worst
+    '과한 오버핏': ['i-w-oversize'],  // Worst
+    '깊게 파인 브이넥': ['i-w-deep-vneck'],  // Worst
+    '박시핏 셔츠': ['i-w-boxy-shirt'],  // Worst
+    '드롭숄더': ['i-w-drop-shoulder'],  // Worst
+  },
+  A: {
+    '어깨 패드가 살짝 있는 가디건': ['a-cardigan'],
+    '짧은 블루종': ['a-short-blouson'],
+    '상체 포인트 셔츠': ['a-point-shirt'],
+    '하이웨이스트 턱 팬츠': ['a-tuck-pants'],
+    '다크톤 하의': ['a-dark-bottom'],
+    '셔츠 넣어 입기': ['a-tucked-shirt'],
+    '긴 기장 상의': ['a-w-long-top'],  // Worst
+    '로우라이즈': ['a-w-low-rise'],  // Worst
+    '스키니진': ['a-w-skinny-jeans'],  // Worst
+    '밝은 색 하의': ['a-w-light-bottom'],  // Worst
+    '카고 팬츠': ['a-w-cargo-pants'],  // Worst
+    '트렌치 코트': ['a-w-trench-coat'],  // Worst
+  },
+  T: {
+    '(세미)와이드 핀턱 팬츠': ['t-wide-pintuck'],
+    '카고 팬츠': ['t-cargo-pants'],
+    '드롭숄더 셔츠': ['t-dropshoulder-shirt'],
+    '로우게이지 니트': ['t-lowgauge-knit'],
+    '워크 자켓': ['t-work-jacket'],
+    '롱코트': ['t-long-coat'],
+    '너무 슬림한 핏': ['t-w-too-slim'],  // Worst
+    '어깨 패드 자켓': ['t-w-shoulder-pad'],  // Worst
+    '스키니진': ['t-w-skinny-jeans'],  // Worst
+    '짧고 컴팩트한 기장': ['t-w-short-compact'],  // Worst
+  },
+  H: {
+    '레이어드': ['h-layered'],
+    '오픈칼라 셔츠': ['h-open-collar-shirt'],
+    '린넨 셔츠': ['h-linen-shirt'],
+    '셔츠 자켓': ['h-shirt-jacket'],
+    '스트레이트 데님': ['h-straight-denim'],
+    '허리 위치를 잡아주는 기장': ['h-waist-length'],
+    '과한 허리 강조': ['h-w-waist-emphasis'],  // Worst
+    '너무 핏한 옷': ['h-w-too-fitted'],  // Worst
+    '깊게 파인 셔츠': ['h-w-deep-shirt'],  // Worst
+    '광택 있는 매끈한 소재': ['h-w-glossy'],  // Worst
+  },
+};
+
 export function itemPhotos(id: SilhouetteId | undefined, name: string): string[] {
   const files = id ? ITEM_PHOTOS[id]?.[name] : undefined;
   return (files ?? []).map((f) => `${BASE}/items/${f}.webp`);
+}
+
+export function maleItemPhotos(id: SilhouetteId | undefined, name: string): string[] {
+  const files = id ? MALE_ITEM_PHOTOS[id]?.[name] : undefined;
+  return (files ?? []).map((f) => `${BASE}/male/items/${f}.webp`);
 }
 
 export function AssetImage({

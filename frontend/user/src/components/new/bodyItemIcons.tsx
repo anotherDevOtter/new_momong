@@ -56,7 +56,7 @@ const RULES: [RegExp, string][] = [
   [/코트/, 'coat'],
   [/후드/, 'hoodie'],
   [/더블/, 'double'],
-  [/자켓/, 'jacket'],
+  [/자켓|블루종|블레이저/, 'jacket'],
   [/오프숄더|노출/, 'offshoulder'],
   [/홀터/, 'halter'],
   [/퍼프|어깨 볼륨/, 'puff'],
@@ -82,12 +82,17 @@ const RULES: [RegExp, string][] = [
   [/플리츠|게더|티어드/, 'pleats'],
   [/펜슬|H라인|H스커트/, 'pencil'],
   [/스커트/, 'askirt'],
-  [/하이웨스트/, 'highwaist'],
+  [/하이웨스트|하이웨이스트/, 'highwaist'],
   [/로우라이즈/, 'lowrise'],
+  [/잡아주는 기장/, 'tee'],
   [/허리|벨트/, 'belt'],
   [/소매/, 'longsleeve'],
   [/긴 상의/, 'tunic'],
-  [/티|웨이스트/, 'tee'],
+  // 남자 아이템 — 바지·니트·가디건
+  [/슬랙스|팬츠|데님|하의/, 'straight'],
+  [/니트|가디건/, 'knit'],
+  [/티|웨이스트|상의|기장/, 'tee'],
+  [/핏한 옷|딱 맞는 옷/, 'slim'],
   [/핏한|딱 맞는/, 'dress'],
 ];
 

@@ -9,13 +9,20 @@ import { IntroStep } from '@/components/steps/IntroStep';
 export default function HomePage() {
   const router = useRouter();
   const { user, loading } = useAuth();
-  const { features } = useFeatures();
+  const { features, loading: featuresLoading } = useFeatures();
 
   useEffect(() => {
     if (!loading && !user) router.replace('/login');
   }, [loading, user, router]);
 
-  if (loading) {
+  // 메인(FIT) 화면 대신 바로 코스 선택(3WAY / FIT 탭)으로 보낸다 (2026-12-12).
+  // 고객 목록은 위 바(AppHeader)의 '고객 목록' 버튼으로 간다. 3WAY 가 꺼진 매장은 예전 메인 화면 그대로.
+  const goCourses = !loading && !!user && !featuresLoading && features.threeWayEnabled;
+  useEffect(() => {
+    if (goCourses) router.replace('/3way');
+  }, [goCourses, router]);
+
+  if (loading || featuresLoading || goCourses) {
     return <div className="min-h-screen flex items-center justify-center bg-white"><p className="text-sm text-[#999999]">불러오는 중...</p></div>;
   }
   if (!user) return null;

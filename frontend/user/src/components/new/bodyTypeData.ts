@@ -47,7 +47,7 @@ export const BODY_TYPE_INFO: Record<BodyType, {
 // ── 밸런스 분석 (진단 입력) ─────────────────────────────────────────────
 
 /** shoulder 는 예전 상담 기록용으로만 남긴다 (체크 목록에서는 neck 으로 바뀜) */
-export type BalanceKey = 'neck' | 'shoulder' | 'pelvis' | 'chest' | 'leg' | 'waist' | 'center';
+export type BalanceKey = 'neck' | 'shoulder' | 'pelvis' | 'chest' | 'leg' | 'waist' | 'center' | 'hand';
 
 export const BALANCE_ITEMS: { key: BalanceKey; label: string; options: Record<BodyType, string> }[] = [
   { key: 'neck',     label: '목',     options: { straight: '다소 짧음',     wave: '길고 가는 편',    natural: '길다' } },
@@ -57,6 +57,22 @@ export const BALANCE_ITEMS: { key: BalanceKey; label: string; options: Record<Bo
   { key: 'leg',      label: '다리',   options: { straight: '곧고 탄탄',     wave: '가늘고 부드러움', natural: '길고 단단함' } },
   { key: 'center',   label: '몸 중심', options: { straight: '몸통(상체)',   wave: '골반~허리',       natural: '전신' } },
 ];
+
+/**
+ * 남자 밸런스 체크 — 남자 골격진단 자료에 적힌 것만 (docs/male-skeleton-sources.md).
+ * 여자의 '몸 중심' 줄은 내추럴 무게중심을 적은 남자 자료가 없어 빼고, 어깨·손목을 넣었다.
+ * pelvis 칸은 남자에선 '허리·엉덩이'(옆모습)다.
+ */
+export const MALE_BALANCE_ITEMS: { key: BalanceKey; label: string; options: Record<BodyType, string> }[] = [
+  { key: 'neck',     label: '목',          options: { straight: '굵고 짧은 편',         wave: '가늘고 긺',         natural: '힘줄이 보임' } },
+  { key: 'shoulder', label: '어깨',        options: { straight: '둥글고 입체적',        wave: '완만하고 얇음',     natural: '각지고 뼈감이 강함' } },
+  { key: 'chest',    label: '가슴·쇄골',   options: { straight: '두껍고 쇄골 안 보임',  wave: '얇고 쇄골 가늘게',  natural: '쇄골·어깨뼈 뚜렷' } },
+  { key: 'pelvis',   label: '허리·엉덩이', options: { straight: '허리 높고 입체적',     wave: '허리 낮고 완만',    natural: '골반 두껍고 평평' } },
+  { key: 'leg',      label: '다리·무릎',   options: { straight: '허벅지 탄탄, 무릎 작음', wave: '허벅지 가는 편',  natural: '무릎뼈 크고 뚜렷' } },
+  { key: 'hand',     label: '손·손목',     options: { straight: '작고 두툼',            wave: '얇고 손목 가늚',    natural: '크고 마디 뚜렷' } },
+];
+
+export const balanceItemsOf = (male = false) => (male ? MALE_BALANCE_ITEMS : BALANCE_ITEMS);
 
 export type BalanceSel = Partial<Record<BalanceKey, BodyType>>;
 
@@ -105,6 +121,8 @@ export interface BodyTypeData {
   balance: BalanceSel;
   /** 세부 실루엣 (S·M·O / I·A·Q / T·Y·W). 대표 타입 기준 */
   silhouette: string | null;
+  /** 남자 고객 — 남자용 문구·아이템으로 보여준다 */
+  male?: boolean;
 }
 
 /** 부위별 표를 세어 타입별 점수로. */

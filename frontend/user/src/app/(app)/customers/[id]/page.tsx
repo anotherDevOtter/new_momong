@@ -41,7 +41,9 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   const handleEditConsultation = (record: ConsultationRecord) => {
     // TODO: 컨설팅 편집 라우트 별도 처리. 현재는 /fit 으로 라우트하면서 customerId 만 넘김
     // FIT-NEW 기록은 저장 꼴이 달라(스타일 5축·6개월 플랜) 옛 FIT 화면으로 열면 값이 빠진다
-    const route = record.hairStyleProposal?.flow === 'fit-new' ? '/fit-new' : '/fit';
+    // FIT 컬러컨설팅 기록은 /fit-color 로 (2026-12-12)
+    const flow = record.hairStyleProposal?.flow;
+    const route = flow === 'fit-new' ? '/fit-new' : flow === 'fit-color' ? '/fit-color' : '/fit';
     router.push(`${route}?customerId=${customer.id}&editId=${record.id}`);
   };
 
