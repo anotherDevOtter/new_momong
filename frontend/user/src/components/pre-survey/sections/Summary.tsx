@@ -5,7 +5,7 @@ import type { PreSurveyAnswers } from '@/utils/pre-survey-api';
 
 const PROGRAM_NAMES: Record<string, string> = {
   '01': '3WAY HAIR CONSULTING',
-  '02': '2WAY HAIR CONSULTING (퍼스널컬러)',
+  '02': '2WAY HAIR CONSULTING (퍼스널 컬러)',
   '03': '2WAY HAIR CONSULTING (골격이미지)',
   '04': '1WAY HAIR CONSULTING',
 };

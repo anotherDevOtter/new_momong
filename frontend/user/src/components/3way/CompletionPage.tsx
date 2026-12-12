@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { Check, Download, Share2, Home } from 'lucide-react';
+import { btnPrimary, btnSecondary } from '@/components/ui/buttonTone';
 
 interface CompletionPageProps {
   onDownloadPDF: () => void;
@@ -106,8 +107,7 @@ export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome }: Complet
           {/* PDF 다운로드 버튼 */}
           <button
             onClick={onDownloadPDF}
-            className="w-full bg-[#111111] text-white py-4 text-[13px] tracking-[0.05em] transition-all hover:bg-[#222222] flex items-center justify-center gap-3"
-            style={{ fontWeight: 400 }}
+            className={`w-full ${btnPrimary}`}
           >
             <Download className="w-4 h-4" strokeWidth={1.5} />
             PDF 다운로드
@@ -116,8 +116,7 @@ export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome }: Complet
           {/* 링크 공유 버튼 */}
           <button
             onClick={onShareLink}
-            className="w-full bg-white text-[#111111] py-4 text-[13px] tracking-[0.05em] border border-[#111111] transition-all hover:bg-[#FAFAFA] flex items-center justify-center gap-3"
-            style={{ fontWeight: 300 }}
+            className={`w-full ${btnSecondary}`}
           >
             <Share2 className="w-4 h-4" strokeWidth={1.5} />
             링크 공유
@@ -126,8 +125,7 @@ export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome }: Complet
           {/* 홈으로 이동 버튼 */}
           <button
             onClick={onGoHome}
-            className="w-full bg-white text-[#777777] py-4 text-[13px] tracking-[0.05em] border border-[#E5E5E5] transition-all hover:bg-[#FAFAFA] flex items-center justify-center gap-3"
-            style={{ fontWeight: 300 }}
+            className={`w-full ${btnSecondary}`}
           >
             <Home className="w-4 h-4" strokeWidth={1.5} />
             홈으로 이동

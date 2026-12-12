@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { NavigationButtons } from './NavigationButtons';
-import { BalanceCheck, SilhouettePicker } from '@/components/new/BodyTypeReport';
-import type { BalanceSel, BodyType } from '@/components/new/bodyTypeData';
+import { BalanceCheck, SilhouettePicker, SilhouetteResultPreview } from '@/components/new/BodyTypeReport';
+import { suggestType, type BalanceSel, type BodyType } from '@/components/new/bodyTypeData';
+import { AssetImage, bodyAsset } from '@/components/new/bodyAssets';
+import { SilhouetteShape } from '@/components/new/bodyTypeVisuals';
+import { TYPE_GUIDE } from '@/components/new/bodyTypeGuide';
+import { MALE_TYPE_GUIDE } from '@/components/new/bodyTypeGuideMale';
 
 // 디자이너가 선택한 골격 타입 결과 — 부모로 끌어올려 저장 (B1)
 export interface SkeletonData {
@@ -28,28 +32,26 @@ interface SkeletonImageAnalysisProps {
    * 2WAY(신규) 에서만 켠다 — 기존 3WAY·2WAY 화면은 그대로 둔다.
    */
   showChart?: boolean;
+  /** 남자 고객 — 실루엣을 남자용(골격마다 2개)으로 */
+  isMale?: boolean;
 }
 
-export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = false }: SkeletonImageAnalysisProps) {
+export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = false, isMale = false }: SkeletonImageAnalysisProps) {
   // 차트 화면은 타입 여러 개 · 타입마다 포인트 여러 개
   const [typeList, setTypeList] = useState<string[]>([]);
   const [points, setPoints] = useState<Record<string, string[]>>({});
   const [balance, setBalance] = useState<BalanceSel>({});
   // 세부 실루엣은 대표 타입(처음 고른 타입)에 딸린다 — 대표가 바뀌면 다시 고른다
   const [silhouette, setSilhouette] = useState<{ of: string; id: string | null }>({ of: '', id: null });
-  const selectedType = typeList[0] ?? '';
+  const [tab, setTab] = useState<ChartTab>('type');
+  // 골격 차트 화면에서는 밸런스 체크에서 가장 많이 고른 타입이 곧 골격 타입이다 (골격 타입 탭 사진은 설명용).
+  // 동점이거나 아직 안 골랐으면 타입 없음.
+  const balanceType = suggestType(balance) ?? '';
+  const selectedType = showChart ? balanceType : (typeList[0] ?? '');
   const silhouetteId = silhouette.of === selectedType ? silhouette.id : null;
   const setSelectedType = (id: string) => setTypeList([id]);
-  const toggleType = (id: string) => {
-    if (typeList.includes(id)) {
-      setTypeList((prev) => prev.filter((x) => x !== id));
-      setPoints((prev) => { const next = { ...prev }; delete next[id]; return next; });
-    } else {
-      setTypeList((prev) => [...prev, id]);
-    }
-  };
   const togglePoint = (id: string, pt: string) => {
-    if (!typeList.includes(id)) setTypeList((prev) => [...prev, id]);
+    if (!showChart && !typeList.includes(id)) setTypeList((prev) => [...prev, id]);
     setPoints((prev) => {
       const cur = prev[id] ?? [];
       return { ...prev, [id]: cur.includes(pt) ? cur.filter((x) => x !== pt) : [...cur, pt] };
@@ -131,12 +133,12 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
       type: selectedType,
       typeName: name,
       ...(showChart
-        ? { types: typeList, pointMap: Object.fromEntries(typeList.map((id) => [id, points[id] ?? []])), balance, silhouette: silhouetteId }
+        ? { types: [selectedType], pointMap: { [selectedType]: points[selectedType] ?? [] }, balance, silhouette: silhouetteId }
         : {}),
     });
     // skeletonTypes 는 컴포넌트 내 상수라 deps 불필요
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typeList, points, balance, silhouetteId]);
+  }, [selectedType, typeList, points, balance, silhouetteId]);
 
   return (
     <div className="min-h-screen bg-white px-8 pt-24 pb-40">
@@ -146,41 +148,76 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8 }}
-          className="text-center mb-12 space-y-3"
+          className={`text-center space-y-3 ${showChart ? 'mb-6' : 'mb-12'}`}
         >
           <h2 className="text-2xl font-semibold text-[#111111] tracking-[-0.01em]">
             골격 이미지 분석
           </h2>
-          <p className="text-sm text-[#999999]">얼굴 골격에 어울리는 이미지 타입을 분석합니다</p>
+          <p className="text-sm text-[#999999]">
+            {showChart ? '부위마다 가장 가까운 그림을 고르면 타입이 정리됩니다' : '얼굴 골격에 어울리는 이미지 타입을 분석합니다'}
+          </p>
         </motion.div>
 
-        {/* 고객과 같이 보는 골격 차트 (2WAY 신규) */}
+        {/* 위 탭 — 골격 타입 / 밸런스 체크 / 실루엣 타입. 한 번에 한 칸만 보인다 */}
         {showChart && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1, duration: 0.6 }} className="mb-12">
-            <SkeletonBoard types={typeList} points={points} onPick={toggleType} onPoint={togglePoint} />
+          <div className="mx-auto mb-6 flex border-b border-[#E5E5E5]" style={{ maxWidth: 560 }} role="tablist">
+            {CHART_TABS.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.key}
+                onClick={() => setTab(t.key)}
+                className={`flex-1 -mb-px py-2.5 text-[13px] border-b ${
+                  tab === t.key ? 'border-[#111111] text-[#111111] font-bold' : 'border-transparent text-[#999999]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* 골격 타입 — 세 타입 사진. 눌러서 내 골격(대표 타입) 하나를 고른다 */}
+        {showChart && tab === 'type' && (
+          <motion.div key="tab-type" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="mb-12">
+            <SkeletonViewer isMale={isMale} />
           </motion.div>
         )}
 
- {/* 세부 실루엣 — 대표 타입 기준 (Canva '체형/골격' 의 2D 실루엣) */}
-        {showChart && selectedType && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }} className="mb-12">
-            <SilhouettePicker
-              type={selectedType as BodyType}
-              value={silhouetteId}
-              onChange={(id) => setSilhouette({ of: selectedType, id })}
-            />
+        {/* 밸런스 체크 — 부위별 사진을 골라 타입을 확인한다 (Canva 골격 차트의 밸런스 분석) */}
+        {showChart && tab === 'balance' && (
+          <motion.div key="tab-balance" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="mb-12">
+            <BalanceCheck value={balance} onChange={setBalance} male={isMale} />
           </motion.div>
         )}
 
-        {/* 밸런스 체크 — 부위별 그림을 골라 타입을 확인한다 (Canva 골격 차트의 밸런스 분석) */}
-        {showChart && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2, duration: 0.6 }} className="mb-12">
-            <BalanceCheck
-              value={balance}
-              onChange={setBalance}
-              picked={typeList}
-              onSuggest={(t) => { if (!typeList.includes(t)) toggleType(t); }}
-            />
+        {/* 실루엣 타입 — 고른 타입 설명(특징 · 어울리는 헤어 · 키워드) 아래에 그 타입의 실루엣 */}
+        {showChart && tab === 'silhouette' && (
+          <motion.div key="tab-silhouette" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="mb-12 mx-auto" style={{ maxWidth: 560 }}>
+            <SkeletonDetail isMale={isMale} type={selectedType} points={points} onPoint={togglePoint} />
+            {SKELETON_ORDER.includes(selectedType as SkeletonKey) && (
+              <div className="mt-6">
+                <SilhouettePicker
+                  compact
+                  title="어울리는 실루엣"
+                  shapeSize={317}
+                  type={selectedType as BodyType}
+                  value={silhouetteId}
+                  onChange={(id) => setSilhouette({ of: selectedType, id })}
+                  male={isMale}
+                  itemsBelow
+                />
+                {/* 실루엣을 고르면 — 리포트와 같은 결과(셀럽 · 아이템 · 소재 · 핏 가이드) */}
+                {silhouetteId && (
+                  <motion.div key={silhouetteId} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+                    <SilhouetteResultPreview
+                      data={{ type: selectedType as BodyType, others: [], balance, silhouette: silhouetteId, male: isMale }}
+                    />
+                  </motion.div>
+                )}
+              </div>
+            )}
           </motion.div>
         )}
 
@@ -228,7 +265,7 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
                       </div>
 
                       {/* 선택 체크박스 */}
-                      <div className={`w-5 h-5 flex-shrink-0 flex items-center justify-center border-[1.5px] ${
+                      <div className={`w-5 h-5 flex-shrink-0 flex items-center justify-center border ${
                         selectedType === type.id ? 'bg-[#111111] border-[#111111]' : 'bg-white border-[#CCCCCC]'
                       }`}>
                         {selectedType === type.id && (
@@ -312,10 +349,17 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
 
 // ── 골격 차트 ─────────────────────────────────────────────────────────────
 // 타입 카드 3장(스트레이트 · 웨이브 · 내추럴). 가운데 실루엣, 아래 특징 · 어울리는 헤어 · 포인트 체크.
-// 퍼스널컬러 계절 보드와 같은 문법 — 카드를 누르면 켜고 끄고, 포인트를 누르면 그 타입도 함께 골라진다.
+// 퍼스널 컬러 계절 보드와 같은 문법 — 카드를 누르면 켜고 끄고, 포인트를 누르면 그 타입도 함께 골라진다.
 // 실루엣은 그림(SVG)이다. 레퍼런스 사진이 생기면 SKELETON_BOARD 에 photo 를 넣어 바꾼다.
 
 type SkeletonKey = 'straight' | 'wave' | 'natural';
+
+type ChartTab = 'type' | 'balance' | 'silhouette';
+const CHART_TABS: { key: ChartTab; label: string }[] = [
+  { key: 'type', label: '골격 타입' },
+  { key: 'balance', label: '밸런스 체크' },
+  { key: 'silhouette', label: '실루엣 타입' },
+];
 const SKELETON_ORDER: SkeletonKey[] = ['straight', 'wave', 'natural'];
 
 const SKELETON_BOARD: Record<SkeletonKey, {
@@ -342,62 +386,201 @@ const SKELETON_BOARD: Record<SkeletonKey, {
   },
 };
 
-function SkeletonBoard({ types, points, onPick, onPoint }: {
-  types: string[]; points: Record<string, string[]>;
-  onPick: (id: string) => void; onPoint: (id: string, pt: string) => void;
+/**
+ * 남자 카드 — 특징은 남자 골격진단 자료, 헤어·키워드는 남자 헤어 자료 두 곳(styleupjapan · beautystyle)이
+ * 같이 말하는 것만 (docs/male-skeleton-sources.md).
+ */
+const MALE_SKELETON_BOARD: Record<SkeletonKey, { feature: string; hair: string; points: string[] }> = {
+  straight: {
+    feature: '몸 앞뒤로 두께가 있고 무게중심이 위 · 가슴판이 두껍고 근육이 탄탄 · 목이 짧은 편 · 허리 위치가 높음',
+    hair: '짧은 머리 · 직선적인 커트 · 뿌리를 세운 센터파트 · 투블록',
+    points: ['직선', '존재감', '깔끔함'],
+  },
+  wave: {
+    feature: '몸 앞뒤 두께가 얇고 무게중심이 아래 · 가슴판이 얇고 쇄골이 가늘게 보임 · 목이 가늘고 긺 · 근육이 잘 안 붙고 부드러움',
+    hair: '짧은~보통 기장 · 가는 모다발로 가볍게 · 부드러운 펌 · 앞쪽 볼륨',
+    points: ['부드러움', '볼륨', '움직임'],
+  },
+  natural: {
+    feature: '살보다 뼈·관절·힘줄의 프레임이 눈에 띔 · 어깨가 넓고 쇄골·어깨뼈가 큼 · 무릎뼈가 크고 손이 큼',
+    hair: '미디엄~긴 기장 · 무심하게 흐트러진 질감 · 무게감 있는 움직임 · 펌으로 흐름',
+    points: ['무심함', '러프', '무게감'],
+  },
+};
+
+/** 실루엣 타입 탭 맨 위 — 고른 타입 하나만. 왼쪽 사진, 오른쪽 특징 · 어울리는 헤어 · 키워드 */
+function SkeletonDetail({ type, points, onPoint, isMale = false }: {
+  type: string; points: Record<string, string[]>; onPoint: (id: string, pt: string) => void;
+  isMale?: boolean;
 }) {
+  if (!SKELETON_ORDER.includes(type as SkeletonKey)) {
+    return (
+      <div className="border border-[#E3E3E3] px-6 py-10 text-center text-[13px] text-[#999999]">
+        밸런스 체크에서 부위마다 가장 가까운 사진을 골라 주세요. 가장 많이 고른 타입의 실루엣이 여기에 나와요
+      </div>
+    );
+  }
+  const id = type as SkeletonKey;
+  const b = { ...SKELETON_BOARD[id], ...(isMale ? MALE_SKELETON_BOARD[id] : {}) };
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-6 bg-[#F5F5F5] p-4 pt-6">
-      {SKELETON_ORDER.map((id) => {
-        const b = SKELETON_BOARD[id];
-        const active = types.includes(id);
-        return (
-          <div
-            key={id}
-            role="button"
-            tabIndex={0}
-            onClick={() => onPick(id)}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(id); } }}
-            aria-pressed={active}
-            className="relative cursor-pointer text-left bg-white p-4 flex flex-col transition-all duration-300"
-            style={{
-              opacity: types.length && !active ? 0.7 : 1,
-              boxShadow: active ? 'inset 0 0 0 3px #111111' : 'inset 0 0 0 1px #E3E3E3',
-            }}
-          >
-            {active && (
-              <span className="absolute -top-3 left-4 px-3 py-1 rounded-full bg-[#111111] text-white text-[12px] font-semibold">✓ 선택</span>
-            )}
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[24px] leading-none font-light tracking-[0.02em]" style={{ color: b.accent }}>{b.name}</span>
-              <span className="text-[15px] font-medium text-[#111111]">{b.ko}</span>
-            </div>
-            <div className="mt-4 aspect-[3/4] flex items-center justify-center" style={{ background: b.tint }}>
-              <Silhouette id={id} accent={b.accent} />
-            </div>
-            <dl className="mt-4 space-y-2 text-[13px] leading-[1.5]">
-              <div>
-                <dt className="text-[11px] tracking-[0.14em] text-[#999999]">특징</dt>
-                <dd className="text-[#444444]">{b.feature}</dd>
-              </div>
-              <div>
-                <dt className="text-[11px] tracking-[0.14em] text-[#999999]">어울리는 헤어</dt>
-                <dd className="text-[#444444]">{b.hair}</dd>
-              </div>
-            </dl>
-            <div className="mt-auto pt-4 flex flex-wrap items-center justify-center gap-2">
-              {b.points.map((pt) => (
-                <PointPill key={pt} label={pt} on={active && (points[id] ?? []).includes(pt)} onClick={() => onPoint(id, pt)} />
-              ))}
-            </div>
+    <motion.div
+      key={id}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35 }}
+      className="bg-white border border-[#E3E3E3] flex items-center gap-4 sm:gap-6 p-3 sm:p-5"
+    >
+      {/* 왼쪽 — 사진 */}
+      <div
+        className="skeleton-photo flex-shrink-0 flex items-center justify-center overflow-hidden"
+        style={{ background: b.tint, aspectRatio: '5 / 9', width: '34%' }}
+      >
+        <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; }'}</style>
+        <AssetImage src={(isMale ? bodyAsset.male : bodyAsset).type(id)} alt={`${b.ko} 골격`} width={300} height={400}>
+          <Silhouette id={id} accent={b.accent} />
+        </AssetImage>
+      </div>
+      {/* 오른쪽 — 설명 */}
+      <div className="flex-1 min-w-0 flex flex-col break-keep">
+        <div className="flex items-baseline gap-2">
+          <span className="text-[16px] sm:text-[19px] leading-none font-bold tracking-[0.16em] text-[#111111]">{b.name}</span>
+          <span className="text-[12px] text-[#999999]">{b.ko}</span>
+        </div>
+        <dl className="mt-3 space-y-2 text-[13px] sm:text-[14px] leading-[1.55]">
+          <div>
+            <dt className="text-[11px] tracking-[0.14em] text-[#999999] mb-0.5">특징</dt>
+            <dd className="text-[#444444]">{b.feature}</dd>
           </div>
-        );
-      })}
+          <div>
+            <dt className="text-[11px] tracking-[0.14em] text-[#999999] mb-0.5">어울리는 헤어</dt>
+            <dd className="text-[#444444]">{b.hair}</dd>
+          </div>
+        </dl>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {b.points.map((pt) => (
+            <PointPill key={pt} label={pt} on={(points[id] ?? []).includes(pt)} onClick={() => onPoint(id, pt)} />
+          ))}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+/** 같은 몸의 옆·뒷모습 — 앞모습(bodyAsset.type)과 같은 크기·위치 (900×1200) */
+const typeView = (id: SkeletonKey, view: 'side' | 'back') => `/new/body/type-${id}-${view}.webp`;
+
+/** 앞 · 옆 · 뒤 — 돌려보기 순서 */
+const VIEWS = [
+  { key: 'front', label: '앞' },
+  { key: 'side', label: '옆' },
+  { key: 'back', label: '뒤' },
+] as const;
+type ViewKey = (typeof VIEWS)[number]['key'];
+const viewSrc = (id: SkeletonKey, v: ViewKey, male = false) => {
+  if (male) return v === 'front' ? bodyAsset.male.type(id) : v === 'side' ? bodyAsset.male.typeSide(id) : bodyAsset.male.typeBack(id);
+  return v === 'front' ? bodyAsset.type(id) : typeView(id, v);
+};
+
+/**
+ * 화면 맨 위 — 세 타입 사진 나란히.
+ *  - '다 같이 돌려보기' 를 누르면 세 타입이 함께 앞 → 옆 → 뒤 로 돈다.
+ *  - 설명용이라 눌러도 타입이 정해지지 않는다(타입은 밸런스 체크에서). 누르면 그 카드가 옆으로 펼쳐져 앞 · 옆 · 뒤 3장이 보인다.
+ *    다시 누르면 제자리(세 장)로 돌아간다.
+ */
+function SkeletonViewer({ isMale = false }: { isMale?: boolean }) {
+  const [open, setOpen] = useState<SkeletonKey | null>(null);
+  const [view, setView] = useState(0);
+  const [spin, setSpin] = useState(0); // 돌릴 때마다 사진을 새로 그려 회전 효과를 다시 낸다
+  const turn = () => { setView((v) => (v + 1) % VIEWS.length); setSpin((n) => n + 1); };
+  const click = (id: SkeletonKey) => {
+    setOpen(open === id ? null : id);
+  };
+  const photoH = 'clamp(220px, 42vw, 360px)';
+  return (
+    <div className="mx-auto" style={{ maxWidth: 560 }}>
+      <style>{'.skeleton-photo img { width: 100% !important; height: 100% !important; object-fit: cover; pointer-events: none; }'}</style>
+      {/* 돌려보기 — 펼쳐 둔 동안은 한 타입만 보이니 쉰다 */}
+      <div className={`flex items-center justify-center gap-2.5 mb-3.5 transition-opacity ${open ? 'opacity-30 pointer-events-none' : ''}`}>
+        <button
+          type="button"
+          onClick={turn}
+          className="rounded-full border border-[#111111] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#111111]"
+        >
+          ↻ 다 같이 돌려보기
+        </button>
+        <span className="text-[11px] tracking-[0.05em] text-[#BBBBBB]">
+          {VIEWS.map((v, i) => (
+            <span key={v.key}>
+              {i > 0 && ' · '}
+              <b className={i === view ? 'font-bold text-[#111111]' : 'font-normal'}>{v.label}</b>
+            </span>
+          ))}
+        </span>
+      </div>
+
+      <div className={`flex transition-[gap] duration-500 ${open ? 'gap-0' : 'gap-2'}`}>
+        {SKELETON_ORDER.map((id) => {
+          const b = SKELETON_BOARD[id];
+          const wide = open === id;
+          const hidden = open !== null && !wide;
+          const views = wide ? VIEWS : [VIEWS[view]];
+          return (
+            <div
+              key={id}
+              role="button"
+              tabIndex={hidden ? -1 : 0}
+              onClick={() => click(id)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(id); } }}
+              aria-expanded={wide}
+              className={`min-w-0 cursor-pointer select-none overflow-hidden rounded-[10px] bg-white text-center transition-[flex-grow,opacity,padding,border-width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                hidden ? 'opacity-0 p-0 border-0' : 'px-1 py-1.5 border border-[#E5E5E5]'
+              }`}
+              style={{ flexGrow: hidden ? 0 : 1, flexBasis: 0 }}
+            >
+              <div className="whitespace-nowrap text-[11px] font-bold tracking-[0.16em] text-[#111111]">{b.name}</div>
+              <div className="mt-1 flex" style={{ perspective: 800 }}>
+                {views.map((v) => (
+                  <motion.div
+                    key={wide ? `wide-${v.key}` : `one-${v.key}-${spin}`}
+                    initial={wide ? { opacity: 0 } : { opacity: 0.2, rotateY: 75 }}
+                    animate={{ opacity: 1, rotateY: 0 }}
+                    transition={{ duration: wide ? 0.45 : 0.35, delay: wide ? 0.15 : 0 }}
+                    className="flex-1 min-w-0 flex flex-col items-center"
+                  >
+                    <div className="skeleton-photo w-full overflow-hidden" style={{ height: photoH }}>
+                      <AssetImage src={viewSrc(id, v.key, isMale)} alt={`${b.ko} 골격 ${v.label}`} width={300} height={400}>
+                        {v.key === 'front' ? <Silhouette id={id} accent={b.accent} /> : null}
+                      </AssetImage>
+                    </div>
+                    {wide && <span className="mt-0.5 text-[10px] text-[#999999]">{v.label}</span>}
+                  </motion.div>
+                ))}
+              </div>
+              <p className="mt-0.5 text-[10px] text-[#777777]">{b.ko}</p>
+            </div>
+          );
+        })}
+      </div>
+      {/* 펼친 골격의 실루엣 형태 — 앞·옆·뒤 아래에 그 타입이 가질 수 있는 실루엣들 */}
+      {open && (
+        <motion.div key={`sil-${open}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }} className="mt-4">
+          <p className="text-[11px] tracking-[0.14em] text-[#999999] mb-1.5">실루엣 형태</p>
+          <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${(isMale ? MALE_TYPE_GUIDE : TYPE_GUIDE)[open].silhouettes.length}, 1fr)` }}>
+            {(isMale ? MALE_TYPE_GUIDE : TYPE_GUIDE)[open].silhouettes.map((sh) => (
+              <div key={sh.id} className="flex flex-col items-center gap-1.5 pt-1.5 pb-2 px-1 border border-[#E5E5E5]">
+                <SilhouetteShape id={sh.id} size={317} male={isMale} />
+                <span className="text-[13px] font-semibold text-[#111111]">{sh.label}</span>
+                <span className="text-[11px] -mt-1 text-[#888888] text-center break-keep">{sh.shape}</span>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      )}
     </div>
   );
 }
 
-/** 퍼스널컬러 화면의 선택 버튼과 같은 모양 — 투명 바탕, 고르면 검은 테두리 + 체크 */
+/** 퍼스널 컬러 화면의 선택 버튼과 같은 모양 — 투명 바탕, 고르면 검은 테두리 + 체크 */
 function PointPill({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
   return (
     <button
@@ -406,7 +589,7 @@ function PointPill({ label, on, onClick }: { label: string; on: boolean; onClick
       aria-pressed={on}
       className={`inline-flex items-center justify-center gap-1 min-h-[38px] px-3.5 rounded-full border text-[14px] transition-colors ${
         on
-          ? 'bg-transparent border-[#111111] shadow-[inset_0_0_0_0.5px_#111111] text-[#111111] font-semibold'
+          ? 'bg-transparent border-[#111111] text-[#111111] font-semibold'
           : 'bg-transparent border-[#D5D5D5] text-[#555555] hover:border-[#111111] hover:text-[#111111]'
       }`}
     >

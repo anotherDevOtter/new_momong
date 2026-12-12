@@ -52,7 +52,7 @@ function outline(type: BodyType): string {
 
 /** 부위별 표시 위치 (실루엣 좌표계) */
 const PART_Y: Record<BalanceKey, number> = {
-  neck: 10, shoulder: 24, chest: 44, waist: 78, pelvis: 108, leg: 146, center: 0,
+  neck: 10, shoulder: 24, chest: 44, waist: 78, pelvis: 108, leg: 146, center: 0, hand: 100,
 };
 
 /** 몸 중심 — 체형마다 무게가 실리는 구간 */
@@ -156,7 +156,8 @@ function WaistLength({ hip }: { hip: number }) {
   </>;
 }
 
-const BALANCE_ART: Record<Exclude<BalanceKey, 'center'>, Record<BodyType, React.ReactNode>> = {
+/** 손(hand)은 남자 밸런스에만 있고 사진만 쓴다 — 선 그림 없음 */
+const BALANCE_ART: Record<Exclude<BalanceKey, 'center' | 'hand'>, Record<BodyType, React.ReactNode>> = {
   // 목 — 정면. 회색 = 머리·어깨, 검정 = 목 (길이·굵기)
   neck: {
     straight: <Neck chin={40} base={58} half={10} />, // 다소 짧음
@@ -199,13 +200,20 @@ const BALANCE_ART: Record<Exclude<BalanceKey, 'center'>, Record<BodyType, React.
 };
 
 /** 밸런스 체크 보기 그림 — 보기 글(BALANCE_ITEMS options)이 말하는 모양 그대로. */
-export function BalanceIcon({ part, type, size = 64 }: { part: BalanceKey; type: BodyType; size?: number }) {
-  // 몸 중심은 같은 몸에서 무게가 실리는 구간만 다르게 칠한다
-  if (part === 'center') return <BodySilhouette type="straight" highlight="center" centerOf={type} size={size} />;
+export function BalanceIcon({ part, type, size = 64, male = false }: { part: BalanceKey; type: BodyType; size?: number; male?: boolean }) {
+  // 사진(3D 모델에서 그 부위만 잘라낸 것)이 있으면 사진, 없으면 아래 선 그림.
+  // 가슴은 옆모습, 나머지는 앞모습에서 잘랐다. 몸 중심은 전신 + 회색 박스.
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden style={{ display: 'block', flexShrink: 0 }}>
-      {BALANCE_ART[part][type]}
-    </svg>
+    <AssetImage src={(male ? bodyAsset.male : bodyAsset).balance(part, type)} alt="" width={size} height={size}>
+      {part === 'center' ? (
+        // 몸 중심은 같은 몸에서 무게가 실리는 구간만 다르게 칠한다
+        <BodySilhouette type="straight" highlight="center" centerOf={type} size={size} />
+      ) : part === 'hand' ? null : (
+        <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden style={{ display: 'block', flexShrink: 0 }}>
+          {BALANCE_ART[part][type]}
+        </svg>
+      )}
+    </AssetImage>
   );
 }
 
@@ -234,6 +242,10 @@ const NECK: Record<string, string> = {
   '스퀘어': 'M4 10 L13 10 L13 19 L27 19 L27 10 L36 10',
   '보트': 'M4 13 L7 10 Q20 15 33 10 L36 13',
   '오프숄더': 'M4 17 Q20 22 36 17',
+  // 남자용 핏 가이드
+  '헨리넥': 'M4 10 L13 10 Q20 19 27 10 L36 10 M20 15 L20 28',
+  '터틀넥': 'M4 14 L13 14 L13 4 L27 4 L27 14 L36 14',
+  '오픈칼라': 'M4 10 L14 10 L20 24 L26 10 L36 10 M14 10 L10 20 L18 18 M26 10 L30 20 L22 18',
 };
 
 export function NecklineIcon({ name, size = 40 }: { name: string; size?: number }) {
@@ -251,9 +263,9 @@ export function NecklineIcon({ name, size = 40 }: { name: string; size?: number 
 
 // ── 옷 실루엣 ─────────────────────────────────────────────────────
 
-export type GarmentKind = 'top' | 'bottom' | 'dress';
+export type GarmentKind = 'top' | 'bottom' | 'dress' | 'sleeve' | 'outer';
 
-const GARMENT: Record<GarmentKind, Record<BodyType, string>> = {
+const GARMENT: Partial<Record<GarmentKind, Record<BodyType, string>>> = {
   top: {
     // 직각 어깨 베이직 핏
     straight: 'M15 10 L25 8 Q30 12 35 8 L45 10 L53 24 L46 27 L44 21 L44 52 L16 52 L16 21 L14 27 L7 24 Z',
@@ -280,11 +292,48 @@ const GARMENT: Record<GarmentKind, Record<BodyType, string>> = {
   },
 };
 
-export function GarmentIcon({ kind, type, size = 44 }: { kind: GarmentKind; type: BodyType; size?: number }) {
+/** 남자 핏 가이드 그림 — 여자용과 다른 것만 (웨이브 상의·하의, 소매, 아우터) */
+const MALE_GARMENT: Partial<Record<GarmentKind, Partial<Record<BodyType, string>>>> = {
+  top: {
+    // 웨이브: 짧은 기장 · 컴팩트 핏
+    wave: 'M16 12 L25 9 Q30 13 35 9 L44 12 L51 22 L45 25 L42 20 L42 44 L18 44 L18 20 L15 25 L9 22 Z',
+  },
+  bottom: {
+    // 웨이브: 하이웨이스트 턱 테이퍼드 팬츠
+    wave: 'M19 6 L41 6 L42 16 L38 54 L32 54 L30 22 L28 54 L22 54 L18 16 Z',
+  },
+  sleeve: {
+    // 기본핏 긴 소매
+    straight: 'M14 10 L24 8 Q30 12 36 8 L46 10 L56 40 L49 42 L43 22 L43 54 L17 54 L17 22 L11 42 L4 40 Z',
+    // 슬림한 소매 · 짧은 롤업
+    wave: 'M18 10 L25 8 Q30 12 35 8 L42 10 L50 34 L45 36 L40 20 L40 52 L20 52 L20 20 L15 36 L10 34 Z',
+    // 박시한 소매 · 롤업
+    natural: 'M8 12 L24 8 Q30 12 36 8 L52 12 L58 34 L47 36 L45 26 L46 54 L14 54 L15 26 L13 36 L2 34 Z',
+  },
+  outer: {
+    // 테일러드 자켓
+    straight: 'M14 10 L24 7 L30 26 L36 7 L46 10 L48 54 L12 54 Z',
+    // 짧은 블루종
+    wave: 'M14 12 L24 8 L30 12 L36 8 L46 12 L52 30 L46 32 L44 24 L44 42 L16 42 L16 24 L14 32 L8 30 Z',
+    // 롱코트
+    natural: 'M12 8 L24 5 L30 20 L36 5 L48 8 L52 58 L8 58 Z',
+  },
+};
+
+export function GarmentIcon({ kind, type, size = 44, male = false }: { kind: GarmentKind; type: BodyType; size?: number; male?: boolean }) {
+  const d = (male && MALE_GARMENT[kind]?.[type]) || GARMENT[kind]?.[type];
+  if (!d) return null;
+  const m = male && !!MALE_GARMENT[kind]?.[type];
   return (
     <svg width={size} height={size} viewBox="0 0 60 60" aria-hidden style={{ display: 'block', flexShrink: 0 }}>
-      <path d={GARMENT[kind][type]} fill="#FFFFFF" stroke={INK} strokeWidth={1.5} strokeLinejoin="round" />
+      <path d={d} fill="#FFFFFF" stroke={INK} strokeWidth={1.5} strokeLinejoin="round" />
       {kind === 'bottom' && type === 'wave' && <line x1={21} x2={39} y1={12} y2={12} stroke={INK} strokeWidth={1.2} />}
+      {m && kind === 'bottom' && type === 'wave' && <path d="M25 13 L26 22 M35 13 L34 22" stroke={INK} strokeWidth={1} fill="none" />}
+      {m && kind === 'sleeve' && type === 'wave' && <path d="M45 32 L50 30 M10 30 L15 32" stroke={INK} strokeWidth={1.2} fill="none" />}
+      {m && kind === 'sleeve' && type === 'natural' && <path d="M46 31 L57 29 M3 29 L14 31" stroke={INK} strokeWidth={1.2} fill="none" />}
+      {m && kind === 'outer' && type === 'straight' && <path d="M24 7 L22 20 L28 24 M36 7 L38 20 L32 24 M30 26 L30 54" stroke={INK} strokeWidth={1.1} fill="none" />}
+      {m && kind === 'outer' && type === 'wave' && <path d="M30 12 L30 42 M16 38 L44 38" stroke={INK} strokeWidth={1.1} fill="none" />}
+      {m && kind === 'outer' && type === 'natural' && <path d="M30 20 L30 58 M24 5 L21 18 L27 22 M36 5 L39 18 L33 22" stroke={INK} strokeWidth={1.1} fill="none" />}
       {kind === 'dress' && type === 'wave' && <line x1={25} x2={35} y1={25} y2={25} stroke={INK} strokeWidth={1.2} />}
       {kind === 'dress' && type === 'natural' && <line x1={30} x2={30} y1={11} y2={54} stroke={LINE} strokeWidth={1} strokeDasharray="2 2.5" />}
     </svg>
@@ -415,10 +464,12 @@ export function FabricSwatch({ name, size = 56 }: { name: string; size?: number 
   const id = `fab${raw.replace(/[^a-zA-Z0-9]/g, '')}`;
   const f = FABRIC[ALIAS[name] ?? name];
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, minWidth: size }}>
-      <div style={{ border: `1px solid ${SOFT}` }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, minWidth: size }}>
+      {/* 소재 사진은 배경이 투명해 테두리 없이 천만 보인다. 사진이 없을 때 그리는 무늬에만 테두리.
+          사진 왼쪽에 투명한 여백(약 6%)이 있어 살짝 당겨서, 천과 이름이 BEST·WORST 글자와 같은 줄에서 시작하게 한다. */}
+      <div style={{ marginLeft: -Math.round(size * 0.06) }}>
       <AssetImage src={bodyAsset.fabric(name)} alt={name} width={size} height={size}>
-      <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden style={{ display: 'block' }}>
+      <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden style={{ display: 'block', outline: `1px solid ${SOFT}` }}>
         {f ? (
           <>
             <defs>{f.draw(id)}</defs>
@@ -450,20 +501,37 @@ const SHAPE_BODY: Record<SilhouetteId, React.ReactNode> = {
   T: <path d="M21 34 L79 34 L62 130 L38 130 Z" />,
   Y: <path d="M23 34 L77 34 L59 84 L61 130 L39 130 L41 84 Z" />,
   W: <rect x={25} y={34} width={50} height={96} rx={1} />,
+  H: <rect x={27} y={34} width={46} height={96} rx={1} />,
 };
 
-export function SilhouetteShape({ id, active = true, size = 96 }: { id: SilhouetteId; active?: boolean; size?: number }) {
+/** 남자 실루엣 그림 — 여자용과 모양이 다른 것만 (M 근육형: 어깨가 넓고 허리로 좁아지는 V) */
+const MALE_SHAPE_BODY: Partial<Record<SilhouetteId, React.ReactNode>> = {
+  M: <path d="M22 34 L78 34 L65 88 L67 130 L33 130 L35 88 Z" />,
+  A: <path d="M38 34 L62 34 C64 70 76 96 74 130 L26 130 C24 96 36 70 38 34 Z" />,
+};
+
+export function SilhouetteShape({ id, active = true, size = 96, flat = false, male = false }: {
+  id: SilhouetteId; active?: boolean; size?: number;
+  /** 남자 고객 — 남자 3D 모델 실루엣 사진 (없으면 남자용 선 그림) */
+  male?: boolean;
+  /** true 면 3D 사진 없이 2D 선 그림만 */
+  flat?: boolean;
+}) {
   const stroke = active ? INK : '#C9C9C4';
-  return (
-    <AssetImage src={bodyAsset.silhouette(id)} alt={`${id}형 실루엣`} width={(size * 100) / 200} height={size} dim={!active}>
-    <svg width={(size * 100) / 200} height={size} viewBox="0 0 100 200" aria-hidden style={{ display: 'block' }}>
+  const svg = (
+    <svg width={(size * 100) / 200} height={size} viewBox="0 0 100 200" aria-hidden style={{ display: 'block', maxWidth: '100%', height: 'auto' }}>
       <circle cx={50} cy={16} r={10} fill="none" stroke={stroke} strokeWidth={1.6} />
       <line x1={50} y1={26} x2={50} y2={34} stroke={stroke} strokeWidth={1.6} />
       <g fill={active ? 'rgba(17,17,17,0.10)' : 'none'} stroke={stroke} strokeWidth={1.8} strokeLinejoin="round">
-        {SHAPE_BODY[id]}
+        {(male && MALE_SHAPE_BODY[id]) || SHAPE_BODY[id]}
       </g>
       <path d="M42 130 L41 196 M58 130 L59 196" stroke={stroke} strokeWidth={1.6} strokeLinecap="round" />
     </svg>
+  );
+  if (flat) return svg;
+  return (
+    <AssetImage src={male ? bodyAsset.male.silhouette(id) : bodyAsset.silhouette(id)} alt={`${id}형 실루엣`} width={(size * 100) / 200} height={size} dim={!active} fluid>
+      {svg}
     </AssetImage>
   );
 }

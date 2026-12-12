@@ -62,7 +62,7 @@ type PageKey =
 // 예전처럼 분기 조건이 여러 곳에 흩어져 서로 어긋나는 일이 생기지 않는다.
 //
 // N-WAY = 진단 축의 개수 (코스 선택 카드 문구와 동일한 약속):
-//   1WAY 얼굴 / 2WAY 얼굴+1개 / 3WAY 얼굴+2개(퍼스널컬러·골격)
+//   1WAY 얼굴 / 2WAY 얼굴+1개 / 3WAY 얼굴+2개(퍼스널 컬러·골격)
 // ─────────────────────────────────────────────────────────────────────────
 const BASE_STEPS: PageKey[] = [
   'preInterview',
@@ -131,7 +131,7 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
 
   // ───────────────────────────────────────────────────────────────────
   // 'new2-*' — 2WAY 시안 이식본. 'new'(1WAY 신규) 흐름을 그대로 쓰고
-  // 진단 축 하나(퍼스널컬러 또는 골격)만 얼굴 결과 뒤에 끼운다.
+  // 진단 축 하나(퍼스널 컬러 또는 골격)만 얼굴 결과 뒤에 끼운다.
   // 기존 2WAY 가 1WAY 에 축 하나를 끼우는 것과 같은 약속이다.
   //   접속: /3way/consulting?course=new2-personal&customerId=<고객 UUID>
   // 축 화면은 시안에 아직 없어 기존 3WAY 화면(PersonalColorAnalysis·SkeletonImageAnalysis)을 쓴다.
@@ -139,7 +139,7 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
   'new2-personal': withAxis('personalColor'),
   'new2-skeleton': withAxis('skeletonImage'),
 
-  // 'new3' — 3WAY 시안 이식본. 2WAY(신규) 의 두 축을 모두 거친다 (퍼스널컬러 → 골격).
+  // 'new3' — 3WAY 시안 이식본. 2WAY(신규) 의 두 축을 모두 거친다 (퍼스널 컬러 → 골격).
   //   접속: /3way/consulting?course=new3&customerId=<고객 UUID>
   'new3': withAxes(['personalColor', 'skeletonImage']),
 };
@@ -782,7 +782,7 @@ function Inner() {
     if (currentPage === 'faceAnalysis') {
       return (
         <>
-          <FaceAnalysisCapture onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />
+          <FaceAnalysisCapture layout="editorial" onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />
           {/* 실제 얼굴이 타원 안에 잡혀야 촬영 버튼이 풀린다. 확인 작업에서는 통과가 어려워
               개발 모드에서만 건너뛰기를 둔다. 운영 빌드에서는 렌더되지 않는다. */}
           {devJump && (
@@ -797,7 +797,7 @@ function Inner() {
       );
     }
     if (currentPage === 'faceProcessing') {
-      return <NewFaceAnalysisProcessing onComplete={() => goNext('faceProcessing')} />;
+      return <NewFaceAnalysisProcessing facePhotoUrl={faceImageUrl} onComplete={() => goNext('faceProcessing')} />;
     }
     if (currentPage === 'aiFaceFeature') {
       return (
@@ -834,7 +834,7 @@ function Inner() {
       return <PersonalColorAnalysis onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} showToneTable isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     }
     if (currentPage === 'skeletonImage') {
-      return <SkeletonImageAnalysis onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} showChart />;
+      return <SkeletonImageAnalysis onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} showChart isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     }
     if (currentPage === 'hairDesign') {
       // 8.10 헤어 처방 — 이목구비 판정 좌표에서 바로 나온다. 촬영 전이면 null 이라 추천이 안 뜬다.
@@ -997,7 +997,7 @@ function Inner() {
     if (currentPage === 'faceProcessing') return <FaceAnalysisProcessing onComplete={handleFaceProcessingComplete} />;
     if (currentPage === 'faceResult') return <FaceAnalysisResult analysisResult={faceAnalysisResult} onBack={handleFaceResultBack} onNext={handleFaceResultNext} />;
     if (currentPage === 'personalColor') return <PersonalColorAnalysis onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
-    if (currentPage === 'skeletonImage') return <SkeletonImageAnalysis onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} />;
+    if (currentPage === 'skeletonImage') return <SkeletonImageAnalysis onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     if (currentPage === 'imageDirection') return <ImageDirectionSetting onBack={handleImageDirectionBack} onNext={handleImageDirectionNext} currentType={currentImageType} onChange={setImageDirectionData} />;
     if (currentPage === 'hairDesign') return <HairDesignProposal onBack={handleHairDesignBack} onNext={handleHairDesignNext} imageTypeLabel={imageTypeLabel} onChange={setHairDesignData} />;
     if (currentPage === 'hairTexture') return <HairTextureAnalysis onBack={handleHairTextureBack} onNext={handleHairTextureNext} onChange={setHairTextureData} />;
@@ -1058,17 +1058,19 @@ function Inner() {
 
   // 진행률 — visibleSteps 에 포함된 페이지에서만 ProgressBar 표시
   const visibleSteps = buildVisibleSteps(selectedCourse, stepOpts);
-  const stepIndex = visibleSteps.indexOf(currentPage);
+  // 'new' 코스의 분석 중 화면은 촬영 단계로 친다 — 진행 막대가 그대로 남아 두 화면의 위치가 같아진다
+  const progressPage: PageKey = isNewFlow && currentPage === 'faceProcessing' ? 'faceAnalysis' : currentPage;
+  const stepIndex = visibleSteps.indexOf(progressPage);
   const showProgress = stepIndex >= 0;
 
   // F5: 디자이너가 현재 코스를 인지할 수 있도록 칩 표시
   const COURSE_CHIP: Record<string, string> = {
     '3way': '3WAY',
-    '2way-personal': '2WAY 퍼스널컬러',
+    '2way-personal': '2WAY 퍼스널 컬러',
     '2way-skeleton': '2WAY 골격',
     '1way': '1WAY',
     'new': '1WAY · 신규',
-    'new2-personal': '2WAY 퍼스널컬러 · 신규',
+    'new2-personal': '2WAY 퍼스널 컬러 · 신규',
     'new2-skeleton': '2WAY 골격 · 신규',
     'new3': '3WAY · 신규',
   };

@@ -70,11 +70,11 @@ function ConsultingStartInner() {
   // 그래서 코스 값이 있으면 그걸로 제목을 만든다 (1WAY 로 시작했는데 3WAY 라고 뜨던 문제).
   const COURSE_TITLE: Record<string, string> = {
     '1way': '1WAY',
-    '2way-personal': '2WAY 퍼스널컬러',
+    '2way-personal': '2WAY 퍼스널 컬러',
     '2way-skeleton': '2WAY 골격',
     '3way': '3WAY',
     'new': '1WAY · 신규',
-    'new2-personal': '2WAY 퍼스널컬러 · 신규',
+    'new2-personal': '2WAY 퍼스널 컬러 · 신규',
     'new2-skeleton': '2WAY 골격 · 신규',
     'new3': '3WAY · 신규',
   };

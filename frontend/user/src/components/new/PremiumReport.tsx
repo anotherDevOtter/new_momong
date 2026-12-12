@@ -8,6 +8,7 @@ import {
   STYLE_AXES, styleOptionsOf, type StyleAxis, type HairConsultingData,
   CONDITION_AXES, conditionOptionOf, DAMAGE_DETAIL, CONDITION_SECTIONS,
 } from './HairConsulting';
+import { btnPrimarySm } from '@/components/ui/buttonTone';
 // 저장은 상위 page.tsx 의 saveConsult() 가 담당한다. 시안의 Supabase 헬퍼는 쓰지 않는다.
 
 interface PremiumReportProps {
@@ -70,7 +71,7 @@ export function PremiumReport({
   const [currentPage, setCurrentPage] = useState(0);
   const [editedDesignerName, setEditedDesignerName] = useState(designerName);
 
-  // 퍼스널컬러는 그 축을 진단하는 코스에서만 나온다.
+  // 퍼스널 컬러는 그 축을 진단하는 코스에서만 나온다.
   // 1WAY(이식용 'new' 포함) 는 얼굴 한 축만 보므로 이 페이지 자체가 없어야 한다 —
   // 예전에는 항상 껴 있어서, 진단하지 않은 피부톤·팔레트가 리포트에 인쇄됐다.
   const showPersonalColor = selectedCourse === '3way' || selectedCourse === '2way-personal';
@@ -281,7 +282,7 @@ export function PremiumReport({
             ) : (
               <button
                 onClick={onClose}
-                className="flex items-center gap-2 px-5 py-2 rounded-lg bg-[#111111] text-white hover:bg-[#2A2A2A] transition-colors"
+                className={btnPrimarySm}
               >
                 <span className="text-sm font-light">완료</span>
                 <ChevronRight className="w-5 h-5" strokeWidth={2} />
