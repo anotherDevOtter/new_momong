@@ -24,6 +24,10 @@ import type { TodayDesign, NextDirection } from '@/types';
 const LENGTH_OPTIONS = ['숏', '단발', '미디움', '롱'];
 const BANGS_OPTIONS = ['없음', '시스루', '풀뱅', '사이드뱅', '스틱뱅', '처피뱅', '남자'];
 const CURL_OPTIONS = ['스트레이트', 'C컬', 'S컬', 'CS컬', '웨이브'];
+// 남자 고객 — 1WAY 헤어컨설팅처럼 남자 사진이 있는 선택지만 (리포트에 남자 사진이 나온다)
+const MALE_LENGTH_OPTIONS = ['숏', '미디움', '롱'];
+const MALE_BANGS_OPTIONS = ['없음', '가르마', '내린머리', '포마드'];
+const MALE_CURL_OPTIONS = ['스트레이트', 'C컬', '웨이브'];
 const COLOR_OPTIONS = ['톤다운', '톤업', '뿌리', '탈색', '현재 상태 유지'];
 
 const NEXT_LENGTH_OPTIONS = ['롱', '미디움', '단발', '숏'];
@@ -38,7 +42,7 @@ interface Props {
   clientName: string;
   imageType: string;
   damageLevel: string;
-  /** 예전에 사진 고를 때 쓰던 값 — 지금은 안 쓰지만 부르는 쪽 그대로 두려고 남김 */
+  /** 남자면 1WAY 남자 선택지(남자 사진이 있는 것)만 보여준다 */
   gender?: string;
   onTodayDesignChange: (data: TodayDesign) => void;
   onNextDirectionChange: (data: NextDirection) => void;
@@ -48,8 +52,9 @@ interface Props {
 
 export function TodayDesignEditorial({
   todayDesign, nextDirection, clientName, imageType, damageLevel,
-  onTodayDesignChange, onNextDirectionChange, onNext, onBack,
+  gender, onTodayDesignChange, onNextDirectionChange, onNext, onBack,
 }: Props) {
+  const male = gender === 'male';
   // 기존과 같은 규칙 — 길이 · 앞머리 · 컬/질감 · 컬러를 하나씩은 골라야 다음으로
   const isValid = todayDesign.length.length > 0 && todayDesign.bangs.length > 0 &&
     todayDesign.curlTexture.length > 0 && todayDesign.color.length > 0;
@@ -84,9 +89,9 @@ export function TodayDesignEditorial({
         {/* 오늘의 디자인 (필수) — 항목마다 글자 선택 박스 */}
         <div style={{ borderTop: `1px solid ${INK}` }}>
           {([
-            { key: 'length', title: '길이', en: 'LENGTH', options: LENGTH_OPTIONS, field: 'length', memoField: 'lengthMemo' },
-            { key: 'bangs', title: '앞머리', en: 'BANG', options: BANGS_OPTIONS, field: 'bangs', memoField: 'bangsMemo' },
-            { key: 'curl', title: '컬 · 질감', en: 'TEXTURE', options: CURL_OPTIONS, field: 'curlTexture', memoField: 'curlTextureMemo' },
+            { key: 'length', title: '길이', en: 'LENGTH', options: male ? MALE_LENGTH_OPTIONS : LENGTH_OPTIONS, field: 'length', memoField: 'lengthMemo' },
+            { key: 'bangs', title: '앞머리', en: 'BANG', options: male ? MALE_BANGS_OPTIONS : BANGS_OPTIONS, field: 'bangs', memoField: 'bangsMemo' },
+            { key: 'curl', title: '컬 · 질감', en: 'TEXTURE', options: male ? MALE_CURL_OPTIONS : CURL_OPTIONS, field: 'curlTexture', memoField: 'curlTextureMemo' },
             { key: 'color', title: '컬러', en: 'COLOR', options: COLOR_OPTIONS, field: 'color', memoField: 'colorMemo' },
           ] as const).map((g) => {
             const selected = todayDesign[g.field];
