@@ -79,13 +79,15 @@ export function PreparingEditorial({ clientName, onNext, onBack }: Props) {
               {percent}
               <span className="text-[18px] ml-1 font-light">%</span>
             </p>
-            <div className="relative h-px bg-[#E5E5E5] mt-8">
-              <div className="absolute left-0 top-0 h-px bg-[#111111]" style={{ width: `${percent}%` }} />
-            </div>
           </motion.div>
 
+          {/* 진행선 = 3단계 줄의 윗선 (회색 바탕에 검정이 차오름) */}
+          <div className="relative h-px bg-[#E5E5E5] mt-10">
+            <div className="absolute left-0 top-0 h-px bg-[#111111]" style={{ width: `${percent}%` }} />
+          </div>
+
           {/* 3단계 줄 — 1WAY 분석 중 화면과 같은 모양 */}
-          <ul className="grid grid-cols-3 border-t border-[#111111] mt-10">
+          <ul className="grid grid-cols-3">
             {STEPS.map((label, i) => {
               const done = i < step || ready;
               const now = i === step && !done;
