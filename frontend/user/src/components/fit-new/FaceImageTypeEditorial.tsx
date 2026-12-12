@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { motion } from 'motion/react';
 import { NavigationButtons } from '@/components/new/NavigationButtons';
+import { MONO } from '@/components/new/faceAnalysisData';
 import type { FaceImageType } from '@/types';
 import femaleWarmImg from '@/assets/329284aaf7eef2dfe18e02a05fa4e3e1dc8091ef.png';
 import femaleCoolImg from '@/assets/ed209c39c246311dabdb6ca823daf3217eb1a486.png';
@@ -17,7 +18,8 @@ import maleCoolImg from '@/assets/a687d012677038a8898c766546fda97c71da3b3c.png';
 //   선택지 글자, 예시 사진, '다음' 막는 조건은 기존과 똑같다.
 //
 //   1WAY 톤: 작은 영문 라벨 → 큰 한글 제목 → 짧은 선 → 회색 안내문,
-//            왼쪽 열에 큰 번호 + 제목(위 검정 선), 오른쪽에 테두리만 있는 버튼(고르면 검정 테두리),
+//            섹션은 제목이 위(작은 영문 라벨 + 큰 한글 제목), 그 아래 내용 — 1WAY 최신 모양.
+//            첫 섹션 위 검정 선, 테두리만 있는 버튼(고르면 검정 테두리),
 //            검정 띠였던 요약은 옅은 회색 상자로. 아래 '이전 / 다음 →' 버튼(NavigationButtons).
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -56,6 +58,24 @@ const btn = (on: boolean) =>
   (on
     ? 'border-[#111111] text-[#111111] font-semibold'
     : 'border-[#E5E5E5] text-[#888888] hover:border-[#111111] hover:text-[#111111]');
+
+// 섹션 — 제목이 위(1WAY NextDirection 의 Block 과 같은 모양)
+function Block({ title, en, aside, last, children }: {
+  title: string; en: string; aside?: React.ReactNode; last?: boolean; children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : '1px solid #E5E5E5' }}>
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+        <div>
+          <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
+          <h2 style={{ fontSize: 24, fontWeight: 600, color: '#111111', letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
+        </div>
+        {aside && <div className="ml-auto">{aside}</div>}
+      </div>
+      <div style={{ minWidth: 0 }}>{children}</div>
+    </section>
+  );
+}
 
 export function FaceImageTypeEditorial({ data, gender, onChange, onNext, onBack }: Props) {
   // 기존과 같은 조건 — 전체 타입 + 이목구비 5개를 모두 골라야 '다음'
@@ -130,86 +150,81 @@ export function FaceImageTypeEditorial({ data, gender, onChange, onNext, onBack 
           </div>
         </motion.div>
 
-        {/* 01 이목구비 */}
-        <section className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-x-8 gap-y-4 py-7 border-t border-[#111111] last:border-b">
-          <div>
-            <span className="block text-[36px] font-extralight leading-none text-[#111111]">01</span>
-            <h2 className="mt-3 text-[16px] font-semibold text-[#111111]">이목구비</h2>
-          </div>
-          <div className="space-y-3">
-            {/* 열 이름 */}
-            <div className="flex items-center gap-3">
-              <span className="w-14 shrink-0" />
-              <div className="grid grid-cols-3 gap-2 flex-1">
-                {TYPES.map((t) => (
-                  <span key={t} className="text-center text-[11px] tracking-[0.15em] text-[#999999]">
-                    {t}
-                  </span>
-                ))}
-              </div>
-            </div>
-            {FEATURES.map(({ key, label, options }) => (
-              <div key={key} className="flex items-center gap-3">
-                <span className="w-14 shrink-0 text-[13px] text-[#999999]">{label}</span>
+        {/* 섹션들 — 맨 위 검정 선 (1WAY) */}
+        <div style={{ borderTop: '1px solid #111111' }}>
+          {/* 이목구비 */}
+          <Block title="이목구비" en="FACE FEATURES">
+            <div className="space-y-3">
+              {/* 열 이름 */}
+              <div className="flex items-center gap-3">
+                <span className="w-14 shrink-0" />
                 <div className="grid grid-cols-3 gap-2 flex-1">
-                  {options.map((option) => {
-                    const on = data.features[key] === option;
-                    return (
-                      <button
-                        key={option}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() =>
-                          onChange({ ...data, features: { ...data.features, [key]: option } })
-                        }
-                        className={btn(on)}
-                      >
-                        {option}
-                      </button>
-                    );
-                  })}
+                  {TYPES.map((t) => (
+                    <span key={t} className="text-center text-[11px] tracking-[0.15em] text-[#999999]">
+                      {t}
+                    </span>
+                  ))}
                 </div>
               </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 02 전체 이미지 타입 */}
-        <section className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-x-8 gap-y-4 py-7 border-t border-[#111111] border-b">
-          <div>
-            <span className="block text-[36px] font-extralight leading-none text-[#111111]">02</span>
-            <h2 className="mt-3 text-[16px] font-semibold text-[#111111]">전체 이미지 타입</h2>
-          </div>
-          <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-2">
-              {TYPES.map((t) => {
-                const on = data.type.toUpperCase() === t;
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() =>
-                      onChange({ ...data, type: t.toLowerCase() as 'warm' | 'neutral' | 'cool' })
-                    }
-                    className={btn(on) + ' tracking-[0.1em]'}
-                  >
-                    {t}
-                  </button>
-                );
-              })}
+              {FEATURES.map(({ key, label, options }) => (
+                <div key={key} className="flex items-center gap-3">
+                  <span className="w-14 shrink-0 text-[13px] text-[#999999]">{label}</span>
+                  <div className="grid grid-cols-3 gap-2 flex-1">
+                    {options.map((option) => {
+                      const on = data.features[key] === option;
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() =>
+                            onChange({ ...data, features: { ...data.features, [key]: option } })
+                          }
+                          className={btn(on)}
+                        >
+                          {option}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
+          </Block>
 
-            {/* 요약 — 검정 띠 대신 옅은 회색 상자 */}
-            {data.type && (
-              <div className="rounded-lg bg-[#FAFAFA] px-5 py-4 text-[13px] text-[#555555] leading-[170%]">
-                <strong className="font-semibold text-[#111111]">{data.type.toUpperCase()}</strong> 타입은{' '}
-                <strong className="font-semibold text-[#111111]">{interpretationType(data.type, gender)}</strong>{' '}
-                인상을 주며, 이를 기준으로 헤어 디자인을 제안합니다.
+          {/* 전체 이미지 타입 */}
+          <Block title="전체 이미지 타입" en="IMAGE TYPE" last>
+            <div className="space-y-4">
+              <div className="grid grid-cols-3 gap-2">
+                {TYPES.map((t) => {
+                  const on = data.type.toUpperCase() === t;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() =>
+                        onChange({ ...data, type: t.toLowerCase() as 'warm' | 'neutral' | 'cool' })
+                      }
+                      className={btn(on) + ' tracking-[0.1em]'}
+                    >
+                      {t}
+                    </button>
+                  );
+                })}
               </div>
-            )}
-          </div>
-        </section>
+
+              {/* 요약 — 검정 띠 대신 옅은 회색 상자 */}
+              {data.type && (
+                <div className="rounded-lg bg-[#FAFAFA] px-5 py-4 text-[13px] text-[#555555] leading-[170%]">
+                  <strong className="font-semibold text-[#111111]">{data.type.toUpperCase()}</strong> 타입은{' '}
+                  <strong className="font-semibold text-[#111111]">{interpretationType(data.type, gender)}</strong>{' '}
+                  인상을 주며, 이를 기준으로 헤어 디자인을 제안합니다.
+                </div>
+              )}
+            </div>
+          </Block>
+        </div>
 
         <NavigationButtons onBack={onBack} onNext={onNext} nextDisabled={!isValid} />
       </div>
