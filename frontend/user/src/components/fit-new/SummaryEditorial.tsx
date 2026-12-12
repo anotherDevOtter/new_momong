@@ -72,7 +72,7 @@ export function SummaryEditorial({ data, onNext, onBack }: Props) {
           </Block>
         </div>
 
-        <p className="mt-6 text-xs text-[#999999]">*디자이너 내부 확인용입니다</p>
+        <p className="mt-6 text-center text-xs text-[#999999]">*디자이너 내부 확인용입니다</p>
 
         <NavigationButtons onBack={onBack} onNext={onNext} />
       </div>
@@ -104,7 +104,7 @@ function Block({
       className="flex flex-col gap-5"
       style={{ padding: '30px 0', borderBottom: last ? 'none' : '1px solid #E5E5E5' }}
     >
-      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+      <div className="flex flex-wrap items-end justify-center gap-x-3 gap-y-2 text-center">
         <div>
           <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
           <h2 style={{ fontSize: 24, fontWeight: 600, color: '#111111', letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
@@ -133,10 +133,10 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 // 이름 + 고른 키워드 칩 (채우지 않은 테두리). 고른 게 없으면 회색 '—'
 function ChipRow({ label, items }: { label: string; items: string[] }) {
   return (
-    <div className="py-3 border-b border-[#F0F0EE]">
+    <div className="py-3 border-b border-[#F0F0EE] text-center">
       <p className="text-[13px] text-[#999999] mb-2">{label}</p>
       {items.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           {items.map((s) => (
             <span
               key={s}
