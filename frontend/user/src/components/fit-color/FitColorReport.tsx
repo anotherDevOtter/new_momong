@@ -76,7 +76,7 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
           <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.35 }}>
             {name ? `${name} 님의` : ''}
             <br />
-            퍼스널 컬러 리포트
+            FIT COLOR 리포트
           </h1>
           <div className="flex items-center justify-center gap-3" style={{ margin: '20px auto 18px' }}>
             <span style={{ fontFamily: MONO, fontSize: 11, letterSpacing: '0.24em', color: INK }}>FIT COLOR</span>
