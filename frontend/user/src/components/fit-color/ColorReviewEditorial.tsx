@@ -19,7 +19,7 @@ import { MONO } from '@/components/new/faceAnalysisData';
 // FIT 컬러컨설팅 03단계 — 리포트 확인 · 고객에게 보내기 (2026-12-12)
 //
 //   1. 오늘의 기록 — 지점명(필수, designerName 칸에 저장) · 디자이너 노트
-//   2026-12-12 — 진단 칸 이름 TYPE · TONE, 톤이 둘이면 한 줄에 하나씩, 이전 · 새로운 컨설팅은 한 줄에 반씩
+//   2026-12-12 — 진단 칸 이름 TYPE · TONE · METAL, 톤이 둘이면 한 줄에 하나씩, 이전 · 새로운 컨설팅은 한 줄에 반씩
 //   2. 앞 단계 내용 확인 (항목마다 '수정' → 그 단계로)
 //   3. '고객 리포트 미리보기' — 지금 입력한 내용으로 자동 생성된 컬러 리포트(FitColorReport)
 //   4. '완료' 로 저장 → '고객에게 리포트 보내기' (FIT 과 같은 공유 링크 · 비밀번호 · QR · 링크 복사)
@@ -139,7 +139,7 @@ export function ColorReviewEditorial({ data, onChange, saveStatus, onSaveStatusC
               <RowGrid>
                 <Row label="TYPE" value={toneNames(pc).split(' · ').filter(Boolean)} stacked />
                 <Row label="TONE" value={pc ? UNDERTONE_LABEL[pc.undertone] : ''} />
-                <Row label="메탈" value={pc?.metal ? METAL_LABEL[pc.metal] : ''} />
+                <Row label="METAL" value={pc?.metal ? METAL_LABEL[pc.metal] : ''} />
               </RowGrid>
             </Block>
 
