@@ -100,7 +100,7 @@ export function FitNewReport({ data }: { data: ConsultationData }) {
             <h1 style={{ fontSize: name ? 34 : 18, fontWeight: name ? 500 : 300, color: name ? INK : '#AAAAAA', letterSpacing: '-0.01em', lineHeight: 1.2, marginBottom: 12 }}>
               {name || '고객 이름 미입력'}
             </h1>
-            <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#CCCCCA' }}>FIT HAIR REPORT</p>
+            <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#CCCCCA' }}>AFTER NOTE</p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'flex-end', textAlign: 'right' }}>
             <div>
