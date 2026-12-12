@@ -129,12 +129,9 @@ export function ColorDesignEditorial({
                             type="button"
                             onClick={() => togglePick(t.key, h.label)}
                             aria-pressed={on}
-                            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'center' }}
+                            style={{ ...pickedBox(on), padding: '0 0 8px', textAlign: 'center' }}
                           >
-                            <div style={{
-                              position: 'relative', aspectRatio: '1', overflow: 'hidden', background: PAPER, marginBottom: 8,
-                              outline: on ? `2px solid ${INK}` : '2px solid transparent', outlineOffset: -2,
-                            }}>
+                            <div style={{ position: 'relative', aspectRatio: '1', overflow: 'hidden', background: PAPER, marginBottom: 8 }}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={h.src} alt={h.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                               {h.label === t.pick && (
@@ -181,12 +178,9 @@ export function ColorDesignEditorial({
                     type="button"
                     onClick={() => toggleWork(opt)}
                     aria-pressed={on}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'center', alignSelf: 'start' }}
+                    style={{ ...pickedBox(on), padding: '0 0 10px', textAlign: 'center', alignSelf: 'start' }}
                   >
-                    <div style={{
-                      position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10, background: PAPER,
-                      outline: on ? `2px solid ${INK}` : '2px solid transparent', outlineOffset: -2,
-                    }}>
+                    <div style={{ position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10, background: PAPER }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={`/new/style/color-${COLOR_WORK_PHOTO[opt]}.png`} alt={opt} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: on ? 'none' : 'brightness(0.93)' }} />
                       {on && <Check />}
@@ -256,6 +250,14 @@ function Check() {
       <span style={{ color: '#FFFFFF', fontSize: 12, fontWeight: 700 }}>✓</span>
     </div>
   );
+}
+
+/** 사진 카드 선택 — 사진과 이름까지 1px 검정 테두리로 감싼다 */
+function pickedBox(on: boolean): CSSProperties {
+  return {
+    background: 'none', border: 'none', cursor: 'pointer',
+    outline: `1px solid ${on ? INK : 'transparent'}`, outlineOffset: 0,
+  };
 }
 
 function boxStyle(on: boolean): CSSProperties {
