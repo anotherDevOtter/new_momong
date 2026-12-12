@@ -126,12 +126,15 @@ export function PreparingEditorial({ clientName, onNext, onBack }: Props) {
             })}
           </ul>
 
-          <p className="mt-10 text-center text-[13px] text-[#555555] leading-[170%]">
+          <p className="mt-24 text-center text-[13px] text-[#555555] leading-[170%]">
             담당 디자이너가 곧 이어 상담을 도와드립니다.
           </p>
         </div>
 
-        <NavigationButtons onBack={onBack} onNext={onNext} nextLabel={ready ? '상담 시작' : '다음'} />
+        {/* 안내 문구를 버튼 바로 위로 — 버튼 줄 기본 간격(mt-20)을 조금 당긴다 */}
+        <div className="-mt-10">
+          <NavigationButtons onBack={onBack} onNext={onNext} nextLabel={ready ? '상담 시작' : '다음'} />
+        </div>
       </div>
     </div>
   );
