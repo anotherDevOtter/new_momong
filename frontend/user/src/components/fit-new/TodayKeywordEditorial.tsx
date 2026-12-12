@@ -74,7 +74,7 @@ export function TodayKeywordEditorial({ data, gender, onChange, onNext, onBack }
         <div>
           <Question
             no="01"
-            title="얼굴 중 보완을 원하는 부위"
+            title={"얼굴 중\n보완을 원하는 부위"}
             options={FACE_CONCERNS}
             selected={data.faceConcerns}
             onChange={(v) => onChange({ ...data, faceConcerns: v })}
@@ -137,7 +137,7 @@ function Question({ no, title, options, selected, onChange, memo, memoPlaceholde
       {/* 왼쪽 열 — 큰 가는 번호 · 질문 · 고른 개수 (시안 A ①, 잡지 목차처럼) */}
       <div>
         <span className="block text-[36px] font-extralight leading-none tracking-[-0.02em] text-[#111111]">{no}</span>
-        <h2 className="mt-3 text-[16px] font-semibold text-[#111111] tracking-[-0.01em] leading-snug break-keep">{title}</h2>
+        <h2 className="mt-3 text-[16px] font-semibold text-[#111111] tracking-[-0.01em] leading-snug break-keep whitespace-pre-line">{title}</h2>
         <p className="mt-1.5 text-xs text-[#999999]">
           {selected.length > 0 ? `${selected.length}개 선택` : '복수 선택'}
         </p>
