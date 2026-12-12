@@ -92,19 +92,28 @@ export function FitNewReport({ data }: { data: ConsultationData }) {
   return (
     <div className="min-h-screen bg-white" style={{ fontFamily: "'Pretendard Variable','Inter',-apple-system,sans-serif", color: INK }}>
       <div className="max-w-3xl mx-auto px-6 pt-16 pb-20">
-        {/* 표지 머리 — 1WAY 톤 */}
-        <header className="text-center" style={{ paddingBottom: 36, borderBottom: `1px solid ${INK}` }}>
-          <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.3em', color: SUB, marginBottom: 14 }}>FIT HAIR REPORT</p>
-          <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.35 }}>
-            {name ? `${name} 님의` : ''}
-            <br />
-            오늘의 디자인 기록
-          </h1>
-          <div style={{ width: 40, height: 1, background: INK, margin: '18px auto' }} />
-          <p style={{ fontSize: 13, color: BODY }}>
-            {visitDate}
-            {data.designerName ? ` · 담당 디자이너 ${data.designerName}` : ''}
-          </p>
+        {/* 표지 머리 — 1WAY 리포트 1장 맨 위와 같은 모양 (2026-12-13).
+            왼쪽: CLIENT · 큰 이름 · 리포트 이름 / 오른쪽: 날짜 · 디자이너 */}
+        <header className="grid grid-cols-1 sm:grid-cols-[3fr_2fr] gap-8 sm:gap-12" style={{ paddingBottom: 40, borderBottom: `1px solid ${INK}` }}>
+          <div>
+            <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.28em', color: '#AAAAAA', marginBottom: 16 }}>CLIENT</p>
+            <h1 style={{ fontSize: name ? 34 : 18, fontWeight: name ? 500 : 300, color: name ? INK : '#AAAAAA', letterSpacing: '-0.01em', lineHeight: 1.2, marginBottom: 12 }}>
+              {name || '고객 이름 미입력'}
+            </h1>
+            <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#CCCCCA' }}>FIT HAIR REPORT</p>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'flex-end', textAlign: 'right' }}>
+            <div>
+              <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.24em', color: '#AAAAAA', marginBottom: 6 }}>ANALYSIS DATE</p>
+              <p style={{ fontSize: 13, color: '#333333', fontWeight: 300 }}>{visitDate || '—'}</p>
+            </div>
+            {data.designerName && (
+              <div>
+                <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.24em', color: '#AAAAAA', marginBottom: 6 }}>DESIGNER</p>
+                <p style={{ fontSize: 13, color: '#333333', fontWeight: 300 }}>{data.designerName}</p>
+              </div>
+            )}
+          </div>
         </header>
 
         {/* 이미지 타입 · 모발 컨디션 */}
