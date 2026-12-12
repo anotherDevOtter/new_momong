@@ -89,6 +89,14 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
       description: 'FIT 수정본 — 내부 테스트용',
       services: '헤어스타일 제안 통합 · 이미지 타입 표기 · 6개월 관리 플랜',
     },
+    // FIT 컬러컨설팅 (2026-12-12) — FIT 헤어컨설팅(신규) 바로 아래. 흐름은 /fit-color
+    //   2WAY 컬러 분석 화면 → 오늘의 컬러 디자인 · 다음 방향 · 관리 주기 → 자동 컬러 리포트 · 고객에게 보내기
+    {
+      id: 'fit-color',
+      title: 'FIT 컬러컨설팅 (신규)',
+      description: '퍼스널 컬러 진단 기반 컬러컨설팅',
+      services: '오늘의 컬러 디자인 + 다음 컬러 방향 · 6개월 관리 주기 + COLOR REPORT 제공',
+    },
   ];
 
   // 옵션 A/B(퍼스널 컬러·골격)를 고르는 코스. 선택 결과는 `${코스}-${옵션}` 으로 넘어간다
@@ -147,6 +155,7 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
               if (course.id === 'new2') return devCourse && twoWayAvailable;
               if (course.id === 'new3') return devCourse && features.courses['3way'];
               if (course.id === 'fit-new') return devCourse;
+              if (course.id === 'fit-color') return devCourse;
               return true;
             })
             .map((course, index) => (
