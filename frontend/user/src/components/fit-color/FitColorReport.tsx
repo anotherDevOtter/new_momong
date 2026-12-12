@@ -173,7 +173,7 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
             <p style={{ marginTop: 12, fontSize: 13, color: SUB, lineHeight: 1.7 }}>{data.todayDesign.colorMemo}</p>
           )}
           {tones.length > 0 && (
-            <p className="text-center" style={{ marginTop: 28, fontSize: 13, color: BODY, lineHeight: 1.8 }}>
+            <p className="text-left" style={{ marginTop: 28, fontSize: 13, color: BODY, lineHeight: 1.8 }}>
               {name ? `${name}님은 ` : ''}<b style={{ color: INK }}>{toneNames(pc)}</b> 타입이에요.
               <br />
               {picks[0]
