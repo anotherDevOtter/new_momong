@@ -44,9 +44,9 @@ export function CourseSelection({ onNext }: CourseSelectionProps) {
       ? [{ id: 'new3', title: '3WAY 헤어컨설팅', cta: '3WAY로 시작하기', recommended: true, description: '얼굴 정밀 분석 + 퍼스널 컬러 + 골격 이미지 진단', services: '헤어컨설팅 + CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공' }]
       : []),
     ...(twoWayOptions.length > 0
-      ? [{ id: 'new2', title: '2WAY 헤어컨설팅', cta: '2WAY로 시작하기', description: '', services: '헤어컨설팅 + CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공' }]
+      ? [{ id: 'new2', title: '2WAY 헤어컨설팅', cta: '2WAY로 시작하기', description: '', services: '헤어컨설팅 + CUT + 스타일 코칭 + 2WAY HAIR REPORT 제공' }]
       : []),
-    { id: 'new', title: '1WAY 헤어컨설팅', cta: '1WAY로 시작하기', description: '얼굴 정밀 분석 기반 헤어컨설팅', services: 'CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공' },
+    { id: 'new', title: '1WAY 헤어컨설팅', cta: '1WAY로 시작하기', description: '얼굴 정밀 분석 기반 헤어컨설팅', services: 'CUT + 스타일 코칭 + 1WAY HAIR REPORT 제공' },
   ];
 
   // FIT CUT 은 FIT 수정본(/fit-new) 으로 들어간다. FIT COLOR 는 흐름이 생기면 comingSoon 을 뗀다.
