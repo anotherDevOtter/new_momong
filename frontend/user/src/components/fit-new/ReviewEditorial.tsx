@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { Link } from 'lucide-react';
+import { Eye, Link, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { ConsultationData } from '@/types';
 import { saveConsultation, updateConsultation } from '@/utils/api';
@@ -10,6 +10,7 @@ import { describeApiError } from '@/utils/api-error';
 import { useAuth } from '@/contexts/AuthContext';
 import { ShareLinkModal } from '@/components/ShareLinkModal';
 import { SixMonthPlanReport } from '@/components/fit-new/SixMonthPlan';
+import { FitNewReport } from '@/components/fit-new/FitNewReport';
 import { imageTypeLabel, styleRows } from '@/components/fit-new/fitNewData';
 import { btnPrimary, btnSecondary } from '@/components/ui/buttonTone';
 import { MONO } from '@/components/new/faceAnalysisData';
@@ -49,6 +50,8 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
   const { token } = useAuth();
   const [consultationId, setConsultationId] = useState<string | null>(data.id || null);
   const [showShareModal, setShowShareModal] = useState(false);
+  // 보내기 전에 고객이 받을 리포트를 그 자리에서 확인 (저장 · 링크 없이 지금 입력한 내용으로) (2026-12-12)
+  const [showPreview, setShowPreview] = useState(false);
 
   const completed = saveStatus === 'saved';
 
@@ -297,6 +300,10 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
           </p>
 
           <div className="mt-12 flex flex-col gap-3">
+            <button type="button" onClick={() => setShowPreview(true)} className={`${btnSecondary} w-full`}>
+              <Eye size={16} />
+              고객 리포트 미리보기
+            </button>
             {!completed ? (
               <button
                 type="button"
@@ -330,6 +337,27 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
           </div>
         </div>
       </div>
+
+      {showPreview && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-white" role="dialog" aria-modal="true" aria-label="고객 리포트 미리보기">
+          <div className="sticky top-0 z-10 flex items-center justify-between px-6 h-14 bg-white/95 backdrop-blur border-b border-[#E5E5E5]">
+            <div className="flex items-baseline gap-3">
+              <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.22em', color: '#999999' }}>PREVIEW</span>
+              <span className="text-sm font-semibold text-[#111111]">고객 리포트 미리보기</span>
+              <span className="hidden sm:inline text-xs text-[#999999]">고객이 링크로 받는 화면이에요</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPreview(false)}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded border border-[#111111] text-sm font-medium text-[#111111] hover:bg-[#F7F7F7]"
+            >
+              <X size={15} />
+              닫기
+            </button>
+          </div>
+          <FitNewReport data={data} />
+        </div>
+      )}
 
       {showShareModal && consultationId && (
         <ShareLinkModal
