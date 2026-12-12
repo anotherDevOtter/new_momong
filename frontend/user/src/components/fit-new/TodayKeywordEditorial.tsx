@@ -11,7 +11,7 @@ import type { TodayKeyword } from '@/types';
 //   /fit-new 만 이 화면을 쓴다. 담는 값(TodayKeyword)과 선택지는 기존과 같다.
 //
 //   1WAY 톤: 작은 영문 라벨 → 큰 한글 제목 → 짧은 선 → 회색 안내문,
-//            큰 번호 + 질문 머리줄(검정 선), 테두리 없는 한 줄 목록(고르면 진한 글씨 + 검정 점),
+//            왼쪽 열에 큰 번호 + 질문(위 검정 선), 오른쪽에 테두리 없는 한 줄 목록(고르면 진한 글씨 + 검정 점),
 //            아래 '이전 / 다음 →' 버튼(NavigationButtons).
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -71,7 +71,7 @@ export function TodayKeywordEditorial({ data, gender, onChange, onNext, onBack }
           </p>
         </motion.div>
 
-        <div className="space-y-14">
+        <div>
           <Question
             no="01"
             title="얼굴 중 보완을 원하는 부위"
@@ -132,55 +132,58 @@ function Question({ no, title, options, selected, onChange, memo, memoPlaceholde
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.5 }}
+      className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-x-8 gap-y-4 py-7 border-t border-[#111111] last:border-b"
     >
-      {/* 질문 머리줄 — 큰 가는 번호 · 질문 · 고른 개수, 아래 검정 선 (시안 A, 제목을 목록 위로) */}
-      <div className="flex items-end gap-4 pb-4 border-b border-[#111111]">
-        <span className="text-[34px] font-extralight leading-none tracking-[-0.02em] text-[#111111]">{no}</span>
-        <h2 className="text-[17px] font-semibold text-[#111111] tracking-[-0.01em] pb-0.5">{title}</h2>
-        <span className="ml-auto text-xs text-[#999999] pb-1">
+      {/* 왼쪽 열 — 큰 가는 번호 · 질문 · 고른 개수 (시안 A ①, 잡지 목차처럼) */}
+      <div>
+        <span className="block text-[36px] font-extralight leading-none tracking-[-0.02em] text-[#111111]">{no}</span>
+        <h2 className="mt-3 text-[16px] font-semibold text-[#111111] tracking-[-0.01em] leading-snug break-keep">{title}</h2>
+        <p className="mt-1.5 text-xs text-[#999999]">
           {selected.length > 0 ? `${selected.length}개 선택` : '복수 선택'}
-        </span>
+        </p>
       </div>
 
-      {/* 한 줄 목록 — 칸 테두리 없이 가는 밑줄, 오른쪽 동그라미(고르면 검정 점) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
-        {options.map((opt) => {
-          const on = selected.includes(opt);
-          return (
-            <button
-              key={opt}
-              type="button"
-              onClick={() => toggle(opt)}
-              aria-pressed={on}
-              className={
-                'group flex items-center justify-between gap-3 h-[52px] border-b border-[#F0F0EE] text-left text-[15px] tracking-[-0.01em] transition-colors duration-200 ' +
-                (on ? 'text-[#111111] font-semibold' : 'text-[#888888] hover:text-[#111111]')
-              }
-            >
-              <span>{opt.replace(/\//g, ' · ')}</span>
-              <span
-                aria-hidden
+      {/* 오른쪽 — 한 줄 목록: 칸 테두리 없이 가는 밑줄, 오른쪽 동그라미(고르면 검정 점) */}
+      <div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
+          {options.map((opt) => {
+            const on = selected.includes(opt);
+            return (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => toggle(opt)}
+                aria-pressed={on}
                 className={
-                  'relative flex-none w-[18px] h-[18px] rounded-full border transition-colors duration-200 ' +
-                  (on ? 'border-[#111111]' : 'border-[#D5D5D2] group-hover:border-[#111111]')
+                  'group flex items-center justify-between gap-2 h-[48px] border-b border-[#F0F0EE] text-left text-[14px] tracking-[-0.02em] transition-colors duration-200 ' +
+                  (on ? 'text-[#111111] font-semibold' : 'text-[#888888] hover:text-[#111111]')
                 }
               >
-                {on && <span className="absolute inset-[4px] rounded-full bg-[#111111]" />}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                <span>{opt.replace(/\//g, ' · ')}</span>
+                <span
+                  aria-hidden
+                  className={
+                    'relative flex-none w-[18px] h-[18px] rounded-full border transition-colors duration-200 ' +
+                    (on ? 'border-[#111111]' : 'border-[#D5D5D2] group-hover:border-[#111111]')
+                  }
+                >
+                  {on && <span className="absolute inset-[4px] rounded-full bg-[#111111]" />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-      {showMemo && (
-        <textarea
-          className="mt-3 w-full px-4 py-3 rounded-lg border border-[#E5E5E5] text-sm text-[#111111] placeholder:text-[#999999] focus:outline-none focus:border-[#111111] resize-none"
-          placeholder={memoPlaceholder}
-          rows={3}
-          value={memo ?? ''}
-          onChange={(e) => onMemoChange(e.target.value)}
-        />
-      )}
+        {showMemo && (
+          <textarea
+            className="mt-3 w-full px-4 py-3 rounded-lg border border-[#E5E5E5] text-sm text-[#111111] placeholder:text-[#999999] focus:outline-none focus:border-[#111111] resize-none"
+            placeholder={memoPlaceholder}
+            rows={3}
+            value={memo ?? ''}
+            onChange={(e) => onMemoChange(e.target.value)}
+          />
+        )}
+      </div>
     </motion.section>
   );
 }
