@@ -73,7 +73,6 @@ export function TodayKeywordEditorial({ data, gender, onChange, onNext, onBack }
 
         <div>
           <Question
-            no="01"
             title={"얼굴 중\n보완을 원하는 부위"}
             options={FACE_CONCERNS}
             selected={data.faceConcerns}
@@ -84,7 +83,6 @@ export function TodayKeywordEditorial({ data, gender, onChange, onNext, onBack }
             delay={0.1}
           />
           <Question
-            no="02"
             title="요즘 헤어 고민"
             options={HAIR_CONCERNS}
             selected={data.hairConcerns}
@@ -95,7 +93,6 @@ export function TodayKeywordEditorial({ data, gender, onChange, onNext, onBack }
             delay={0.18}
           />
           <Question
-            no="03"
             title="선호 이미지 키워드"
             options={imageKeywords}
             selected={data.imageKeywords}
@@ -111,7 +108,6 @@ export function TodayKeywordEditorial({ data, gender, onChange, onNext, onBack }
 }
 
 interface QuestionProps {
-  no: string;
   title: string;
   options: string[];
   selected: string[];
@@ -122,7 +118,7 @@ interface QuestionProps {
   delay: number;
 }
 
-function Question({ no, title, options, selected, onChange, memo, memoPlaceholder, onMemoChange, delay }: QuestionProps) {
+function Question({ title, options, selected, onChange, memo, memoPlaceholder, onMemoChange, delay }: QuestionProps) {
   const toggle = (opt: string) =>
     onChange(selected.includes(opt) ? selected.filter((s) => s !== opt) : [...selected, opt]);
   const showMemo = onMemoChange && selected.includes('기타');
@@ -134,10 +130,9 @@ function Question({ no, title, options, selected, onChange, memo, memoPlaceholde
       transition={{ delay, duration: 0.5 }}
       className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-x-8 gap-y-4 py-7 border-t border-[#111111] last:border-b"
     >
-      {/* 왼쪽 열 — 큰 가는 번호 · 질문 · 고른 개수 (시안 A ①, 잡지 목차처럼) */}
+      {/* 왼쪽 열 — 질문 · 고른 개수 (번호는 빼기로 함, 2026-12-13) */}
       <div>
-        <span className="block text-[36px] font-extralight leading-none tracking-[-0.02em] text-[#111111]">{no}</span>
-        <h2 className="mt-3 text-[16px] font-semibold text-[#111111] tracking-[-0.01em] leading-snug break-keep whitespace-pre-line">{title}</h2>
+        <h2 className="text-[16px] font-semibold text-[#111111] tracking-[-0.01em] leading-snug break-keep whitespace-pre-line">{title}</h2>
         <p className="mt-1.5 text-xs text-[#999999]">
           {selected.length > 0 ? `${selected.length}개 선택` : '복수 선택'}
         </p>
