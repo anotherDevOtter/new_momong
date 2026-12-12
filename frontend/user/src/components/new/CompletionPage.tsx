@@ -12,7 +12,12 @@ interface CompletionPageProps {
   courseLabel?: string;
   /** 표지 사진 위에 쓰는 고객 이름 */
   customerName?: string;
+  /** 남자 고객이면 리포트 표지와 같은 남자 사진을 쓴다 (안 넘기면 여자 사진) */
+  isMale?: boolean;
 }
+
+const COVER_IMAGE = '/new/report-cover.png';
+const MALE_COVER_IMAGE = '/new/male/report-cover.jpg';
 
 const INK = '#111111';
 const BODY = '#555555';
@@ -33,7 +38,7 @@ const fade = (delay: number) => ({
  * 아래: 왼쪽 표지 사진(원래 비율, 안 잘림) + 오른쪽 목차(장마다 담긴 항목) · 버튼.
  * 목차는 리포트의 CHAPTERS 를 그대로 쓴다 — 리포트와 내용이 갈라지면 안 된다.
  */
-export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, courseLabel = '1WAY', customerName }: CompletionPageProps) {
+export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, courseLabel = '1WAY', customerName, isMale = false }: CompletionPageProps) {
   const today = new Date();
   const dateLabel = `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}`;
 
@@ -65,7 +70,7 @@ export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, c
         <div className="mt-10 grid grid-cols-1 sm:grid-cols-[minmax(0,420px)_1fr] gap-8 sm:gap-11 items-stretch">
           <motion.div {...fade(0.3)} className="relative self-start w-full overflow-hidden rounded-[4px] bg-[#F7F7F7]" style={{ aspectRatio: '806 / 1036' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/new/report-cover.png" alt="" className="absolute inset-0 w-full h-full object-cover" />
+            <img src={isMale ? MALE_COVER_IMAGE : COVER_IMAGE} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: 'center top' }} />
             <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,.6), transparent 55%)' }} />
             <div className="absolute left-[18px] right-[18px] bottom-[18px] text-white">
               <p className="text-[9px] tracking-[0.2em] opacity-80">PERSONAL HAIR REPORT</p>
