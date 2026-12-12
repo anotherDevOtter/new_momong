@@ -41,14 +41,14 @@ const MERGED_STEP = 8;
 // FIT-NEW — 기존 FIT(/fit) 복사본에 원장님 수정 요청을 쌓는 테스트 코스 (2026-10-28).
 //
 //   진입: 3WAY 코스 선택 화면의 'FIT 헤어컨설팅 (신규)' 카드
-//   기존 /fit 은 원장님이 쓰고 있으므로 건드리지 않는다.
+//   기존 /fit 도 이제 여기로 넘어온다 (2026-12-13 교체).
 //
 // 요청 3가지:
 //   1. 모질 상태(7) + 헤어스타일 제안(8) → 한 화면 'FIT 헤어스타일 제안'
 //      (모질 분석 및 컨디션 + 스타일 제안 — new 코스 HairConsulting 의 두 섹션)
 //   2. 결과 페이지 '색조 타입' → '타입', 값은 WARM타입 / COOL타입
 //   3. After Note 에 6개월 관리 플랜 (오늘의 시술 → 자동 주기) — 결과 페이지에 반영
-// 검증이 끝나면 /fit 을 이것으로 교체한다.
+// 검증이 끝나 /fit 을 이것으로 교체했다 (/fit/page.tsx 는 여기로 보내기만 함).
 // ─────────────────────────────────────────────────────────────────────────
 
 export default function FitNewPage() {
@@ -182,7 +182,7 @@ function FitPageInner() {
           />
         );
       case 2:
-        // 1WAY 신규 톤으로 다시 그린 오늘의 키워드 (기존 /fit 도 같은 화면)
+        // 1WAY 신규 톤으로 다시 그린 오늘의 키워드
         return (
           <TodayKeywordEditorial
             data={consultationData.todayKeyword}
