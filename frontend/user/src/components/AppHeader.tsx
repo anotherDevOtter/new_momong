@@ -45,6 +45,14 @@ export function AppHeader() {
 
       <div className="flex items-center gap-2">
         {user && !editing && (
+          <Link
+            href="/customers"
+            className="text-xs text-gray-400 hover:text-gray-700 px-2 py-1 border border-gray-200 rounded hover:border-gray-400 transition-colors"
+          >
+            고객 목록
+          </Link>
+        )}
+        {user && !editing && (
           <button
             type="button"
             onClick={startEdit}

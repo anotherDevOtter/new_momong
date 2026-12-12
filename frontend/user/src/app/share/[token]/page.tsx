@@ -8,6 +8,9 @@ import { PremiumReport as NewPremiumReport } from '@/components/new/PremiumRepor
 // 시안3 구조. 오늘 이후에 만든 기록만 이걸로 그린다 — 아래 주석 참고.
 import { PremiumReport as NewPremiumReportV2 } from '@/components/new/PremiumReportV2';
 import { Lock, Eye, EyeOff } from 'lucide-react';
+import { FitNewReport, isFitNewRecord } from '@/components/fit-new/FitNewReport';
+import { FitColorReport } from '@/components/fit-color/FitColorReport';
+import { isFitColorRecord } from '@/components/fit-color/fitColorData';
 import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { PersonalColorTonePage } from '@/components/personalColor/PersonalColorTonePage';
 
@@ -45,6 +48,10 @@ export default function SharePage() {
     if (three?.faceItemPositions && Object.keys(three.faceItemPositions).length > 0) {
       return <SharedReportView data={consultation} three={three} />;
     }
+    // FIT-NEW 로 저장된 기록은 1WAY 톤 새 리포트 (예전 /fit 기록은 아래 AFTER NOTE 그대로) (2026-12-12)
+    if (isFitNewRecord(consultation)) return <FitNewReport data={consultation} />;
+    // FIT 컬러컨설팅 기록은 자동 컬러 리포트 (2026-12-12)
+    if (isFitColorRecord(consultation)) return <FitColorReport data={consultation} />;
     return <AfterNoteView data={consultation} />;
   }
 

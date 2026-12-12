@@ -50,6 +50,11 @@ function ThreeWayPageInner() {
       router.push(customerId ? `/fit-new?customerId=${customerId}` : '/consulting/start?type=fit-new');
       return;
     }
+    // FIT 컬러컨설팅도 카드만 여기 있고 흐름은 /fit-color (2026-12-12)
+    if (courseId === 'fit-color') {
+      router.push(customerId ? `/fit-color?customerId=${customerId}` : '/consulting/start?type=fit-color');
+      return;
+    }
     if (customerId) {
       // 고객 상세에서 진입한 경우 — 고객 선택 단계 우회, 바로 컨설팅으로
       router.push(`/3way/consulting?course=${courseId}&customerId=${customerId}`);
@@ -59,7 +64,6 @@ function ThreeWayPageInner() {
     }
   };
 
-  const handleCourseBack = () => router.push('/');
-
-  return <CourseSelection onNext={handleCourseNext} onBack={handleCourseBack} />;
+  // 메인(FIT) 화면을 없애고 로그인 후 바로 이 화면으로 온다 (2026-12-12) — 그래서 '이전' 버튼은 없다.
+  return <CourseSelection onNext={handleCourseNext} />;
 }
