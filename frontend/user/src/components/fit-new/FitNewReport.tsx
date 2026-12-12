@@ -24,18 +24,27 @@ const PAPER = '#F7F7F7';
 // 오늘의 디자인 값 → 스타일 사진 (/new/style/<축>-<id>.png, 남자 사진이 있으면 male/*.jpg)
 const PHOTO_ID: Record<string, Record<string, string>> = {
   length: { 숏: 'short', 단발: 'bob', 미디움: 'medium', 롱: 'long' },
-  bangs: { 시스루: 'seethrough', 풀뱅: 'full', 사이드뱅: 'side', 스틱뱅: 'stick', 처피뱅: 'choppy' },
+  bangs: {
+    시스루: 'seethrough', 풀뱅: 'full', 사이드뱅: 'side', 스틱뱅: 'stick', 처피뱅: 'choppy',
+    // 남자 — 1WAY 헤어컨설팅 남자 앞머리 사진
+    가르마: 'part', 내린머리: 'down', 포마드: 'pomade',
+  },
   curl: { 스트레이트: 'straight', C컬: 'ccurl', S컬: 'scurl', CS컬: 'cscurl', 웨이브: 'wave' },
   color: { 톤다운: 'tonedown', 톤업: 'toneup', 뿌리: 'roots', 탈색: 'bleach', '현재 상태 유지': 'keep' },
 };
+// 1WAY 헤어컨설팅과 같은 남자 사진 목록 (/new/style/male/<축>-<id>.jpg)
 const MALE_PHOTOS: Record<string, string[]> = {
   length: ['short', 'medium', 'long'],
+  bangs: ['part', 'down', 'pomade'],
   curl: ['straight', 'ccurl', 'wave'],
 };
 function photoFor(axis: string, label: string, male: boolean): string | null {
   const id = PHOTO_ID[axis]?.[label];
   if (!id) return null;
-  return male && MALE_PHOTOS[axis]?.includes(id) ? `/new/style/male/${axis}-${id}.jpg` : `/new/style/${axis}-${id}.png`;
+  if (male && MALE_PHOTOS[axis]?.includes(id)) return `/new/style/male/${axis}-${id}.jpg`;
+  // 남자 고객에게 여자 얼굴 사진은 보여주지 않는다 (컬러는 머리카락 사진이라 그대로)
+  if (male && axis !== 'color') return null;
+  return `/new/style/${axis}-${id}.png`;
 }
 
 /** 공유 링크에서 FIT-NEW 기록인지 */
