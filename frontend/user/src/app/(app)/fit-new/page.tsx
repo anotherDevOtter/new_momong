@@ -13,7 +13,7 @@ import { FaceImageTypeEditorial } from '@/components/fit-new/FaceImageTypeEditor
 import { HairConsulting } from '@/components/new/HairConsulting';
 import { fromHairConsulting, toHairConsultingInitial } from '@/components/fit-new/fitNewData';
 import { TodayDesignEditorial } from '@/components/fit-new/TodayDesignEditorial';
-import { AfterNoteStep } from '@/components/steps/AfterNoteStep';
+import { AfterNoteEditorial } from '@/components/fit-new/AfterNoteEditorial';
 import { ReviewEditorial } from '@/components/fit-new/ReviewEditorial';
 import { getCustomerById, getConsultationById } from '@/utils/api';
 import type { ConsultationData } from '@/types';
@@ -254,9 +254,9 @@ function FitPageInner() {
           />
         );
       case 10:
+        // FIT 애프터 노트 — 1WAY 신규 톤 화면 (기존 AfterNoteStep 은 /fit 이 그대로 씀)
         return (
-          <AfterNoteStep
-            variant="fit-new"
+          <AfterNoteEditorial
             data={consultationData}
             onChange={setConsultationData}
             onBack={handleBack}
