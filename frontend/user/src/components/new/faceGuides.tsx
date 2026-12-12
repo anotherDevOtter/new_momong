@@ -772,11 +772,11 @@ function IdealFrame({ pts, w, h, ratio, hairY }: { pts: LandmarkPoint[]; w: numb
   const line = (a: P, b: P, key: string, strong?: boolean) => (
     <g key={key}>
       <line x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-        stroke="#000000" strokeOpacity={0.35} strokeWidth={strong ? 3 : 2.6}
-        strokeDasharray="4 4" strokeLinecap="round" {...STROKE} />
+        stroke="#000000" strokeOpacity={0.18} strokeWidth={strong ? 2.4 : 2.1}
+        strokeDasharray="3 4" strokeLinecap="round" {...STROKE} />
       <line x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-        stroke="#FFFFFF" strokeOpacity={strong ? 1 : 0.9} strokeWidth={strong ? 1.6 : 1.3}
-        strokeDasharray="4 4" strokeLinecap="round" {...STROKE} />
+        stroke="#FFFFFF" strokeOpacity={strong ? 0.8 : 0.68} strokeWidth={strong ? 1.3 : 1.05}
+        strokeDasharray="3 4" strokeLinecap="round" {...STROKE} />
     </g>
   );
   const fs = 11 * k;
