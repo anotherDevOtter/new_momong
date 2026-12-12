@@ -408,7 +408,7 @@ export function BodyTypeHeadline({ data }: { data: BodyTypeData }) {
         )}
       </div>
       {/* 체형 사진 — 남자 고객은 남자 3D 모델 */}
-      <div className="justify-self-center sm:justify-self-end" style={{ background: G9, padding: '16px 18px 12px' }}>
+      <div className="justify-self-center sm:justify-self-end" style={{ border: `1px solid ${G7}`, borderRadius: 4, padding: '16px 18px 12px' }}>
         <TypeFrontSide type={data.type} height={240} male={data.male} />
       </div>
     </div>
