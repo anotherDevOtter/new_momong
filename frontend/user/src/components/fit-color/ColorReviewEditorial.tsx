@@ -90,7 +90,7 @@ export function ColorReviewEditorial({ data, onChange, saveStatus, onSaveStatusC
           >
             <p className="text-xs tracking-[0.2em] text-[#777777] uppercase mb-3">Color Report</p>
             <h1 className="font-semibold text-[#111111] tracking-[-0.02em] mb-4" style={{ fontSize: 28, lineHeight: 1.3 }}>
-              컬러 리포트 확인
+              FIT COLOR 리포트 확인
             </h1>
             <div className="w-10 h-px bg-[#111111] mx-auto mb-4" />
             <p className="text-[13px] text-[#555555] leading-[170%]">
