@@ -88,9 +88,9 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
             <Row label="고객명" value={data.clientInfo.name} />
             <Row label="방문일" value={data.visitDate} />
             <label className="block pt-5">
-              <span className="block text-[13px] text-[#999999] mb-2">디자이너</span>
               <input
                 type="text"
+                aria-label="디자이너"
                 value={designerName}
                 onChange={(e) => setDesignerName(e.target.value)}
                 placeholder="이름 입력"
