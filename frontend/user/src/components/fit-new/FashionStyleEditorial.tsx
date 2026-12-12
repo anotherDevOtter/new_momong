@@ -92,7 +92,7 @@ export function FashionStyleEditorial({ data, gender, onChange, onNext, onBack }
                 {/* 이름 — 사진 아래 버튼 모양. 고르면 '다음' 버튼과 같은 검정 테두리(채우지 않음) */}
                 <span
                   className={
-                    'mt-3 flex items-center justify-center h-11 rounded-lg border text-[15px] tracking-[-0.01em] transition-colors duration-200 ' +
+                    'flex items-center justify-center h-11 rounded-lg border text-[15px] tracking-[-0.01em] transition-colors duration-200 ' +
                     (on
                       ? 'border-[#111111] text-[#111111] font-semibold'
                       : 'border-[#E5E5E5] text-[#888888] group-hover:border-[#111111] group-hover:text-[#111111]')
