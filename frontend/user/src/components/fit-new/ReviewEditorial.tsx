@@ -12,6 +12,7 @@ import { ShareLinkModal } from '@/components/ShareLinkModal';
 import { SixMonthPlanReport } from '@/components/fit-new/SixMonthPlan';
 import { imageTypeLabel, styleRows } from '@/components/fit-new/fitNewData';
 import { btnPrimary, btnSecondary } from '@/components/ui/buttonTone';
+import { MONO } from '@/components/new/faceAnalysisData';
 
 // ─────────────────────────────────────────────────────────────────────────
 // FIT-NEW 9단계 '컨설팅 내용 확인' — 1WAY 신규 코스 톤으로 다시 그린 화면 (2026-12-12).
@@ -21,7 +22,8 @@ import { btnPrimary, btnSecondary } from '@/components/ui/buttonTone';
 //   링크 만들기는 ReviewStep 의 'fit-new' 모양과 똑같다.
 //
 //   1WAY 톤: 작은 영문 라벨 → 큰 한글 제목 → 짧은 선 → 회색 안내문,
-//            왼쪽 열에 큰 번호 + 항목 이름 + 작은 '수정', 오른쪽에 테두리 없는 한 줄 목록,
+//            항목마다 작은 영문 라벨 + 큰 한글 제목을 위에 두고 오른쪽 끝에 작은 '수정',
+//            그 아래 테두리 없는 한 줄 목록 (1WAY 최신 Block 모양),
 //            아래 '완료'(검정 테두리) · '새로운 컨설팅 시작'(연회색 테두리) 버튼.
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -38,6 +40,7 @@ interface Props {
 interface Section {
   key: string;
   title: string;
+  en: string;
   step: number;
   body: ReactNode;
 }
@@ -82,11 +85,12 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     nextDirection.colorChange.length > 0 ||
     nextDirection.others.length > 0;
 
-  // 보여줄 항목만 차례로 — 번호는 화면에 나온 순서대로 01, 02 …
+  // 보여줄 항목만 차례로
   const sections: Section[] = [
     {
       key: 'client',
       title: '고객 기본 정보',
+      en: 'CUSTOMER',
       step: 1,
       body: (
         <RowGrid>
@@ -100,6 +104,7 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     {
       key: 'keyword',
       title: '오늘의 키워드',
+      en: 'TODAY KEYWORD',
       step: 2,
       body: (
         <div className="space-y-5">
@@ -112,12 +117,14 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     {
       key: 'fashion',
       title: '패션 스타일',
+      en: 'FASHION STYLE',
       step: 3,
       body: <ChipList label="선택 스타일" values={fashionStyle.selected} />,
     },
     {
       key: 'face',
       title: '페이스 이미지 타입',
+      en: 'FACE IMAGE TYPE',
       step: 6,
       body: (
         <RowGrid>
@@ -133,6 +140,7 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     {
       key: 'hair',
       title: '헤어 컨디션',
+      en: 'HAIR CONDITION',
       step: 7,
       body: (
         <RowGrid>
@@ -147,6 +155,7 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     {
       key: 'style',
       title: '스타일 제안',
+      en: 'STYLE CONSULTING',
       step: 7,
       body: (
         <RowGrid>
@@ -157,6 +166,7 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     {
       key: 'design',
       title: 'TODAY DESIGN',
+      en: 'TODAY DESIGN',
       step: 9,
       body: (
         <div>
@@ -185,6 +195,7 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     sections.push({
       key: 'next',
       title: 'NEXT DIRECTION',
+      en: 'NEXT DIRECTION',
       step: 9,
       body: (
         <ul>
@@ -201,6 +212,7 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     sections.push({
       key: 'six',
       title: '방문 후 6개월 관리 플랜',
+      en: 'CARE CYCLE',
       step: 10,
       body: <SixMonthPlanReport cycle={sixMonth} hideTitle />,
     });
@@ -209,6 +221,7 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
   sections.push({
     key: 'after',
     title: '애프터 노트',
+    en: 'AFTER NOTE',
     step: 10,
     body: (
       <div>
@@ -247,35 +260,34 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
             </p>
           </motion.div>
 
-          <div>
+          {/* 머리 바로 아래 검정 선 — 1WAY 와 같은 모양 */}
+          <div style={{ borderTop: '1px solid #111111' }}>
             {sections.map((s, i) => (
-              <motion.section
+              <motion.div
                 key={s.key}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 + i * 0.05, duration: 0.5 }}
-                className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-x-8 gap-y-4 py-7 border-t border-[#111111] last:border-b"
               >
-                {/* 왼쪽 열 — 큰 가는 번호 · 항목 이름 · 수정 */}
-                <div>
-                  <span className="block text-[36px] font-extralight leading-none tracking-[-0.02em] text-[#111111]">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <h2 className="mt-3 text-[16px] font-semibold text-[#111111] tracking-[-0.01em] leading-snug break-keep">{s.title}</h2>
-                  {!completed && (
-                    <button
-                      type="button"
-                      onClick={() => onGoToStep(s.step)}
-                      className="mt-2 text-xs text-[#999999] underline underline-offset-4 hover:text-[#111111] transition-colors"
-                    >
-                      수정
-                    </button>
-                  )}
-                </div>
-
-                {/* 오른쪽 — 내용 */}
-                <div className="min-w-0">{s.body}</div>
-              </motion.section>
+                <Block
+                  title={s.title}
+                  en={s.en}
+                  last={i === sections.length - 1}
+                  aside={
+                    !completed && (
+                      <button
+                        type="button"
+                        onClick={() => onGoToStep(s.step)}
+                        className="text-xs text-[#999999] underline underline-offset-4 hover:text-[#111111] transition-colors"
+                      >
+                        수정
+                      </button>
+                    )
+                  }
+                >
+                  {s.body}
+                </Block>
+              </motion.div>
             ))}
           </div>
 
@@ -329,6 +341,24 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
         />
       )}
     </>
+  );
+}
+
+// 항목 한 칸 — 작은 영문 라벨 · 큰 한글 제목을 위에, 오른쪽 끝에 '수정', 아래 내용 (1WAY Block 과 같은 모양)
+function Block({ title, en, aside, last, children }: {
+  title: string; en: string; aside?: ReactNode; last?: boolean; children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : '1px solid #E5E5E5' }}>
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+        <div>
+          <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
+          <h2 style={{ fontSize: 24, fontWeight: 600, color: '#111111', letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
+        </div>
+        {aside && <div className="ml-auto">{aside}</div>}
+      </div>
+      <div style={{ minWidth: 0 }}>{children}</div>
+    </section>
   );
 }
 
