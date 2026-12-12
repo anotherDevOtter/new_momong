@@ -11,7 +11,7 @@ import type { TodayKeyword } from '@/types';
 //   /fit-new 만 이 화면을 쓴다. 담는 값(TodayKeyword)과 선택지는 기존과 같다.
 //
 //   1WAY 톤: 작은 영문 라벨 → 큰 한글 제목 → 짧은 선 → 회색 안내문,
-//            번호 붙은 질문 머리줄(검정 선), 모서리 8px 선택 칸(고르면 검정 채움),
+//            번호 붙은 질문 머리줄(검정 선), 모서리 8px 선택 칸(고르면 '다음' 버튼과 같은 검정 테두리),
 //            아래 '이전 / 다음 →' 버튼(NavigationButtons).
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -154,7 +154,7 @@ function Question({ no, title, options, selected, onChange, memo, memoPlaceholde
               className={
                 'min-h-[52px] px-3 py-2 rounded-lg border text-[14px] leading-snug tracking-[-0.01em] transition-colors duration-200 ' +
                 (on
-                  ? 'bg-[#111111] border-[#111111] text-white font-medium'
+                  ? 'bg-transparent border-[#111111] text-[#111111] font-semibold'
                   : 'bg-white border-[#E5E5E5] text-[#555555] hover:border-[#111111] hover:text-[#111111]')
               }
             >
