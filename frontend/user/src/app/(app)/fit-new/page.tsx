@@ -14,7 +14,7 @@ import { HairConsulting } from '@/components/new/HairConsulting';
 import { fromHairConsulting, toHairConsultingInitial } from '@/components/fit-new/fitNewData';
 import { TodayDesignStep } from '@/components/steps/TodayDesignStep';
 import { AfterNoteStep } from '@/components/steps/AfterNoteStep';
-import { ReviewStep } from '@/components/steps/ReviewStep';
+import { ReviewEditorial } from '@/components/fit-new/ReviewEditorial';
 import { getCustomerById, getConsultationById } from '@/utils/api';
 import type { ConsultationData } from '@/types';
 
@@ -259,9 +259,9 @@ function FitPageInner() {
           />
         );
       case 11:
+        // FIT 컨설팅 내용 확인 — 1WAY 신규 톤 화면 (기존 ReviewStep 은 /fit 전용으로 그대로)
         return (
-          <ReviewStep
-            variant="fit-new"
+          <ReviewEditorial
             data={consultationData}
             saveStatus={reviewSaveStatus}
             onSaveStatusChange={setReviewSaveStatus}
