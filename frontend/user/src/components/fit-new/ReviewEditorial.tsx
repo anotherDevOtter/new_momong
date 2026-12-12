@@ -378,12 +378,12 @@ function Block({ title, en, aside, last, children }: {
 }) {
   return (
     <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : '1px solid #E5E5E5' }}>
-      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+      <div className="relative text-center">
         <div>
           <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
           <h2 style={{ fontSize: 24, fontWeight: 600, color: '#111111', letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
         </div>
-        {aside && <div className="ml-auto">{aside}</div>}
+        {aside && <div className="absolute right-0 bottom-0">{aside}</div>}
       </div>
       <div style={{ minWidth: 0 }}>{children}</div>
     </section>
@@ -409,12 +409,12 @@ function Row({ label, value }: { label: string; value?: string | string[] }) {
 function ChipList({ label, values }: { label: string; values: (string | undefined)[] }) {
   const list = values.filter((v): v is string => Boolean(v));
   return (
-    <div>
+    <div className="text-center">
       <p className="mb-2 text-[13px] text-[#999999]">{label}</p>
       {list.length === 0 ? (
         <p className="text-[15px] text-[#BBBBBB]">—</p>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           {list.map((v, i) => (
             <span key={`${v}-${i}`} className="inline-flex items-center h-9 px-3.5 rounded-lg border border-[#E5E5E5] text-[14px] text-[#111111]">
               {v}
@@ -428,6 +428,6 @@ function ChipList({ label, values }: { label: string; values: (string | undefine
 
 function ListLine({ children }: { children: ReactNode }) {
   return (
-    <li className="flex items-center h-[44px] border-b border-[#F0F0EE] text-[15px] text-[#111111]">{children}</li>
+    <li className="flex items-center justify-center h-[44px] border-b border-[#F0F0EE] text-[15px] text-[#111111]">{children}</li>
   );
 }
