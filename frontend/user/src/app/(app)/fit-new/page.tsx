@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ClientInfoStep } from '@/components/steps/ClientInfoStep';
-import { TodayKeywordStep } from '@/components/steps/TodayKeywordStep';
-import { FashionStyleStep } from '@/components/steps/FashionStyleStep';
+import { TodayKeywordEditorial } from '@/components/fit-new/TodayKeywordEditorial';
+import { FashionStyleEditorial } from '@/components/fit-new/FashionStyleEditorial';
 import { PreparingEditorial } from '@/components/fit-new/PreparingEditorial';
 import { SummaryEditorial } from '@/components/fit-new/SummaryEditorial';
 import { FaceImageTypeEditorial } from '@/components/fit-new/FaceImageTypeEditorial';
@@ -182,8 +182,9 @@ function FitPageInner() {
           />
         );
       case 2:
+        // 1WAY 신규 톤으로 다시 그린 오늘의 키워드 (기존 /fit 은 TodayKeywordStep 그대로)
         return (
-          <TodayKeywordStep
+          <TodayKeywordEditorial
             data={consultationData.todayKeyword}
             gender={consultationData.clientInfo.gender as 'female' | 'male'}
             onChange={(data) => setConsultationData({ ...consultationData, todayKeyword: data })}
@@ -192,8 +193,9 @@ function FitPageInner() {
           />
         );
       case 3:
+        // 1WAY 신규 톤으로 다시 그린 패션 키워드 (기존 /fit 은 FashionStyleStep 그대로)
         return (
-          <FashionStyleStep
+          <FashionStyleEditorial
             data={consultationData.fashionStyle}
             gender={consultationData.clientInfo.gender as 'female' | 'male'}
             onChange={(data) => setConsultationData({ ...consultationData, fashionStyle: data })}
