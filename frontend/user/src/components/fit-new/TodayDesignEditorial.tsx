@@ -1,8 +1,10 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState } from 'react';
+import type { ReactNode, CSSProperties } from 'react';
 import { motion } from 'motion/react';
 import { NavigationButtons } from '@/components/new/NavigationButtons';
+import { MONO } from '@/components/new/faceAnalysisData';
 import type { TodayDesign, NextDirection } from '@/types';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -13,9 +15,10 @@ import type { TodayDesign, NextDirection } from '@/types';
 //   선택지, 여러 개 고르기, '필수 4개를 골라야 다음' 규칙은 기존과 같다.
 //
 //   1WAY 톤: 작은 영문 라벨 → 큰 한글 제목 → 짧은 선 → 회색 안내문,
-//            왼쪽 열에 큰 번호 + 항목(위 검정 선), 오른쪽에 한 줄 목록(고르면 진한 글씨 + 검정 점),
-//            각 항목 아래 메모 칸, 자동 문장은 옅은 회색 상자,
-//            NEXT DIRECTION 도 같은 번호 칸으로, 아래 '이전 / 다음 →' 버튼(NavigationButtons).
+//            섹션 제목은 내용 위(작은 영문 + 한글), 내용은 1WAY '다음 방향' 표 모양 —
+//            줄마다 왼쪽 항목(한글 + 영문), 오른쪽 사각 선택 박스, 맨 오른쪽 '+ 메모'.
+//            자동 문장은 옅은 회색 상자, NEXT DIRECTION 도 같은 표(메모 없음),
+//            아래 '이전 / 다음 →' 버튼(NavigationButtons).
 // ─────────────────────────────────────────────────────────────────────────
 
 const LENGTH_OPTIONS = ['숏', '단발', '미디움', '롱'];
@@ -49,7 +52,9 @@ export function TodayDesignEditorial({
   const isValid = todayDesign.length.length > 0 && todayDesign.bangs.length > 0 &&
     todayDesign.curlTexture.length > 0 && todayDesign.color.length > 0;
   const isHighDamage = HIGH_DAMAGE.includes(damageLevel);
-  const nextCount = nextDirection.lengthChange.length + nextDirection.colorChange.length + nextDirection.others.length;
+  // 메모 칸은 한 번에 하나만 연다 (1WAY 다음 방향과 같게)
+  const [openMemo, setOpenMemo] = useState<'length' | 'bangs' | 'curl' | 'color' | null>(null);
+  const toggleMemo = (key: 'length' | 'bangs' | 'curl' | 'color') => setOpenMemo((cur) => (cur === key ? null : key));
 
   return (
     <div className="min-h-screen bg-white">
@@ -74,88 +79,68 @@ export function TodayDesignEditorial({
           </p>
         </motion.div>
 
-        {/* 01–04 오늘 디자인 (필수) */}
-        <div>
-          <Section no="01" title="길이" sub={requiredSub(todayDesign.length.length)} delay={0.1}>
-            <OptionList
-              options={LENGTH_OPTIONS}
-              selected={todayDesign.length}
-              onChange={(v) => onTodayDesignChange({ ...todayDesign, length: v })}
-            />
-            <MemoInput value={todayDesign.lengthMemo} onChange={(m) => onTodayDesignChange({ ...todayDesign, lengthMemo: m })} />
-          </Section>
-          <Section no="02" title="앞머리" sub={requiredSub(todayDesign.bangs.length)} delay={0.16}>
-            <OptionList
-              options={BANGS_OPTIONS}
-              selected={todayDesign.bangs}
-              onChange={(v) => onTodayDesignChange({ ...todayDesign, bangs: v })}
-            />
-            <MemoInput value={todayDesign.bangsMemo} onChange={(m) => onTodayDesignChange({ ...todayDesign, bangsMemo: m })} />
-          </Section>
-          <Section no="03" title="컬 · 질감" sub={requiredSub(todayDesign.curlTexture.length)} delay={0.22}>
-            <OptionList
-              options={CURL_OPTIONS}
-              selected={todayDesign.curlTexture}
-              onChange={(v) => onTodayDesignChange({ ...todayDesign, curlTexture: v })}
-            />
-            <MemoInput value={todayDesign.curlTextureMemo} onChange={(m) => onTodayDesignChange({ ...todayDesign, curlTextureMemo: m })} />
-          </Section>
-          <Section no="04" title="컬러" sub={requiredSub(todayDesign.color.length)} delay={0.28}>
-            <OptionList
-              options={COLOR_OPTIONS}
-              selected={todayDesign.color}
-              onChange={(v) => onTodayDesignChange({ ...todayDesign, color: v })}
-            />
-            <MemoInput value={todayDesign.colorMemo} onChange={(m) => onTodayDesignChange({ ...todayDesign, colorMemo: m })} />
-          </Section>
-        </div>
+        {/* 오늘의 디자인 (필수) — 1WAY '다음 방향' 표 모양: 줄마다 항목 · 선택 박스 · 메모 */}
+        <div style={{ borderTop: `1px solid ${INK}` }}>
+          <Block title="오늘의 디자인" en="TODAY DESIGN" aside={<span className="text-xs text-[#999999]">필수 · 4개 항목</span>}>
+            <div>
+              <DesignRow
+                label="길이" en="LENGTH" options={LENGTH_OPTIONS} selected={todayDesign.length}
+                onChange={(v) => onTodayDesignChange({ ...todayDesign, length: v })}
+                memo={{ value: todayDesign.lengthMemo, onChange: (m) => onTodayDesignChange({ ...todayDesign, lengthMemo: m }) }}
+                memoOpen={openMemo === 'length'} onToggleMemo={() => toggleMemo('length')}
+              />
+              <DesignRow
+                label="앞머리" en="BANG" options={BANGS_OPTIONS} selected={todayDesign.bangs}
+                onChange={(v) => onTodayDesignChange({ ...todayDesign, bangs: v })}
+                memo={{ value: todayDesign.bangsMemo, onChange: (m) => onTodayDesignChange({ ...todayDesign, bangsMemo: m }) }}
+                memoOpen={openMemo === 'bangs'} onToggleMemo={() => toggleMemo('bangs')}
+              />
+              <DesignRow
+                label="컬 · 질감" en="TEXTURE" options={CURL_OPTIONS} selected={todayDesign.curlTexture}
+                onChange={(v) => onTodayDesignChange({ ...todayDesign, curlTexture: v })}
+                memo={{ value: todayDesign.curlTextureMemo, onChange: (m) => onTodayDesignChange({ ...todayDesign, curlTextureMemo: m }) }}
+                memoOpen={openMemo === 'curl'} onToggleMemo={() => toggleMemo('curl')}
+              />
+              <DesignRow
+                label="컬러" en="COLOR" options={COLOR_OPTIONS} selected={todayDesign.color}
+                onChange={(v) => onTodayDesignChange({ ...todayDesign, color: v })}
+                memo={{ value: todayDesign.colorMemo, onChange: (m) => onTodayDesignChange({ ...todayDesign, colorMemo: m }) }}
+                memoOpen={openMemo === 'color'} onToggleMemo={() => toggleMemo('color')}
+              />
+            </div>
 
-        {/* 자동 문장 — 옅은 회색 상자, 핵심 단어만 진하게 */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.34, duration: 0.5 }}
-          className="mt-10 mb-16 rounded-lg bg-[#FAFAFA] px-5 py-4 text-[13px] text-[#555555] leading-[170%]"
-        >
-          <p>
-            오늘 디자인은 <strong className="font-semibold text-[#111111]">{imageType.toUpperCase()}</strong> 인상과
-            현재 얼굴과 모질 컨디션을 기준으로 <strong className="font-semibold text-[#111111]">{clientName}</strong>님께
-            가장 어울리는 방향으로 제안되었습니다.
-          </p>
-          {isHighDamage && (
-            <p className="mt-2">
-              모발 컨디션을 고려해 과한 디자인 요소는 배제하고 회복을 우선한 방향으로 조율했습니다.
-            </p>
-          )}
-        </motion.div>
+            {/* 자동 문장 — 옅은 회색 상자, 핵심 단어만 진하게 */}
+            <div className="mt-6 rounded-lg bg-[#FAFAFA] px-5 py-4 text-[13px] text-[#555555] leading-[170%]">
+              <p>
+                오늘 디자인은 <strong className="font-semibold text-[#111111]">{imageType.toUpperCase()}</strong> 인상과
+                현재 얼굴과 모질 컨디션을 기준으로 <strong className="font-semibold text-[#111111]">{clientName}</strong>님께
+                가장 어울리는 방향으로 제안되었습니다.
+              </p>
+              {isHighDamage && (
+                <p className="mt-2">
+                  모발 컨디션을 고려해 과한 디자인 요소는 배제하고 회복을 우선한 방향으로 조율했습니다.
+                </p>
+              )}
+            </div>
+          </Block>
 
-        {/* 05 NEXT DIRECTION (선택) */}
-        <div>
-          <Section
-            no="05"
-            title={'Next Direction\n다음 디자인 방향'}
-            sub={nextCount > 0 ? `선택 · ${nextCount}개 선택` : '선택 · 복수 선택'}
-            delay={0.4}
-          >
-            <SubLabel first>길이 변화</SubLabel>
-            <OptionList
-              options={NEXT_LENGTH_OPTIONS}
-              selected={nextDirection.lengthChange}
-              onChange={(v) => onNextDirectionChange({ ...nextDirection, lengthChange: v })}
-            />
-            <SubLabel>컬러 변화</SubLabel>
-            <OptionList
-              options={NEXT_COLOR_OPTIONS}
-              selected={nextDirection.colorChange}
-              onChange={(v) => onNextDirectionChange({ ...nextDirection, colorChange: v })}
-            />
-            <SubLabel>그 밖의 방향</SubLabel>
-            <OptionList
-              options={NEXT_OTHER_OPTIONS}
-              selected={nextDirection.others}
-              onChange={(v) => onNextDirectionChange({ ...nextDirection, others: v })}
-            />
-          </Section>
+          {/* 다음 디자인 방향 (선택) — 같은 표 모양, 메모 없음 */}
+          <Block title="다음 디자인 방향" en="NEXT DIRECTION" aside={<span className="text-xs text-[#999999]">선택</span>} last>
+            <div>
+              <DesignRow
+                label="길이 변화" en="LENGTH" options={NEXT_LENGTH_OPTIONS} selected={nextDirection.lengthChange}
+                onChange={(v) => onNextDirectionChange({ ...nextDirection, lengthChange: v })}
+              />
+              <DesignRow
+                label="컬러 변화" en="COLOR" options={NEXT_COLOR_OPTIONS} selected={nextDirection.colorChange}
+                onChange={(v) => onNextDirectionChange({ ...nextDirection, colorChange: v })}
+              />
+              <DesignRow
+                label="그 밖의 방향" en="OTHERS" options={NEXT_OTHER_OPTIONS} selected={nextDirection.others}
+                onChange={(v) => onNextDirectionChange({ ...nextDirection, others: v })}
+              />
+            </div>
+          </Block>
         </div>
 
         <NavigationButtons onBack={onBack} onNext={onNext} nextDisabled={!isValid} />
@@ -164,94 +149,97 @@ export function TodayDesignEditorial({
   );
 }
 
-function requiredSub(count: number) {
-  return count > 0 ? `필수 · ${count}개 선택` : '필수 · 1개 이상 선택';
+// ── 1WAY 다음 방향(NextDirection.tsx) 표와 같은 모양 ─────────────────────────
+const INK = '#111111';
+const SUB = '#777777';
+const MUTE = '#999999';
+const LINE = '#E5E5E5';
+const SOFT = '#F0F0F0';
+const PAPER = '#F7F7F7';
+
+function boxStyle(on: boolean): CSSProperties {
+  return {
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+    height: 34, padding: '0 14px', borderRadius: 4, fontSize: 12.5, fontFamily: 'inherit',
+    border: `1px solid ${on ? INK : LINE}`, background: on ? PAPER : '#FFFFFF',
+    color: on ? INK : SUB, fontWeight: on ? 600 : 400, cursor: 'pointer', transition: 'all 0.15s',
+  };
 }
 
-interface SectionProps {
-  no: string;
-  title: string;
-  sub: string;
-  delay: number;
-  children: ReactNode;
-}
-
-function Section({ no, title, sub, delay, children }: SectionProps) {
+/** 섹션 제목(작은 영문 위 · 한글 아래) 한 줄, 그 아래 내용. */
+function Block({ title, en, aside, last, children }: {
+  title: string; en: string; aside?: ReactNode; last?: boolean; children: ReactNode;
+}) {
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: 0.5 }}
-      className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-x-8 gap-y-4 py-7 border-t border-[#111111] last:border-b"
-    >
-      {/* 왼쪽 열 — 큰 가는 번호 · 항목 · 필수/고른 개수 */}
-      <div>
-        <span className="block text-[36px] font-extralight leading-none tracking-[-0.02em] text-[#111111]">{no}</span>
-        <h2 className="mt-3 text-[16px] font-semibold text-[#111111] tracking-[-0.01em] leading-snug break-keep whitespace-pre-line">{title}</h2>
-        <p className="mt-1.5 text-xs text-[#999999]">{sub}</p>
+    <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : `1px solid ${LINE}` }}>
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+        <div>
+          <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
+          <h2 style={{ fontSize: 24, fontWeight: 600, color: INK, letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
+        </div>
+        {aside && <div className="ml-auto">{aside}</div>}
       </div>
-      <div>{children}</div>
-    </motion.section>
+      <div style={{ minWidth: 0 }}>{children}</div>
+    </section>
   );
 }
 
-function SubLabel({ children, first }: { children: ReactNode; first?: boolean }) {
-  return <p className={'text-xs tracking-[0.05em] text-[#777777] ' + (first ? 'mb-1' : 'mt-6 mb-1')}>{children}</p>;
-}
-
-interface OptionListProps {
+interface DesignRowProps {
+  label: string;
+  en: string;
   options: string[];
   selected: string[];
   onChange: (selected: string[]) => void;
+  memo?: { value: string; onChange: (v: string) => void };
+  memoOpen?: boolean;
+  onToggleMemo?: () => void;
 }
 
-// 한 줄 목록 — 칸 테두리 없이 가는 밑줄, 오른쪽 동그라미(고르면 검정 점). 여러 개 고르기(누르면 넣고/빼기)
-function OptionList({ options, selected, onChange }: OptionListProps) {
+// 표 한 줄 — 왼쪽 항목(한글 + 작은 영문), 오른쪽 선택 박스(여러 개 고르기: 누르면 넣고/빼기), 맨 오른쪽 메모
+function DesignRow({ label, en, options, selected, onChange, memo, memoOpen, onToggleMemo }: DesignRowProps) {
   const toggle = (opt: string) =>
     onChange(selected.includes(opt) ? selected.filter((s) => s !== opt) : [...selected, opt]);
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
-      {options.map((opt) => {
-        const on = selected.includes(opt);
-        return (
-          <button
-            key={opt}
-            type="button"
-            onClick={() => toggle(opt)}
-            aria-pressed={on}
-            className={
-              'group flex items-center justify-between gap-2 h-[48px] border-b border-[#F0F0EE] text-left text-[14px] tracking-[-0.02em] transition-colors duration-200 ' +
-              (on ? 'text-[#111111] font-semibold' : 'text-[#888888] hover:text-[#111111]')
-            }
-          >
-            <span>{opt}</span>
-            <span
-              aria-hidden
-              className={
-                'relative flex-none w-[18px] h-[18px] rounded-full border transition-colors duration-200 ' +
-                (on ? 'border-[#111111]' : 'border-[#BBBBBB] group-hover:border-[#111111]')
-              }
+    <div style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: `1px solid ${SOFT}` }}>
+      <div style={{ width: 84, flexShrink: 0, paddingTop: 4 }}>
+        <p style={{ fontSize: 13, fontWeight: 600, color: INK }}>{label}</p>
+        <p style={{ fontSize: 10, letterSpacing: '0.16em', color: MUTE, marginTop: 2 }}>{en}</p>
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          {options.map((opt) => {
+            const on = selected.includes(opt);
+            return (
+              <button key={opt} type="button" onClick={() => toggle(opt)} aria-pressed={on} style={boxStyle(on)}>
+                {opt}
+              </button>
+            );
+          })}
+          {memo && (
+            <button
+              type="button"
+              onClick={onToggleMemo}
+              style={{ marginLeft: 'auto', fontSize: 12, color: memo.value ? INK : MUTE, background: 'none', border: 'none', cursor: 'pointer', padding: '0 2px' }}
             >
-              {on && <span className="absolute inset-[4px] rounded-full bg-[#111111]" />}
-            </span>
-          </button>
-        );
-      })}
+              {memo.value ? '메모 ✓' : '+ 메모'}
+            </button>
+          )}
+        </div>
+        {memo && (memoOpen ? (
+          <input
+            type="text"
+            autoFocus
+            value={memo.value}
+            onChange={(e) => memo.onChange(e.target.value)}
+            placeholder="세부사항 메모 (디자인 디테일)"
+            aria-label={`${label} 메모`}
+            style={{ marginTop: 8, width: '100%', padding: '8px 10px', fontSize: 13, fontFamily: 'inherit', color: INK, background: '#FFFFFF', border: `1px solid ${LINE}`, borderRadius: 4, outline: 'none' }}
+          />
+        ) : memo.value ? (
+          <p style={{ fontSize: 12, color: SUB, marginTop: 6 }}>{memo.value}</p>
+        ) : null)}
+      </div>
     </div>
-  );
-}
-
-// 세부사항 메모 — 항목마다 한 줄 입력 칸
-function MemoInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return (
-    <input
-      type="text"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder="세부사항 메모 (디자인 디테일)"
-      aria-label="세부사항 메모"
-      className="mt-3 w-full h-11 px-4 rounded-lg border border-[#E5E5E5] text-sm text-[#111111] placeholder:text-[#999999] focus:outline-none focus:border-[#111111]"
-    />
   );
 }
