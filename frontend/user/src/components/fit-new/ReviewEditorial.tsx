@@ -71,24 +71,17 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     }
   };
 
-  const { clientInfo, todayKeyword, fashionStyle, faceImageType, hairCondition, hairStyleProposal, todayDesign, nextDirection, designerName, visitDate, afterNote } = data;
+  const { clientInfo, todayKeyword, fashionStyle, faceImageType, hairCondition, hairStyleProposal, nextDirection } = data;
 
   const toneLabel = imageTypeLabel(faceImageType.type);
   const sixMonth = data.designCycleGuide.cycle;
-
-  const designRows = [
-    { label: '길이', values: todayDesign.length, memo: todayDesign.lengthMemo },
-    { label: '앞머리', values: todayDesign.bangs, memo: todayDesign.bangsMemo },
-    { label: '컬 / 질감', values: todayDesign.curlTexture, memo: todayDesign.curlTextureMemo },
-    { label: '컬러', values: todayDesign.color, memo: todayDesign.colorMemo },
-  ].filter((r) => r.values.length > 0);
 
   const hasNextDirection =
     nextDirection.lengthChange.length > 0 ||
     nextDirection.colorChange.length > 0 ||
     nextDirection.others.length > 0;
 
-  // 보여줄 항목만 차례로
+  // 보여줄 항목만 차례로 (TODAY DESIGN 표 · 애프터 노트는 2026-12-13 확인 화면에서 뺌)
   const sections: Section[] = [
     {
       key: 'client',
@@ -166,32 +159,6 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
         </RowGrid>
       ),
     },
-    {
-      key: 'design',
-      title: 'TODAY DESIGN',
-      en: 'TODAY DESIGN',
-      step: 9,
-      body: (
-        <div>
-          <div className="grid grid-cols-[20%_30%_50%] pb-2 border-b border-[#111111] text-[11px] tracking-[0.15em] text-[#999999]">
-            <span>항목</span>
-            <span>결과</span>
-            <span>메모</span>
-          </div>
-          {designRows.length === 0 ? (
-            <p className="py-3 text-[15px] text-[#BBBBBB] border-b border-[#F0F0EE]">—</p>
-          ) : (
-            designRows.map((row) => (
-              <div key={row.label} className="grid grid-cols-[20%_30%_50%] items-center min-h-[48px] py-2 border-b border-[#F0F0EE]">
-                <span className="text-[13px] text-[#999999]">{row.label}</span>
-                <span className="pr-3 text-[15px] text-[#111111]">{row.values.join(', ')}</span>
-                <span className={'text-[14px] ' + (row.memo ? 'text-[#555555]' : 'text-[#BBBBBB]')}>{row.memo || '-'}</span>
-              </div>
-            ))
-          )}
-        </div>
-      ),
-    },
   ];
 
   if (hasNextDirection) {
@@ -220,24 +187,6 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
       body: <SixMonthPlanReport cycle={sixMonth} hideTitle />,
     });
   }
-
-  sections.push({
-    key: 'after',
-    title: '애프터 노트',
-    en: 'AFTER NOTE',
-    step: 10,
-    body: (
-      <div>
-        <RowGrid>
-          <Row label="디자이너" value={designerName} />
-          <Row label="방문일" value={visitDate} />
-        </RowGrid>
-        {afterNote && (
-          <p className="mt-4 text-[14px] text-[#555555] whitespace-pre-wrap leading-[170%]">{afterNote}</p>
-        )}
-      </div>
-    ),
-  });
 
   return (
     <>
