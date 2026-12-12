@@ -3,7 +3,6 @@
 import { useState, type CSSProperties } from 'react';
 import { motion } from 'motion/react';
 import { NavigationButtons } from '@/components/new/NavigationButtons';
-import { MONO } from '@/components/new/faceAnalysisData';
 import { Block, SixMonthPlanInput, toCycleMonths } from '@/components/fit-new/SixMonthPlan';
 import { tonesOf, toneNames } from '@/components/fit-color/fitColorData';
 import type { DesignCycleGuide, FitColorPick, FitColorResult, NextDirection, SixMonthCycle, TodayDesign } from '@/types';
@@ -134,11 +133,6 @@ export function ColorDesignEditorial({
                             <div style={{ position: 'relative', aspectRatio: '1', overflow: 'hidden', background: PAPER, marginBottom: 8 }}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={h.src} alt={h.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                              {h.label === t.pick && (
-                                <span style={{ position: 'absolute', left: 6, top: 6, fontFamily: MONO, fontSize: 8.5, letterSpacing: '0.16em', background: INK, color: '#FFFFFF', padding: '2px 5px' }}>
-                                  PICK
-                                </span>
-                              )}
                               {on && <Check />}
                             </div>
                             <p style={{ fontSize: 12.5, fontWeight: on ? 600 : 400, color: on ? INK : SUB }}>{h.label}</p>
