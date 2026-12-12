@@ -23,6 +23,20 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
   // 기존 1WAY 를 이 코스로 교체하는 시점에 이 카드와 'new' 코스를 함께 지운다.
   const devCourse = true;
 
+  // 2WAY 카드의 옵션 A/B 설명 — 기능 설정에서 켜진 옵션만 적는다 (꺼진 골격 진단이 설명에 보이지 않게, 2026-12-08)
+  const twoWayOptions = [
+    ...(features.courses['2way-personal']
+      ? [{ label: '옵션 A:', items: ['얼굴 정밀 분석', '퍼스널 컬러'] }]
+      : []),
+    ...(features.courses['2way-skeleton']
+      ? [{ label: '옵션 B:', items: ['얼굴 정밀 분석', '골격 이미지 진단'] }]
+      : []),
+  ];
+
+  // 숨겨 둔 기존 코스 카드 — 신규 카드가 같은 문구로 자리를 대신한다 (2026-12-12).
+  // 다시 보이게 하려면 여기서 빼면 된다.
+  const hiddenCourses = ['3way', '2way', '1way'];
+
   const courses = [
     {
       id: '3way',
@@ -35,15 +49,7 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
     {
       id: '2way',
       title: '2WAY 헤어컨설팅',
-      // 기능 설정에서 켜진 옵션만 카드에 적는다 — 꺼진 골격 진단이 설명에 보이지 않게 (2026-12-08)
-      options: [
-        ...(features.courses['2way-personal']
-          ? [{ label: '옵션 A:', items: ['얼굴 정밀 분석', '퍼스널 컬러'] }]
-          : []),
-        ...(features.courses['2way-skeleton']
-          ? [{ label: '옵션 B:', items: ['얼굴 정밀 분석', '골격 이미지 진단'] }]
-          : []),
-      ],
+      options: twoWayOptions,
       services: '헤어컨설팅 + CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공',
     },
     {
@@ -52,26 +58,28 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
       description: '얼굴 정밀 분석 기반 헤어컨설팅',
       services: 'CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공',
     },
-    // 개발 전용 — 시안 이식본. devCourse 가 false 면 아래 filter 에서 걸러진다.
+    // 신규 코스 카드 — 기존 3WAY·2WAY·1WAY 카드 문구를 그대로 쓰고, 순서도 기존처럼 3→2→1 (2026-12-12).
+    // 기존 카드 3개는 아래 hiddenCourses 로 숨긴다. devCourse 가 false 면 filter 에서 걸러진다.
     {
-      id: 'new',
-      title: '1WAY 헤어컨설팅 (신규)',
-      description: '개편 시안 적용본 — 내부 테스트용',
-      services: '사전인터뷰 통합 · 이목구비/이미지타입 분리 · 헤어컨설팅 통합',
+      id: 'new3',
+      title: '3WAY 헤어컨설팅 (신규)',
+      recommended: true,
+      description: '얼굴 정밀 분석 + 퍼스널 컬러 + 골격 이미지 진단',
+      services: '헤어컨설팅 + CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공',
+      footer: '가장 정밀한 분석 시스템',
     },
     // 2WAY 시안 이식본 — 'new' 흐름 + 진단 1축(퍼스널 컬러 또는 골격). 옵션 A/B 는 기존 2WAY 와 같다.
     {
       id: 'new2',
       title: '2WAY 헤어컨설팅 (신규)',
-      description: '개편 시안 적용본 — 내부 테스트용',
-      services: '1WAY (신규) 흐름 + 퍼스널 컬러 또는 골격 이미지 진단',
+      options: twoWayOptions,
+      services: '헤어컨설팅 + CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공',
     },
-    // 3WAY 시안 이식본 — 'new' 흐름 + 진단 2축(퍼스널 컬러 → 골격). 2WAY(신규) 두 화면을 모두 거친다.
     {
-      id: 'new3',
-      title: '3WAY 헤어컨설팅 (신규)',
-      description: '개편 시안 적용본 — 내부 테스트용',
-      services: '1WAY (신규) 흐름 + 퍼스널 컬러 + 골격 이미지 진단 · 리포트 BODY TYPE 장',
+      id: 'new',
+      title: '1WAY 헤어컨설팅 (신규)',
+      description: '얼굴 정밀 분석 기반 헤어컨설팅',
+      services: 'CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공',
     },
     // 테스트 전용 — FIT 수정본 (2026-10-28). 3WAY 코스가 아니라 /fit-new 로 들어간다.
     // 기존 FIT 을 이것으로 교체하는 시점에 이 카드를 지운다.
@@ -131,6 +139,7 @@ export function CourseSelection({ onNext, onBack }: CourseSelectionProps) {
         <div className="space-y-8 mb-16">
           {courses
             .filter((course) => {
+              if (hiddenCourses.includes(course.id)) return false;
               if (course.id === '3way') return features.courses['3way'];
               if (course.id === '2way') return twoWayAvailable;
               if (course.id === '1way') return features.courses['1way'];
