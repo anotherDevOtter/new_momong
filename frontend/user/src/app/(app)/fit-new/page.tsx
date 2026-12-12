@@ -7,14 +7,14 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ClientInfoStep } from '@/components/steps/ClientInfoStep';
 import { TodayKeywordStep } from '@/components/steps/TodayKeywordStep';
 import { FashionStyleStep } from '@/components/steps/FashionStyleStep';
-import { LoadingStep } from '@/components/steps/LoadingStep';
+import { PreparingEditorial } from '@/components/fit-new/PreparingEditorial';
 import { SummaryEditorial } from '@/components/fit-new/SummaryEditorial';
-import { FaceImageTypeStep } from '@/components/steps/FaceImageTypeStep';
+import { FaceImageTypeEditorial } from '@/components/fit-new/FaceImageTypeEditorial';
 import { HairConsulting } from '@/components/new/HairConsulting';
 import { fromHairConsulting, toHairConsultingInitial } from '@/components/fit-new/fitNewData';
-import { TodayDesignStep } from '@/components/steps/TodayDesignStep';
+import { TodayDesignEditorial } from '@/components/fit-new/TodayDesignEditorial';
 import { AfterNoteStep } from '@/components/steps/AfterNoteStep';
-import { ReviewStep } from '@/components/steps/ReviewStep';
+import { ReviewEditorial } from '@/components/fit-new/ReviewEditorial';
 import { getCustomerById, getConsultationById } from '@/utils/api';
 import type { ConsultationData } from '@/types';
 
@@ -202,8 +202,9 @@ function FitPageInner() {
           />
         );
       case 4:
+        // 1WAY 신규 '분석 중' 화면 톤의 준비 화면 (기존 /fit 은 LoadingStep 그대로)
         return (
-          <LoadingStep
+          <PreparingEditorial
             clientName={consultationData.clientInfo.name}
             onNext={() => setCurrentStep(5)}
             onBack={handleBack}
@@ -213,8 +214,9 @@ function FitPageInner() {
         // 정보 요약 — 1WAY 신규 톤 화면 (기존 /fit 의 DesignSummaryStep 은 그대로)
         return <SummaryEditorial data={consultationData} onNext={handleNext} onBack={handleBack} />;
       case 6:
+        // FIT 얼굴 & 이미지 타입 분석 — 1WAY 신규 톤 화면 (담는 값은 기존 FaceImageTypeStep 과 같음)
         return (
-          <FaceImageTypeStep
+          <FaceImageTypeEditorial
             data={consultationData.faceImageType}
             gender={consultationData.clientInfo.gender as 'female' | 'male'}
             onChange={(data) => setConsultationData({ ...consultationData, faceImageType: data })}
@@ -236,13 +238,15 @@ function FitPageInner() {
           />
         );
       case 9:
+        // FIT TODAY DESIGN 정리 — 1WAY 신규 톤 화면 (담는 값·선택지는 기존 TodayDesignStep 과 같음)
         return (
-          <TodayDesignStep
+          <TodayDesignEditorial
             todayDesign={consultationData.todayDesign}
             nextDirection={consultationData.nextDirection}
             clientName={consultationData.clientInfo.name}
             imageType={consultationData.faceImageType.type}
             damageLevel={consultationData.hairCondition.damageLevel}
+            gender={consultationData.clientInfo.gender}
             onTodayDesignChange={(data) => setConsultationData({ ...consultationData, todayDesign: data })}
             onNextDirectionChange={(data) => setConsultationData({ ...consultationData, nextDirection: data })}
             onNext={handleNext}
@@ -260,9 +264,9 @@ function FitPageInner() {
           />
         );
       case 11:
+        // FIT 컨설팅 내용 확인 — 1WAY 신규 톤 화면 (기존 ReviewStep 은 /fit 전용으로 그대로)
         return (
-          <ReviewStep
-            variant="fit-new"
+          <ReviewEditorial
             data={consultationData}
             saveStatus={reviewSaveStatus}
             onSaveStatusChange={setReviewSaveStatus}
