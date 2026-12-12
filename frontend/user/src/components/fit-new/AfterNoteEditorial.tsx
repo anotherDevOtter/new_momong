@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { NavigationButtons } from '@/components/new/NavigationButtons';
-import { SixMonthPlanInput, toCycleMonths } from '@/components/fit-new/SixMonthPlan';
+import { Block, SixMonthPlanInput, toCycleMonths } from '@/components/fit-new/SixMonthPlan';
 import { imageTypeLabel } from '@/components/fit-new/fitNewData';
 import type { ConsultationData, SixMonthCycle } from '@/types';
 
@@ -15,9 +15,10 @@ import type { ConsultationData, SixMonthCycle } from '@/types';
 //   '완료' 를 누를 수 있는 조건(디자이너 이름 + 메모)은 기존 fit-new 모드와 같다.
 //
 //   1WAY 톤: 작은 영문 라벨 → 큰 한글 제목 → 짧은 선 → 회색 안내문,
-//            왼쪽 열에 큰 번호 + 제목(위 검정 선), 오른쪽에 내용,
-//            01 기본 정보 · 02 오늘의 디자인 · 03 오늘의 시술 · 04 6개월 관리 플랜 · 05 애프터 메모
-//            (03 · 04 는 SixMonthPlanInput 이 같은 줄 모양으로 그린다),
+//            섹션은 제목이 내용 위(작은 영문 라벨 → 굵은 한글 제목, 2026-12-12 1WAY 최신 모양),
+//            첫 섹션 위 검정 선, 섹션 사이 회색 선,
+//            기본 정보 · 오늘의 디자인 · 오늘의 시술 · 6개월 관리 플랜 · 애프터 메모
+//            (오늘의 시술 · 6개월 관리 플랜은 SixMonthPlanInput 이 같은 Block 으로 그린다),
 //            아래 '이전 / 완료 →' 버튼(NavigationButtons).
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -77,9 +78,13 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
           <p className="text-[13px] text-[#555555] leading-[170%]">최종 정보를 입력하고 완료하세요</p>
         </motion.div>
 
-        <div>
-          {/* 01 기본 정보 */}
-          <Section no="01" title="기본 정보" sub="디자이너 이름을 입력해주세요">
+        <div style={{ borderTop: '1px solid #111111' }}>
+          {/* 기본 정보 */}
+          <Block
+            title="기본 정보"
+            en="BASIC INFO"
+            aside={<span className="text-xs text-[#999999]">디자이너 이름을 입력해주세요</span>}
+          >
             <Row label="고객명" value={data.clientInfo.name} />
             <Row label="방문일" value={data.visitDate} />
             <label className="block pt-5">
@@ -92,10 +97,14 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
                 className="w-full h-11 px-4 rounded-lg border border-[#E5E5E5] text-sm text-[#111111] placeholder:text-[#BBBBBB] focus:outline-none focus:border-[#111111] transition-colors"
               />
             </label>
-          </Section>
+          </Block>
 
-          {/* 02 오늘의 디자인 — 앞 단계에서 정한 내용 (읽기 전용) */}
-          <Section no="02" title="오늘의 디자인" sub="앞 단계에서 정한 내용">
+          {/* 오늘의 디자인 — 앞 단계에서 정한 내용 (읽기 전용) */}
+          <Block
+            title="오늘의 디자인"
+            en="TODAY DESIGN"
+            aside={<span className="text-xs text-[#999999]">앞 단계에서 정한 내용</span>}
+          >
             <Row label="이미지 타입" value={imageTypeLabel(data.faceImageType.type)} />
             <Row label="모발 손상도" value={data.hairCondition.damageLevel} />
             {designRows.map((row) => (
@@ -111,17 +120,17 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
                 </ul>
               </div>
             )}
-          </Section>
+          </Block>
 
-          {/* 03 오늘의 시술 · 04 6개월 관리 플랜 */}
+          {/* 오늘의 시술 · 6개월 관리 플랜 */}
           <SixMonthPlanInput
             initial={data.designCycleGuide.cycle}
             gender={data.clientInfo.gender}
             onChange={handleSixMonthChange}
           />
 
-          {/* 05 애프터 메모 */}
-          <Section no="05" title="애프터 메모" sub="AFTER DESIGN MEMO">
+          {/* 애프터 메모 */}
+          <Block title="애프터 메모" en="AFTER DESIGN MEMO" last>
             <textarea
               value={afterNote}
               onChange={(e) => setAfterNote(e.target.value)}
@@ -129,7 +138,7 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
               rows={6}
               className="w-full px-4 py-3 rounded-lg border border-[#E5E5E5] text-sm text-[#111111] placeholder:text-[#BBBBBB] focus:outline-none focus:border-[#111111] transition-colors resize-none leading-[170%]"
             />
-          </Section>
+          </Block>
         </div>
 
         <p className="mt-12 text-[12px] text-center text-[#999999] leading-[170%]">
@@ -145,24 +154,6 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
         />
       </div>
     </div>
-  );
-}
-
-function Section({ no, title, sub, children }: { no: string; title: string; sub?: string; children: React.ReactNode }) {
-  return (
-    <motion.section
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.1, duration: 0.5 }}
-      className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-x-8 gap-y-4 py-7 border-t border-[#111111] last:border-b"
-    >
-      <div>
-        <span className="block text-[36px] font-extralight leading-none tracking-[-0.02em] text-[#111111]">{no}</span>
-        <h2 className="mt-3 text-[16px] font-semibold text-[#111111] tracking-[-0.01em] leading-snug break-keep">{title}</h2>
-        {sub && <p className="mt-1.5 text-xs text-[#999999]">{sub}</p>}
-      </div>
-      <div>{children}</div>
-    </motion.section>
   );
 }
 
