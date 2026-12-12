@@ -931,6 +931,8 @@ function Inner() {
             onShareLink={handleShareLink}
             onGoHome={handleGoHome}
             courseLabel={courseChipLabel}
+            customerName={customerData.name}
+            isMale={customerData.gender === '남자' || customerData.gender === 'male'}
           />
           {shareModalOpen && savedConsultId && (
             <ShareLinkModal
