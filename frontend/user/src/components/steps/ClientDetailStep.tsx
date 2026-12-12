@@ -274,6 +274,9 @@ export const ClientDetailStep = ({ client, onBack, onStartNewConsultation, onSta
                         {record.hairStyleProposal?.flow === 'fit-new' && (
                           <span className="px-2 py-0.5 border border-[#111111] text-[#111111] text-xs">FIT-NEW (테스트)</span>
                         )}
+                        {record.hairStyleProposal?.flow === 'fit-color' && (
+                          <span className="px-2 py-0.5 border border-[#111111] text-[#111111] text-xs">FIT 컬러 (테스트)</span>
+                        )}
                         {record.faceImageType?.type && (
                           <span className="px-2 py-0.5 bg-[#F5F5F5] text-[#555555] text-xs">{record.faceImageType.type.toUpperCase()}</span>
                         )}
@@ -328,6 +331,9 @@ export const ClientDetailStep = ({ client, onBack, onStartNewConsultation, onSta
               <span className="text-xs text-[#999999] font-normal ml-2">담당: {modalConsultation.designerName || '-'}</span>
               {modalConsultation.hairStyleProposal?.flow === 'fit-new' && (
                 <span className="text-xs font-normal ml-2 px-2 py-0.5 border border-[#111111]">FIT-NEW (테스트)</span>
+              )}
+              {modalConsultation.hairStyleProposal?.flow === 'fit-color' && (
+                <span className="text-xs font-normal ml-2 px-2 py-0.5 border border-[#111111]">FIT 컬러 (테스트)</span>
               )}
             </span>
           ) : null

@@ -26,6 +26,8 @@ interface PersonalColorAnalysisProps {
   isMale?: boolean;
   /** 2WAY(신규) 가 넘기던 옵션. 지금 화면은 모든 코스가 같은 12톤 화면이라 쓰지 않는다 */
   showToneTable?: boolean;
+  /** 앞서 고른 값 — 뒤 화면에서 돌아오거나 저장된 상담을 다시 열 때 그 값에서 시작한다 (FIT 컬러컨설팅, 2026-12-12) */
+  initial?: PersonalColorData | null;
 }
 
 type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
@@ -81,11 +83,13 @@ const METAL_SHADOW = 'inset 0 1px 3px rgba(0,0,0,0.15)';
 
 const undertoneOf = (p: number): PersonalColorData['undertone'] => (p < 1 / 3 ? 'warm' : p > 2 / 3 ? 'cool' : 'neutral');
 
-export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false }: PersonalColorAnalysisProps) {
-  const [metal, setMetal] = useState<PersonalColorData['metal']>(null);
-  const [tonePos, setTonePos] = useState(0.5);
-  const [seasons, setSeasons] = useState<SeasonId[]>([]);
-  const [tones, setTones] = useState<string[]>([]);
+export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false, initial }: PersonalColorAnalysisProps) {
+  const [metal, setMetal] = useState<PersonalColorData['metal']>(initial?.metal ?? null);
+  const [tonePos, setTonePos] = useState(initial?.tonePosition ?? 0.5);
+  const [seasons, setSeasons] = useState<SeasonId[]>(() =>
+    [...new Set((initial?.tones ?? []).map(k => TONE_BY_KEY[k]?.season).filter(Boolean))] as SeasonId[],
+  );
+  const [tones, setTones] = useState<string[]>(initial?.tones ?? []);
   // 리포트 미리보기 — 톤을 고르면 그 톤의 리포트 페이지를 바로 띄워 고객에게 설명한다
   const [preview, setPreview] = useState<string | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
