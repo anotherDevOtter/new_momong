@@ -774,10 +774,19 @@ function HairColorSection({ pc }: { pc: ReportPersonalColor }) {
 }
 
 /** 퍼스널 디자인 사진 — 안내 시트에서 한 칸씩 잘라 둔 것 (public/new/design/<축>-<id>.jpg).
- *  남자 고객은 여자 사진을 보이면 안 되므로 글자만 둔다. */
+ *  남자 고객은 헤어컨설팅 화면과 같은 남자 사진(public/new/style/male/<축>-<id>.jpg)을 쓴다.
+ *  남자 사진이 없는 칸은 여자 사진을 보이면 안 되므로 글자만 둔다. */
 const DESIGN_PHOTO_AXES = ['bangs', 'parting', 'length', 'curl'];
+const MALE_DESIGN_PHOTOS: Record<string, string[]> = {
+  bangs: ['part', 'down', 'pomade'],
+  weight: ['heavy', 'medium', 'light'],
+  curl: ['straight', 'ccurl', 'wave'],
+  parting: ['55', '64', '73'],
+  length: ['short', 'medium', 'long'],
+};
 function designPhoto(axis: string, opt: { id: string; male?: boolean }, male: boolean): string | null {
-  if (male || opt.male || !DESIGN_PHOTO_AXES.includes(axis)) return null;
+  if (male) return MALE_DESIGN_PHOTOS[axis]?.includes(opt.id) ? `/new/style/male/${axis}-${opt.id}.jpg` : null;
+  if (opt.male || !DESIGN_PHOTO_AXES.includes(axis)) return null;
   return `/new/design/${axis}-${opt.id}.jpg`;
 }
 
@@ -786,7 +795,7 @@ const mapX = (col: number) => 50 + (col - 1) * 30;
 const mapY = (row: number) => 47.5 + (row - 1) * 24;
 
 function Page02({ session, IMAP, hairStyle, male = false, personalColor = null }: {
-  /** 남자 고객 — 스타일 태그를 남자 문구로, 디자인 사진은 빼고 */
+  /** 남자 고객 — 스타일 태그를 남자 문구로, 디자인 사진은 남자 사진으로 */
   male?: boolean;
   session: CustomerSession;
   /** 고객 성별에 맞는 3×3 표 (imapFor) */
