@@ -12,7 +12,7 @@ import { DesignSummaryStep } from '@/components/steps/DesignSummaryStep';
 import { FaceImageTypeEditorial } from '@/components/fit-new/FaceImageTypeEditorial';
 import { HairConsulting } from '@/components/new/HairConsulting';
 import { fromHairConsulting, toHairConsultingInitial } from '@/components/fit-new/fitNewData';
-import { TodayDesignStep } from '@/components/steps/TodayDesignStep';
+import { TodayDesignEditorial } from '@/components/fit-new/TodayDesignEditorial';
 import { AfterNoteStep } from '@/components/steps/AfterNoteStep';
 import { ReviewEditorial } from '@/components/fit-new/ReviewEditorial';
 import { getCustomerById, getConsultationById } from '@/utils/api';
@@ -237,13 +237,15 @@ function FitPageInner() {
           />
         );
       case 9:
+        // FIT TODAY DESIGN 정리 — 1WAY 신규 톤 화면 (담는 값·선택지는 기존 TodayDesignStep 과 같음)
         return (
-          <TodayDesignStep
+          <TodayDesignEditorial
             todayDesign={consultationData.todayDesign}
             nextDirection={consultationData.nextDirection}
             clientName={consultationData.clientInfo.name}
             imageType={consultationData.faceImageType.type}
             damageLevel={consultationData.hairCondition.damageLevel}
+            gender={consultationData.clientInfo.gender}
             onTodayDesignChange={(data) => setConsultationData({ ...consultationData, todayDesign: data })}
             onNextDirectionChange={(data) => setConsultationData({ ...consultationData, nextDirection: data })}
             onNext={handleNext}
