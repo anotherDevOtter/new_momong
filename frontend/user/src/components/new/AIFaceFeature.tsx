@@ -427,7 +427,8 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
     Cool:    ['#세련된', '#도시적인', '#지적인', '#성숙한'],
     Neutral: ['#자연스러운', '#균형잡힌', '#편안한'],
     Warm:    ['#따뜻한', '#부드러운', '#친근한'],
-    Soft:    ['#온화한', '#부드러운', '#여성적인'],
+    // 남자 고객에게 '#여성적인'이 붙지 않게 (사용자 요청 12/12)
+    Soft:    isMale(gender) ? ['#온화한', '#부드러운', '#섬세한'] : ['#온화한', '#부드러운', '#여성적인'],
     Hard:    ['#강한', '#또렷한', '#입체적인'],
   };
 
