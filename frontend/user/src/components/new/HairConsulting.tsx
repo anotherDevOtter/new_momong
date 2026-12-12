@@ -1374,11 +1374,9 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                         <span key={t} style={{ fontSize: 9, color: isSel ? '#555555' : '#AAAAAA', fontFamily: MONO, letterSpacing: '0.04em', background: '#F2F2F0', border: '1px solid #E6E6E2', padding: '2px 6px' }}>#{t}</span>
                       ))}
                     </div>
-                    {/* Desc */}
-                    <p style={{ fontSize: 10, color: isSel ? '#444444' : '#AAAAAA', lineHeight: 1.65, fontWeight: 300, marginBottom: 10 }}>{opt.desc}</p>
-                    {/* COLOR CODE */}
+                    {/* 설명 문장은 태그와 같은 말이라 뺐다 — 카드 글자 줄이기 (2026-12-13) */}
+                    {/* 컬러 코드 — 'COLOR CODE' 글자 없이 색 점 + 코드만 */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingTop: 8, borderTop: '1px solid #EAEAE6', marginTop: 'auto' }}>
-                      <span style={{ fontSize: 8, letterSpacing: '0.14em', color: '#AAAAAA', fontFamily: MONO }}>COLOR CODE</span>
                       <span style={{ width: 10, height: 10, borderRadius: '50%', background: opt.code, border: '1px solid rgba(0,0,0,0.12)', flexShrink: 0 }} />
                       <span style={{ fontSize: 9, color: '#666666', fontFamily: MONO }}>{opt.code}</span>
                     </div>
