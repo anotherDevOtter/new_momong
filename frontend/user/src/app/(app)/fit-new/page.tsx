@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ClientInfoStep } from '@/components/steps/ClientInfoStep';
 import { TodayKeywordStep } from '@/components/steps/TodayKeywordStep';
-import { FashionStyleStep } from '@/components/steps/FashionStyleStep';
+import { FashionStyleEditorial } from '@/components/fit-new/FashionStyleEditorial';
 import { LoadingStep } from '@/components/steps/LoadingStep';
 import { DesignSummaryStep } from '@/components/steps/DesignSummaryStep';
 import { FaceImageTypeStep } from '@/components/steps/FaceImageTypeStep';
@@ -192,8 +192,9 @@ function FitPageInner() {
           />
         );
       case 3:
+        // 1WAY 신규 톤으로 다시 그린 패션 키워드 (기존 /fit 은 FashionStyleStep 그대로)
         return (
-          <FashionStyleStep
+          <FashionStyleEditorial
             data={consultationData.fashionStyle}
             gender={consultationData.clientInfo.gender as 'female' | 'male'}
             onChange={(data) => setConsultationData({ ...consultationData, fashionStyle: data })}
