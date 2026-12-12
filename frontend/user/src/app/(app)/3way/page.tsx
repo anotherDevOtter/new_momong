@@ -50,6 +50,11 @@ function ThreeWayPageInner() {
       router.push(customerId ? `/fit-new?customerId=${customerId}` : '/consulting/start?type=fit-new');
       return;
     }
+    // FIT 컬러컨설팅도 카드만 여기 있고 흐름은 /fit-color (2026-12-12)
+    if (courseId === 'fit-color') {
+      router.push(customerId ? `/fit-color?customerId=${customerId}` : '/consulting/start?type=fit-color');
+      return;
+    }
     if (customerId) {
       // 고객 상세에서 진입한 경우 — 고객 선택 단계 우회, 바로 컨설팅으로
       router.push(`/3way/consulting?course=${courseId}&customerId=${customerId}`);

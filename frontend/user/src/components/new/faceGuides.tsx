@@ -702,6 +702,113 @@ const CLEAN_LINES: number[][] = [
   [234, 172, 152, 397, 454],
 ];
 
+/**
+ * 크게보기 전용 '이상 비율' 기준선 (2026-12-12).
+ * 이마 시작선 ~ 턱끝을 길이로 삼고, 폭을 길이 ÷ 이상 비율(여 1.4 · 남 1.5)로 세운다.
+ * 그 틀을 가로 3등분(상·중·하안부 1:1:1)해 점선으로 보여준다.
+ */
+export function idealFrame(
+  pts: LandmarkPoint[], w: number, h: number, ratio: number, hairY?: number | null,
+): React.ReactNode {
+  return <IdealFrame pts={pts} w={w} h={h} ratio={ratio} hairY={hairY} />;
+}
+
+/**
+ * 사진 밝기로 이마 시작선(머리카락이 시작되는 줄)을 찾는다. 이미지 픽셀 y 를 돌려준다.
+ * 이마 가운데(10번 점) 줄의 피부 밝기를 기준으로 위로 올라가며, 눈 사이 폭의 평균 밝기가
+ * 피부의 60% 아래로 떨어지는 첫 줄을 헤어라인으로 본다. 앞머리가 이마를 덮었거나
+ * 사진 픽셀을 못 읽으면(다른 서버 사진) null — 그때는 랜드마크 추정값을 쓴다. (2026-12-12)
+ */
+export function detectHairlineY(img: HTMLImageElement, pts: LandmarkPoint[]): number | null {
+  try {
+    const W = img.naturalWidth, H = img.naturalHeight;
+    if (!W || !H) return null;
+    const s = Math.min(1, 400 / W); // 작게 줄여서 읽는다
+    const cw = Math.round(W * s), ch = Math.round(H * s);
+    const cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, cw, ch);
+    const top = pts[IDX.foreheadTop], bridge = pts[IDX.noseBridge];
+    const xa = Math.round(pts[IDX.eyeInnerL].x * cw), xb = Math.round(pts[IDX.eyeInnerR].x * cw);
+    const x0 = Math.min(xa, xb), x1 = Math.max(xa, xb);
+    if (x1 - x0 < 4) return null;
+    const data = ctx.getImageData(x0, 0, x1 - x0, ch).data; // 다른 서버 사진이면 여기서 막힌다
+    const rowLum = (y: number) => {
+      let sum = 0;
+      const n = x1 - x0;
+      for (let i = 0; i < n; i++) {
+        const o = (y * n + i) * 4;
+        sum += 0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2];
+      }
+      return sum / n;
+    };
+    const yStart = Math.round(top.y * ch);
+    const skin = (rowLum(yStart) + rowLum(Math.min(ch - 1, yStart + 2))) / 2;
+    if (skin < 60) return null; // 10번 점부터 이미 어둡다 → 앞머리
+    const span = Math.round((bridge.y - top.y) * ch * 1.6);
+    for (let y = yStart; y >= Math.max(0, yStart - span); y--) {
+      if (rowLum(y) < skin * 0.6) return (y + 1) / s;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function IdealFrame({ pts, w, h, ratio, hairY }: { pts: LandmarkPoint[]; w: number; h: number; ratio: number; hairY?: number | null }) {
+  const k = useK();
+  const L = toPx(pts, IDX.cheekL, w, h), R = toPx(pts, IDX.cheekR, w, h);
+  const chin = toPx(pts, IDX.chin, w, h);
+  // 윗선 = 이마 시작선(헤어라인 추정). 아랫선 = 턱끝. 그 길이를 기준으로
+  // 이상 폭(길이 ÷ ratio)을 얼굴 가운데에 세운다 — 실제 광대 폭과 바로 비교된다. (2026-12-12)
+  const yTop = hairY ?? liftedPoint(pts, IDX.foreheadTop, w, h).y, yBot = chin.y;
+  const cx = (L.x + R.x) / 2;
+  const fw = (yBot - yTop) / ratio;
+  const x1 = cx - fw / 2, x2 = cx + fw / 2;
+  const third = (yBot - yTop) / 3;
+  // 흰 점선 밑에 짙은 그림자 선을 깔아 밝은 피부·흰 배경 위에서도 또렷하게
+  const line = (a: P, b: P, key: string, strong?: boolean) => (
+    <g key={key}>
+      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+        stroke="#000000" strokeOpacity={0.18} strokeWidth={strong ? 2.4 : 2.1}
+        strokeDasharray="3 4" strokeLinecap="round" {...STROKE} />
+      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+        stroke="#FFFFFF" strokeOpacity={strong ? 0.8 : 0.68} strokeWidth={strong ? 1.3 : 1.05}
+        strokeDasharray="3 4" strokeLinecap="round" {...STROKE} />
+    </g>
+  );
+  const fs = 11 * k;
+  // 흰 배경·흰 피부 위에서도 읽히게 글자에 짙은 테두리를 두른다
+  const label = (x: number, y: number, t: string, key: string, anchor: 'start' | 'end' | 'middle' = 'start') => (
+    <text key={key} x={x} y={y} fill="#FFFFFF" fontSize={fs} fontWeight={600}
+      textAnchor={anchor} dominantBaseline="middle"
+      style={{ fontFamily: 'ui-monospace, monospace', letterSpacing: '0.05em', paintOrder: 'stroke', stroke: 'rgba(17,17,17,0.6)', strokeWidth: 3 * k, strokeLinejoin: 'round' }}>
+      {t}
+    </text>
+  );
+  const els: React.ReactNode[] = [];
+  // 바깥 틀 (폭 1 : 길이 ratio)
+  els.push(line({ x: x1, y: yTop }, { x: x2, y: yTop }, 't', true));
+  els.push(line({ x: x1, y: yBot }, { x: x2, y: yBot }, 'b', true));
+  els.push(line({ x: x1, y: yTop }, { x: x1, y: yBot }, 'l', true));
+  els.push(line({ x: x2, y: yTop }, { x: x2, y: yBot }, 'r', true));
+  // 상·중·하안부 1:1:1
+  for (let i = 1; i < 3; i++) els.push(line({ x: x1, y: yTop + third * i }, { x: x2, y: yTop + third * i }, `h${i}`));
+  // 이름표 — 틀 오른쪽 바깥에 상/중/하, 위에 비율
+  const lx = x2 + 6 * k;
+  // 고객 얼굴의 실제 상·중·하 길이 비율 (이마 시작선~눈썹 / 눈썹~코끝 아래 / 코끝 아래~턱끝).
+  // 이상 1:1:1 과 바로 비교되게 셋의 합이 3 이 되도록 맞춰 적는다.
+  const brow = (toPx(pts, 107, w, h).y + toPx(pts, 336, w, h).y) / 2;
+  const nose = toPx(pts, IDX.noseBottom, w, h).y;
+  const segs = [brow - yTop, nose - brow, yBot - nose];
+  const tot = segs.reduce((a, b) => a + b, 0) || 1;
+  segs.forEach((s, i) => els.push(label(lx, yTop + third * (i + 0.5), (s / tot * 3).toFixed(2), `lt${i}`)));
+  els.push(label((x1 + x2) / 2, yTop - 9 * k, `1 : ${ratio}`, 'ratio', 'middle'));
+  return <g>{els}</g>;
+}
+
 export function cleanGuide(pts: LandmarkPoint[], w: number, h: number): React.ReactNode {
   return <CleanMarks pts={pts} w={w} h={h} />;
 }
