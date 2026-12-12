@@ -39,9 +39,11 @@ interface Props {
   alt?: string;
   /** 주면 이상 비율 기준틀(폭 1 : 길이 ratio, 상중하 3등분, 세로 5등분)을 연한 점선으로 깐다 */
   idealRatio?: number | null;
+  /** true 면 그물(점·선)·스캔선 움직임·항목 가이드를 모두 빼고 비율 기준선만 그린다 (크게보기용) */
+  plain?: boolean;
 }
 
-export function LandmarkGuideImage({ imageUrl, points, itemId, maxWidth = 480, alt = '얼굴 분석', idealRatio }: Props) {
+export function LandmarkGuideImage({ imageUrl, points, itemId, maxWidth = 480, alt = '얼굴 분석', idealRatio, plain }: Props) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   // 표시 폭에 비례해 선·노드 크기를 줄인다 (640px = 1)
@@ -68,9 +70,9 @@ export function LandmarkGuideImage({ imageUrl, points, itemId, maxWidth = 480, a
       setSize({ w: el.naturalWidth, h: el.naturalHeight });
     }
   }, [imageUrl]);
-  const guide = points && size && itemId ? guideFor(itemId, points, size.w, size.h) : null;
+  const guide = points && size && itemId && !plain ? guideFor(itemId, points, size.w, size.h) : null;
   // 기본 층: 분석 중 화면과 같은 깔끔한 12점·선 (촘촘한 그물 baseGuide 대신)
-  const base = points && size && itemId ? cleanGuide(points, size.w, size.h) : null;
+  const base = points && size && itemId && !plain ? cleanGuide(points, size.w, size.h) : null;
   const ideal = points && size && idealRatio ? idealFrame(points, size.w, size.h, idealRatio) : null;
 
   return (
