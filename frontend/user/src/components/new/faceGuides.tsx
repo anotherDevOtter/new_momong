@@ -705,7 +705,7 @@ const CLEAN_LINES: number[][] = [
 /**
  * 크게보기 전용 '이상 비율' 기준선 (2026-12-12).
  * 이마 시작선 ~ 턱끝을 길이로 삼고, 폭을 길이 ÷ 이상 비율(여 1.4 · 남 1.5)로 세운다.
- * 그 틀을 가로 3등분(상·중·하안부 1:1:1), 세로 5등분해 점선으로 보여준다.
+ * 그 틀을 가로 3등분(상·중·하안부 1:1:1)해 점선으로 보여준다.
  */
 export function idealFrame(
   pts: LandmarkPoint[], w: number, h: number, ratio: number, hairY?: number | null,
@@ -767,7 +767,7 @@ function IdealFrame({ pts, w, h, ratio, hairY }: { pts: LandmarkPoint[]; w: numb
   const cx = (L.x + R.x) / 2;
   const fw = (yBot - yTop) / ratio;
   const x1 = cx - fw / 2, x2 = cx + fw / 2;
-  const third = (yBot - yTop) / 3, fifth = fw / 5;
+  const third = (yBot - yTop) / 3;
   // 흰 점선 밑에 짙은 그림자 선을 깔아 밝은 피부·흰 배경 위에서도 또렷하게
   const line = (a: P, b: P, key: string, strong?: boolean) => (
     <g key={key}>
@@ -796,8 +796,6 @@ function IdealFrame({ pts, w, h, ratio, hairY }: { pts: LandmarkPoint[]; w: numb
   els.push(line({ x: x2, y: yTop }, { x: x2, y: yBot }, 'r', true));
   // 상·중·하안부 1:1:1
   for (let i = 1; i < 3; i++) els.push(line({ x: x1, y: yTop + third * i }, { x: x2, y: yTop + third * i }, `h${i}`));
-  // 세로 5등분
-  for (let i = 1; i < 5; i++) els.push(line({ x: x1 + fifth * i, y: yTop }, { x: x1 + fifth * i, y: yBot }, `v${i}`));
   // 이름표 — 틀 오른쪽 바깥에 상/중/하, 위에 비율
   const lx = x2 + 6 * k;
   // 고객 얼굴의 실제 상·중·하 길이 비율 (이마 시작선~눈썹 / 눈썹~코끝 아래 / 코끝 아래~턱끝).

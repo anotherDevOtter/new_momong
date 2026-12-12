@@ -37,7 +37,7 @@ interface Props {
   itemId: string | null;
   maxWidth?: number;
   alt?: string;
-  /** 주면 이상 비율 기준틀(폭 1 : 길이 ratio, 상중하 3등분, 세로 5등분)을 연한 점선으로 깐다 */
+  /** 주면 이상 비율 기준틀(폭 1 : 길이 ratio, 상중하 3등분)을 연한 점선으로 깐다 */
   idealRatio?: number | null;
   /** true 면 그물(점·선)·스캔선 움직임·항목 가이드를 모두 빼고 비율 기준선만 그린다 (크게보기용) */
   plain?: boolean;
