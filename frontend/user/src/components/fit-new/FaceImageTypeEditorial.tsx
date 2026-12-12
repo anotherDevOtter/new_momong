@@ -65,7 +65,7 @@ function Block({ title, en, aside, last, children }: {
 }) {
   return (
     <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : '1px solid #E5E5E5' }}>
-      <div className="flex flex-wrap items-end justify-center gap-x-3 gap-y-2 text-center">
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <div>
           <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
           <h2 style={{ fontSize: 24, fontWeight: 600, color: '#111111', letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
@@ -216,7 +216,7 @@ export function FaceImageTypeEditorial({ data, gender, onChange, onNext, onBack 
 
               {/* 요약 — 검정 띠 대신 옅은 회색 상자 */}
               {data.type && (
-                <div className="rounded-lg bg-[#FAFAFA] px-5 py-4 text-center text-[13px] text-[#555555] leading-[170%]">
+                <div className="rounded-lg bg-[#FAFAFA] px-5 py-4 text-[13px] text-[#555555] leading-[170%]">
                   <strong className="font-semibold text-[#111111]">{data.type.toUpperCase()}</strong> 타입은{' '}
                   <strong className="font-semibold text-[#111111]">{interpretationType(data.type, gender)}</strong>{' '}
                   인상을 주며, 이를 기준으로 헤어 디자인을 제안합니다.
