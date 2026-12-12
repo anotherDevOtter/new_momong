@@ -800,7 +800,13 @@ function IdealFrame({ pts, w, h, ratio, hairY }: { pts: LandmarkPoint[]; w: numb
   for (let i = 1; i < 5; i++) els.push(line({ x: x1 + fifth * i, y: yTop }, { x: x1 + fifth * i, y: yBot }, `v${i}`));
   // 이름표 — 틀 오른쪽 바깥에 상/중/하, 위에 비율
   const lx = x2 + 6 * k;
-  ['상', '중', '하'].forEach((t, i) => els.push(label(lx, yTop + third * (i + 0.5), t, `lt${i}`)));
+  // 고객 얼굴의 실제 상·중·하 길이 비율 (이마 시작선~눈썹 / 눈썹~코끝 아래 / 코끝 아래~턱끝).
+  // 이상 1:1:1 과 바로 비교되게 셋의 합이 3 이 되도록 맞춰 적는다.
+  const brow = (toPx(pts, 107, w, h).y + toPx(pts, 336, w, h).y) / 2;
+  const nose = toPx(pts, IDX.noseBottom, w, h).y;
+  const segs = [brow - yTop, nose - brow, yBot - nose];
+  const tot = segs.reduce((a, b) => a + b, 0) || 1;
+  segs.forEach((s, i) => els.push(label(lx, yTop + third * (i + 0.5), (s / tot * 3).toFixed(2), `lt${i}`)));
   els.push(label((x1 + x2) / 2, yTop - 9 * k, `1 : ${ratio}`, 'ratio', 'middle'));
   return <g>{els}</g>;
 }
