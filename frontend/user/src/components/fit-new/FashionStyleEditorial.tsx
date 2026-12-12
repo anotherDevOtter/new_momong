@@ -79,11 +79,13 @@ export function FashionStyleEditorial({ data, gender, onChange, onNext, onBack }
                 transition={{ delay: 0.08 + i * 0.04, duration: 0.5 }}
                 className="group text-left"
               >
-                {/* 사진 — 고르면 가는 검정 테두리. 안 고르면 테두리 자리만 비워 둬 줄이 흔들리지 않게 */}
+                {/* 사진 — 고르면 가는 검정 테두리(아래 이름 칸과 한 상자로 이어지게 아래 줄은 비움). 안 고르면 테두리 자리만 비워 둬 줄이 흔들리지 않게 */}
                 <div
                   className={
                     'p-1 rounded-lg border transition-colors duration-200 ' +
-                    (on ? 'border-[#111111]' : 'border-transparent group-hover:border-[#E5E5E5]')
+                    (on
+                      ? 'border-[#111111] border-b-transparent rounded-b-none'
+                      : 'border-transparent group-hover:border-[#E5E5E5]')
                   }
                 >
                   <StylePhotos title={style} images={styles[style]} />
@@ -94,7 +96,7 @@ export function FashionStyleEditorial({ data, gender, onChange, onNext, onBack }
                   className={
                     'flex items-center justify-center h-11 rounded-lg border text-[15px] tracking-[-0.01em] transition-colors duration-200 ' +
                     (on
-                      ? 'border-[#111111] text-[#111111] font-semibold'
+                      ? 'border-[#111111] border-t-transparent rounded-t-none text-[#111111] font-semibold'
                       : 'border-[#E5E5E5] text-[#888888] group-hover:border-[#111111] group-hover:text-[#111111]')
                   }
                 >
