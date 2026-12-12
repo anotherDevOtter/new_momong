@@ -11,7 +11,7 @@ import type { FashionStyle } from '@/types';
 //   기존 FashionStyleStep · FitFashionStyleCard 는 /fit 이 그대로 쓰므로 건드리지 않고,
 //   /fit-new 만 이 화면을 쓴다. 담는 값(FashionStyle.selected)과 사진은 기존과 같다.
 //
-//   사진 아래 이름은 가운데 정렬: 번호 위 · 동그라미(고르면 검정 점) + 이름 아래,
+//   사진 아래 이름은 버튼 모양(가운데 정렬, 고르면 검정 테두리),
 //   고른 사진은 가는 검정 테두리. 검정 네모 체크는 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -89,30 +89,17 @@ export function FashionStyleEditorial({ data, gender, onChange, onNext, onBack }
                   <StylePhotos title={style} images={styles[style]} />
                 </div>
 
-                {/* 이름 — 가운데 정렬. 1WAY 촬영 화면 아래 '01 / 정면' 처럼 번호 위 · 이름 아래,
-                    이름 앞 동그라미(고르면 검정 점)는 오늘의 키워드 목록과 같은 표시 */}
-                <div className="flex flex-col items-center pt-3 pb-1 text-center">
-                  <span className="text-[11px] tracking-[0.15em] text-[#AAAAAA]">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="mt-1.5 inline-flex items-center gap-2">
-                    <span
-                      aria-hidden
-                      className={
-                        'relative flex-none w-[16px] h-[16px] rounded-full border transition-colors duration-200 ' +
-                        (on ? 'border-[#111111]' : 'border-[#D5D5D2] group-hover:border-[#111111]')
-                      }
-                    >
-                      {on && <span className="absolute inset-[3.5px] rounded-full bg-[#111111]" />}
-                    </span>
-                    <span
-                      className={
-                        'text-[15px] tracking-[-0.01em] transition-colors duration-200 ' +
-                        (on ? 'text-[#111111] font-semibold' : 'text-[#888888] group-hover:text-[#111111]')
-                      }
-                    >
-                      {style}
-                    </span>
-                  </span>
-                </div>
+                {/* 이름 — 사진 아래 버튼 모양. 고르면 '다음' 버튼과 같은 검정 테두리(채우지 않음) */}
+                <span
+                  className={
+                    'mt-3 flex items-center justify-center h-11 rounded-lg border text-[15px] tracking-[-0.01em] transition-colors duration-200 ' +
+                    (on
+                      ? 'border-[#111111] text-[#111111] font-semibold'
+                      : 'border-[#E5E5E5] text-[#888888] group-hover:border-[#111111] group-hover:text-[#111111]')
+                  }
+                >
+                  {style}
+                </span>
               </motion.button>
             );
           })}
