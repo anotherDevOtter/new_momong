@@ -16,7 +16,10 @@ interface CourseItem {
   title: string;
   /** 버튼 글자 — '3WAY로 시작하기' 처럼 받침에 맞춰 조사를 붙인다 */
   cta: string;
+  /** COMPOSITION — 무엇을 진단하는지 */
   description: string;
+  /** SERVICES — 받는 서비스 (없으면 칸을 그리지 않는다) */
+  services?: string;
   recommended?: boolean;
   /** 아직 흐름이 없는 코스 — 보이기만 하고 고를 수 없다 */
   comingSoon?: boolean;
@@ -30,19 +33,20 @@ interface CourseItem {
 export function CourseSelection({ onNext }: CourseSelectionProps) {
   const { features } = useFeatures();
 
-  const twoWayOptions: { id: TwoWayOption; label: string }[] = [
-    ...(features.courses['2way-personal'] ? [{ id: 'personal' as const, label: 'A · 퍼스널 컬러' }] : []),
-    ...(features.courses['2way-skeleton'] ? [{ id: 'skeleton' as const, label: 'B · 골격 이미지' }] : []),
+  // 2WAY 옵션 — 기능 설정에서 켜진 것만 (꺼진 골격 진단이 보이지 않게, 2026-12-08)
+  const twoWayOptions: { id: TwoWayOption; label: string; items: string }[] = [
+    ...(features.courses['2way-personal'] ? [{ id: 'personal' as const, label: '옵션 A', items: '얼굴 정밀 분석 + 퍼스널 컬러' }] : []),
+    ...(features.courses['2way-skeleton'] ? [{ id: 'skeleton' as const, label: '옵션 B', items: '얼굴 정밀 분석 + 골격 이미지 진단' }] : []),
   ];
 
   const threeWayCourses: CourseItem[] = [
     ...(features.courses['3way']
-      ? [{ id: 'new3', title: '3WAY 헤어컨설팅', cta: '3WAY로 시작하기', recommended: true, description: '얼굴 정밀 분석 + 퍼스널 컬러 + 골격 이미지' }]
+      ? [{ id: 'new3', title: '3WAY 헤어컨설팅', cta: '3WAY로 시작하기', recommended: true, description: '얼굴 정밀 분석 + 퍼스널 컬러 + 골격 이미지 진단', services: '헤어컨설팅 + CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공' }]
       : []),
     ...(twoWayOptions.length > 0
-      ? [{ id: 'new2', title: '2WAY 헤어컨설팅', cta: '2WAY로 시작하기', description: '얼굴 정밀 분석 + 하나 선택' }]
+      ? [{ id: 'new2', title: '2WAY 헤어컨설팅', cta: '2WAY로 시작하기', description: '', services: '헤어컨설팅 + CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공' }]
       : []),
-    { id: 'new', title: '1WAY 헤어컨설팅', cta: '1WAY로 시작하기', description: '얼굴 정밀 분석 기반 헤어컨설팅' },
+    { id: 'new', title: '1WAY 헤어컨설팅', cta: '1WAY로 시작하기', description: '얼굴 정밀 분석 기반 헤어컨설팅', services: 'CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공' },
   ];
 
   // FIT CUT 은 FIT 수정본(/fit-new) 으로 들어간다. FIT COLOR 는 흐름이 생기면 comingSoon 을 뗀다.
@@ -82,6 +86,8 @@ export function CourseSelection({ onNext }: CourseSelectionProps) {
     if (!selected || !nextEnabled) return;
     onNext(selected.id === 'new2' ? `new2-${twoWayOption}` : selected.id);
   };
+
+  const labelCls = 'mt-4 text-[10px] tracking-[0.15em] font-medium text-[#AAAAAA]';
 
   const ctaLabel = !selected
     ? '코스를 선택해주세요'
@@ -152,13 +158,10 @@ export function CourseSelection({ onNext }: CourseSelectionProps) {
                     <span className="px-1.5 py-0.5 border border-[#E5E5E5] text-[#999999] text-[10px] tracking-[0.05em]">준비 중</span>
                   )}
                 </div>
-                <p className={`mt-1.5 text-[13px] leading-[1.5] ${course.comingSoon ? 'text-[#CCCCCC]' : 'text-[#777777]'}`}>
-                  {course.description}
-                </p>
-
-                {/* 2WAY 진단 조합 — 박스를 고르면 누를 수 있다 */}
-                {course.id === 'new2' && (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
+                {/* COMPOSITION — 2WAY 는 옵션 A/B 를 줄마다 고른다 */}
+                <p className={labelCls}>COMPOSITION</p>
+                {course.id === 'new2' ? (
+                  <div className="mt-2 space-y-1.5">
                     {twoWayOptions.map((opt) => {
                       const on = isSelected && twoWayOption === opt.id;
                       return (
@@ -170,17 +173,29 @@ export function CourseSelection({ onNext }: CourseSelectionProps) {
                             setSelectedCourse('new2');
                             setTwoWayOption(opt.id);
                           }}
-                          className={`rounded-md border px-2.5 py-1.5 text-[12px] transition-colors ${
-                            on
-                              ? 'border-[#111111] bg-[#111111] text-white'
-                              : 'border-[#E5E5E5] text-[#777777] hover:border-[#111111] hover:text-[#111111]'
+                          className={`w-full flex items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors ${
+                            on ? 'border-[#111111]' : 'border-[#E5E5E5] hover:border-[#111111]'
                           }`}
                         >
-                          {opt.label}
+                          <span className={`w-3.5 h-3.5 rounded-full flex-none border-[1.5px] ${on ? 'border-[4px] border-[#111111]' : 'border-[#CCCCCC]'}`} />
+                          <span className="text-[12px] text-[#777777] w-11 flex-none">{opt.label}</span>
+                          <span className="text-[13.5px] font-medium text-[#111111]">{opt.items}</span>
                         </button>
                       );
                     })}
                   </div>
+                ) : (
+                  <p className={`mt-1.5 text-[13.5px] font-medium leading-[1.6] ${course.comingSoon ? 'text-[#CCCCCC]' : 'text-[#111111]'}`}>
+                    {course.description}
+                  </p>
+                )}
+
+                {/* SERVICES */}
+                {course.services && (
+                  <>
+                    <p className={`${labelCls} mt-4`}>SERVICES</p>
+                    <p className="mt-1.5 text-[13px] leading-[1.6] text-[#777777]">{course.services}</p>
+                  </>
                 )}
 
                 {/* 체크 표시 */}
