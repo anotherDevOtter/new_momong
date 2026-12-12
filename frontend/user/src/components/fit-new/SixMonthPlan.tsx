@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { MONO } from '@/components/new/faceAnalysisData';
 import {
   SERVICES, SERVICE_ORDER, SERVICE_DETAILS, SERVICE_KO, serviceDetailsFor,
   computeNextCare, computeNextDesign, computeCycleEvents, weekToMonthHint,
@@ -18,9 +17,12 @@ import type { CycleMonth, SixMonthCycle } from '@/types';
 // 계산은 new 코스 NextDirection 것을 그대로 쓴다 — 주기 규칙이 두 군데로 갈라지지 않게.
 // 화면 모양도 NextDirection 의 TODAY SERVICE · 6 MONTH DESIGN CYCLE 섹션,
 // 리포트 모양은 PremiumReportV2 의 같은 장을 옮겼다.
+//
+// 2026-12-12 — 1WAY 신규 톤으로 모양만 바꿈: 금색을 빼고 검정(#111) + 굵은 글씨로 강조,
+//   칸은 테두리만(고르면 검정 테두리), 여성/남성은 밑줄 탭, 주기는 가는 회색 선.
+//   입력 화면은 AfterNoteEditorial 의 번호 줄(03 오늘의 시술 · 04 6개월 관리 플랜)과 같은 모양으로 그린다.
+//   계산(toCycleMonths 포함)과 내보내는 이름 · props 는 그대로.
 // ─────────────────────────────────────────────────────────────────────────
-
-const GOLD = '#B8963C';
 
 /**
  * 자동 주기 → 기존 FIT 의 월별 로드맵(selectedMonths) 꼴.
@@ -38,20 +40,28 @@ export function toCycleMonths(events: SixMonthCycle['cycleEvents']): CycleMonth[
   return [...byMonth.values()];
 }
 
-const SectionHeader = ({ label, title, sub, right }: { label: string; title: string; sub?: string; right?: React.ReactNode }) => (
-  <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
-    <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 20 }}>{label}</p>
-    <div className="flex items-end justify-between gap-4">
-      <div>
-        <h2 style={{ fontSize: 27, fontWeight: 300, color: '#111111', letterSpacing: '-0.01em', lineHeight: 1.1 }}>{title}</h2>
-        {sub && <p style={{ fontSize: 12, color: '#AAAAAA', marginTop: 4, fontWeight: 300 }}>{sub}</p>}
-      </div>
-      {right}
+/** AfterNoteEditorial 과 같은 번호 줄 — 왼쪽 큰 번호 · 제목, 위 검정 선 */
+const PlanSection = ({ no, title, sub, children }: { no: string; title: string; sub?: string; children: React.ReactNode }) => (
+  <motion.section
+    initial={{ opacity: 0, y: 12 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ delay: 0.1, duration: 0.5 }}
+    className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-x-8 gap-y-4 py-7 border-t border-[#111111] last:border-b"
+  >
+    <div>
+      <span className="block text-[36px] font-extralight leading-none tracking-[-0.02em] text-[#111111]">{no}</span>
+      <h2 className="mt-3 text-[16px] font-semibold text-[#111111] tracking-[-0.01em] leading-snug break-keep">{title}</h2>
+      {sub && <p className="mt-1.5 text-xs text-[#999999] break-keep">{sub}</p>}
     </div>
-  </div>
+    <div className="min-w-0">{children}</div>
+  </motion.section>
 );
 
-// ── 입력 — After Note 안에 들어간다 ─────────────────────────────────────
+const tileClass = (on: boolean) =>
+  'rounded-lg border transition-colors duration-200 ' +
+  (on ? 'border-[#111111] text-[#111111] font-semibold' : 'border-[#E5E5E5] text-[#888888] hover:border-[#BBBBBB]');
+
+// ── 입력 — After Note 안에 들어간다 (03 오늘의 시술 · 04 6개월 관리 플랜) ──
 
 interface SixMonthPlanInputProps {
   initial?: SixMonthCycle | null;
@@ -97,33 +107,33 @@ export function SixMonthPlanInput({ initial, gender: clientGender, onChange }: S
   };
 
   return (
-    <div>
-      {/* ── TODAY SERVICE ── */}
-      <div className="mb-14">
-        <SectionHeader
-          label="TODAY SERVICE"
-          title="오늘의 시술"
-          sub="진행한 시술을 모두 선택해주세요"
-          right={
-            <div style={{ display: 'flex', border: '1px solid #E0E0DC', overflow: 'hidden', flexShrink: 0 }}>
-              {(['female', 'male'] as const).map(g => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setGender(g)}
-                  style={{
-                    padding: '10px 20px', fontFamily: MONO, fontSize: 12, letterSpacing: '0.12em',
-                    background: gender === g ? 'rgba(26,26,26,0.06)' : 'transparent',
-                    color: gender === g ? '#1A1A1A' : '#AAAAAA',
-                    border: 'none', cursor: 'pointer',
-                  }}
-                >{g === 'female' ? '여성' : '남성'}</button>
-              ))}
-            </div>
-          }
-        />
+    <>
+      {/* ── 03 오늘의 시술 ── */}
+      <PlanSection
+        no="03"
+        title="오늘의 시술"
+        sub={todayServices.length > 0 ? `${todayServices.length}개 선택` : '진행한 시술을 모두 선택해주세요'}
+      >
+        {/* 여성 / 남성 — 밑줄 탭 */}
+        <div className="flex gap-6 mb-5">
+          {(['female', 'male'] as const).map(g => {
+            const on = gender === g;
+            return (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setGender(g)}
+                aria-pressed={on}
+                className={
+                  'pb-1.5 text-[14px] tracking-[-0.01em] border-b-[1.5px] transition-colors duration-200 ' +
+                  (on ? 'text-[#111111] font-semibold border-[#111111]' : 'text-[#C4C4C0] border-transparent hover:text-[#888888]')
+                }
+              >{g === 'female' ? '여성' : '남성'}</button>
+            );
+          })}
+        </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5" style={{ gap: 6, marginBottom: 4 }}>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {SERVICE_ORDER.map(key => {
             const meta = SERVICES[key];
             const isOn = todayServices.includes(key);
@@ -132,15 +142,11 @@ export function SixMonthPlanInput({ initial, gender: clientGender, onChange }: S
                 key={key}
                 type="button"
                 onClick={() => toggleService(key)}
-                style={{
-                  padding: '12px 6px', border: `1px solid ${isOn ? '#1A1A1A' : '#E0E0DC'}`,
-                  background: isOn ? 'rgba(26,26,26,0.06)' : 'transparent',
-                  cursor: 'pointer', textAlign: 'center',
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-                }}
+                aria-pressed={isOn}
+                className={`flex flex-col items-center gap-1 px-1.5 py-3 text-center ${tileClass(isOn)}`}
               >
-                <span style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.12em', color: '#555550' }}>{meta.label}</span>
-                <span style={{ fontSize: 15, fontWeight: 400, color: '#AAAAAA' }}>{meta.ko}</span>
+                <span className="text-[10px] tracking-[0.15em]">{meta.label}</span>
+                <span className="text-[14px] tracking-[-0.01em] break-keep">{meta.ko}</span>
               </button>
             );
           })}
@@ -151,19 +157,19 @@ export function SixMonthPlanInput({ initial, gender: clientGender, onChange }: S
             const selected = todayDetails[key] ?? [];
             return (
               <motion.div key={key} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.18 }} style={{ overflow: 'hidden' }}>
-                <div style={{ padding: '11px 0', borderTop: '1px solid #EEEEE9', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  <span style={{ fontFamily: MONO, fontSize: 7.5, letterSpacing: '0.14em', color: '#AAAAAA', flexShrink: 0, minWidth: 62 }}>{SERVICES[key].label}</span>
-                  <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                <div className="flex items-center flex-wrap gap-3 py-3 mt-3 border-t border-[#F0F0EE]">
+                  <span className="flex-none min-w-[72px] text-[11px] tracking-[0.15em] text-[#999999]">{SERVICES[key].label}</span>
+                  <div className="flex flex-wrap gap-1.5">
                     {serviceDetailsFor(key, gender)!.map(opt => {
                       const active = selected.includes(opt);
                       return (
-                        <button key={opt} type="button" onClick={() => toggleDetail(key, opt)} style={{
-                          padding: '4px 11px', fontSize: 11, fontWeight: 300,
-                          border: `1px solid ${active ? GOLD : '#E0E0DC'}`,
-                          background: active ? 'rgba(184,150,60,0.07)' : 'transparent',
-                          color: active ? GOLD : '#888880',
-                          cursor: 'pointer', borderRadius: 1,
-                        }}>{opt}</button>
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => toggleDetail(key, opt)}
+                          aria-pressed={active}
+                          className={`px-3 py-1.5 text-[12px] ${tileClass(active)}`}
+                        >{opt}</button>
                       );
                     })}
                   </div>
@@ -172,53 +178,50 @@ export function SixMonthPlanInput({ initial, gender: clientGender, onChange }: S
             );
           })}
         </AnimatePresence>
-      </div>
+      </PlanSection>
 
-      {/* ── 6 MONTH DESIGN CYCLE — 시술을 고르면 자동으로 생긴다 ── */}
-      {todayServices.length > 0 && (
-        <div className="mb-6">
-          <SectionHeader label="6 MONTH DESIGN CYCLE" title="6개월 관리 주기" sub="방문일 기준 자동 계산 — 결과 페이지에 반영됩니다" />
-
-          <div style={{ display: 'flex', alignItems: 'stretch' }}>
-            <div style={{ width: 100, flexShrink: 0 }}>
-              <p style={{ fontSize: 17, fontWeight: 500, color: '#111111', marginBottom: 2, lineHeight: 1.3 }}>{weekToMonthHint(0)}</p>
-              <p style={{ fontFamily: MONO, fontSize: 11, letterSpacing: '0.08em', color: '#111111', fontWeight: 500 }}>오늘</p>
-            </div>
-            <div style={{ flex: 1, paddingLeft: 16, borderLeft: '1px solid #E0E0DC', paddingBottom: 32 }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 2 }}>
-                {todayServices.map(k => (
-                  <span key={k} style={{ fontSize: 13, color: '#111111', padding: '2px 10px', border: '1px solid #1A1A1A' }}>{SERVICE_KO[k]}</span>
-                ))}
+      {/* ── 04 6개월 관리 플랜 — 시술을 고르면 자동으로 생긴다 ── */}
+      <PlanSection no="04" title="6개월 관리 플랜" sub="방문일 기준 자동 계산 — 결과 페이지에 반영됩니다">
+        {todayServices.length === 0 ? (
+          <p className="flex items-center h-[48px] text-[13px] text-[#BBBBBB]">오늘의 시술을 고르면 자동으로 만들어져요</p>
+        ) : (
+          <div>
+            {/* 오늘 */}
+            <div className="flex items-stretch">
+              <div className="w-[88px] flex-none">
+                <p className="text-[11px] tracking-[0.15em] text-[#111111] font-semibold mb-1">오늘</p>
+                <p className="text-[15px] font-semibold text-[#111111]">{weekToMonthHint(0)}</p>
               </div>
-              <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.12em', color: '#CCCCCA', marginTop: 7 }}>오늘 진행한 시술</p>
+              <div className="flex-1 pl-5 pb-7 border-l border-[#E5E5E5]">
+                <p className="text-[15px] font-semibold text-[#111111] leading-[1.4] break-keep">
+                  {todayServices.map(k => SERVICE_KO[k]).join(' · ')}
+                </p>
+                <p className="mt-1 text-xs text-[#999999]">오늘 진행한 시술</p>
+              </div>
             </div>
+
+            {cycleEvents.map((ev, i) => {
+              const isNext = i === 0;
+              const isLast = i === cycleEvents.length - 1;
+              return (
+                <div key={i} className="flex items-stretch">
+                  <div className="w-[88px] flex-none">
+                    <p className={`text-[11px] tracking-[0.15em] mb-1 ${isNext ? 'text-[#111111] font-semibold' : 'text-[#999999]'}`}>{ev.label}</p>
+                    <p className={`text-[15px] ${isNext ? 'font-semibold text-[#111111]' : 'text-[#555555]'}`}>{ev.monthHint}</p>
+                  </div>
+                  <div className={`flex-1 pl-5 border-l ${isLast ? 'border-transparent' : 'border-[#E5E5E5] pb-7'}`}>
+                    <p className={`text-[14px] leading-[1.45] break-keep ${isNext ? 'font-semibold text-[#111111]' : 'text-[#555555]'}`}>{ev.purpose}</p>
+                    {ev.services.length > 0 && (
+                      <p className="mt-1.5 text-[11px] tracking-[0.15em] text-[#999999]">{ev.services.join(' · ')}</p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
-
-          {cycleEvents.map((ev, i) => {
-            const isReview = ev.type === 'REVIEW';
-            const isLast = i === cycleEvents.length - 1;
-            return (
-              <div key={i} style={{ display: 'flex', alignItems: 'stretch' }}>
-                <div style={{ width: 100, flexShrink: 0, paddingTop: 2 }}>
-                  <p style={{ fontSize: 17, fontWeight: 500, color: isReview ? GOLD : '#111111', marginBottom: 2, lineHeight: 1.3 }}>{ev.monthHint}</p>
-                  <p style={{ fontFamily: MONO, fontSize: 11, letterSpacing: '0.08em', color: isReview ? '#C9AE72' : '#AAAAA5' }}>{ev.label}</p>
-                </div>
-                <div style={{ flex: 1, paddingLeft: 16, borderLeft: `1px solid ${isLast ? 'transparent' : '#E0E0DC'}`, paddingBottom: isLast ? 0 : 28 }}>
-                  <p style={{ fontSize: 15, color: isReview ? GOLD : '#111111', lineHeight: 1.35, marginTop: 2, marginBottom: ev.services.length > 0 ? 7 : 0 }}>{ev.purpose}</p>
-                  {ev.services.length > 0 && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                      {ev.services.map(s => (
-                        <span key={s} style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.09em', padding: '4px 10px', border: '1px solid #DDDDD9', color: '#AAAAAA' }}>{s}</span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
+        )}
+      </PlanSection>
+    </>
   );
 }
 
@@ -238,30 +241,31 @@ export function SixMonthPlanReport({ cycle, hideTitle }: { cycle: SixMonthCycle;
   return (
     <div>
       {!hideTitle && (
-        <>
-          <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>6 MONTH DESIGN CYCLE</p>
-          <h3 style={{ fontSize: 22, fontWeight: 300, color: '#111111', marginBottom: 32 }}>방문 후 6개월 관리 플랜</h3>
-        </>
+        <div className="mb-8">
+          <p className="text-[11px] tracking-[0.15em] text-[#999999] uppercase mb-3">6 Month Design Cycle</p>
+          <h3 className="text-[20px] font-semibold text-[#111111] tracking-[-0.02em]">방문 후 6개월 관리 플랜</h3>
+        </div>
       )}
 
-      <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-        <div style={{ display: 'flex', minWidth: `${plan.length * 120}px`, position: 'relative', paddingBottom: 8 }}>
-          <div style={{ position: 'absolute', top: 5, left: '7%', right: '7%', height: 1, background: '#E0E0DC', zIndex: 0 }} />
+      <div className="overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <div className="relative flex pb-2" style={{ minWidth: `${plan.length * 120}px` }}>
+          <div className="absolute top-[5px] left-[7%] right-[7%] h-px bg-[#E5E5E5]" />
           {plan.map((item, i) => {
             const isToday = i === 0;
-            const isLast = i === plan.length - 1;
+            const isNext = i === 1;
+            const strong = isToday || isNext;
             return (
-              <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative', zIndex: 1, padding: '0 6px' }}>
-                <div style={{
-                  width: isToday ? 11 : 9, height: isToday ? 11 : 9, borderRadius: '50%',
-                  background: isToday ? '#111111' : '#FFFFFF',
-                  border: isToday ? '2px solid #111111' : '1.5px solid #AAAAAA',
-                  marginBottom: 14,
-                }} />
-                <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.06em', color: '#AAAAAA', marginBottom: 2, whiteSpace: 'nowrap' }}>{item.label}</p>
-                <p style={{ fontSize: 14, fontWeight: 500, color: isToday ? '#111111' : '#333333', marginBottom: 12, whiteSpace: 'nowrap' }}>{item.monthHint}</p>
-                <p style={{ fontSize: 12, fontWeight: 500, color: '#111111', textAlign: 'center', lineHeight: 1.45, marginBottom: 4, wordBreak: 'keep-all' }}>{item.title}</p>
-                <p style={{ fontSize: 11, color: isLast ? GOLD : '#888888', textAlign: 'center', lineHeight: 1.5, fontWeight: 300, wordBreak: 'keep-all' }}>{item.sub}</p>
+              <div key={i} className="relative flex-1 flex flex-col items-center px-1.5">
+                <div
+                  className={
+                    'rounded-full mb-3.5 ' +
+                    (isToday ? 'w-[11px] h-[11px] bg-[#111111]' : `w-[9px] h-[9px] bg-white border ${isNext ? 'border-[#111111]' : 'border-[#BBBBBB]'}`)
+                  }
+                />
+                <p className={`text-[11px] tracking-[0.15em] whitespace-nowrap mb-0.5 ${strong ? 'text-[#111111] font-semibold' : 'text-[#999999]'}`}>{item.label}</p>
+                <p className={`text-[14px] whitespace-nowrap mb-3 ${strong ? 'font-semibold text-[#111111]' : 'text-[#555555]'}`}>{item.monthHint}</p>
+                <p className={`text-[12px] text-center leading-[1.45] mb-1 break-keep ${strong ? 'font-semibold text-[#111111]' : 'text-[#555555]'}`}>{item.title}</p>
+                <p className="text-[11px] text-center leading-[1.5] text-[#888888] break-keep">{item.sub}</p>
               </div>
             );
           })}
@@ -269,21 +273,21 @@ export function SixMonthPlanReport({ cycle, hideTitle }: { cycle: SixMonthCycle;
       </div>
 
       {(cycle.nextCare || cycle.nextDesign) && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 mt-8" style={{ gap: 12 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-8">
           {cycle.nextCare && (
-            <div style={{ border: '1px solid #E0E0DC', padding: '24px 22px' }}>
-              <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: '#AAAAAA', marginBottom: 14 }}>NEXT CARE</p>
-              <p style={{ fontSize: 32, fontWeight: 300, color: '#111111', lineHeight: 1.1, marginBottom: 10 }}>{fmtWeeks(cycle.nextCare.minWeeks, cycle.nextCare.maxWeeks)}</p>
-              <p style={{ fontSize: 12, color: GOLD, fontWeight: 500, marginBottom: 10 }}>{cycle.nextCare.services.join(' · ')}</p>
-              <p style={{ fontSize: 12, color: '#888888', lineHeight: 1.7, fontWeight: 300 }}>손상 상태와 컬러 후 컨디션을 확인하는 관리 방문입니다.</p>
+            <div className="rounded-lg border border-[#E5E5E5] px-5 py-6">
+              <p className="text-[11px] tracking-[0.15em] text-[#999999] mb-3.5">NEXT CARE</p>
+              <p className="text-[28px] font-extralight text-[#111111] leading-[1.1] mb-2.5">{fmtWeeks(cycle.nextCare.minWeeks, cycle.nextCare.maxWeeks)}</p>
+              <p className="text-[12px] font-semibold text-[#111111] mb-2.5">{cycle.nextCare.services.join(' · ')}</p>
+              <p className="text-[12px] text-[#888888] leading-[1.7]">손상 상태와 컬러 후 컨디션을 확인하는 관리 방문입니다.</p>
             </div>
           )}
           {cycle.nextDesign && (
-            <div style={{ border: `1px solid ${GOLD}`, padding: '24px 22px' }}>
-              <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: GOLD, marginBottom: 14 }}>NEXT DESIGN</p>
-              <p style={{ fontSize: 32, fontWeight: 300, color: '#111111', lineHeight: 1.1, marginBottom: 10 }}>{fmtWeeks(cycle.nextDesign.minWeeks, cycle.nextDesign.maxWeeks)}</p>
-              <p style={{ fontSize: 12, color: GOLD, fontWeight: 500, marginBottom: 10 }}>{cycle.nextDesign.services.join(' · ')}</p>
-              <p style={{ fontSize: 12, color: '#888888', lineHeight: 1.7, fontWeight: 300 }}>현재 디자인과 컬러 균형을 다시 확인하는 다음 디자인 시점입니다.</p>
+            <div className="rounded-lg border border-[#111111] px-5 py-6">
+              <p className="text-[11px] tracking-[0.15em] text-[#111111] font-semibold mb-3.5">NEXT DESIGN</p>
+              <p className="text-[28px] font-extralight text-[#111111] leading-[1.1] mb-2.5">{fmtWeeks(cycle.nextDesign.minWeeks, cycle.nextDesign.maxWeeks)}</p>
+              <p className="text-[12px] font-semibold text-[#111111] mb-2.5">{cycle.nextDesign.services.join(' · ')}</p>
+              <p className="text-[12px] text-[#888888] leading-[1.7]">현재 디자인과 컬러 균형을 다시 확인하는 다음 디자인 시점입니다.</p>
             </div>
           )}
         </div>
