@@ -112,9 +112,9 @@ export function ColorReviewEditorial({ data, onChange, saveStatus, onSaveStatusC
                 <Row label="방문일" value={data.visitDate} />
               </RowGrid>
               <label className="block pt-5">
-                <span className="block text-[13px] text-[#999999] mb-2">지점명</span>
                 <input
                   type="text"
+                  aria-label="지점명"
                   value={data.designerName}
                   disabled={completed}
                   onChange={(e) => onChange({ ...data, designerName: e.target.value })}
