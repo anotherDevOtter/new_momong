@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ClientInfoStep } from '@/components/steps/ClientInfoStep';
-import { TodayKeywordStep } from '@/components/steps/TodayKeywordStep';
+import { TodayKeywordEditorial } from '@/components/fit-new/TodayKeywordEditorial';
 import { FashionStyleStep } from '@/components/steps/FashionStyleStep';
 import { PreparingEditorial } from '@/components/fit-new/PreparingEditorial';
 import { SummaryEditorial } from '@/components/fit-new/SummaryEditorial';
@@ -182,8 +182,9 @@ function FitPageInner() {
           />
         );
       case 2:
+        // 1WAY 신규 톤으로 다시 그린 오늘의 키워드 (기존 /fit 은 TodayKeywordStep 그대로)
         return (
-          <TodayKeywordStep
+          <TodayKeywordEditorial
             data={consultationData.todayKeyword}
             gender={consultationData.clientInfo.gender as 'female' | 'male'}
             onChange={(data) => setConsultationData({ ...consultationData, todayKeyword: data })}
