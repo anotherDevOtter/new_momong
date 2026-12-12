@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ClientInfoStep } from '@/components/steps/ClientInfoStep';
-import { TodayKeywordStep } from '@/components/steps/TodayKeywordStep';
+import { TodayKeywordEditorial } from '@/components/fit-new/TodayKeywordEditorial';
 import { FashionStyleStep } from '@/components/steps/FashionStyleStep';
 import { LoadingStep } from '@/components/steps/LoadingStep';
 import { DesignSummaryStep } from '@/components/steps/DesignSummaryStep';
@@ -167,7 +167,7 @@ function FitPageInner() {
         );
       case 2:
         return (
-          <TodayKeywordStep
+          <TodayKeywordEditorial
             data={consultationData.todayKeyword}
             gender={consultationData.clientInfo.gender as 'female' | 'male'}
             onChange={(data) => setConsultationData({ ...consultationData, todayKeyword: data })}

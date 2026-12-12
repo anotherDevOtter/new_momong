@@ -182,7 +182,7 @@ function FitPageInner() {
           />
         );
       case 2:
-        // 1WAY 신규 톤으로 다시 그린 오늘의 키워드 (기존 /fit 은 TodayKeywordStep 그대로)
+        // 1WAY 신규 톤으로 다시 그린 오늘의 키워드 (기존 /fit 도 같은 화면)
         return (
           <TodayKeywordEditorial
             data={consultationData.todayKeyword}
