@@ -15,10 +15,11 @@ import type { TodayDesign, NextDirection } from '@/types';
 //   선택지, 여러 개 고르기, '필수 4개를 골라야 다음' 규칙은 기존과 같다.
 //
 //   1WAY 톤: 작은 영문 라벨 → 큰 한글 제목 → 짧은 선 → 회색 안내문,
-//            섹션 제목은 내용 위(작은 영문 + 한글), 내용은 1WAY '다음 방향' 표 모양 —
-//            줄마다 왼쪽 항목(한글 + 영문), 오른쪽 사각 선택 박스, 맨 오른쪽 '+ 메모'.
-//            자동 문장은 옅은 회색 상자, NEXT DIRECTION 도 같은 표(메모 없음),
-//            아래 '이전 / 다음 →' 버튼(NavigationButtons).
+//            섹션 제목은 내용 위(작은 영문 + 한글).
+//            길이 · 앞머리 · 컬/질감 · 컬러는 1WAY 헤어컨설팅 '스타일 제안' 사진 카드로 고른다
+//            (같은 사진 /new/style/<축>-<id>.png · 남자 사진이 있으면 남자 사진, 사진 없는 칸은 회색 칸).
+//            고르면 검정 테두리 + 오른쪽 위 ✓, 제목 오른쪽 '+ 메모' 로 메모 칸을 연다.
+//            NEXT DIRECTION 은 1WAY '다음 방향' 표 모양(메모 없음), 아래 '이전 / 다음 →'.
 // ─────────────────────────────────────────────────────────────────────────
 
 const LENGTH_OPTIONS = ['숏', '단발', '미디움', '롱'];
@@ -30,6 +31,23 @@ const NEXT_LENGTH_OPTIONS = ['롱', '미디움', '단발', '숏'];
 const NEXT_COLOR_OPTIONS = ['톤업', '톤다운', '탈색', '특수컬러'];
 const NEXT_OTHER_OPTIONS = ['앞머리 디자인 변경', '펌 / 볼륨 추가', '손상도 회복 후 디자인 확장', '이미지 변화 컨설팅'];
 
+// 1WAY 헤어컨설팅 '스타일 제안' 사진 — 같은 파일을 쓴다 (HairConsulting.tsx 의 stylePhoto 와 같은 규칙)
+const PHOTO_ID: Record<string, Record<string, string>> = {
+  length: { 숏: 'short', 단발: 'bob', 미디움: 'medium', 롱: 'long' },
+  bangs: { 시스루: 'seethrough', 풀뱅: 'full', 사이드뱅: 'side', 스틱뱅: 'stick', 처피뱅: 'choppy' },
+  curl: { 스트레이트: 'straight', C컬: 'ccurl', S컬: 'scurl', CS컬: 'cscurl', 웨이브: 'wave' },
+  color: { 톤다운: 'tonedown', 톤업: 'toneup', 뿌리: 'roots', 탈색: 'bleach', '현재 상태 유지': 'keep' },
+};
+const MALE_PHOTOS: Record<string, string[]> = {
+  length: ['short', 'medium', 'long'],
+  curl: ['straight', 'ccurl', 'wave'],
+};
+function photoFor(axis: string, label: string, male: boolean): string | null {
+  const id = PHOTO_ID[axis]?.[label];
+  if (!id) return null;
+  return male && MALE_PHOTOS[axis]?.includes(id) ? `/new/style/male/${axis}-${id}.jpg` : `/new/style/${axis}-${id}.png`;
+}
+
 const HIGH_DAMAGE = ['중손상', '강손상', '극손상', '초극손상'];
 
 interface Props {
@@ -38,6 +56,8 @@ interface Props {
   clientName: string;
   imageType: string;
   damageLevel: string;
+  /** 남자 고객이면 남자 사진이 있는 칸은 남자 사진으로 */
+  gender?: string;
   onTodayDesignChange: (data: TodayDesign) => void;
   onNextDirectionChange: (data: NextDirection) => void;
   onNext: () => void;
@@ -45,7 +65,7 @@ interface Props {
 }
 
 export function TodayDesignEditorial({
-  todayDesign, nextDirection, clientName, imageType, damageLevel,
+  todayDesign, nextDirection, clientName, imageType, damageLevel, gender,
   onTodayDesignChange, onNextDirectionChange, onNext, onBack,
 }: Props) {
   // 기존과 같은 규칙 — 길이 · 앞머리 · 컬/질감 · 컬러를 하나씩은 골라야 다음으로
@@ -54,6 +74,7 @@ export function TodayDesignEditorial({
   const isHighDamage = HIGH_DAMAGE.includes(damageLevel);
   // 메모 칸은 한 번에 하나만 연다 (1WAY 다음 방향과 같게)
   const [openMemo, setOpenMemo] = useState<'length' | 'bangs' | 'curl' | 'color' | null>(null);
+  const male = gender === 'male';
   const toggleMemo = (key: 'length' | 'bangs' | 'curl' | 'color') => setOpenMemo((cur) => (cur === key ? null : key));
 
   return (
@@ -79,38 +100,61 @@ export function TodayDesignEditorial({
           </p>
         </motion.div>
 
-        {/* 오늘의 디자인 (필수) — 1WAY '다음 방향' 표 모양: 줄마다 항목 · 선택 박스 · 메모 */}
+        {/* 오늘의 디자인 (필수) — 항목마다 1WAY '스타일 제안' 사진 카드 */}
         <div style={{ borderTop: `1px solid ${INK}` }}>
-          <Block title="오늘의 디자인" en="TODAY DESIGN" aside={<span className="text-xs text-[#999999]">필수 · 4개 항목</span>}>
-            <div>
-              <DesignRow
-                label="길이" en="LENGTH" options={LENGTH_OPTIONS} selected={todayDesign.length}
-                onChange={(v) => onTodayDesignChange({ ...todayDesign, length: v })}
-                memo={{ value: todayDesign.lengthMemo, onChange: (m) => onTodayDesignChange({ ...todayDesign, lengthMemo: m }) }}
-                memoOpen={openMemo === 'length'} onToggleMemo={() => toggleMemo('length')}
-              />
-              <DesignRow
-                label="앞머리" en="BANG" options={BANGS_OPTIONS} selected={todayDesign.bangs}
-                onChange={(v) => onTodayDesignChange({ ...todayDesign, bangs: v })}
-                memo={{ value: todayDesign.bangsMemo, onChange: (m) => onTodayDesignChange({ ...todayDesign, bangsMemo: m }) }}
-                memoOpen={openMemo === 'bangs'} onToggleMemo={() => toggleMemo('bangs')}
-              />
-              <DesignRow
-                label="컬 · 질감" en="TEXTURE" options={CURL_OPTIONS} selected={todayDesign.curlTexture}
-                onChange={(v) => onTodayDesignChange({ ...todayDesign, curlTexture: v })}
-                memo={{ value: todayDesign.curlTextureMemo, onChange: (m) => onTodayDesignChange({ ...todayDesign, curlTextureMemo: m }) }}
-                memoOpen={openMemo === 'curl'} onToggleMemo={() => toggleMemo('curl')}
-              />
-              <DesignRow
-                label="컬러" en="COLOR" options={COLOR_OPTIONS} selected={todayDesign.color}
-                onChange={(v) => onTodayDesignChange({ ...todayDesign, color: v })}
-                memo={{ value: todayDesign.colorMemo, onChange: (m) => onTodayDesignChange({ ...todayDesign, colorMemo: m }) }}
-                memoOpen={openMemo === 'color'} onToggleMemo={() => toggleMemo('color')}
-              />
-            </div>
+          {([
+            { key: 'length', axis: 'length', title: '길이', en: 'LENGTH', options: LENGTH_OPTIONS, field: 'length', memoField: 'lengthMemo' },
+            { key: 'bangs', axis: 'bangs', title: '앞머리', en: 'BANG', options: BANGS_OPTIONS, field: 'bangs', memoField: 'bangsMemo' },
+            { key: 'curl', axis: 'curl', title: '컬 · 질감', en: 'TEXTURE', options: CURL_OPTIONS, field: 'curlTexture', memoField: 'curlTextureMemo' },
+            { key: 'color', axis: 'color', title: '컬러', en: 'COLOR', options: COLOR_OPTIONS, field: 'color', memoField: 'colorMemo' },
+          ] as const).map((g) => {
+            const selected = todayDesign[g.field];
+            const memo = todayDesign[g.memoField];
+            return (
+              <Block
+                key={g.key}
+                title={g.title}
+                en={g.en}
+                aside={
+                  <div className="flex items-center gap-4 text-xs">
+                    <span className="text-[#999999]">{selected.length > 0 ? `${selected.length}개 선택` : '필수'}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleMemo(g.key)}
+                      style={{ color: memo ? INK : MUTE, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                    >
+                      {memo ? '메모 ✓' : '+ 메모'}
+                    </button>
+                  </div>
+                }
+              >
+                <PhotoGrid
+                  axis={g.axis}
+                  options={g.options}
+                  selected={selected}
+                  male={male}
+                  onChange={(v) => onTodayDesignChange({ ...todayDesign, [g.field]: v })}
+                />
+                {openMemo === g.key ? (
+                  <input
+                    type="text"
+                    autoFocus
+                    value={memo}
+                    onChange={(e) => onTodayDesignChange({ ...todayDesign, [g.memoField]: e.target.value })}
+                    placeholder="세부사항 메모 (디자인 디테일)"
+                    aria-label={`${g.title} 메모`}
+                    style={{ marginTop: 14, width: '100%', padding: '8px 10px', fontSize: 13, fontFamily: 'inherit', color: INK, background: '#FFFFFF', border: `1px solid ${LINE}`, borderRadius: 4, outline: 'none' }}
+                  />
+                ) : memo ? (
+                  <p style={{ fontSize: 12, color: SUB, marginTop: 12 }}>{memo}</p>
+                ) : null}
+              </Block>
+            );
+          })}
 
+          <section style={{ padding: '30px 0', borderBottom: `1px solid ${LINE}` }}>
             {/* 자동 문장 — 옅은 회색 상자, 핵심 단어만 진하게 */}
-            <div className="mt-6 rounded-lg bg-[#FAFAFA] px-5 py-4 text-[13px] text-[#555555] leading-[170%]">
+            <div className="rounded-lg bg-[#FAFAFA] px-5 py-4 text-[13px] text-[#555555] leading-[170%]">
               <p>
                 오늘 디자인은 <strong className="font-semibold text-[#111111]">{imageType.toUpperCase()}</strong> 인상과
                 현재 얼굴과 모질 컨디션을 기준으로 <strong className="font-semibold text-[#111111]">{clientName}</strong>님께
@@ -122,7 +166,7 @@ export function TodayDesignEditorial({
                 </p>
               )}
             </div>
-          </Block>
+          </section>
 
           {/* 다음 디자인 방향 (선택) — 같은 표 모양, 메모 없음 */}
           <Block title="다음 디자인 방향" en="NEXT DIRECTION" aside={<span className="text-xs text-[#999999]">선택</span>} last>
@@ -240,6 +284,52 @@ function DesignRow({ label, en, options, selected, onChange, memo, memoOpen, onT
           <p style={{ fontSize: 12, color: SUB, marginTop: 6 }}>{memo.value}</p>
         ) : null)}
       </div>
+    </div>
+  );
+}
+
+// 1WAY 헤어컨설팅 '스타일 제안' 카드와 같은 모양 — 사진(2:3) · 고르면 검정 테두리 + ✓ · 아래 이름
+// 여러 개 고르기: 누르면 넣고 / 다시 누르면 뺀다 (기존과 같음)
+function PhotoGrid({ axis, options, selected, male, onChange }: {
+  axis: string; options: string[]; selected: string[]; male: boolean; onChange: (v: string[]) => void;
+}) {
+  const toggle = (opt: string) =>
+    onChange(selected.includes(opt) ? selected.filter((s) => s !== opt) : [...selected, opt]);
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(92px, 1fr))', gap: 10 }}>
+      {options.map((opt) => {
+        const on = selected.includes(opt);
+        const photo = photoFor(axis, opt, male);
+        return (
+          <button
+            key={opt}
+            type="button"
+            onClick={() => toggle(opt)}
+            aria-pressed={on}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'center', alignSelf: 'start' }}
+          >
+            <div style={{
+              position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10, background: PAPER,
+              outline: on ? `2px solid ${INK}` : '2px solid transparent', outlineOffset: -2,
+            }}>
+              {photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photo} alt={opt} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: on ? 'none' : 'brightness(0.93)' }} />
+              ) : (
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 10, letterSpacing: '0.18em', color: '#BBBBBB' }}>
+                  NO IMAGE
+                </div>
+              )}
+              {on && (
+                <div style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, background: INK, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span style={{ color: '#FFFFFF', fontSize: 12, fontWeight: 700 }}>✓</span>
+                </div>
+              )}
+            </div>
+            <p style={{ fontSize: 13, fontWeight: on ? 600 : 400, color: on ? INK : SUB, letterSpacing: '-0.01em' }}>{opt}</p>
+          </button>
+        );
+      })}
     </div>
   );
 }

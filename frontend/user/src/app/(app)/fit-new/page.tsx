@@ -243,6 +243,7 @@ function FitPageInner() {
             clientName={consultationData.clientInfo.name}
             imageType={consultationData.faceImageType.type}
             damageLevel={consultationData.hairCondition.damageLevel}
+            gender={consultationData.clientInfo.gender}
             onTodayDesignChange={(data) => setConsultationData({ ...consultationData, todayDesign: data })}
             onNextDirectionChange={(data) => setConsultationData({ ...consultationData, nextDirection: data })}
             onNext={handleNext}
