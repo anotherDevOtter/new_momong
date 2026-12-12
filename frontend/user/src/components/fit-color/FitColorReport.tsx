@@ -71,18 +71,14 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
     <div className="min-h-screen bg-white" style={{ fontFamily: "'Pretendard Variable','Inter',-apple-system,sans-serif", color: INK }}>
       <div className="max-w-3xl mx-auto px-6 pt-16 pb-20">
         {/* 표지 */}
-        <header className="text-center" style={{ paddingBottom: 36, borderBottom: `1px solid ${INK}` }}>
+        <header className="text-left" style={{ paddingBottom: 36, borderBottom: `1px solid ${INK}` }}>
           <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.3em', color: SUB, marginBottom: 14 }}>FIT COLOR REPORT</p>
           <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.35 }}>
             {name ? `${name} 님의` : ''}
             <br />
-            퍼스널 컬러 리포트
+            FIT COLOR 리포트
           </h1>
-          <div className="flex items-center justify-center gap-3" style={{ margin: '20px auto 18px' }}>
-            <span style={{ fontFamily: MONO, fontSize: 11, letterSpacing: '0.24em', color: INK }}>FIT COLOR</span>
-            <span style={{ width: 56, height: 1, background: INK }} />
-          </div>
-          <p style={{ fontSize: 13, color: BODY }}>{visitDate}</p>
+          <p style={{ fontSize: 13, color: BODY, marginTop: 20 }}>{visitDate}</p>
           {data.designerName && (
             <p style={{ fontSize: 14, fontWeight: 600, color: INK, marginTop: 6 }}>{data.designerName}</p>
           )}
@@ -102,18 +98,18 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6" style={{ marginTop: 28 }}>
                 <div>
-                  <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: MUTE, marginBottom: 10 }}>UNDERTONE</p>
-                  <div className="flex flex-wrap gap-2">
-                    {(['warm', 'neutral', 'cool'] as const).map((u) => (
-                      <Pill key={u} on={pc?.undertone === u}>{UNDERTONE_LABEL[u]}</Pill>
-                    ))}
-                  </div>
-                </div>
-                <div>
                   <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: MUTE, marginBottom: 10 }}>BEST METAL</p>
                   <div className="flex flex-wrap gap-2">
                     {(['gold', 'silver'] as const).map((m) => (
                       <Pill key={m} on={pc?.metal === m}>{METAL_LABEL[m]}</Pill>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: MUTE, marginBottom: 10 }}>UNDERTONE</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(['warm', 'neutral', 'cool'] as const).map((u) => (
+                      <Pill key={u} on={pc?.undertone === u}>{UNDERTONE_LABEL[u]}</Pill>
                     ))}
                   </div>
                 </div>
@@ -173,7 +169,7 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
             <p style={{ marginTop: 12, fontSize: 13, color: SUB, lineHeight: 1.7 }}>{data.todayDesign.colorMemo}</p>
           )}
           {tones.length > 0 && (
-            <p className="text-center" style={{ marginTop: 28, fontSize: 13, color: BODY, lineHeight: 1.8 }}>
+            <p className="text-left" style={{ marginTop: 28, fontSize: 13, color: BODY, lineHeight: 1.8 }}>
               {name ? `${name}님은 ` : ''}<b style={{ color: INK }}>{toneNames(pc)}</b> 타입이에요.
               <br />
               {picks[0]

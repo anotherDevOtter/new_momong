@@ -64,7 +64,6 @@ function ThreeWayPageInner() {
     }
   };
 
-  const handleCourseBack = () => router.push('/');
-
-  return <CourseSelection onNext={handleCourseNext} onBack={handleCourseBack} />;
+  // 메인(FIT) 화면을 없애고 로그인 후 바로 이 화면으로 온다 (2026-12-12) — 그래서 '이전' 버튼은 없다.
+  return <CourseSelection onNext={handleCourseNext} />;
 }
