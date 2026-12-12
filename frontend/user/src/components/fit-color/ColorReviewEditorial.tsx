@@ -18,7 +18,8 @@ import { MONO } from '@/components/new/faceAnalysisData';
 // ─────────────────────────────────────────────────────────────────────────
 // FIT 컬러컨설팅 03단계 — 리포트 확인 · 고객에게 보내기 (2026-12-12)
 //
-//   1. 오늘의 기록 — 디자이너 이름(필수) · 디자이너 노트
+//   1. 오늘의 기록 — 지점명(필수, designerName 칸에 저장) · 디자이너 노트
+//   2026-12-12 — 진단 칸 이름 TYPE · TONE, 톤이 둘이면 한 줄에 하나씩, 이전 · 새로운 컨설팅은 한 줄에 반씩
 //   2. 앞 단계 내용 확인 (항목마다 '수정' → 그 단계로)
 //   3. '고객 리포트 미리보기' — 지금 입력한 내용으로 자동 생성된 컬러 리포트(FitColorReport)
 //   4. '완료' 로 저장 → '고객에게 리포트 보내기' (FIT 과 같은 공유 링크 · 비밀번호 · QR · 링크 복사)
@@ -104,20 +105,20 @@ export function ColorReviewEditorial({ data, onChange, saveStatus, onSaveStatusC
             <Block
               title="오늘의 기록"
               en="AFTER NOTE"
-              aside={<span className="text-xs text-[#999999]">디자이너 이름은 필수예요</span>}
+              aside={<span className="text-xs text-[#999999]">지점명은 필수예요</span>}
             >
               <RowGrid>
                 <Row label="고객명" value={data.clientInfo.name} />
                 <Row label="방문일" value={data.visitDate} />
               </RowGrid>
               <label className="block pt-5">
-                <span className="block text-[13px] text-[#999999] mb-2">디자이너</span>
+                <span className="block text-[13px] text-[#999999] mb-2">지점명</span>
                 <input
                   type="text"
                   value={data.designerName}
                   disabled={completed}
                   onChange={(e) => onChange({ ...data, designerName: e.target.value })}
-                  placeholder="이름 입력"
+                  placeholder="예: 메르시모몽 사당"
                   className="w-full h-11 px-4 rounded-lg border border-[#E5E5E5] text-sm text-[#111111] placeholder:text-[#BBBBBB] focus:outline-none focus:border-[#111111] transition-colors disabled:bg-[#FAFAFA]"
                 />
               </label>
@@ -136,8 +137,8 @@ export function ColorReviewEditorial({ data, onChange, saveStatus, onSaveStatusC
 
             <Block title="퍼스널 컬러 진단" en="PERSONAL COLOR" aside={editLink(1)}>
               <RowGrid>
-                <Row label="톤" value={toneNames(pc)} />
-                <Row label="언더톤" value={pc ? UNDERTONE_LABEL[pc.undertone] : ''} />
+                <Row label="TYPE" value={toneNames(pc).split(' · ').filter(Boolean)} stacked />
+                <Row label="TONE" value={pc ? UNDERTONE_LABEL[pc.undertone] : ''} />
                 <Row label="메탈" value={pc?.metal ? METAL_LABEL[pc.metal] : ''} />
               </RowGrid>
             </Block>
@@ -191,18 +192,20 @@ export function ColorReviewEditorial({ data, onChange, saveStatus, onSaveStatusC
             {saveStatus === 'failed' && (
               <p className="text-xs text-center text-[#555555]">저장에 실패했습니다. 다시 시도해주세요.</p>
             )}
-            {completed ? (
-              <button type="button" onClick={() => onSaveStatusChange('idle')} className={`${btnSecondary} w-full`}>
-                수정하기
+            <div className="grid grid-cols-2 gap-3">
+              {completed ? (
+                <button type="button" onClick={() => onSaveStatusChange('idle')} className={`${btnSecondary} w-full`}>
+                  수정하기
+                </button>
+              ) : (
+                <button type="button" onClick={onBack} className={`${btnSecondary} w-full`}>
+                  이전
+                </button>
+              )}
+              <button type="button" onClick={onRestart} className={`${btnSecondary} w-full`}>
+                새로운 컨설팅
               </button>
-            ) : (
-              <button type="button" onClick={onBack} className={`${btnSecondary} w-full`}>
-                이전
-              </button>
-            )}
-            <button type="button" onClick={onRestart} className={`${btnSecondary} w-full`}>
-              새로운 컨설팅 시작
-            </button>
+            </div>
           </div>
         </div>
       </div>
@@ -262,12 +265,20 @@ function RowGrid({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">{children}</div>;
 }
 
-function Row({ label, value }: { label: string; value?: string | string[] }) {
-  const val = Array.isArray(value) ? value.filter(Boolean).join(', ') : value;
+/** stacked — 값이 여러 개면 한 줄에 하나씩 (예: 톤 두 개) */
+function Row({ label, value, stacked }: { label: string; value?: string | string[]; stacked?: boolean }) {
+  const list = Array.isArray(value) ? value.filter(Boolean) : value ? [value] : [];
+  const val = list.join(', ');
   return (
     <div className="flex items-baseline justify-between gap-3 min-h-[44px] border-b border-[#F0F0EE] pt-3 pb-2">
       <span className="flex-none text-[13px] text-[#999999]">{label}</span>
-      <span className={'text-right text-[15px] ' + (val ? 'text-[#111111]' : 'text-[#BBBBBB]')}>{val || '—'}</span>
+      {stacked && list.length > 1 ? (
+        <span className="flex flex-col items-end gap-1 text-right text-[15px] text-[#111111]">
+          {list.map((v) => <span key={v}>{v}</span>)}
+        </span>
+      ) : (
+        <span className={'text-right text-[15px] ' + (val ? 'text-[#111111]' : 'text-[#BBBBBB]')}>{val || '—'}</span>
+      )}
     </div>
   );
 }

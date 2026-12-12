@@ -78,11 +78,14 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
             <br />
             퍼스널 컬러 리포트
           </h1>
-          <div style={{ width: 40, height: 1, background: INK, margin: '18px auto' }} />
-          <p style={{ fontSize: 13, color: BODY }}>
-            {visitDate}
-            {data.designerName ? ` · 담당 디자이너 ${data.designerName}` : ''}
-          </p>
+          <div className="flex items-center justify-center gap-3" style={{ margin: '20px auto 18px' }}>
+            <span style={{ fontFamily: MONO, fontSize: 11, letterSpacing: '0.24em', color: INK }}>FIT COLOR</span>
+            <span style={{ width: 56, height: 1, background: INK }} />
+          </div>
+          <p style={{ fontSize: 13, color: BODY }}>{visitDate}</p>
+          {data.designerName && (
+            <p style={{ fontSize: 14, fontWeight: 600, color: INK, marginTop: 6 }}>{data.designerName}</p>
+          )}
         </header>
 
         {/* 퍼스널 컬러 진단 */}
