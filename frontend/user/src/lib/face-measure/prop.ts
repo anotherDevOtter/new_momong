@@ -38,8 +38,68 @@ function estimatedHaarBox(input: MeasureInput): { top: number; height: number } 
   return { top: Math.round(y10 + HAAR_TOP_OFFSET * lmh), height: Math.round(HAAR_HEIGHT_RATIO * lmh) };
 }
 
+// ── 사진 50장 체크로 맞춘 새 기준 (2026-12-12) ───────────────────────────
+// 원장님이 GPT 얼굴 50장과 매장 실사진 15장을 직접 체크했고, 그 판단에 가장 가까운 계산법으로 바꿨다.
+// 바꾼 항목: 얼굴 길이 · 상중하안부 · 턱 길이 · 입 폭 · 눈 사이 거리 (나머지는 실사진에서 나아지지 않아 그대로 둔다)
+//   ※ 기준 숫자는 GPT 50장 체크로 정했다. 같은 숫자로 실사진 15장도 지금보다 많이 맞혔다.
+// 얼굴 길이 · 상중하안부 · 턱 길이는 '머리선'(이마 위 머리카락이 시작하는 곳)을 사진 색으로 찾는다.
+// 머리선을 못 찾으면(이마가 가려진 사진 등) 예전 계산으로 돌아간다.
+
+/** 정규화 좌표 → 픽셀 좌표 (소수 그대로) */
+function fp(input: MeasureInput, i: number): P {
+  return [input.landmarks[i].x * input.image.width, input.landmarks[i].y * input.image.height];
+}
+
+/** (x, y) 주변 가로 13칸의 평균 색 */
+function rowColor(input: MeasureInput, x: number, y: number): [number, number, number] {
+  const { width, height, channels, data } = input.image;
+  const yy = Math.min(height - 1, Math.max(0, Math.round(y)));
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let dx = -6; dx <= 6; dx++) {
+    const xx = Math.min(width - 1, Math.max(0, Math.round(x) + dx));
+    const k = (yy * width + xx) * channels;
+    r += data[k]; g += data[k + 1]; b += data[k + 2]; n++;
+  }
+  return [r / n, g / n, b / n];
+}
+
+/**
+ * 머리선 y (픽셀). 이마 가운데(10번)에서 위로 올라가며, 미간 위 피부색(151번)과
+ * 색이 크게 다른 줄(거리 55 넘음)이 4줄 이어지는 곳을 머리선으로 본다. 못 찾으면 null.
+ */
+export function hairlineY(input: MeasureInput): number | null {
+  const p151 = fp(input, 151);
+  const p10 = fp(input, 10);
+  const ref = [0, 0, 0];
+  for (let k = 0; k < 9; k++) {
+    const c = rowColor(input, p151[0], p151[1] - k * 2);
+    for (let i = 0; i < 3; i++) ref[i] += c[i] / 9;
+  }
+  let run = 0;
+  for (let y = Math.round(p10[1]); y > 2; y--) {
+    const c = rowColor(input, p10[0], y);
+    if (Math.hypot(c[0] - ref[0], c[1] - ref[1], c[2] - ref[2]) > 55) {
+      if (++run >= 4) return y + 3;
+    } else run = 0;
+  }
+  return null;
+}
+
+/** 눈썹 아래선 y — 양쪽 눈썹 아래쪽 점 6개의 평균 */
+function browBottomY(input: MeasureInput): number {
+  return [53, 52, 65, 283, 282, 295].reduce((s, i) => s + fp(input, i)[1], 0) / 6;
+}
+
+/** 얼굴 가로 — 양쪽 광대 옆(234–454) */
+function cheekWidth(input: MeasureInput): number {
+  return dist(fp(input, 234), fp(input, 454));
+}
+
+/** 값이 낮으면 S, 높으면 H (두 기준 사이는 N) */
+const lowS = (v: number, a: number, b: number): PropGrade => (v < a ? 'S' : v < b ? 'N' : 'H');
+
 /** 얼굴 길이 ← SNH_TYPE_02_face_length */
-export function facelen(input: MeasureInput): MeasureResult | null {
+function facelenLegacy(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const box = estimatedHaarBox(input);
   const side = [127, 356, 123, 352, 234, 454, 10, 338, 9, 337, 8, 336].map((i) => pt(input.landmarks, i, w, h)[0]);
@@ -67,7 +127,7 @@ export function facelen(input: MeasureInput): MeasureResult | null {
 }
 
 /** 상중하안부 비율 ← SNH_TYPE_11_midface_ratio (근사 연결) */
-export function thirds(input: MeasureInput): MeasureResult | null {
+function thirdsLegacy(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const lm = input.landmarks;
   const p145 = pt(lm, 145, w, h);
@@ -262,7 +322,7 @@ export function eyelid(input: MeasureInput): MeasureResult | null {
 }
 
 /** 눈 사이 거리 ← SNH_TYPE_05_eye_distance */
-export function intereye(input: MeasureInput): MeasureResult | null {
+function intereyeLegacy(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const a = pt(input.landmarks, 133, w, h);
   const b = pt(input.landmarks, 362, w, h);
@@ -375,7 +435,7 @@ export function philtrum(input: MeasureInput): MeasureResult | null {
 }
 
 /** 입 폭 ← SNH_TYPE_13_mouth_width */
-export function mouthwidth(input: MeasureInput): MeasureResult | null {
+function mouthwidthLegacy(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const l = pt(input.landmarks, 61, w, h);
   const r = pt(input.landmarks, 291, w, h);
@@ -402,7 +462,7 @@ export function mouthwidth(input: MeasureInput): MeasureResult | null {
 }
 
 /** 턱 길이 ← SNH_TYPE_14_chin_length */
-export function chinlen(input: MeasureInput): MeasureResult | null {
+function chinlenLegacy(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const below = pt(input.landmarks, 17, w, h);
   const chin = pt(input.landmarks, 152, w, h);
@@ -419,6 +479,137 @@ export function chinlen(input: MeasureInput): MeasureResult | null {
       shapes: [
         line(toPt(below), toPt(chin), '턱 길이', true),
         text(xy(50, 50), `CHIN LENGTH: ${fmt(ratio, 3)} (${grade})`, 18),
+      ],
+    },
+  };
+}
+
+// ── 새 계산 (위 '사진 50장 체크로 맞춘 새 기준' 참고) ─────────────────────
+
+/** 얼굴 길이 — (턱끝 − 머리선) ÷ 얼굴 가로(234–454). 1.377 미만 짧음(S) · 1.417 이상 긺(H) */
+export function facelen(input: MeasureInput): MeasureResult | null {
+  const yh = hairlineY(input);
+  if (yh === null) return facelenLegacy(input);
+  const { w, h } = size(input);
+  const l = fp(input, 234), r = fp(input, 454), yc = fp(input, 152)[1];
+  const ratio = (yc - yh) / cheekWidth(input);
+  const grade = lowS(ratio, 1.377, 1.417);
+  return {
+    name: '얼굴 길이',
+    grade,
+    value: round(ratio, 3),
+    description: `가로 1 : 세로 ${fmt(ratio, 2)} (${grade})`,
+    measurement: {
+      image_size: imageSize(w, h),
+      shapes: [
+        { type: 'rectangle', points: [xy(l[0], yh), xy(r[0], yc)], stroke: '#FFFFFF', stroke_width: 2, dashed: true, label: '머리선~턱끝 × 얼굴 가로' },
+        text(xy(Math.max(l[0] - 80, 0), (yh + yc) / 2), fmt(ratio, 2), 18),
+      ],
+    },
+  };
+}
+
+/**
+ * 상중하안부 — 상안부(머리선~눈썹 아래)를 1로 놓고, 중안부(~코밑)와 하안부(~턱끝) 중 큰 쪽의 배수.
+ * 1.003 미만 상안부가 큼(S) · 1.014 이상 중·하안부가 큼(H)
+ */
+export function thirds(input: MeasureInput): MeasureResult | null {
+  const yh = hairlineY(input);
+  if (yh === null) return thirdsLegacy(input);
+  const { w, h } = size(input);
+  const yb = browBottomY(input), ys = fp(input, 2)[1], yc = fp(input, 152)[1];
+  const up = yb - yh, mid = ys - yb, low = yc - ys;
+  if (up <= 0) return thirdsLegacy(input);
+  const ratio = Math.max(mid, low) / up;
+  const grade = lowS(ratio, 1.003, 1.014);
+  const x0 = fp(input, 234)[0], x1 = fp(input, 454)[0];
+  return {
+    name: '상중하안부 비율',
+    grade,
+    value: round(ratio, 3),
+    description: `상 1 : 중 ${fmt(mid / up, 2)} : 하 ${fmt(low / up, 2)} (${grade})`,
+    measurement: {
+      image_size: imageSize(w, h),
+      shapes: [
+        line(xy(x0, yh), xy(x1, yh), '머리선', true),
+        line(xy(x0, yb), xy(x1, yb), '눈썹 아래', true),
+        line(xy(x0, ys), xy(x1, ys), '코밑', true),
+        line(xy(x0, yc), xy(x1, yc), '턱끝', true),
+        text(xy(x1 + 8, (yh + yb) / 2), '상 1', 16),
+        text(xy(x1 + 8, (yb + ys) / 2), `중 ${fmt(mid / up, 2)}`, 16),
+        text(xy(x1 + 8, (ys + yc) / 2), `하 ${fmt(low / up, 2)}`, 16),
+      ],
+    },
+  };
+}
+
+/** 눈 사이 거리 — 눈 사이(133–362) ÷ 눈 가로 평균. 1.329 이상 넓음(S) · 1.309 미만 좁음(H) */
+export function intereye(input: MeasureInput): MeasureResult | null {
+  const { w, h } = size(input);
+  const a = fp(input, 133), b = fp(input, 362);
+  const eyeW = (dist(fp(input, 33), a) + dist(fp(input, 263), b)) / 2;
+  if (eyeW <= 0) return intereyeLegacy(input);
+  const ratio = dist(a, b) / eyeW;
+  const grade: PropGrade = ratio >= 1.329 ? 'S' : ratio >= 1.309 ? 'N' : 'H';
+  return {
+    name: '눈 사이 거리',
+    grade,
+    value: round(ratio, 3),
+    description: `눈 가로 1 : 눈 사이 ${fmt(ratio, 2)} (${grade})`,
+    measurement: {
+      image_size: imageSize(w, h),
+      shapes: [
+        line(xy(a[0], a[1]), xy(b[0], b[1]), '눈 사이 거리', true),
+        text(xy((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 8), fmt(ratio, 2), 14),
+      ],
+    },
+  };
+}
+
+/** 입 폭 — 입꼬리 사이(61–291) ÷ 두 눈동자 사이(468–473). 0.723 미만 작음(S) · 0.779 이상 큼(H) */
+export function mouthwidth(input: MeasureInput): MeasureResult | null {
+  if (input.landmarks.length < 474) return mouthwidthLegacy(input);
+  const { w, h } = size(input);
+  const l = fp(input, 61), r = fp(input, 291);
+  const iris = dist(fp(input, 468), fp(input, 473));
+  if (iris <= 0) return mouthwidthLegacy(input);
+  const ratio = dist(l, r) / iris;
+  const grade = lowS(ratio, 0.723, 0.779);
+  return {
+    name: '입 폭',
+    grade,
+    value: round(ratio, 3),
+    description: `눈동자 사이 1 : 입 폭 ${fmt(ratio, 2)} (${grade})`,
+    measurement: {
+      image_size: imageSize(w, h),
+      shapes: [
+        line(xy(l[0], l[1]), xy(r[0], r[1]), '입 너비', true, '#0000FF'),
+        { type: 'circle', point: xy(l[0], l[1]), radius: 5, fill: '#FF0000', stroke: '#FF0000', stroke_width: 1, label: '왼쪽 입꼬리' },
+        { type: 'circle', point: xy(r[0], r[1]), radius: 5, fill: '#FF0000', stroke: '#FF0000', stroke_width: 1, label: '오른쪽 입꼬리' },
+        text(xy(r[0] + 10, r[1]), fmt(ratio, 2), 16),
+      ],
+    },
+  };
+}
+
+/** 턱 길이 — 아랫입술 밑(17)~턱끝(152) ÷ 머리선~턱끝. 0.135 미만 짧음(S) · 0.159 이상 긺(H) */
+export function chinlen(input: MeasureInput): MeasureResult | null {
+  const yh = hairlineY(input);
+  if (yh === null) return chinlenLegacy(input);
+  const { w, h } = size(input);
+  const below = fp(input, 17), chin = fp(input, 152);
+  const ratio = dist(below, chin) / (chin[1] - yh);
+  const grade = lowS(ratio, 0.135, 0.159);
+  return {
+    name: '턱 길이',
+    grade,
+    value: round(ratio, 3),
+    description: `얼굴 길이 대비 턱 길이 ${fmt(ratio, 3)} (${grade})`,
+    measurement: {
+      image_size: imageSize(w, h),
+      shapes: [
+        line(xy(below[0], below[1]), xy(chin[0], chin[1]), '턱 길이', true),
+        text(xy(chin[0] + 10, (below[1] + chin[1]) / 2), fmt(ratio, 3), 16),
       ],
     },
   };

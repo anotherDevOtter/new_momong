@@ -49,10 +49,10 @@ export function CourseSelection({ onNext }: CourseSelectionProps) {
     { id: 'new', title: '1WAY 헤어컨설팅', cta: '1WAY로 시작하기', description: '얼굴 정밀 분석 기반 헤어컨설팅', services: 'CUT + 스타일 코칭 + 1WAY HAIR REPORT 제공' },
   ];
 
-  // FIT CUT 은 FIT 수정본(/fit-new) 으로 들어간다. FIT COLOR 는 흐름이 생기면 comingSoon 을 뗀다.
+  // FIT CUT 은 FIT 수정본(/fit-new), FIT COLOR 는 FIT 컬러컨설팅(/fit-color) 으로 들어간다.
   const fitCourses: CourseItem[] = [
-    { id: 'fit-new', title: 'FIT CUT', cta: 'FIT CUT으로 시작하기', description: '오늘 어울리는 커트 디자인 제안' },
-    { id: 'fit-color', title: 'FIT COLOR', cta: 'FIT COLOR로 시작하기', description: '오늘 어울리는 컬러 디자인 제안', comingSoon: true },
+    { id: 'fit-new', title: 'FIT CUT', cta: 'FIT CUT으로 시작하기', description: '오늘 어울리는 커트 디자인 제안', services: '헤어스타일 제안 통합 · 이미지 타입 표기 · 6개월 관리 플랜' },
+    { id: 'fit-color', title: 'FIT COLOR', cta: 'FIT COLOR로 시작하기', description: '퍼스널 컬러 진단 기반 컬러컨설팅', services: '오늘의 컬러 디자인 + 다음 컬러 방향 · 6개월 관리 주기 + COLOR REPORT 제공' },
   ];
 
   const [tab, setTab] = useState<Tab>('3way');

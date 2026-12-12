@@ -39,12 +39,34 @@ export interface HairCondition {
 export interface HairStyleProposal {
   length: string;
   referenceImage: string;
-  /** ↓ FIT-NEW 기록에만 있다 (2026-10-28). 고객 상세에서 다시 열 때 /fit-new 로 보내는 표식 */
-  flow?: 'fit-new';
+  /** ↓ FIT-NEW 기록에만 있다 (2026-10-28). 고객 상세에서 다시 열 때 /fit-new 로 보내는 표식
+   *  'fit-color' — FIT 컬러컨설팅 기록 (2026-12-12). 고객 상세에서 /fit-color 로 열고, 공유 링크는 컬러 리포트로 그린다 */
+  flow?: 'fit-new' | 'fit-color';
   /** 스타일 제안 5개 축 — 옵션 id 배열 (new 코스 HairConsulting 과 같은 꼴) */
   style?: Record<'bangs' | 'parting' | 'length' | 'curl' | 'color', string[]>;
   /** 모질 4개 축 옵션 id. 한글 값은 hairCondition 에 따로 채운다 (기존 화면 호환) */
   conditionIds?: Record<string, string | null>;
+  /** ↓ FIT 컬러컨설팅 기록에만 있다 (2026-12-12) — 퍼스널 컬러 진단 결과 (2WAY 컬러 분석 화면과 같은 꼴) */
+  personalColor?: FitColorResult;
+  /** ↓ FIT 컬러컨설팅 — 진단 톤의 추천 헤어 컬러 중 오늘 고른 것 */
+  hairColors?: FitColorPick[];
+}
+
+/** 퍼스널 컬러 진단 결과 — PersonalColorAnalysis 의 PersonalColorData 와 같은 꼴 */
+export interface FitColorResult {
+  season: string;
+  seasonName: string;
+  /** 고른 12톤 키 (tones.ts) — 리포트는 이 순서대로 톤 페이지를 그린다 */
+  tones: string[];
+  metal: 'gold' | 'silver' | null;
+  undertone: 'warm' | 'neutral' | 'cool';
+  tonePosition: number;
+}
+
+/** 추천 헤어 컬러 하나 — 톤 키 + 컬러 이름 (사진은 tones.ts 에서 찾는다) */
+export interface FitColorPick {
+  tone: string;
+  label: string;
 }
 
 export interface TodayDesign {
