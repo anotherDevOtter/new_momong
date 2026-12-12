@@ -51,7 +51,7 @@ export function CourseSelection({ onNext }: CourseSelectionProps) {
 
   // FIT CUT 은 FIT 수정본(/fit-new), FIT COLOR 는 FIT 컬러컨설팅(/fit-color) 으로 들어간다.
   const fitCourses: CourseItem[] = [
-    { id: 'fit-new', title: 'FIT CUT', cta: 'FIT CUT으로 시작하기', description: '오늘 어울리는 커트 디자인 제안', services: '헤어스타일 제안 통합 · 이미지 타입 표기 · 6개월 관리 플랜' },
+    { id: 'fit-new', title: 'FIT CUT', cta: 'FIT CUT으로 시작하기', description: '오늘 어울리는 커트 디자인 제안', services: '오늘의 CUT 디자인 + 다음 디자인 방향 · 6개월 관리 주기 + AFTER NOTE 제공' },
     { id: 'fit-color', title: 'FIT COLOR', cta: 'FIT COLOR로 시작하기', description: '퍼스널 컬러 진단 기반 컬러컨설팅', services: '오늘의 컬러 디자인 + 다음 컬러 방향 · 6개월 관리 주기 + COLOR REPORT 제공' },
   ];
 
