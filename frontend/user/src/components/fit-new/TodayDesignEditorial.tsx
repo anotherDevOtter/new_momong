@@ -288,7 +288,7 @@ function DesignRow({ label, en, options, selected, onChange, memo, memoOpen, onT
   );
 }
 
-// 1WAY 헤어컨설팅 '스타일 제안' 카드와 같은 모양 — 사진(2:3) · 고르면 검정 테두리 + ✓ · 아래 이름
+// 1WAY 헤어컨설팅 '스타일 제안' 카드와 같은 모양 — 한 줄 가운데 정렬, 사진(2:3) · 고르면 검정 테두리 + ✓ · 아래 이름
 // 여러 개 고르기: 누르면 넣고 / 다시 누르면 뺀다 (기존과 같음)
 function PhotoGrid({ axis, options, selected, male, onChange }: {
   axis: string; options: string[]; selected: string[]; male: boolean; onChange: (v: string[]) => void;
@@ -296,7 +296,7 @@ function PhotoGrid({ axis, options, selected, male, onChange }: {
   const toggle = (opt: string) =>
     onChange(selected.includes(opt) ? selected.filter((s) => s !== opt) : [...selected, opt]);
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(92px, 1fr))', gap: 10 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${options.length}, minmax(0, 120px))`, justifyContent: 'center', gap: 10 }}>
       {options.map((opt) => {
         const on = selected.includes(opt);
         const photo = photoFor(axis, opt, male);
