@@ -102,18 +102,18 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6" style={{ marginTop: 28 }}>
                 <div>
-                  <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: MUTE, marginBottom: 10 }}>UNDERTONE</p>
-                  <div className="flex flex-wrap gap-2">
-                    {(['warm', 'neutral', 'cool'] as const).map((u) => (
-                      <Pill key={u} on={pc?.undertone === u}>{UNDERTONE_LABEL[u]}</Pill>
-                    ))}
-                  </div>
-                </div>
-                <div>
                   <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: MUTE, marginBottom: 10 }}>BEST METAL</p>
                   <div className="flex flex-wrap gap-2">
                     {(['gold', 'silver'] as const).map((m) => (
                       <Pill key={m} on={pc?.metal === m}>{METAL_LABEL[m]}</Pill>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: MUTE, marginBottom: 10 }}>UNDERTONE</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(['warm', 'neutral', 'cool'] as const).map((u) => (
+                      <Pill key={u} on={pc?.undertone === u}>{UNDERTONE_LABEL[u]}</Pill>
                     ))}
                   </div>
                 </div>
