@@ -8,7 +8,7 @@ import { ClientInfoStep } from '@/components/steps/ClientInfoStep';
 import { TodayKeywordStep } from '@/components/steps/TodayKeywordStep';
 import { FashionStyleStep } from '@/components/steps/FashionStyleStep';
 import { PreparingEditorial } from '@/components/fit-new/PreparingEditorial';
-import { DesignSummaryStep } from '@/components/steps/DesignSummaryStep';
+import { SummaryEditorial } from '@/components/fit-new/SummaryEditorial';
 import { FaceImageTypeEditorial } from '@/components/fit-new/FaceImageTypeEditorial';
 import { HairConsulting } from '@/components/new/HairConsulting';
 import { fromHairConsulting, toHairConsultingInitial } from '@/components/fit-new/fitNewData';
@@ -211,7 +211,8 @@ function FitPageInner() {
           />
         );
       case 5:
-        return <DesignSummaryStep data={consultationData} onNext={handleNext} onBack={handleBack} />;
+        // 정보 요약 — 1WAY 신규 톤 화면 (기존 /fit 의 DesignSummaryStep 은 그대로)
+        return <SummaryEditorial data={consultationData} onNext={handleNext} onBack={handleBack} />;
       case 6:
         // FIT 얼굴 & 이미지 타입 분석 — 1WAY 신규 톤 화면 (담는 값은 기존 FaceImageTypeStep 과 같음)
         return (
