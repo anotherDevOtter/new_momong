@@ -143,8 +143,8 @@ export function FitNewReport({ data }: { data: ConsultationData }) {
           </div>
         </Block>
 
-        {/* 오늘의 디자인 — 상담 때 고른 사진과 함께 */}
-        <Block title="오늘의 디자인" en="TODAY DESIGN">
+        {/* 오늘의 디자인 — 상담 때 고른 사진과 함께 (제목은 1WAY 와 같은 '스타일 제안') */}
+        <Block title="스타일 제안" en="STYLE CONSULTING">
           {designGroups.length === 0 ? (
             <p style={{ fontSize: 13, color: '#BBBBBB' }}>—</p>
           ) : (
