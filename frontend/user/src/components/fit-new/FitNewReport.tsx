@@ -57,8 +57,8 @@ function Block({ title, en, children, last }: { title: string; en: string; child
 
 function Row({ label, value }: { label: string; value?: string }) {
   return (
-    <div className="flex items-baseline justify-between" style={{ padding: '12px 0', borderBottom: `1px solid ${SOFT}` }}>
-      <span style={{ fontSize: 13, color: MUTE }}>{label}</span>
+    <div className="flex items-baseline gap-4" style={{ padding: '12px 0', borderBottom: `1px solid ${SOFT}` }}>
+      <span style={{ fontSize: 13, color: MUTE, width: 56, flexShrink: 0 }}>{label}</span>
       <span style={{ fontSize: 15, color: value ? INK : '#BBBBBB' }}>{value || '—'}</span>
     </div>
   );
@@ -109,7 +109,7 @@ export function FitNewReport({ data }: { data: ConsultationData }) {
 
         {/* 이미지 타입 · 모발 컨디션 */}
         <Block title="이미지 타입 · 모발 컨디션" en="IMAGE TYPE & HAIR CONDITION">
-          <div className="flex justify-center gap-2 mb-6">
+          <div className="flex gap-2 mb-6">
             {['WARM', 'NEUTRAL', 'COOL'].map((t) => {
               const on = imageType === t;
               return (
