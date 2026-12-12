@@ -1335,10 +1335,10 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 <button
                   key={opt.id}
                   onClick={() => toggleIn(setSelectedColor)(opt.id)}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left', height: '100%' }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'center', height: '100%' }}
                 >
                   <div style={{
-                    border: isSel ? '2px solid #1A1A1A' : '2px solid transparent',
+                    border: isSel ? '1px solid #1A1A1A' : '1px solid transparent',
                     background: '#FAFAF8',
                     padding: '14px 12px 12px',
                     height: '100%',
@@ -1367,16 +1367,11 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                     </div>
                     {/* Label */}
                     <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 8, letterSpacing: '-0.01em', lineHeight: 1.3 }}>{opt.label}</p>
-                    <div style={{ width: 18, height: 1, background: '#D8D4CE', marginBottom: 8 }} />
-                    {/* Tags — 문서 02 처럼 낱개 뱃지 */}
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 8 }}>
-                      {opt.tags.map(t => (
-                        <span key={t} style={{ fontSize: 9, color: isSel ? '#555555' : '#AAAAAA', fontFamily: MONO, letterSpacing: '0.04em', background: '#F2F2F0', border: '1px solid #E6E6E2', padding: '2px 6px' }}>#{t}</span>
-                      ))}
-                    </div>
+                    <div style={{ width: 18, height: 1, background: '#D8D4CE', margin: '0 auto 8px' }} />
+                    {/* 해시태그는 뺐다 — 사진 · 이름 · 컬러 코드만 (2026-12-13) */}
                     {/* 설명 문장은 태그와 같은 말이라 뺐다 — 카드 글자 줄이기 (2026-12-13) */}
                     {/* 컬러 코드 — 'COLOR CODE' 글자 없이 색 점 + 코드만 */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingTop: 8, borderTop: '1px solid #EAEAE6', marginTop: 'auto' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 8, borderTop: '1px solid #EAEAE6', marginTop: 'auto' }}>
                       <span style={{ width: 10, height: 10, borderRadius: '50%', background: opt.code, border: '1px solid rgba(0,0,0,0.12)', flexShrink: 0 }} />
                       <span style={{ fontSize: 9, color: '#666666', fontFamily: MONO }}>{opt.code}</span>
                     </div>
