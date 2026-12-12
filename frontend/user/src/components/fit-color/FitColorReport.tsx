@@ -71,7 +71,7 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
     <div className="min-h-screen bg-white" style={{ fontFamily: "'Pretendard Variable','Inter',-apple-system,sans-serif", color: INK }}>
       <div className="max-w-3xl mx-auto px-6 pt-16 pb-20">
         {/* 표지 */}
-        <header className="text-center" style={{ paddingBottom: 36, borderBottom: `1px solid ${INK}` }}>
+        <header className="text-left" style={{ paddingBottom: 36, borderBottom: `1px solid ${INK}` }}>
           <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.3em', color: SUB, marginBottom: 14 }}>FIT COLOR REPORT</p>
           <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.35 }}>
             {name ? `${name} 님의` : ''}
