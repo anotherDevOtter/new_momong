@@ -105,10 +105,10 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
             en="TODAY DESIGN"
             aside={<span className="text-xs text-[#999999]">앞 단계에서 정한 내용</span>}
           >
-            <Row label="이미지 타입" value={imageTypeLabel(data.faceImageType.type)} />
-            <Row label="모발 손상도" value={data.hairCondition.damageLevel} />
+            <Row center label="이미지 타입" value={imageTypeLabel(data.faceImageType.type)} />
+            <Row center label="모발 손상도" value={data.hairCondition.damageLevel} />
             {designRows.map((row) => (
-              <Row key={row.label} label={row.label} value={row.values.join(', ')} memo={row.memo} />
+              <Row center key={row.label} label={row.label} value={row.values.join(', ')} memo={row.memo} />
             ))}
             {nextItems.length > 0 && (
               <div className="pt-5">
@@ -158,11 +158,17 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
 }
 
 /** 읽기 전용 한 줄 — 비어 있으면 '—' */
-function Row({ label, value, memo }: { label: string; value?: string; memo?: string }) {
+function Row({ label, value, memo, center }: { label: string; value?: string; memo?: string; center?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 min-h-[48px] py-3 border-b border-[#F0F0EE]">
-      <span className="flex-none text-[13px] text-[#999999]">{label}</span>
-      <span className="text-right">
+    <div
+      className={
+        center
+          ? 'grid grid-cols-2 items-baseline gap-6 py-2.5 border-b border-[#F0F0EE]'
+          : 'flex items-baseline justify-between gap-4 min-h-[48px] py-3 border-b border-[#F0F0EE]'
+      }
+    >
+      <span className={center ? 'text-right text-[13px] text-[#999999]' : 'flex-none text-[13px] text-[#999999]'}>{label}</span>
+      <span className={center ? 'text-left' : 'text-right'}>
         {value ? (
           <span className="text-[15px] text-[#111111]">{value}</span>
         ) : (
