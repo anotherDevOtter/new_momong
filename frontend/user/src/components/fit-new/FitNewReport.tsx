@@ -102,8 +102,9 @@ export function FitNewReport({ data }: { data: ConsultationData }) {
     <div className="min-h-screen bg-white" style={{ fontFamily: "'Pretendard Variable','Inter',-apple-system,sans-serif", color: INK }}>
       <div className="max-w-3xl mx-auto px-6 pt-16 pb-20">
         {/* 표지 머리 — 1WAY 리포트 1장 맨 위와 같은 모양 (2026-12-13).
-            왼쪽: CLIENT · 큰 이름 · 리포트 이름 / 오른쪽: 날짜 · 디자이너 */}
-        <header className="grid grid-cols-1 sm:grid-cols-[3fr_2fr] gap-8 sm:gap-12" style={{ paddingBottom: 40, borderBottom: `1px solid ${INK}` }}>
+            왼쪽: CLIENT · 큰 이름 · 리포트 이름 / 오른쪽: 날짜 · 디자이너.
+            휴대폰에서도 두 칸을 나란히 둬서, 이름 아래 빈 공간이 생기지 않게 함 (2026-12-13) */}
+        <header className="grid grid-cols-[1fr_auto] sm:grid-cols-[3fr_2fr] items-end gap-6 sm:gap-12" style={{ paddingBottom: 32, borderBottom: `1px solid ${INK}` }}>
           <div>
             <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.28em', color: '#AAAAAA', marginBottom: 16 }}>CLIENT</p>
             <h1 style={{ fontSize: name ? 34 : 18, fontWeight: name ? 500 : 300, color: name ? INK : '#AAAAAA', letterSpacing: '-0.01em', lineHeight: 1.2, marginBottom: 12 }}>
