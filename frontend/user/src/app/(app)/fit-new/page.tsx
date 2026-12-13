@@ -232,6 +232,8 @@ function FitPageInner() {
         return (
           <HairConsulting
             variant="fit"
+            // 남자 고객이면 남자 사진·남자 선택지(가르마·내린머리·포마드 등)로 — 1WAY 헤어컨설팅과 같은 방식
+            gender={consultationData.clientInfo.gender === 'male' ? 'male' : 'female'}
             posMap={{}}
             initial={toHairConsultingInitial(consultationData)}
             onChange={(hc) => setConsultationData((prev) => ({ ...prev, ...fromHairConsulting(hc) }))}
