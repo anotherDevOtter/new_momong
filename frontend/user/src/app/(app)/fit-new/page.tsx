@@ -12,7 +12,7 @@ import { SummaryEditorial } from '@/components/fit-new/SummaryEditorial';
 import { FaceImageTypeEditorial } from '@/components/fit-new/FaceImageTypeEditorial';
 import { HairConsulting } from '@/components/new/HairConsulting';
 import { fromHairConsulting, toHairConsultingInitial } from '@/components/fit-new/fitNewData';
-import { TodayDesignEditorial } from '@/components/fit-new/TodayDesignEditorial';
+import { NextDirectionEditorial } from '@/components/fit-new/NextDirectionEditorial';
 import { AfterNoteEditorial } from '@/components/fit-new/AfterNoteEditorial';
 import { ReviewEditorial } from '@/components/fit-new/ReviewEditorial';
 import { getCustomerById, getConsultationById } from '@/utils/api';
@@ -34,8 +34,12 @@ const INITIAL_DATA: ConsultationData = {
 };
 
 const TOTAL_STEPS = 12;
-// 8단계(헤어스타일 제안)는 7단계에 합쳐졌다 — 번호는 기존 FIT 과 맞춰 두고 건너뛴다
-const MERGED_STEP = 8;
+// 번호는 기존 FIT 과 맞춰 두고 건너뛴다:
+//   8단계(헤어스타일 제안)는 7단계에 합쳐졌다
+//   9단계(오늘의 디자인)는 뺐다 — 다음 디자인 방향만 7단계 스타일 제안 아래로 옮김 (2026-12-13)
+const SKIPPED_STEPS = [8, 9];
+const nextStep = (s: number) => { let n = s + 1; while (SKIPPED_STEPS.includes(n)) n += 1; return n; };
+const prevStep = (s: number) => { let n = s - 1; while (SKIPPED_STEPS.includes(n)) n -= 1; return n; };
 
 // ─────────────────────────────────────────────────────────────────────────
 // FIT-NEW — 기존 FIT(/fit) 복사본에 원장님 수정 요청을 쌓는 테스트 코스 (2026-10-28).
@@ -144,7 +148,7 @@ function FitPageInner() {
   if (!user) return null;
 
   const handleNext = () => {
-    setCurrentStep((s) => Math.min(s + 1 === MERGED_STEP ? s + 2 : s + 1, TOTAL_STEPS - 1));
+    setCurrentStep((s) => Math.min(nextStep(s), TOTAL_STEPS - 1));
   };
 
   const handleBack = () => {
@@ -153,7 +157,7 @@ function FitPageInner() {
       router.push(`/consulting/start?type=fit-new&customerId=${customerId || ''}`);
       return;
     }
-    setCurrentStep((s) => Math.max(s - 1 === MERGED_STEP ? s - 2 : s - 1, 1));
+    setCurrentStep((s) => Math.max(prevStep(s), 1));
   };
 
   const handleComplete = () => {
@@ -237,22 +241,13 @@ function FitPageInner() {
             posMap={{}}
             initial={toHairConsultingInitial(consultationData)}
             onChange={(hc) => setConsultationData((prev) => ({ ...prev, ...fromHairConsulting(hc) }))}
-            onNext={handleNext}
-            onBack={handleBack}
-          />
-        );
-      case 9:
-        // FIT TODAY DESIGN 정리 — 1WAY 신규 톤 화면 (담는 값·선택지는 기존 TodayDesignStep 과 같음)
-        return (
-          <TodayDesignEditorial
-            todayDesign={consultationData.todayDesign}
-            nextDirection={consultationData.nextDirection}
-            clientName={consultationData.clientInfo.name}
-            imageType={consultationData.faceImageType.type}
-            damageLevel={consultationData.hairCondition.damageLevel}
-            gender={consultationData.clientInfo.gender}
-            onTodayDesignChange={(data) => setConsultationData({ ...consultationData, todayDesign: data })}
-            onNextDirectionChange={(data) => setConsultationData({ ...consultationData, nextDirection: data })}
+            // 다음 디자인 방향 — 스타일 제안 바로 아래 (따로 있던 '오늘의 디자인' 화면에서 옮김, 2026-12-13)
+            belowStyle={
+              <NextDirectionEditorial
+                value={consultationData.nextDirection}
+                onChange={(nd) => setConsultationData((prev) => ({ ...prev, nextDirection: nd }))}
+              />
+            }
             onNext={handleNext}
             onBack={handleBack}
           />
@@ -287,8 +282,9 @@ function FitPageInner() {
   // step 1 (ClientInfoStep) 는 새 흐름에서 스킵 → 사용자가 보는 단계는 1부터 10까지
   // 내부 currentStep 2 → 표시 1, 내부 11 → 표시 10
   // FIT-NEW 는 8단계가 합쳐져 한 칸 더 줄었다 — 8 뒤의 단계는 하나씩 당겨 보인다
-  const displayStep = Math.max(1, currentStep - (currentStep > MERGED_STEP ? 2 : 1));
-  const displayTotal = TOTAL_STEPS - 2; // = 10 (totalSteps - 1 이 분모: -1 한 번 더 ProgressBar 가 함)
+  // 8·9단계를 건너뛰어 그 뒤 단계는 그만큼 당겨 보인다 → 사용자가 보는 단계는 1~8
+  const displayStep = Math.max(1, currentStep - 1 - SKIPPED_STEPS.filter((n) => n < currentStep).length);
+  const displayTotal = TOTAL_STEPS - 1 - SKIPPED_STEPS.length; // = 9 (totalSteps - 1 이 분모: -1 한 번 더 ProgressBar 가 함)
 
   const goHomeBtn = (
     <button

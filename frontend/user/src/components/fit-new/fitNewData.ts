@@ -69,6 +69,42 @@ export function styleRows(p: HairStyleProposal): { label: string; value: string 
   })).filter(r => r.value);
 }
 
+// 스타일 제안 사진 — HairConsulting 화면과 같은 파일을 쓴다
+// (/new/style/<축>-<id>.png, 남자 사진이 있으면 /new/style/male/<축>-<id>.jpg)
+const MALE_STYLE_PHOTOS: Record<string, string[]> = {
+  bangs: ['part', 'down', 'pomade'],
+  curl: ['straight', 'ccurl', 'wave'],
+  parting: ['55', '64', '73'],
+  length: ['short', 'medium', 'long'],
+};
+const STYLE_EN: Record<(typeof STYLE_KEYS)[number], string> = { bangs: 'BANG', parting: 'PARTING', length: 'LENGTH', curl: 'TEXTURE', color: 'COLOR' };
+
+/**
+ * 리포트 '스타일 제안' 사진 묶음 — 헤어스타일 제안 화면에서 고른 값으로 만든다 (2026-12-13).
+ * 따로 있던 '오늘의 디자인' 화면을 빼면서, 리포트는 스타일 제안 선택을 그대로 보여준다.
+ * 스타일 제안 값이 없는 예전 기록은 빈 배열 → 리포트가 예전 todayDesign 으로 보여준다.
+ */
+export function styleGroups(p: HairStyleProposal | undefined, male: boolean): {
+  axis: string; label: string; en: string; values: { label: string; photo: string | null }[];
+}[] {
+  if (!p?.style) return [];
+  const titles: Record<(typeof STYLE_KEYS)[number], string> = { bangs: '앞머리', parting: '가르마', length: '길이', curl: '컬감', color: '컬러' };
+  return STYLE_KEYS.map(k => ({
+    axis: k,
+    label: titles[k],
+    en: STYLE_EN[k],
+    values: (p.style![k] ?? []).flatMap(id => {
+      const opt = STYLE_AXES[k].options.find(o => o.id === id);
+      if (!opt) return [];
+      const photo = male && MALE_STYLE_PHOTOS[k]?.includes(id)
+        ? `/new/style/male/${k}-${id}.jpg`
+        // 남자 고객에게 여자 얼굴 사진은 보여주지 않는다 (컬러는 머리카락 사진이라 그대로)
+        : male && k !== 'color' ? null : `/new/style/${k}-${id}.png`;
+      return [{ label: opt.label, photo }];
+    }),
+  })).filter(g => g.values.length > 0);
+}
+
 /** 원장님 요청 — 색조(웜톤/쿨톤) 대신 'WARM타입 · COOL타입' 으로 부른다 */
 export function imageTypeLabel(type: FaceImageType['type']): string {
   return type ? `${type.toUpperCase()}타입` : '';

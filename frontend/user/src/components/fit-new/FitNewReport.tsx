@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { MONO } from '@/components/new/faceAnalysisData';
 import type { ConsultationData } from '@/types';
+import { styleGroups } from '@/components/fit-new/fitNewData';
 
 // ─────────────────────────────────────────────────────────────────────────
 // FIT-NEW 고객 리포트 — 공유 링크(/share/[token])로 고객이 보는 화면 (2026-12-12).
@@ -89,7 +90,12 @@ export function FitNewReport({ data }: { data: ConsultationData }) {
     ...(nd?.others ?? []),
   ];
 
-  const designGroups = td
+  // 헤어스타일 제안에서 고른 값 (2026-12-13~). 없으면 예전 기록의 '오늘의 디자인' 값으로
+  type DesignGroup = { axis: string; label: string; en: string; values: string[]; memo?: string; photos?: (string | null)[] };
+  const fromStyle: DesignGroup[] = styleGroups(data.hairStyleProposal, male).map((g) => ({
+    axis: g.axis, label: g.label, en: g.en, values: g.values.map((v) => v.label), photos: g.values.map((v) => v.photo),
+  }));
+  const designGroups: DesignGroup[] = fromStyle.length > 0 ? fromStyle : td
     ? [
         { axis: 'length', label: '길이', en: 'LENGTH', values: td.length ?? [], memo: td.lengthMemo },
         { axis: 'bangs', label: '앞머리', en: 'BANG', values: td.bangs ?? [], memo: td.bangsMemo },
@@ -161,7 +167,7 @@ export function FitNewReport({ data }: { data: ConsultationData }) {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-8">
               {designGroups.flatMap((g) =>
                 g.values.map((v, i) => {
-                  const photo = photoFor(g.axis, v, male);
+                  const photo = g.photos ? g.photos[i] : photoFor(g.axis, v, male);
                   return (
                     <figure key={`${g.axis}-${v}`} className="text-center">
                       <div style={{ position: 'relative', overflow: 'hidden', aspectRatio: '2/3', background: PAPER, borderRadius: 4 }}>

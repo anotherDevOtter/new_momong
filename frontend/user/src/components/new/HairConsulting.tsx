@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
 import { FORM, PROP, MONO, imapFor, imapPos, dominantIdx } from './faceAnalysisData';
@@ -114,6 +115,8 @@ interface Props {
   initial?: HairConsultingData | null;
   /** 고객 성별 — 남자면 스타일 제안 사진을 남자 사진으로 바꾼다 */
   gender?: 'female' | 'male';
+  /** 스타일 제안 아래 · 이전/다음 버튼 위에 붙일 내용 — FIT 은 '다음 디자인 방향' (2026-12-13) */
+  belowStyle?: ReactNode;
   /**
    * 'fit' — FIT-NEW 의 'FIT 헤어스타일 제안' 화면 (2026-10-28).
    * 얼굴 분석이 없는 흐름이라 이미지맵·헤어스타일 가이드를 빼고 모질 + 스타일 제안만 보인다.
@@ -410,7 +413,7 @@ function MapLegend({
   );
 }
 
-export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gender, variant = 'full' }: Props) {
+export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gender, belowStyle, variant = 'full' }: Props) {
   const fit = variant === 'fit';
   // FIT 은 선택 테두리도 1px (2026-12-13) — 1WAY·3WAY 는 2px 그대로
   const selW = fit ? 1 : 2;
@@ -1445,6 +1448,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             </div>
           </motion.div>
         )}
+
+        {belowStyle}
 
         {/* ── 아래 버튼 — 이전 · 다음 (글씨는 짧게) ─────────────────────
             다 고르지 않아도 넘어갈 수는 있다. 다 고르기 전엔 흐리게 + 고른 개수만 작게. */}

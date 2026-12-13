@@ -167,7 +167,7 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
       key: 'next',
       title: 'NEXT DIRECTION',
       en: 'NEXT DIRECTION',
-      step: 9,
+      step: 7, // 다음 디자인 방향은 헤어스타일 제안 화면 아래로 옮김 (2026-12-13),
       body: (
         <ul>
           {nextDirection.lengthChange.length > 0 && <ListLine>길이 변화 ({nextDirection.lengthChange.join(', ')})</ListLine>}
