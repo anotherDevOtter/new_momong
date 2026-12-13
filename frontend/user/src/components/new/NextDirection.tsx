@@ -466,7 +466,7 @@ export const DIRECTION_ITEMS: DirectionItem[] = [
   { id: 'length',   label: '길이 변화',   sublabel: '롱 / 미디움 / 단발 / 숏',             en: 'LENGTH',   impact: 3, options: ['유지', '롱', '미디움', '단발', '숏'] },
   { id: 'bangs',    label: '앞머리 변화', sublabel: '시스루 / 풀뱅 / 처피뱅 / 사이드뱅',  en: 'BANG',     impact: 2, options: ['유지', '시스루뱅', '풀뱅', '처피뱅', '사이드뱅', '스틱뱅'] },
   { id: 'color',    label: '컬러 변화',   sublabel: '톤업 / 톤다운 / 컬러변경 / 탈색',    en: 'COLOR',    impact: 2, options: ['유지', '톤업', '톤다운', '컬러변경', '탈색'] },
-  { id: 'perm',     label: '컬 / 볼륨',   sublabel: '스트레이트 / 웨이브 / C컬 / S컬 / CS컬 / 뿌리펌 / 다운펌', en: 'PERM', impact: 3, options: ['유지', '스트레이트', '웨이브', 'C컬', 'S컬', 'CS컬', '뿌리펌', '다운펌'] },
+  { id: 'perm',     label: '컬 / 볼륨',   sublabel: '스트레이트 / 웨이브 / C컬 / S컬 / CS컬 / 뿌리펌', en: 'PERM', impact: 3, options: ['유지', '스트레이트', '웨이브', 'C컬', 'S컬', 'CS컬', '뿌리펌'] },
   { id: 'recovery', label: '손상 회복',   sublabel: '홈케어 / 클리닉 진행',               en: 'RECOVERY', impact: 1, options: ['홈케어', '클리닉 진행'] },
   { id: 'image',    label: '이미지 변화', sublabel: '새로운 디자인 / 이미지 재분석',       en: 'IMAGE',    impact: 4, options: ['새로운 디자인', '이미지 재분석'] },
   ];
