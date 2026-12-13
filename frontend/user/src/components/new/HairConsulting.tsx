@@ -4,6 +4,17 @@ import { BrandHeader } from './BrandHeader';
 import { FORM, PROP, MONO, imapFor, imapPos, dominantIdx } from './faceAnalysisData';
 import { btnPrimary, btnPrimarySm, btnSecondary, btnSecondarySm } from '@/components/ui/buttonTone';
 import { ImageMapPlot } from './ImageMapPlot';
+
+// FIT 의 '모질 정리' · '스타일 정리' — 회색 상자·칩 배경 없이 위 가는 선 + '항목 값' 글자만 (2026-12-13).
+// 3WAY(variant 없음)는 기존 회색 상자 그대로.
+const SUM = {
+  box: 'mb-10 pt-4 border-t border-[#E8E8E4]',
+  head: 'text-[12px] text-[#999999] mb-2.5',
+  list: 'flex flex-wrap gap-x-5 gap-y-2',
+  item: 'flex items-baseline gap-1.5',
+  label: 'text-[12px] text-[#999999]',
+  value: 'text-[14px] font-semibold text-[#111111]',
+};
 // 스타일 제안 사진은 옵션 id 로 찾는다 — /new/style/<축>-<옵션id>.png
 // (시안이 준 A4 시트 4장에서 옵션별로 잘라낸 것. 시트 통짜를 쓰면 카드마다 같은 그림이 나온다.)
 //
@@ -485,7 +496,10 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
 
       <div className="pt-20 pb-40 max-w-3xl mx-auto px-5">
 
-        {/* ── Header ─────────────────────────────────────────────── */}
+        {/* ── Header ─────────────────────────────────────────────────
+            FIT 은 위 제목줄(제목 · 돌아가기 · 다음 단계)을 빼고 바로 모질 분석부터 (2026-12-13).
+            이동은 맨 아래 '이전 / 다음 단계' 버튼으로. */}
+        {!fit && (
         <div className="mb-6">
           <p className="text-[10px] tracking-[0.22em] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO }}>{fit ? 'FIT HAIR STYLE' : 'HAIR CONSULTING'}</p>
           <div className="flex items-end justify-between">
@@ -505,6 +519,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           </div>
           <div className="mt-4 h-px bg-[#E8E8E4]" />
         </div>
+        )}
 
         {/* FIT 은 얼굴 분석이 없어 이미지맵·가이드를 쓰지 않는다 */}
         {!fit && (<>
@@ -1009,20 +1024,20 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="mb-14 p-4"
-            style={{ background: '#F7F7F5', border: '1px solid #EBEBEB', borderRadius: 2 }}
+            className={fit ? SUM.box : 'mb-14 p-4'}
+            style={fit ? undefined : { background: '#F7F7F5', border: '1px solid #EBEBEB', borderRadius: 2 }}
           >
-            <p className="text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3" style={{ fontFamily: MONO }}>
-              CONDITION SUMMARY
+            <p className={fit ? SUM.head : 'text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3'} style={fit ? undefined : { fontFamily: MONO }}>
+              {fit ? '모질 정리' : 'CONDITION SUMMARY'}
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className={fit ? SUM.list : 'flex flex-wrap gap-3'}>
               {CONDITION_AXES.map(({ key, title }) => {
                 const opt = conditionOptionOf(key, selectedConditions[key]);
                 return opt ? (
-                  <div key={key} className="flex items-center gap-1.5">
-                    <span className="text-[9px] text-[#BBBBBB]">{title}</span>
-                    <span className="text-[11px] font-medium text-[#1A1A1A] px-2 py-0.5"
-                      style={{ background: '#E8E8E4', borderRadius: 2 }}>
+                  <div key={key} className={fit ? SUM.item : 'flex items-center gap-1.5'}>
+                    <span className={fit ? SUM.label : 'text-[9px] text-[#BBBBBB]'}>{title}</span>
+                    <span className={fit ? SUM.value : 'text-[11px] font-medium text-[#1A1A1A] px-2 py-0.5'}
+                      style={fit ? undefined : { background: '#E8E8E4', borderRadius: 2 }}>
                       {opt.label}
                     </span>
                   </div>
@@ -1399,13 +1414,13 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="mb-8 p-4"
-            style={{ background: '#F7F7F5', border: '1px solid #EBEBEB', borderRadius: 2 }}
+            className={fit ? SUM.box : 'mb-8 p-4'}
+            style={fit ? undefined : { background: '#F7F7F5', border: '1px solid #EBEBEB', borderRadius: 2 }}
           >
-            <p className="text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3" style={{ fontFamily: MONO }}>
-              CONSULTING SUMMARY
+            <p className={fit ? SUM.head : 'text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3'} style={fit ? undefined : { fontFamily: MONO }}>
+              {fit ? '스타일 정리' : 'CONSULTING SUMMARY'}
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className={fit ? SUM.list : 'flex flex-wrap gap-3'}>
               {[
                 { key: 'bangs',   label: '앞머리', ids: selectedBangs,   opts: BANGS_OPTIONS },
                 { key: 'parting', label: '가르마', ids: selectedParting, opts: PARTING_OPTIONS },
@@ -1414,11 +1429,11 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 { key: 'weight',  label: '무게감', ids: isMale ? selectedWeight : [], opts: WEIGHT_OPTIONS },
                 { key: 'color',   label: '컬러',   ids: selectedColor,   opts: COLOR_OPTIONS },
               ].map(({ key, label, ids, opts }) => ids.length ? (
-                <div key={key} className="flex items-center gap-1.5">
-                  <span className="text-[9px] text-[#BBBBBB]">{label}</span>
+                <div key={key} className={fit ? SUM.item : 'flex items-center gap-1.5'}>
+                  <span className={fit ? SUM.label : 'text-[9px] text-[#BBBBBB]'}>{label}</span>
                   {ids.map(id => (
-                    <span key={id} className="text-[11px] font-medium text-[#1A1A1A] px-2 py-0.5"
-                      style={{ background: '#E8E8E4', borderRadius: 2 }}>
+                    <span key={id} className={fit ? SUM.value : 'text-[11px] font-medium text-[#1A1A1A] px-2 py-0.5'}
+                      style={fit ? undefined : { background: '#E8E8E4', borderRadius: 2 }}>
                       {opts.find(o => o.id === id)?.label}
                     </span>
                   ))}
