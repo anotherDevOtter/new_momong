@@ -82,7 +82,7 @@ export function TodayDesignEditorial({
           </h1>
           <div className="w-10 h-px bg-[#111111] mx-auto mb-4" />
           <p className="text-[13px] text-[#555555] leading-[170%]">
-            오늘의 디자인 요소를 정리해주세요. 여러 개 고를 수 있어요.
+            오늘의 디자인 요소를 정리해주세요.
           </p>
         </motion.div>
 
