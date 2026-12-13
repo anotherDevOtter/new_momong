@@ -212,7 +212,7 @@ function calcNextVisit(services: string[]): { minWeeks: number; maxWeeks: number
 function buildCyclePlan(cycleData: CycleData | null): CyclePlanEntry[] {
   if (cycleData?.cycleEvents && cycleData.cycleEvents.length > 0) {
     const svcLabel: Record<string, string> = {
-      CUT: 'CUT', BANG: 'BANG', PERM: 'PERM', ROOT_PERM: 'ROOT PERM',
+      CUT: 'CUT', BANG: 'BANG', PERM: 'PERM', DOWN_PERM: 'DOWN PERM', ROOT_PERM: 'ROOT PERM',
       STRAIGHT: 'STRAIGHT', COLOR: 'COLOR', ROOT_COLOR: 'ROOT COLOR',
       BLEACH: 'BLEACH', CLINIC: 'CLINIC', SCALP: 'SCALP',
     };

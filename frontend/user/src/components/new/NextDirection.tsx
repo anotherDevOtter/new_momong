@@ -10,7 +10,7 @@ import { MONO } from './faceAnalysisData';
 // ── Types ──────────────────────────────────────────────────────────────────
 
 export type ServiceKey =
-  | 'CUT' | 'BANG' | 'PERM' | 'ROOT_PERM' | 'STRAIGHT'
+  | 'CUT' | 'BANG' | 'PERM' | 'DOWN_PERM' | 'ROOT_PERM' | 'STRAIGHT'
   | 'COLOR' | 'ROOT_COLOR' | 'BLEACH' | 'CLINIC' | 'SCALP';
 
 export interface CycleEvent {
@@ -96,6 +96,7 @@ export const SERVICES: Record<ServiceKey, ServiceMeta> = {
   CUT:        { label: 'CUT',        ko: '커트',           type: 'DESIGN', femaleWeeks: [7, 9],   maleWeeks: [3, 4],   nextLabel: 'CUT CHECK' },
   BANG:       { label: 'BANG',       ko: '앞머리',          type: 'DESIGN', weeks: [3, 4],                               nextLabel: 'BANG CHECK' },
   PERM:       { label: 'PERM',       ko: '펌',              type: 'DESIGN', femaleWeeks: [18, 22], maleWeeks: [12, 14], nextLabel: 'PERM CHECK' },
+  DOWN_PERM:  { label: 'DOWN PERM',  ko: '다운펌',          type: 'DESIGN', weeks: [4, 6],                               nextLabel: 'DOWN PERM CHECK' },
   ROOT_PERM:  { label: 'ROOT PERM',  ko: '뿌리펌',          type: 'DESIGN', weeks: [7, 9],                               nextLabel: 'ROOT VOLUME CHECK' },
   STRAIGHT:   { label: 'STRAIGHT',   ko: '매직/스트레이트', type: 'DESIGN', weeks: [20, 22],                             nextLabel: 'STRAIGHT CHECK' },
   COLOR:      { label: 'COLOR',      ko: '전체 염색',       type: 'DESIGN', weeks: [7, 9],                               nextLabel: 'COLOR CHECK' },
@@ -106,9 +107,23 @@ export const SERVICES: Record<ServiceKey, ServiceMeta> = {
 };
 
 export const SERVICE_ORDER: ServiceKey[] = [
-  'CUT', 'BANG', 'PERM', 'ROOT_PERM', 'STRAIGHT',
+  'CUT', 'BANG', 'PERM', 'DOWN_PERM', 'ROOT_PERM', 'STRAIGHT',
   'COLOR', 'ROOT_COLOR', 'BLEACH', 'CLINIC', 'SCALP',
 ];
+
+/** 남자만 하는 시술 — 여성 선택일 땐 칸을 숨긴다 (2026-12-13) */
+const MALE_ONLY_SERVICES: ServiceKey[] = ['DOWN_PERM'];
+
+/** 성별에 맞는 '오늘의 시술' 칸 순서. 남자는 다운펌이 펌 옆에 붙는다. */
+export function serviceOrderFor(gender: 'female' | 'male'): ServiceKey[] {
+  return gender === 'male' ? SERVICE_ORDER : SERVICE_ORDER.filter(k => !MALE_ONLY_SERVICES.includes(k));
+}
+
+/** 성별을 바꿀 때 그 성별에 없는 시술은 선택에서 뺀다 */
+export function keepServicesFor(services: ServiceKey[], gender: 'female' | 'male'): ServiceKey[] {
+  const allowed = serviceOrderFor(gender);
+  return services.filter(k => allowed.includes(k));
+}
 
 // ── Korean labels & visit-purpose copy ────────────────────────────────────
 
@@ -116,6 +131,7 @@ export const SERVICE_KO: Record<ServiceKey, string> = {
   CUT:        '커트',
   BANG:       '앞머리',
   PERM:       '펌',
+  DOWN_PERM:  '다운펌',
   ROOT_PERM:  '뿌리펌',
   STRAIGHT:   '매직 / 스트레이트',
   COLOR:      '전체염색',
@@ -130,6 +146,7 @@ const VISIT_PURPOSES: Record<ServiceKey, string[]> = {
   CUT:        ['커트 라인 확인',         '커트 형태 유지 확인',       '디자인 밸런스 확인'],
   BANG:       ['앞머리 형태 확인',        '앞머리 라인 정리',           '앞머리 밸런스 확인'],
   PERM:       ['컬 상태 확인',           '볼륨 및 컬 유지 확인',       '디자인 밸런스 확인'],
+  DOWN_PERM:  ['옆·뒷머리 눌림 확인',     '다운 상태 유지 확인',        '디자인 밸런스 확인'],
   ROOT_PERM:  ['뿌리 볼륨 확인',         '볼륨 유지 상태 확인',        '디자인 밸런스 확인'],
   STRAIGHT:   ['스트레이트 형태 확인',   '손상 및 형태 점검'],
   COLOR:      ['컬러 퇴색 확인',         '컬러 상태 유지 확인',        '전체 컬러 확인'],
@@ -216,6 +233,15 @@ export const AFTER_CARE: Record<ServiceKey, { title: string; tips: CareTip[] }> 
       { label: 'NEXT CHECK', text: '남성: 약 3개월 / 여성: 약 4–5개월' },
     ],
   },
+  DOWN_PERM: {
+    title: 'DOWN PERM CARE',
+    tips: [
+      { label: 'FIRST WASH', text: '시술 당일은 샴푸를 피하고, 다음 날부터 감습니다.' },
+      { label: 'DRYING',     text: '옆·뒷머리는 위에서 아래로 눌러주듯 말려 뜨지 않게 합니다.' },
+      { label: 'SLEEP',      text: '완전히 말린 뒤 잠자리에 들어 눌림 방향이 흐트러지지 않게 합니다.' },
+      { label: 'NEXT CHECK', text: '약 4–6주 후 옆머리 뜸 상태 점검' },
+    ],
+  },
   ROOT_PERM: {
     title: 'ROOT PERM CARE',
     tips: [
@@ -286,6 +312,7 @@ export const HOME_CARE_TIPS: Partial<Record<ServiceKey, string[]>> = {
   CUT:        ['뿌리부터 먼저 말리기', '열기구 사용 전 열 보호제 사용'],
   BANG:       ['세안 후 앞머리 뿌리 바로 말리기', '뿌리에 무거운 제품 사용 줄이기'],
   PERM:       ['젖은 머리 강하게 비비지 않기', '컬 방향대로 손으로 말리기', '열 보호제 사용'],
+  DOWN_PERM:  ['당일 샴푸 피하기', '옆·뒷머리는 위에서 아래로 눌러 말리기'],
   ROOT_PERM:  ['뿌리를 눌러 말리지 않기', '두피 가까이 무거운 오일 사용 줄이기'],
   STRAIGHT:   ['시술 직후 심하게 접히거나 강하게 묶는 행동 주의', '고열 사용 줄이기'],
   COLOR:      ['미지근한 물로 샴푸하기', '열 보호제 사용', '자외선과 고열 노출 줄이기'],
@@ -439,7 +466,7 @@ export const DIRECTION_ITEMS: DirectionItem[] = [
   { id: 'length',   label: '길이 변화',   sublabel: '롱 / 미디움 / 단발 / 숏',             en: 'LENGTH',   impact: 3, options: ['유지', '롱', '미디움', '단발', '숏'] },
   { id: 'bangs',    label: '앞머리 변화', sublabel: '시스루 / 풀뱅 / 처피뱅 / 사이드뱅',  en: 'BANG',     impact: 2, options: ['유지', '시스루뱅', '풀뱅', '처피뱅', '사이드뱅', '스틱뱅'] },
   { id: 'color',    label: '컬러 변화',   sublabel: '톤업 / 톤다운 / 컬러변경 / 탈색',    en: 'COLOR',    impact: 2, options: ['유지', '톤업', '톤다운', '컬러변경', '탈색'] },
-  { id: 'perm',     label: '컬 / 볼륨',   sublabel: 'C컬 / CS컬 / 볼륨매직 / 웨이브',     en: 'PERM',     impact: 3, options: ['유지', 'C컬', 'CS컬', '볼륨매직', '웨이브'] },
+  { id: 'perm',     label: '컬 / 볼륨',   sublabel: '스트레이트 / 웨이브 / C컬 / S컬 / CS컬', en: 'PERM', impact: 3, options: ['유지', '스트레이트', '웨이브', 'C컬', 'S컬', 'CS컬'] },
   { id: 'recovery', label: '손상 회복',   sublabel: '홈케어 / 클리닉 진행',               en: 'RECOVERY', impact: 1, options: ['홈케어', '클리닉 진행'] },
   { id: 'image',    label: '이미지 변화', sublabel: '새로운 디자인 / 이미지 재분석',       en: 'IMAGE',    impact: 4, options: ['새로운 디자인', '이미지 재분석'] },
   ];
@@ -451,7 +478,7 @@ export const DIRECTION_ITEMS: DirectionItem[] = [
 const MALE_DIRECTION_OVERRIDES: Partial<Record<DirectionOption, Pick<DirectionItem, 'sublabel' | 'options'>>> = {
   length: { sublabel: '숏 / 투블럭 / 미디움 / 롱',          options: ['유지', '숏', '투블럭', '미디움', '롱'] },
   bangs:  { sublabel: '내린머리 / 가르마 / 포마드',          options: ['유지', '내린머리', '가르마', '포마드'] },
-  perm:   { sublabel: '다운펌 / 가르마펌 / 애즈펌 / 볼륨펌', options: ['유지', '다운펌', '가르마펌', '애즈펌', '볼륨펌', '쉐도우펌'] },
+  perm:   { sublabel: '스트레이트 / C컬 / 웨이브',            options: ['유지', '스트레이트', 'C컬', '웨이브'] },
 };
 
 /** 성별에 맞는 이동 방향 표. 화면과 리포트가 같이 쓴다. */
@@ -475,7 +502,7 @@ export const CHANGE_LEVELS = [
  */
 const SERVICE_TYPE_OF: Record<string, ServiceType> = {
   '커트': 'cut', '앞머리': 'cut',
-  '펌': 'perm', '뿌리펌': 'perm', '매직 / 스트레이트': 'perm',
+  '펌': 'perm', '다운펌': 'perm', '뿌리펌': 'perm', '매직 / 스트레이트': 'perm',
   '전체염색': 'color', '뿌리염색': 'color', '탈색': 'color',
   '클리닉': 'clinic', '두피관리': 'clinic',
 };
@@ -809,15 +836,15 @@ export function NextDirection({
                 <button
                   key={g}
                   type="button"
-                  onClick={() => { setGender(g); setCareOverride(null); setDesignOverride(null); }}
+                  onClick={() => { setGender(g); setTodayServices(prev => keepServicesFor(prev, g)); setCareOverride(null); setDesignOverride(null); }}
                   style={{ ...boxStyle(gender === g), height: 30, padding: '0 12px', fontSize: 12 }}
                 >{g === 'female' ? '여성' : '남성'}</button>
               ))}
             </div>
           )}
         >
-          <div className="grid grid-cols-2 sm:grid-cols-5" style={{ gap: 8 }}>
-            {SERVICE_ORDER.map(key => {
+          <div className={`grid grid-cols-2 ${gender === 'male' ? 'sm:grid-cols-6' : 'sm:grid-cols-5'}`} style={{ gap: 8 }}>
+            {serviceOrderFor(gender).map(key => {
               const meta = SERVICES[key];
               const isOn = todayServices.includes(key);
               return (
