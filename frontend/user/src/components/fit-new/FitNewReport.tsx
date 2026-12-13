@@ -193,7 +193,7 @@ export function FitNewReport({ data }: { data: ConsultationData }) {
         </Block>
 
         {/* 다음 디자인 방향 */}
-        {directions.length > 0 && (
+        {(directions.length > 0 || nd?.othersMemo?.trim()) && (
           <Block title="다음 디자인 방향" en="NEXT DIRECTION">
             <div className="flex flex-wrap gap-2">
               {directions.map((d) => (
@@ -202,6 +202,12 @@ export function FitNewReport({ data }: { data: ConsultationData }) {
                 </span>
               ))}
             </div>
+            {/* 그 밖의 방향 메모 — 오늘의 디자인 화면에서 적은 그대로 (2026-12-13) */}
+            {nd?.othersMemo?.trim() && (
+              <p style={{ marginTop: directions.length > 0 ? 12 : 0, fontSize: 13, lineHeight: 1.7, color: INK, whiteSpace: 'pre-line' }}>
+                {nd.othersMemo.trim()}
+              </p>
+            )}
           </Block>
         )}
 
