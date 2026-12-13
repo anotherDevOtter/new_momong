@@ -1054,8 +1054,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 { key: 'parting', label: '가르마' },
                 { key: 'length',  label: '길이' },
                 { key: 'curl',    label: '컬감' },
-                // 무게감은 남자 고객만 (2026-12-06)
-                ...(isMale ? [{ key: 'weight', label: '무게감' }] as const : []),
+                // 무게감은 남자 고객만 (2026-12-06). FIT 은 무게감을 저장하지 않아 탭을 빼둔다 (2026-12-13)
+                ...(isMale && !fit ? [{ key: 'weight', label: '무게감' }] as const : []),
                 { key: 'color',   label: '컬러' },
               ] as const).map(({ key, label }, idx) => {
                 const isActive = activeStyle === key;
