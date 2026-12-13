@@ -120,8 +120,6 @@ export function FaceImageTypeEditorial({ data, gender, onChange, onNext, onBack 
           <div className="w-10 h-px bg-[#111111] mx-auto mb-4" />
           <p className="text-[13px] text-[#555555] leading-[170%]">
             현재 얼굴이 주는 이미지를 분석합니다.
-            <br />
-            예시 사진을 참고해 이목구비와 전체 타입을 골라주세요.
           </p>
         </motion.div>
 
