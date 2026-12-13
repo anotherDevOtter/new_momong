@@ -79,7 +79,8 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
   const hasNextDirection =
     nextDirection.lengthChange.length > 0 ||
     nextDirection.colorChange.length > 0 ||
-    nextDirection.others.length > 0;
+    nextDirection.others.length > 0 ||
+    !!nextDirection.othersMemo?.trim();
 
   // 보여줄 항목만 차례로 (TODAY DESIGN 표 · 애프터 노트는 2026-12-13 확인 화면에서 뺌)
   const sections: Section[] = [
@@ -172,6 +173,7 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
           {nextDirection.lengthChange.length > 0 && <ListLine>길이 변화 ({nextDirection.lengthChange.join(', ')})</ListLine>}
           {nextDirection.colorChange.length > 0 && <ListLine>컬러 변화 ({nextDirection.colorChange.join(', ')})</ListLine>}
           {nextDirection.others.map((item, i) => <ListLine key={i}>{item}</ListLine>)}
+          {nextDirection.othersMemo?.trim() && <ListLine>메모 · {nextDirection.othersMemo.trim()}</ListLine>}
         </ul>
       ),
     });

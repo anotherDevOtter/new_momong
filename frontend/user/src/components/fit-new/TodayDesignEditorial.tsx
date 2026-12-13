@@ -60,8 +60,8 @@ export function TodayDesignEditorial({
     todayDesign.curlTexture.length > 0 && todayDesign.color.length > 0;
   const isHighDamage = HIGH_DAMAGE.includes(damageLevel);
   // 메모 칸은 한 번에 하나만 연다 (1WAY 다음 방향과 같게)
-  const [openMemo, setOpenMemo] = useState<'length' | 'bangs' | 'curl' | 'color' | null>(null);
-  const toggleMemo = (key: 'length' | 'bangs' | 'curl' | 'color') => setOpenMemo((cur) => (cur === key ? null : key));
+  const [openMemo, setOpenMemo] = useState<'length' | 'bangs' | 'curl' | 'color' | 'others' | null>(null);
+  const toggleMemo = (key: 'length' | 'bangs' | 'curl' | 'color' | 'others') => setOpenMemo((cur) => (cur === key ? null : key));
 
   return (
     <div className="min-h-screen bg-white">
@@ -152,7 +152,7 @@ export function TodayDesignEditorial({
             </div>
           </section>
 
-          {/* 다음 디자인 방향 (선택) — 같은 표 모양, 메모 없음 */}
+          {/* 다음 디자인 방향 (선택) — 같은 표 모양. '그 밖의 방향'만 메모를 적을 수 있다 (2026-12-13) */}
           <Block title="다음 디자인 방향" en="NEXT DIRECTION" aside={<span className="text-xs text-[#999999]">선택</span>} last>
             <div>
               <DesignRow
@@ -166,6 +166,9 @@ export function TodayDesignEditorial({
               <DesignRow
                 label="그 밖의 방향" en="OTHERS" options={NEXT_OTHER_OPTIONS} selected={nextDirection.others}
                 onChange={(v) => onNextDirectionChange({ ...nextDirection, others: v })}
+                memo={{ value: nextDirection.othersMemo ?? '', onChange: (v) => onNextDirectionChange({ ...nextDirection, othersMemo: v }) }}
+                memoOpen={openMemo === 'others'}
+                onToggleMemo={() => toggleMemo('others')}
               />
             </div>
           </Block>
