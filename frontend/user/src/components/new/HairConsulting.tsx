@@ -7,13 +7,14 @@ import { ImageMapPlot } from './ImageMapPlot';
 
 // FIT 의 '모질 정리' · '스타일 정리' — 회색 상자·칩 배경 없이 위 가는 선 + '항목 값' 글자만 (2026-12-13).
 // 3WAY(variant 없음)는 기존 회색 상자 그대로.
+// → 배경 없는 검정 1px 테두리 상자, 값 글자는 굵기 없이 (2026-12-13)
 const SUM = {
-  box: 'mb-10 pt-4 border-t border-[#E8E8E4]',
+  box: 'mb-10 px-5 py-4 border border-[#111111]',
   head: 'text-[12px] text-[#999999] mb-2.5',
   list: 'flex flex-wrap gap-x-5 gap-y-2',
   item: 'flex items-baseline gap-1.5',
   label: 'text-[12px] text-[#999999]',
-  value: 'text-[14px] font-semibold text-[#111111]',
+  value: 'text-[14px] font-normal text-[#111111]',
 };
 // 스타일 제안 사진은 옵션 id 로 찾는다 — /new/style/<축>-<옵션id>.png
 // (시안이 준 A4 시트 4장에서 옵션별로 잘라낸 것. 시트 통짜를 쓰면 카드마다 같은 그림이 나온다.)
