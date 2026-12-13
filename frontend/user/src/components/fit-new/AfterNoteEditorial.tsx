@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { NavigationButtons } from '@/components/new/NavigationButtons';
 import { Block, SixMonthPlanInput, toCycleMonths } from '@/components/fit-new/SixMonthPlan';
-import { imageTypeLabel } from '@/components/fit-new/fitNewData';
+import { imageTypeLabel, styleRows } from '@/components/fit-new/fitNewData';
 import type { ConsultationData, SixMonthCycle } from '@/types';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -43,18 +43,16 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
     onComplete();
   };
 
-  const designRows = [
-    { label: '길이', values: data.todayDesign.length, memo: data.todayDesign.lengthMemo },
-    { label: '앞머리', values: data.todayDesign.bangs, memo: data.todayDesign.bangsMemo },
-    { label: '컬 / 질감', values: data.todayDesign.curlTexture, memo: data.todayDesign.curlTextureMemo },
-    { label: '컬러', values: data.todayDesign.color, memo: data.todayDesign.colorMemo },
-  ];
+  // 오늘 디자인 = 헤어스타일 제안에서 고른 값 ('오늘의 디자인' 화면은 2026-12-13 뺐다)
+  const designRows: { label: string; values: string[]; memo?: string }[] = styleRows(data.hairStyleProposal)
+    .map((r) => ({ label: r.label, values: [r.value] }));
 
   const next = data.nextDirection;
   const nextItems = [
     ...(next.lengthChange.length > 0 ? [`길이 변화 (${next.lengthChange.join(', ')})`] : []),
     ...(next.colorChange.length > 0 ? [`컬러 변화 (${next.colorChange.join(', ')})`] : []),
     ...next.others,
+    ...(next.othersMemo?.trim() ? [`메모 · ${next.othersMemo.trim()}`] : []),
   ];
 
   return (
