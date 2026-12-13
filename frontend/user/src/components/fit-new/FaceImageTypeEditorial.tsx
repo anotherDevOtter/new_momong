@@ -133,15 +133,16 @@ export function FaceImageTypeEditorial({ data, gender, onChange, onNext, onBack 
           <p className="text-center text-xs tracking-[0.15em] text-[#999999] mb-5">
             {gender === 'female' ? '여성' : '남성'} 이미지 타입 예시
           </p>
-          <div className="grid grid-cols-2 gap-5 max-w-md mx-auto">
+          {/* 예시 사진 — 웹에서 작아 보여서 본문 폭 가득(최대 672px)으로 키움 (2026-12-13) */}
+          <div className="grid grid-cols-2 gap-5 sm:gap-8 max-w-2xl mx-auto">
             {examples.map(({ label, sub, img }) => (
               <div key={label}>
                 <div className="aspect-[3/4] overflow-hidden rounded-lg bg-[#F0F0EE] relative">
-                  <Image src={img} alt={`${label} 타입 예시`} fill className="object-cover" />
+                  <Image src={img} alt={`${label} 타입 예시`} fill sizes="(min-width: 768px) 336px, 50vw" className="object-cover" />
                 </div>
                 <div className="mt-3 text-center">
-                  <div className="text-xs tracking-[0.2em] text-[#111111]">{label}</div>
-                  <div className="mt-1 text-xs text-[#777777]">{sub}</div>
+                  <div className="text-xs sm:text-sm tracking-[0.2em] text-[#111111]">{label}</div>
+                  <div className="mt-1 text-xs sm:text-[13px] text-[#777777]">{sub}</div>
                 </div>
               </div>
             ))}
