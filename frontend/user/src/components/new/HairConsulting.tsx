@@ -898,7 +898,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                           style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}>
                           <div style={{
                             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 14px',
-                            background: isSel ? '#F5F3EE' : '#FAFAF8',
+                            background: fit ? 'transparent' : (isSel ? '#F5F3EE' : '#FAFAF8'), // FIT 은 배경 없이 테두리만 (2026-12-13)
                             border: isSel ? `${selW}px solid #1A1A1A` : '1px solid #EAEAE6',
                             position: 'relative', height: '100%', textAlign: 'center',
                           }}>
@@ -986,7 +986,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                         style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}>
                         <div style={{
                           display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 14px',
-                          background: isSel ? '#F5F3EE' : '#FAFAF8',
+                          background: fit ? 'transparent' : (isSel ? '#F5F3EE' : '#FAFAF8'), // FIT 은 배경 없이 테두리만 (2026-12-13)
                           border: isSel ? `${selW}px solid #1A1A1A` : '1px solid #EAEAE6',
                           position: 'relative', height: '100%', textAlign: 'center',
                         }}>
