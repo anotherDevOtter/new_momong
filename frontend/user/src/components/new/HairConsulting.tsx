@@ -1009,7 +1009,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                     );
                   })}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: '#F7F7F5', border: '1px solid #EFEFED' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
                   <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
                   <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
                   <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>{section.note}</p>
@@ -1160,7 +1160,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           </div>
 
           {/* Consulting note bar */}
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: '#F7F7F5', border: '1px solid #EFEFED' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
             <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>
               CONSULTING NOTE
             </span>
@@ -1210,7 +1210,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
               );
             })}
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: '#F7F7F5', border: '1px solid #EFEFED' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
             <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
             <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
             <div>
@@ -1254,7 +1254,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
               );
             })}
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: '#F7F7F5', border: '1px solid #EFEFED' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
             <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
             <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
             <div>
@@ -1298,7 +1298,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
               );
             })}
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: '#F7F7F5', border: '1px solid #EFEFED' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
             <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
             <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
             <div>
@@ -1398,7 +1398,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
               );
             })}
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: '#F7F7F5', border: '1px solid #EFEFED' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
             <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
             <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
             <div>
