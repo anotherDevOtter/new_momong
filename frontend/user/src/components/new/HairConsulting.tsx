@@ -933,7 +933,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                   {/* Detail panel — shown when selected */}
                   {selLevel && detail && (
                     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}
-                      style={{ border: '1px solid #E8E8E4', background: '#FAFAF8', marginBottom: 8 }}>
+                      style={{ border: '1px solid #E8E8E4', background: fit ? 'transparent' : '#FAFAF8', marginBottom: 8 }}>
                       <div style={{ display: 'flex', borderBottom: '1px solid #EEEEE9' }}>
                         {/* Left: gauge */}
                         <div style={{ width: 180, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px 12px', borderRight: '1px solid #EEEEE9' }}>
