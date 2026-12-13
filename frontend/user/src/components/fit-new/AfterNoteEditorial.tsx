@@ -87,14 +87,16 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
           >
             <Row label="고객명" value={data.clientInfo.name} />
             <Row label="방문일" value={data.visitDate} />
-            <label className="block pt-5">
+            {/* 디자이너 — 위 '고객명 · 방문일' 줄과 같은 모양: 왼쪽 회색 라벨, 오른쪽 이름(상자 없이) (2026-12-13) */}
+            <label className="flex items-baseline justify-between gap-4 min-h-[48px] py-3 border-b border-[#F0F0EE] focus-within:border-[#111111] transition-colors">
+              <span className="flex-none text-[13px] text-[#999999]">디자이너</span>
               <input
                 type="text"
                 aria-label="디자이너"
                 value={designerName}
                 onChange={(e) => setDesignerName(e.target.value)}
                 placeholder="이름 입력"
-                className="w-full h-11 px-4 rounded-lg border border-[#E5E5E5] text-sm text-[#111111] placeholder:text-[#BBBBBB] focus:outline-none focus:border-[#111111] transition-colors"
+                className="min-w-0 flex-1 bg-transparent text-right text-[15px] text-[#111111] placeholder:text-[#BBBBBB] focus:outline-none"
               />
             </label>
           </Block>
