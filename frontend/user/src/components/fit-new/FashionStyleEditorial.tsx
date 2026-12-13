@@ -65,7 +65,8 @@ export function FashionStyleEditorial({ data, gender, onChange, onNext, onBack }
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-9">
+        {/* 사진 카드 — 좁은 화면에서도 가로 3칸 (2026-12-13) */}
+        <div className="grid grid-cols-3 gap-x-2.5 sm:gap-x-5 gap-y-6 sm:gap-y-9">
           {keys.map((style, i) => {
             const on = data.selected.includes(style);
             return (
@@ -94,7 +95,7 @@ export function FashionStyleEditorial({ data, gender, onChange, onNext, onBack }
                 {/* 이름 — 사진 아래 버튼 모양. 고르면 '다음' 버튼과 같은 검정 테두리(채우지 않음) */}
                 <span
                   className={
-                    'flex items-center justify-center h-11 rounded-lg border text-[15px] tracking-[-0.01em] transition-colors duration-200 ' +
+                    'flex items-center justify-center h-11 rounded-lg border text-[14px] sm:text-[15px] tracking-[-0.01em] transition-colors duration-200 ' +
                     (on
                       ? 'border-[#111111] border-t-transparent rounded-t-none text-[#111111] font-semibold'
                       : 'border-[#E5E5E5] text-[#888888] group-hover:border-[#111111] group-hover:text-[#111111]')
