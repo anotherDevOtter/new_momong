@@ -128,12 +128,13 @@ function Question({ title, options, selected, onChange, memo, memoPlaceholder, o
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.5 }}
-      className="grid grid-cols-[112px_minmax(0,1fr)] sm:grid-cols-[160px_minmax(0,1fr)] gap-x-5 sm:gap-x-8 py-4 border-t border-[#111111] last:border-b"
+      className="grid grid-cols-[168px_minmax(0,1fr)] sm:grid-cols-[200px_minmax(0,1fr)] gap-x-5 sm:gap-x-8 py-4 border-t border-[#111111] last:border-b"
     >
       {/* 왼쪽 열 — 질문 · 고른 개수 (번호는 빼기로 함, 2026-12-13)
-          좁은 화면에서도 제목을 목록 옆(왼쪽)에 둔다 — 첫 줄과 높이를 맞춤 (2026-12-13) */}
-      <div className="pt-3">
-        <h2 className="text-[16px] font-semibold text-[#111111] tracking-[-0.01em] leading-snug break-keep whitespace-pre-line">{title}</h2>
+          좁은 화면에서도 제목을 목록 옆(왼쪽)에 둔다 — 첫 줄과 높이를 맞춤.
+          제목은 18px, 줄바꿈은 최대 2줄이 되도록 왼쪽 칸 폭을 잡음 (2026-12-13) */}
+      <div className="pt-2.5">
+        <h2 className="text-[18px] font-semibold text-[#111111] tracking-[-0.02em] leading-snug break-keep whitespace-pre-line">{title}</h2>
         <p className="mt-1.5 text-xs text-[#999999]">
           {selected.length > 0 ? `${selected.length}개 선택` : '복수 선택'}
         </p>
