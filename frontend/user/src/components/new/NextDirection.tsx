@@ -10,7 +10,7 @@ import { MONO } from './faceAnalysisData';
 // ── Types ──────────────────────────────────────────────────────────────────
 
 export type ServiceKey =
-  | 'CUT' | 'BANG' | 'PERM' | 'ROOT_PERM' | 'STRAIGHT'
+  | 'CUT' | 'BANG' | 'PERM' | 'DOWN_PERM' | 'ROOT_PERM' | 'STRAIGHT'
   | 'COLOR' | 'ROOT_COLOR' | 'BLEACH' | 'CLINIC' | 'SCALP';
 
 export interface CycleEvent {
@@ -96,6 +96,7 @@ export const SERVICES: Record<ServiceKey, ServiceMeta> = {
   CUT:        { label: 'CUT',        ko: '커트',           type: 'DESIGN', femaleWeeks: [7, 9],   maleWeeks: [3, 4],   nextLabel: 'CUT CHECK' },
   BANG:       { label: 'BANG',       ko: '앞머리',          type: 'DESIGN', weeks: [3, 4],                               nextLabel: 'BANG CHECK' },
   PERM:       { label: 'PERM',       ko: '펌',              type: 'DESIGN', femaleWeeks: [18, 22], maleWeeks: [12, 14], nextLabel: 'PERM CHECK' },
+  DOWN_PERM:  { label: 'DOWN PERM',  ko: '다운펌',          type: 'DESIGN', weeks: [4, 6],                               nextLabel: 'DOWN PERM CHECK' },
   ROOT_PERM:  { label: 'ROOT PERM',  ko: '뿌리펌',          type: 'DESIGN', weeks: [7, 9],                               nextLabel: 'ROOT VOLUME CHECK' },
   STRAIGHT:   { label: 'STRAIGHT',   ko: '매직/스트레이트', type: 'DESIGN', weeks: [20, 22],                             nextLabel: 'STRAIGHT CHECK' },
   COLOR:      { label: 'COLOR',      ko: '전체 염색',       type: 'DESIGN', weeks: [7, 9],                               nextLabel: 'COLOR CHECK' },
@@ -106,9 +107,23 @@ export const SERVICES: Record<ServiceKey, ServiceMeta> = {
 };
 
 export const SERVICE_ORDER: ServiceKey[] = [
-  'CUT', 'BANG', 'PERM', 'ROOT_PERM', 'STRAIGHT',
+  'CUT', 'BANG', 'PERM', 'DOWN_PERM', 'ROOT_PERM', 'STRAIGHT',
   'COLOR', 'ROOT_COLOR', 'BLEACH', 'CLINIC', 'SCALP',
 ];
+
+/** 남자만 하는 시술 — 여성 선택일 땐 칸을 숨긴다 (2026-12-13) */
+const MALE_ONLY_SERVICES: ServiceKey[] = ['DOWN_PERM'];
+
+/** 성별에 맞는 '오늘의 시술' 칸 순서. 남자는 다운펌이 펌 옆에 붙는다. */
+export function serviceOrderFor(gender: 'female' | 'male'): ServiceKey[] {
+  return gender === 'male' ? SERVICE_ORDER : SERVICE_ORDER.filter(k => !MALE_ONLY_SERVICES.includes(k));
+}
+
+/** 성별을 바꿀 때 그 성별에 없는 시술은 선택에서 뺀다 */
+export function keepServicesFor(services: ServiceKey[], gender: 'female' | 'male'): ServiceKey[] {
+  const allowed = serviceOrderFor(gender);
+  return services.filter(k => allowed.includes(k));
+}
 
 // ── Korean labels & visit-purpose copy ────────────────────────────────────
 
@@ -116,6 +131,7 @@ export const SERVICE_KO: Record<ServiceKey, string> = {
   CUT:        '커트',
   BANG:       '앞머리',
   PERM:       '펌',
+  DOWN_PERM:  '다운펌',
   ROOT_PERM:  '뿌리펌',
   STRAIGHT:   '매직 / 스트레이트',
   COLOR:      '전체염색',
@@ -130,6 +146,7 @@ const VISIT_PURPOSES: Record<ServiceKey, string[]> = {
   CUT:        ['커트 라인 확인',         '커트 형태 유지 확인',       '디자인 밸런스 확인'],
   BANG:       ['앞머리 형태 확인',        '앞머리 라인 정리',           '앞머리 밸런스 확인'],
   PERM:       ['컬 상태 확인',           '볼륨 및 컬 유지 확인',       '디자인 밸런스 확인'],
+  DOWN_PERM:  ['옆·뒷머리 눌림 확인',     '다운 상태 유지 확인',        '디자인 밸런스 확인'],
   ROOT_PERM:  ['뿌리 볼륨 확인',         '볼륨 유지 상태 확인',        '디자인 밸런스 확인'],
   STRAIGHT:   ['스트레이트 형태 확인',   '손상 및 형태 점검'],
   COLOR:      ['컬러 퇴색 확인',         '컬러 상태 유지 확인',        '전체 컬러 확인'],
@@ -175,7 +192,7 @@ export const SERVICE_DETAILS: Partial<Record<ServiceKey, string[]>> = {
 
 /** 남자 고객 — 펌 세부를 남자 펌 이름으로. NEXT DIRECTION 의 남자 컬 칸과 같은 이름 (2026-12-09) */
 const MALE_SERVICE_DETAILS: Partial<Record<ServiceKey, string[]>> = {
-  PERM: ['다운펌', '가르마펌', '애즈펌', '볼륨펌', '쉐도우펌'],
+  PERM: ['가르마펌', '애즈펌', '볼륨펌', '쉐도우펌'],
 };
 
 /** 성별에 맞는 시술 세부 선택지 */
@@ -214,6 +231,15 @@ export const AFTER_CARE: Record<ServiceKey, { title: string; tips: CareTip[] }> 
       { label: 'CURL',       text: '필요 시 디퓨저를 사용하고 컬을 손으로 감아 형태를 유지합니다.' },
       { label: 'HEAT',       text: '고열 아이론 사용을 줄이고 열 보호 제품을 사용합니다.' },
       { label: 'NEXT CHECK', text: '남성: 약 3개월 / 여성: 약 4–5개월' },
+    ],
+  },
+  DOWN_PERM: {
+    title: 'DOWN PERM CARE',
+    tips: [
+      { label: 'FIRST WASH', text: '시술 당일은 샴푸를 피하고, 다음 날부터 감습니다.' },
+      { label: 'DRYING',     text: '옆·뒷머리는 위에서 아래로 눌러주듯 말려 뜨지 않게 합니다.' },
+      { label: 'SLEEP',      text: '완전히 말린 뒤 잠자리에 들어 눌림 방향이 흐트러지지 않게 합니다.' },
+      { label: 'NEXT CHECK', text: '약 4–6주 후 옆머리 뜸 상태 점검' },
     ],
   },
   ROOT_PERM: {
@@ -286,6 +312,7 @@ export const HOME_CARE_TIPS: Partial<Record<ServiceKey, string[]>> = {
   CUT:        ['뿌리부터 먼저 말리기', '열기구 사용 전 열 보호제 사용'],
   BANG:       ['세안 후 앞머리 뿌리 바로 말리기', '뿌리에 무거운 제품 사용 줄이기'],
   PERM:       ['젖은 머리 강하게 비비지 않기', '컬 방향대로 손으로 말리기', '열 보호제 사용'],
+  DOWN_PERM:  ['당일 샴푸 피하기', '옆·뒷머리는 위에서 아래로 눌러 말리기'],
   ROOT_PERM:  ['뿌리를 눌러 말리지 않기', '두피 가까이 무거운 오일 사용 줄이기'],
   STRAIGHT:   ['시술 직후 심하게 접히거나 강하게 묶는 행동 주의', '고열 사용 줄이기'],
   COLOR:      ['미지근한 물로 샴푸하기', '열 보호제 사용', '자외선과 고열 노출 줄이기'],
@@ -304,123 +331,133 @@ function getServiceWeeks(key: ServiceKey, gender: 'female' | 'male'): [number, n
   return meta.weeks ?? [0, 0];
 }
 
-export function computeNextCare(services: ServiceKey[], gender: 'female' | 'male') {
-  const care = services.filter(s => SERVICES[s].type === 'CARE');
-  if (!care.length) return null;
-  let minW = Infinity, maxW = Infinity;
-  const labels: string[] = [];
-  for (const s of care) {
-    const [mn, mx] = getServiceWeeks(s, gender);
-    if (mn > 0) {
-      if (mn < minW) { minW = mn; maxW = mx; }
-      labels.push(SERVICES[s].nextLabel);
-    }
-  }
-  return minW === Infinity ? null : { minWeeks: minW, maxWeeks: maxW, services: labels };
+/** 시술별로 직접 고친 주기(주). 없으면 자동 계산값을 쓴다 (2026-12-13) */
+export type CycleOverrides = Partial<Record<ServiceKey, number>>;
+
+export interface ServiceCycle {
+  key: ServiceKey;
+  ko: string;
+  type: 'CARE' | 'DESIGN';
+  minWeeks: number;
+  maxWeeks: number;
+  isCustom: boolean;
 }
 
-export function computeNextDesign(services: ServiceKey[], gender: 'female' | 'male') {
-  const design = services.filter(s => SERVICES[s].type === 'DESIGN');
-  if (!design.length) return null;
-  let minW = Infinity, maxW = Infinity;
-  const labels: string[] = [];
-  for (const s of design) {
-    const [mn, mx] = getServiceWeeks(s, gender);
-    if (mn > 0) {
-      if (mn < minW) { minW = mn; maxW = mx; }
-      labels.push(SERVICES[s].nextLabel);
-    }
-  }
-  return minW === Infinity ? null : { minWeeks: minW, maxWeeks: maxW, services: labels };
-}
-
-export function computeCycleEvents(services: ServiceKey[], gender: 'female' | 'male'): CycleEvent[] {
-  const MAX_WEEKS = 26;
-
-  // Raw events with key + iteration number
-  const raw: { week: number; type: 'CARE' | 'DESIGN'; key: ServiceKey; iter: number }[] = [];
+/**
+ * 오늘 한 시술 하나하나의 다음 주기. '약 3주 후' 하나로 뭉뚱그리지 않고
+ * 커트 3–4주, 뿌리펌 7–9주처럼 항목별로 보여준다 (2026-12-13)
+ */
+export function computeServiceCycles(services: ServiceKey[], gender: 'female' | 'male', overrides: CycleOverrides = {}): ServiceCycle[] {
+  const out: ServiceCycle[] = [];
   for (const key of services) {
-    const meta = SERVICES[key];
-    const [minW] = getServiceWeeks(key, gender);
-    if (minW === 0) continue;
-    const maxIter = meta.noAutoRepeat ? 1 : Math.ceil(MAX_WEEKS / minW);
-    let w = minW;
-    for (let i = 0; i < maxIter && w <= MAX_WEEKS; i++) {
-      raw.push({ week: w, type: meta.type, key, iter: i + 1 });
-      w += minW;
+    const [mn, mx] = getServiceWeeks(key, gender);
+    const custom = overrides[key];
+    if (!custom && mn === 0) continue;
+    out.push({
+      key, ko: SERVICES[key].ko, type: SERVICES[key].type,
+      minWeeks: custom ?? mn, maxWeeks: custom ?? mx, isCustom: !!custom,
+    });
+  }
+  return out.sort((a, b) => a.minWeeks - b.minWeeks);
+}
+
+/** 가장 빠른 시술 기준 요약 — 리포트가 보는 nextCare / nextDesign 모양 그대로 */
+function summarize(cycles: ServiceCycle[], type: 'CARE' | 'DESIGN') {
+  const list = cycles.filter(c => c.type === type);
+  if (!list.length) return null;
+  const first = list[0];
+  return { minWeeks: first.minWeeks, maxWeeks: first.maxWeeks, services: list.map(c => SERVICES[c.key].nextLabel) };
+}
+
+export function computeNextCare(services: ServiceKey[], gender: 'female' | 'male', overrides: CycleOverrides = {}) {
+  return summarize(computeServiceCycles(services, gender, overrides), 'CARE');
+}
+
+export function computeNextDesign(services: ServiceKey[], gender: 'female' | 'male', overrides: CycleOverrides = {}) {
+  return summarize(computeServiceCycles(services, gender, overrides), 'DESIGN');
+}
+
+/** 오늘부터 몇 번째 달인지 (같은 달 0, 다음 달 1 …) */
+function monthIndex(from: Date, to: Date) {
+  return (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth());
+}
+
+/**
+ * 6개월 주기 — 달력의 달마다 한 칸.
+ * 예전엔 2주 안쪽 방문을 한 덩어리로 묶고 평균 날짜를 찍어서, 4월이 빠지고 5월이 두 번 나왔다.
+ * 이제 시술마다 날짜를 내 보고 그 날짜가 떨어지는 달에 넣는다. 한 달은 한 번만 나온다 (2026-12-13)
+ * 시술이 없는 달은 빼고 넘긴다 — 화면에서 '홈케어' 칸으로 채운다.
+ */
+export function computeCycleEvents(services: ServiceKey[], gender: 'female' | 'male', overrides: CycleOverrides = {}): CycleEvent[] {
+  const MONTHS = 6;
+  const today = new Date();
+  const buckets = new Map<number, { firstWeek: number; types: Set<'CARE' | 'DESIGN'>; items: { key: ServiceKey; iter: number }[] }>();
+
+  for (const c of computeServiceCycles(services, gender, overrides)) {
+    const meta = SERVICES[c.key];
+    for (let iter = 1; ; iter++) {
+      if (meta.noAutoRepeat && iter > 1) break;
+      const week = c.minWeeks * iter;
+      const d = new Date(today);
+      d.setDate(d.getDate() + week * 7);
+      const m = monthIndex(today, d);
+      if (m > MONTHS) break;
+      const b = buckets.get(m) ?? { firstWeek: week, types: new Set(), items: [] };
+      b.firstWeek = Math.min(b.firstWeek, week);
+      b.types.add(c.type);
+      // 같은 달에 같은 시술이 두 번(남자 커트 3주 등) 잡혀도 한 번만 적는다
+      if (!b.items.some(i => i.key === c.key)) b.items.push({ key: c.key, iter });
+      buckets.set(m, b);
     }
   }
-  raw.sort((a, b) => a.week - b.week);
 
-  // Cluster events within 2 weeks of each other
-  const clusters: { min: number; max: number; types: Set<string>; items: { key: ServiceKey; iter: number }[] }[] = [];
-  for (const ev of raw) {
-    const last = clusters[clusters.length - 1];
-    if (last && ev.week - last.max <= 2) {
-      last.max = ev.week;
-      last.types.add(ev.type);
-      if (!last.items.find(i => i.key === ev.key && i.iter === ev.iter)) {
-        last.items.push({ key: ev.key, iter: ev.iter });
-      }
-    } else {
-      clusters.push({ min: ev.week, max: ev.week, types: new Set([ev.type]), items: [{ key: ev.key, iter: ev.iter }] });
-    }
-  }
-
-  const events: CycleEvent[] = clusters.map(c => {
-    const week = Math.round((c.min + c.max) / 2);
-    const hasDesign = c.types.has('DESIGN');
-    const type = hasDesign ? 'DESIGN' : 'CARE';
-
-    // Unique service keys in this cluster
-    const keySet = [...new Set(c.items.map(i => i.key))];
-    const koServices = keySet.map(k => SERVICE_KO[k]);
-
-    // Visit purpose — vary by iteration, combine if multiple services
-    const purposeParts = c.items.reduce((acc, { key, iter }) => {
-      const p = getVisitPurpose(key, iter);
-      if (!acc.includes(p)) acc.push(p);
-      return acc;
-    }, [] as string[]);
-    const purpose = purposeParts.slice(0, 2).join(' · ');
-
-    return {
-      offsetWeeks: week,
-      label: weekToKoLabel(week),
-      monthHint: weekToMonthHint(week),
-      type,
-      services: koServices,
-      purpose,
+  const events: CycleEvent[] = [];
+  for (const m of [...buckets.keys()].sort((a, b) => a - b)) {
+    if (m === MONTHS) continue; // 마지막 달은 아래에서 재확인과 합친다
+    const b = buckets.get(m)!;
+    const purposes = [...new Set(b.items.map(i => getVisitPurpose(i.key, i.iter)))];
+    events.push({
+      offsetWeeks: b.firstWeek,
+      label: weekToKoLabel(b.firstWeek),
+      monthHint: weekToMonthHint(b.firstWeek),
+      type: b.types.has('DESIGN') ? 'DESIGN' : 'CARE',
+      services: b.items.map(i => SERVICE_KO[i.key]),
+      purpose: purposes.slice(0, 2).join(' · '),
       note: '',
-    };
+    });
+  }
+
+  // 6개월째 — 그달 시술이 있으면 같이 적고, 헤어 이미지 재확인으로 마무리
+  const last = buckets.get(MONTHS);
+  events.push({
+    offsetWeeks: 26,
+    label: weekToKoLabel(26),
+    monthHint: weekToMonthHint(26),
+    type: 'REVIEW',
+    services: last ? last.items.map(i => SERVICE_KO[i.key]) : [],
+    purpose: '헤어 이미지 재확인',
+    note: '',
   });
 
-  // Always close with a 6-month image review (deduplicate if near end)
-  const lastW = events[events.length - 1]?.offsetWeeks ?? 0;
-  if (lastW < 25) {
-    events.push({
-      offsetWeeks: 26,
-      label: weekToKoLabel(26),
-      monthHint: weekToMonthHint(26),
-      type: 'REVIEW',
-      services: [],
-      purpose: '헤어 이미지 재확인',
-      note: '',
-    });
-  } else if (events[events.length - 1]?.type !== 'REVIEW') {
-    // last event is at ~26W but not a review — append it
-    events.push({
-      offsetWeeks: 26,
-      label: weekToKoLabel(26),
-      monthHint: weekToMonthHint(26),
-      type: 'REVIEW',
-      services: [],
-      purpose: '헤어 이미지 재확인',
-      note: '',
-    });
-  }
-
   return events;
+}
+
+/** 화면용 — 다음 달부터 재확인 달까지 빠짐없이 한 칸씩. 시술 없는 달은 빈 칸(홈케어)으로 채운다 */
+function fillMonths(events: CycleEvent[]): CycleEvent[] {
+  const today = new Date();
+  const at = (w: number) => { const d = new Date(today); d.setDate(d.getDate() + w * 7); return d; };
+  const byMonth = new Map(events.map(ev => [monthIndex(today, at(ev.offsetWeeks)), ev]));
+  const months = [...byMonth.keys()];
+  const first = Math.min(1, ...months);
+  const last = Math.max(...months);
+  const out: CycleEvent[] = [];
+  for (let m = first; m <= last; m++) {
+    const ev = byMonth.get(m);
+    if (ev) { out.push(ev); continue; }
+    const d = new Date(today.getFullYear(), today.getMonth() + m, 1);
+    out.push({ offsetWeeks: 0, label: '', monthHint: `${d.getMonth() + 1}월`, type: 'CARE', services: [], purpose: '', note: '' });
+  }
+  return out;
 }
 
 function getHomeCare(services: ServiceKey[]): string[] {
@@ -439,7 +476,7 @@ export const DIRECTION_ITEMS: DirectionItem[] = [
   { id: 'length',   label: '길이 변화',   sublabel: '롱 / 미디움 / 단발 / 숏',             en: 'LENGTH',   impact: 3, options: ['유지', '롱', '미디움', '단발', '숏'] },
   { id: 'bangs',    label: '앞머리 변화', sublabel: '시스루 / 풀뱅 / 처피뱅 / 사이드뱅',  en: 'BANG',     impact: 2, options: ['유지', '시스루뱅', '풀뱅', '처피뱅', '사이드뱅', '스틱뱅'] },
   { id: 'color',    label: '컬러 변화',   sublabel: '톤업 / 톤다운 / 컬러변경 / 탈색',    en: 'COLOR',    impact: 2, options: ['유지', '톤업', '톤다운', '컬러변경', '탈색'] },
-  { id: 'perm',     label: '컬 / 볼륨',   sublabel: 'C컬 / CS컬 / 볼륨매직 / 웨이브',     en: 'PERM',     impact: 3, options: ['유지', 'C컬', 'CS컬', '볼륨매직', '웨이브'] },
+  { id: 'perm',     label: '컬 / 볼륨',   sublabel: '스트레이트 / 웨이브 / C컬 / S컬 / CS컬 / 뿌리펌', en: 'PERM', impact: 3, options: ['유지', '스트레이트', '웨이브', 'C컬', 'S컬', 'CS컬', '뿌리펌'] },
   { id: 'recovery', label: '손상 회복',   sublabel: '홈케어 / 클리닉 진행',               en: 'RECOVERY', impact: 1, options: ['홈케어', '클리닉 진행'] },
   { id: 'image',    label: '이미지 변화', sublabel: '새로운 디자인 / 이미지 재분석',       en: 'IMAGE',    impact: 4, options: ['새로운 디자인', '이미지 재분석'] },
   ];
@@ -451,7 +488,7 @@ export const DIRECTION_ITEMS: DirectionItem[] = [
 const MALE_DIRECTION_OVERRIDES: Partial<Record<DirectionOption, Pick<DirectionItem, 'sublabel' | 'options'>>> = {
   length: { sublabel: '숏 / 투블럭 / 미디움 / 롱',          options: ['유지', '숏', '투블럭', '미디움', '롱'] },
   bangs:  { sublabel: '내린머리 / 가르마 / 포마드',          options: ['유지', '내린머리', '가르마', '포마드'] },
-  perm:   { sublabel: '다운펌 / 가르마펌 / 애즈펌 / 볼륨펌', options: ['유지', '다운펌', '가르마펌', '애즈펌', '볼륨펌', '쉐도우펌'] },
+  perm:   { sublabel: '스트레이트 / C컬 / 웨이브 / 뿌리펌 / 다운펌', options: ['유지', '스트레이트', 'C컬', '웨이브', '뿌리펌', '다운펌'] },
 };
 
 /** 성별에 맞는 이동 방향 표. 화면과 리포트가 같이 쓴다. */
@@ -475,7 +512,7 @@ export const CHANGE_LEVELS = [
  */
 const SERVICE_TYPE_OF: Record<string, ServiceType> = {
   '커트': 'cut', '앞머리': 'cut',
-  '펌': 'perm', '뿌리펌': 'perm', '매직 / 스트레이트': 'perm',
+  '펌': 'perm', '다운펌': 'perm', '뿌리펌': 'perm', '매직 / 스트레이트': 'perm',
   '전체염색': 'color', '뿌리염색': 'color', '탈색': 'color',
   '클리닉': 'clinic', '두피관리': 'clinic',
 };
@@ -542,41 +579,57 @@ function weeksText(p: { minWeeks: number; maxWeeks: number }) {
   return p.minWeeks === p.maxWeeks ? `약 ${p.minWeeks}주 후` : `약 ${p.minWeeks}–${p.maxWeeks}주 후`;
 }
 
-/** NEXT CARE / NEXT DESIGN 칸. 주 수를 눌러 고칠 수 있다. */
-function PlanCard({ label, empty, plan, isCustom, editing, weeksInput, setWeeksInput, onEdit, onCancel, onReset, onSave }: {
+/**
+ * NEXT CARE / NEXT DESIGN 칸 — 시술 하나에 한 줄씩 주기를 적는다.
+ * 주 수를 눌러 그 시술만 고칠 수 있고, 고친 값은 아래 6개월 주기에도 바로 반영된다 (2026-12-13)
+ */
+function PlanCard({ label, empty, cycles, onSave, onReset }: {
   label: string; empty: string;
-  plan: { minWeeks: number; maxWeeks: number; services: string[] } | null;
-  isCustom: boolean; editing: boolean; weeksInput: string; setWeeksInput: (v: string) => void;
-  onEdit: () => void; onCancel: () => void; onReset: () => void; onSave: () => void;
+  cycles: ServiceCycle[];
+  onSave: (key: ServiceKey, weeks: number) => void;
+  onReset: (key: ServiceKey) => void;
 }) {
+  const [editing, setEditing] = useState<ServiceKey | null>(null);
+  const [input, setInput] = useState('');
   const link: React.CSSProperties = { fontSize: 12, color: SUB, background: 'none', border: 'none', cursor: 'pointer', padding: 0, textDecoration: 'underline', textUnderlineOffset: 3 };
+  const save = (key: ServiceKey) => { const w = parseInt(input); if (w > 0) onSave(key, w); setEditing(null); };
   return (
     <div style={{ border: `1px solid ${LINE}`, borderRadius: 4, padding: 18 }}>
       <p style={{ fontSize: 11, letterSpacing: '0.2em', color: MUTE }}>{label}</p>
-      {!plan ? (
+      {!cycles.length ? (
         <p style={{ fontSize: 13, color: MUTE, marginTop: 12 }}>{empty}</p>
-      ) : editing ? (
-        <div style={{ marginTop: 12, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 13, color: SUB }}>약</span>
-          <input type="number" value={weeksInput} onChange={e => setWeeksInput(e.target.value)} min={1} max={52}
-            style={{ width: 56, height: 34, fontSize: 14, border: `1px solid ${INK}`, borderRadius: 4, padding: '0 6px', outline: 'none', textAlign: 'center' }} />
-          <span style={{ fontSize: 13, color: SUB }}>주 후</span>
-          <button type="button" onClick={onSave} style={{ ...boxStyle(true), height: 30, padding: '0 12px', fontSize: 12 }}>완료</button>
-          <button type="button" onClick={onCancel} style={link}>취소</button>
-        </div>
       ) : (
-        <>
-          <button type="button" onClick={onEdit} title="눌러서 주기 고치기"
-            style={{ display: 'block', marginTop: 10, fontSize: 24, fontWeight: 300, letterSpacing: '-0.02em', color: INK, background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}>
-            {weeksText(plan)}
-          </button>
-          <p style={{ fontSize: 12, color: SUB, marginTop: 4 }}>{plan.services.join(' · ')}</p>
-          <div style={{ display: 'flex', gap: 10, marginTop: 10, alignItems: 'center' }}>
-            <span style={{ fontSize: 11, letterSpacing: '0.1em', color: isCustom ? INK : FAINT }}>{isCustom ? '직접 고침' : '자동 계산'}</span>
-            {isCustom && <button type="button" onClick={onReset} style={link}>되돌리기</button>}
-            <button type="button" onClick={onEdit} style={link}>수정</button>
-          </div>
-        </>
+        <div style={{ marginTop: 6 }}>
+          {cycles.map((c, i) => (
+            <div key={c.key} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minHeight: 40, borderTop: i ? `1px solid ${SOFT}` : 'none', padding: '6px 0' }}>
+              <span style={{ fontSize: 13, color: INK, width: 96, flexShrink: 0, wordBreak: 'keep-all' }}>{c.ko}</span>
+              {editing === c.key ? (
+                <>
+                  <span style={{ fontSize: 13, color: SUB }}>약</span>
+                  <input type="number" value={input} onChange={e => setInput(e.target.value)} min={1} max={52} autoFocus
+                    onKeyDown={e => { if (e.key === 'Enter') save(c.key); }}
+                    style={{ width: 52, height: 30, fontSize: 14, border: `1px solid ${INK}`, borderRadius: 4, padding: '0 6px', outline: 'none', textAlign: 'center' }} />
+                  <span style={{ fontSize: 13, color: SUB }}>주 후</span>
+                  <button type="button" onClick={() => save(c.key)} style={{ ...boxStyle(true), height: 28, padding: '0 10px', fontSize: 12 }}>완료</button>
+                  <button type="button" onClick={() => setEditing(null)} style={link}>취소</button>
+                </>
+              ) : (
+                <>
+                  <button type="button" title="눌러서 주기 고치기" onClick={() => { setEditing(c.key); setInput(String(c.minWeeks)); }}
+                    style={{ fontSize: 17, fontWeight: 300, color: INK, background: 'none', border: 'none', cursor: 'pointer', padding: 0, letterSpacing: '-0.01em' }}>
+                    {weeksText(c)}
+                  </button>
+                  {c.isCustom && (
+                    <>
+                      <span style={{ fontSize: 10.5, letterSpacing: '0.08em', color: INK }}>직접 고침</span>
+                      <button type="button" onClick={() => onReset(c.key)} style={link}>되돌리기</button>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -604,15 +657,8 @@ export function NextDirection({
   const [todayServices, setTodayServices] = useState<ServiceKey[]>(initial?.todayServices ?? []);
   const [todayDetails, setTodayDetails] = useState<Partial<Record<ServiceKey, string[]>>>((initial?.todayDetails ?? {}) as Partial<Record<ServiceKey, string[]>>);
 
-  // NEXT CARE override
-  const [careOverride, setCareOverride] = useState<{ minWeeks: number; maxWeeks: number; services: string[] } | null>(null);
-  const [careEditMode, setCareEditMode] = useState(false);
-  const [careWeeksInput, setCareWeeksInput] = useState('');
-
-  // NEXT DESIGN override
-  const [designOverride, setDesignOverride] = useState<{ minWeeks: number; maxWeeks: number; services: string[] } | null>(null);
-  const [designEditMode, setDesignEditMode] = useState(false);
-  const [designWeeksInput, setDesignWeeksInput] = useState('');
+  // 시술별로 직접 고친 주기 — NEXT CARE / NEXT DESIGN 과 6개월 주기가 같이 본다 (2026-12-13)
+  const [cycleOverrides, setCycleOverrides] = useState<CycleOverrides>({});
 
   // 홈케어 가이드 — 접어 두고 필요할 때 연다
   const [showCare, setShowCare] = useState(false);
@@ -626,13 +672,12 @@ export function NextDirection({
   const [cameraSlot, setCameraSlot] = useState<'before' | 'after' | null>(null);
 
   // Computed
-  const nextCareAuto = useMemo(() => computeNextCare(todayServices, gender), [todayServices, gender]);
-  const nextDesignAuto = useMemo(() => computeNextDesign(todayServices, gender), [todayServices, gender]);
-  const cycleEvents = useMemo(() => computeCycleEvents(todayServices, gender), [todayServices, gender]);
+  const serviceCycles = useMemo(() => computeServiceCycles(todayServices, gender, cycleOverrides), [todayServices, gender, cycleOverrides]);
+  const cycleEvents = useMemo(() => computeCycleEvents(todayServices, gender, cycleOverrides), [todayServices, gender, cycleOverrides]);
   const homeCare = useMemo(() => getHomeCare(todayServices), [todayServices]);
 
-  const nextCare = careOverride ?? nextCareAuto;
-  const nextDesign = designOverride ?? nextDesignAuto;
+  const nextCare = useMemo(() => computeNextCare(todayServices, gender, cycleOverrides), [todayServices, gender, cycleOverrides]);
+  const nextDesign = useMemo(() => computeNextDesign(todayServices, gender, cycleOverrides), [todayServices, gender, cycleOverrides]);
 
   useEffect(() => {
     onCycleDataChange?.({
@@ -648,7 +693,7 @@ export function NextDirection({
         selectedDirections.length,
       )),
     });
-  }, [todayServices, todayDetails, gender, careOverride, designOverride, selectedDirections, dirSubSel, dirMemo]);
+  }, [todayServices, todayDetails, gender, cycleOverrides, selectedDirections, dirSubSel, dirMemo]);
 
   const directions = useMemo(() => directionItemsFor(gender), [gender]);
 
@@ -675,8 +720,7 @@ export function NextDirection({
       }
       return [...prev, key];
     });
-    setCareOverride(null);
-    setDesignOverride(null);
+    setCycleOverrides(o => { const n = { ...o }; delete n[key]; return n; });
   };
 
   const toggleDetail = (key: ServiceKey, opt: string) => {
@@ -809,15 +853,15 @@ export function NextDirection({
                 <button
                   key={g}
                   type="button"
-                  onClick={() => { setGender(g); setCareOverride(null); setDesignOverride(null); }}
+                  onClick={() => { setGender(g); setTodayServices(prev => keepServicesFor(prev, g)); setCycleOverrides({}); }}
                   style={{ ...boxStyle(gender === g), height: 30, padding: '0 12px', fontSize: 12 }}
                 >{g === 'female' ? '여성' : '남성'}</button>
               ))}
             </div>
           )}
         >
-          <div className="grid grid-cols-2 sm:grid-cols-5" style={{ gap: 8 }}>
-            {SERVICE_ORDER.map(key => {
+          <div className={`grid grid-cols-2 ${gender === 'male' ? 'sm:grid-cols-6' : 'sm:grid-cols-5'}`} style={{ gap: 8 }}>
+            {serviceOrderFor(gender).map(key => {
               const meta = SERVICES[key];
               const isOn = todayServices.includes(key);
               return (
@@ -864,22 +908,16 @@ export function NextDirection({
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 10 }}>
-                <PlanCard
-                  label="NEXT CARE" empty="케어 시술 없음" plan={nextCare} isCustom={!!careOverride}
-                  editing={careEditMode} weeksInput={careWeeksInput} setWeeksInput={setCareWeeksInput}
-                  onEdit={() => { setCareEditMode(true); setCareWeeksInput(String(nextCare?.minWeeks ?? '')); }}
-                  onCancel={() => setCareEditMode(false)}
-                  onReset={() => setCareOverride(null)}
-                  onSave={() => { const w = parseInt(careWeeksInput); if (w > 0 && nextCare) setCareOverride({ minWeeks: w, maxWeeks: w, services: nextCare.services }); setCareEditMode(false); }}
-                />
-                <PlanCard
-                  label="NEXT DESIGN" empty="디자인 시술 없음" plan={nextDesign} isCustom={!!designOverride}
-                  editing={designEditMode} weeksInput={designWeeksInput} setWeeksInput={setDesignWeeksInput}
-                  onEdit={() => { setDesignEditMode(true); setDesignWeeksInput(String(nextDesign?.minWeeks ?? '')); }}
-                  onCancel={() => setDesignEditMode(false)}
-                  onReset={() => setDesignOverride(null)}
-                  onSave={() => { const w = parseInt(designWeeksInput); if (w > 0 && nextDesign) setDesignOverride({ minWeeks: w, maxWeeks: w, services: nextDesign.services }); setDesignEditMode(false); }}
-                />
+                {(['CARE', 'DESIGN'] as const).map(t => (
+                  <PlanCard
+                    key={t}
+                    label={t === 'CARE' ? 'NEXT CARE' : 'NEXT DESIGN'}
+                    empty={t === 'CARE' ? '케어 시술 없음' : '디자인 시술 없음'}
+                    cycles={serviceCycles.filter(c => c.type === t)}
+                    onSave={(key, w) => setCycleOverrides(o => ({ ...o, [key]: w }))}
+                    onReset={key => setCycleOverrides(o => { const n = { ...o }; delete n[key]; return n; })}
+                  />
+                ))}
               </div>
 
               {/* 6개월 주기 — 점 타임라인. 방문이 많으면 옆으로 밀어 본다 */}
@@ -888,9 +926,11 @@ export function NextDirection({
                   <div style={{ position: 'absolute', left: 32, right: 32, top: 6, height: 1, background: LINE }} />
                   {[
                     { key: 'today', month: '오늘', text: todayServices.map(k => SERVICE_KO[k]).join(' · '), now: true },
-                    ...cycleEvents.map((ev, i) => ({
+                    ...fillMonths(cycleEvents).map((ev, i) => ({
                       key: String(i), month: ev.monthHint,
-                      text: ev.type === 'REVIEW' ? ev.purpose : (ev.services.join(' · ') || ev.purpose),
+                      text: ev.type === 'REVIEW'
+                        ? [...ev.services, '이미지 재확인'].join(' · ')
+                        : (ev.services.join(' · ') || '홈케어'),
                       now: false,
                     })),
                   ].map(p => (

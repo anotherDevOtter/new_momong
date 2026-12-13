@@ -4,6 +4,18 @@ import { BrandHeader } from './BrandHeader';
 import { FORM, PROP, MONO, imapFor, imapPos, dominantIdx } from './faceAnalysisData';
 import { btnPrimary, btnPrimarySm, btnSecondary, btnSecondarySm } from '@/components/ui/buttonTone';
 import { ImageMapPlot } from './ImageMapPlot';
+
+// FIT 의 '모질 정리' · '스타일 정리' — 회색 상자·칩 배경 없이 위 가는 선 + '항목 값' 글자만 (2026-12-13).
+// 3WAY(variant 없음)는 기존 회색 상자 그대로.
+// → 배경 없는 검정 1px 테두리 상자, 값 글자는 굵기 없이 (2026-12-13)
+const SUM = {
+  box: 'mb-10 px-5 py-4 border border-[#111111]',
+  head: 'text-[12px] text-[#999999] mb-2.5',
+  list: 'flex flex-wrap gap-x-5 gap-y-2',
+  item: 'flex items-baseline gap-1.5',
+  label: 'text-[12px] text-[#999999]',
+  value: 'text-[14px] font-normal text-[#111111]',
+};
 // 스타일 제안 사진은 옵션 id 로 찾는다 — /new/style/<축>-<옵션id>.png
 // (시안이 준 A4 시트 4장에서 옵션별로 잘라낸 것. 시트 통짜를 쓰면 카드마다 같은 그림이 나온다.)
 //
@@ -400,6 +412,8 @@ function MapLegend({
 
 export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gender, variant = 'full' }: Props) {
   const fit = variant === 'fit';
+  // FIT 은 선택 테두리도 1px (2026-12-13) — 1WAY·3WAY 는 2px 그대로
+  const selW = fit ? 1 : 2;
   const isMale = gender === 'male';
   // 3×3 이미지타입 — 남자 고객은 남자용 이름·키워드 (칸 위치는 같다)
   const IMAP = imapFor(gender);
@@ -485,7 +499,10 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
 
       <div className="pt-20 pb-40 max-w-3xl mx-auto px-5">
 
-        {/* ── Header ─────────────────────────────────────────────── */}
+        {/* ── Header ─────────────────────────────────────────────────
+            FIT 은 위 제목줄(제목 · 돌아가기 · 다음 단계)을 빼고 바로 모질 분석부터 (2026-12-13).
+            이동은 맨 아래 '이전 / 다음 단계' 버튼으로. */}
+        {!fit && (
         <div className="mb-6">
           <p className="text-[10px] tracking-[0.22em] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO }}>{fit ? 'FIT HAIR STYLE' : 'HAIR CONSULTING'}</p>
           <div className="flex items-end justify-between">
@@ -505,6 +522,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           </div>
           <div className="mt-4 h-px bg-[#E8E8E4]" />
         </div>
+        )}
 
         {/* FIT 은 얼굴 분석이 없어 이미지맵·가이드를 쓰지 않는다 */}
         {!fit && (<>
@@ -880,8 +898,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                           style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}>
                           <div style={{
                             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 14px',
-                            background: isSel ? '#F5F3EE' : '#FAFAF8',
-                            border: isSel ? '2px solid #1A1A1A' : '1px solid #EAEAE6',
+                            background: fit ? 'transparent' : (isSel ? '#F5F3EE' : '#FAFAF8'), // FIT 은 배경 없이 테두리만 (2026-12-13)
+                            border: isSel ? `${selW}px solid #1A1A1A` : '1px solid #EAEAE6',
                             position: 'relative', height: '100%', textAlign: 'center',
                           }}>
                             {/* 위 이름 → 가운데 사진 → 아래 설명 (2026-12-10) */}
@@ -915,7 +933,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                   {/* Detail panel — shown when selected */}
                   {selLevel && detail && (
                     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}
-                      style={{ border: '1px solid #E8E8E4', background: '#FAFAF8', marginBottom: 8 }}>
+                      style={{ border: '1px solid #E8E8E4', background: fit ? 'transparent' : '#FAFAF8', marginBottom: 8 }}>
                       <div style={{ display: 'flex', borderBottom: '1px solid #EEEEE9' }}>
                         {/* Left: gauge */}
                         <div style={{ width: 180, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px 12px', borderRight: '1px solid #EEEEE9' }}>
@@ -968,8 +986,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                         style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}>
                         <div style={{
                           display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 14px',
-                          background: isSel ? '#F5F3EE' : '#FAFAF8',
-                          border: isSel ? '2px solid #1A1A1A' : '1px solid #EAEAE6',
+                          background: fit ? 'transparent' : (isSel ? '#F5F3EE' : '#FAFAF8'), // FIT 은 배경 없이 테두리만 (2026-12-13)
+                          border: isSel ? `${selW}px solid #1A1A1A` : '1px solid #EAEAE6',
                           position: 'relative', height: '100%', textAlign: 'center',
                         }}>
                           {/* 손상도와 같은 모양: 위 이름 → 가운데 사진 → 아래 설명.
@@ -991,7 +1009,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                     );
                   })}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: '#F7F7F5', border: '1px solid #EFEFED' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
                   <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
                   <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
                   <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>{section.note}</p>
@@ -1009,20 +1027,20 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="mb-14 p-4"
-            style={{ background: '#F7F7F5', border: '1px solid #EBEBEB', borderRadius: 2 }}
+            className={fit ? SUM.box : 'mb-14 p-4'}
+            style={fit ? undefined : { background: '#F7F7F5', border: '1px solid #EBEBEB', borderRadius: 2 }}
           >
-            <p className="text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3" style={{ fontFamily: MONO }}>
-              CONDITION SUMMARY
+            <p className={fit ? SUM.head : 'text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3'} style={fit ? undefined : { fontFamily: MONO }}>
+              {fit ? '모질 정리' : 'CONDITION SUMMARY'}
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className={fit ? SUM.list : 'flex flex-wrap gap-3'}>
               {CONDITION_AXES.map(({ key, title }) => {
                 const opt = conditionOptionOf(key, selectedConditions[key]);
                 return opt ? (
-                  <div key={key} className="flex items-center gap-1.5">
-                    <span className="text-[9px] text-[#BBBBBB]">{title}</span>
-                    <span className="text-[11px] font-medium text-[#1A1A1A] px-2 py-0.5"
-                      style={{ background: '#E8E8E4', borderRadius: 2 }}>
+                  <div key={key} className={fit ? SUM.item : 'flex items-center gap-1.5'}>
+                    <span className={fit ? SUM.label : 'text-[9px] text-[#BBBBBB]'}>{title}</span>
+                    <span className={fit ? SUM.value : 'text-[11px] font-medium text-[#1A1A1A] px-2 py-0.5'}
+                      style={fit ? undefined : { background: '#E8E8E4', borderRadius: 2 }}>
                       {opt.label}
                     </span>
                   </div>
@@ -1054,8 +1072,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 { key: 'parting', label: '가르마' },
                 { key: 'length',  label: '길이' },
                 { key: 'curl',    label: '컬감' },
-                // 무게감은 남자 고객만 (2026-12-06)
-                ...(isMale ? [{ key: 'weight', label: '무게감' }] as const : []),
+                // 무게감은 남자 고객만 (2026-12-06). FIT 은 무게감을 저장하지 않아 탭을 빼둔다 (2026-12-13)
+                ...(isMale && !fit ? [{ key: 'weight', label: '무게감' }] as const : []),
                 { key: 'color',   label: '컬러' },
               ] as const).map(({ key, label }, idx) => {
                 const isActive = activeStyle === key;
@@ -1106,8 +1124,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                   {/* Photo */}
                   <div style={{
                     position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10,
-                    outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent',
-                    outlineOffset: -2,
+                    outline: isSel ? `${selW}px solid #1A1A1A` : `${selW}px solid transparent`,
+                    outlineOffset: -selW,
                   }}>
                     <img
                       src={photo}
@@ -1142,7 +1160,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           </div>
 
           {/* Consulting note bar */}
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: '#F7F7F5', border: '1px solid #EFEFED' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
             <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>
               CONSULTING NOTE
             </span>
@@ -1171,7 +1189,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 >
                   <div style={{
                     position: 'relative', overflow: 'hidden', aspectRatio: '8/9', marginBottom: 10,
-                    outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
+                    outline: isSel ? `${selW}px solid #1A1A1A` : `${selW}px solid transparent`, outlineOffset: -selW,
                   }}>
                     <img src={stylePhoto('parting', opt.id, isMale)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
@@ -1192,7 +1210,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
               );
             })}
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: '#F7F7F5', border: '1px solid #EFEFED' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
             <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
             <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
             <div>
@@ -1215,7 +1233,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 >
                   <div style={{
                     position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10,
-                    outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
+                    outline: isSel ? `${selW}px solid #1A1A1A` : `${selW}px solid transparent`, outlineOffset: -selW,
                   }}>
                     <img src={stylePhoto('length', opt.id, isMale)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
@@ -1236,7 +1254,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
               );
             })}
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: '#F7F7F5', border: '1px solid #EFEFED' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
             <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
             <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
             <div>
@@ -1259,7 +1277,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 >
                   <div style={{
                     position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10,
-                    outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
+                    outline: isSel ? `${selW}px solid #1A1A1A` : `${selW}px solid transparent`, outlineOffset: -selW,
                   }}>
                     <img src={stylePhoto('curl', opt.id, isMale)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
@@ -1280,7 +1298,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
               );
             })}
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: '#F7F7F5', border: '1px solid #EFEFED' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
             <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
             <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
             <div>
@@ -1303,7 +1321,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 >
                   <div style={{
                     position: 'relative', overflow: 'hidden', aspectRatio: '8/9', marginBottom: 10,
-                    outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
+                    outline: isSel ? `${selW}px solid #1A1A1A` : `${selW}px solid transparent`, outlineOffset: -selW,
                   }}>
                     <img src={`/new/style/male/weight-${opt.id}.jpg`} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
@@ -1335,10 +1353,10 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 <button
                   key={opt.id}
                   onClick={() => toggleIn(setSelectedColor)(opt.id)}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left', height: '100%' }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'center', height: '100%' }}
                 >
                   <div style={{
-                    border: isSel ? '2px solid #1A1A1A' : '2px solid transparent',
+                    border: isSel ? '1px solid #1A1A1A' : '1px solid transparent',
                     background: '#FAFAF8',
                     padding: '14px 12px 12px',
                     height: '100%',
@@ -1367,18 +1385,11 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                     </div>
                     {/* Label */}
                     <p style={{ fontSize: 13, fontWeight: isSel ? 600 : 400, color: '#111111', marginBottom: 8, letterSpacing: '-0.01em', lineHeight: 1.3 }}>{opt.label}</p>
-                    <div style={{ width: 18, height: 1, background: '#D8D4CE', marginBottom: 8 }} />
-                    {/* Tags — 문서 02 처럼 낱개 뱃지 */}
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 8 }}>
-                      {opt.tags.map(t => (
-                        <span key={t} style={{ fontSize: 9, color: isSel ? '#555555' : '#AAAAAA', fontFamily: MONO, letterSpacing: '0.04em', background: '#F2F2F0', border: '1px solid #E6E6E2', padding: '2px 6px' }}>#{t}</span>
-                      ))}
-                    </div>
-                    {/* Desc */}
-                    <p style={{ fontSize: 10, color: isSel ? '#444444' : '#AAAAAA', lineHeight: 1.65, fontWeight: 300, marginBottom: 10 }}>{opt.desc}</p>
-                    {/* COLOR CODE */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingTop: 8, borderTop: '1px solid #EAEAE6', marginTop: 'auto' }}>
-                      <span style={{ fontSize: 8, letterSpacing: '0.14em', color: '#AAAAAA', fontFamily: MONO }}>COLOR CODE</span>
+                    <div style={{ width: 18, height: 1, background: '#D8D4CE', margin: '0 auto 8px' }} />
+                    {/* 해시태그는 뺐다 — 사진 · 이름 · 컬러 코드만 (2026-12-13) */}
+                    {/* 설명 문장은 태그와 같은 말이라 뺐다 — 카드 글자 줄이기 (2026-12-13) */}
+                    {/* 컬러 코드 — 'COLOR CODE' 글자 없이 색 점 + 코드만 */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 8, borderTop: '1px solid #EAEAE6', marginTop: 'auto' }}>
                       <span style={{ width: 10, height: 10, borderRadius: '50%', background: opt.code, border: '1px solid rgba(0,0,0,0.12)', flexShrink: 0 }} />
                       <span style={{ fontSize: 9, color: '#666666', fontFamily: MONO }}>{opt.code}</span>
                     </div>
@@ -1387,7 +1398,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
               );
             })}
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: '#F7F7F5', border: '1px solid #EFEFED' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
             <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
             <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
             <div>
@@ -1406,13 +1417,13 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="mb-8 p-4"
-            style={{ background: '#F7F7F5', border: '1px solid #EBEBEB', borderRadius: 2 }}
+            className={fit ? SUM.box : 'mb-8 p-4'}
+            style={fit ? undefined : { background: '#F7F7F5', border: '1px solid #EBEBEB', borderRadius: 2 }}
           >
-            <p className="text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3" style={{ fontFamily: MONO }}>
-              CONSULTING SUMMARY
+            <p className={fit ? SUM.head : 'text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3'} style={fit ? undefined : { fontFamily: MONO }}>
+              {fit ? '스타일 정리' : 'CONSULTING SUMMARY'}
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className={fit ? SUM.list : 'flex flex-wrap gap-3'}>
               {[
                 { key: 'bangs',   label: '앞머리', ids: selectedBangs,   opts: BANGS_OPTIONS },
                 { key: 'parting', label: '가르마', ids: selectedParting, opts: PARTING_OPTIONS },
@@ -1421,11 +1432,11 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 { key: 'weight',  label: '무게감', ids: isMale ? selectedWeight : [], opts: WEIGHT_OPTIONS },
                 { key: 'color',   label: '컬러',   ids: selectedColor,   opts: COLOR_OPTIONS },
               ].map(({ key, label, ids, opts }) => ids.length ? (
-                <div key={key} className="flex items-center gap-1.5">
-                  <span className="text-[9px] text-[#BBBBBB]">{label}</span>
+                <div key={key} className={fit ? SUM.item : 'flex items-center gap-1.5'}>
+                  <span className={fit ? SUM.label : 'text-[9px] text-[#BBBBBB]'}>{label}</span>
                   {ids.map(id => (
-                    <span key={id} className="text-[11px] font-medium text-[#1A1A1A] px-2 py-0.5"
-                      style={{ background: '#E8E8E4', borderRadius: 2 }}>
+                    <span key={id} className={fit ? SUM.value : 'text-[11px] font-medium text-[#1A1A1A] px-2 py-0.5'}
+                      style={fit ? undefined : { background: '#E8E8E4', borderRadius: 2 }}>
                       {opts.find(o => o.id === id)?.label}
                     </span>
                   ))}

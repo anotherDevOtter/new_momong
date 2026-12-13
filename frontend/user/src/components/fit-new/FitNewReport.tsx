@@ -24,18 +24,27 @@ const PAPER = '#F7F7F7';
 // 오늘의 디자인 값 → 스타일 사진 (/new/style/<축>-<id>.png, 남자 사진이 있으면 male/*.jpg)
 const PHOTO_ID: Record<string, Record<string, string>> = {
   length: { 숏: 'short', 단발: 'bob', 미디움: 'medium', 롱: 'long' },
-  bangs: { 시스루: 'seethrough', 풀뱅: 'full', 사이드뱅: 'side', 스틱뱅: 'stick', 처피뱅: 'choppy' },
+  bangs: {
+    시스루: 'seethrough', 풀뱅: 'full', 사이드뱅: 'side', 스틱뱅: 'stick', 처피뱅: 'choppy',
+    // 남자 — 1WAY 헤어컨설팅 남자 앞머리 사진
+    가르마: 'part', 내린머리: 'down', 포마드: 'pomade',
+  },
   curl: { 스트레이트: 'straight', C컬: 'ccurl', S컬: 'scurl', CS컬: 'cscurl', 웨이브: 'wave' },
   color: { 톤다운: 'tonedown', 톤업: 'toneup', 뿌리: 'roots', 탈색: 'bleach', '현재 상태 유지': 'keep' },
 };
+// 1WAY 헤어컨설팅과 같은 남자 사진 목록 (/new/style/male/<축>-<id>.jpg)
 const MALE_PHOTOS: Record<string, string[]> = {
   length: ['short', 'medium', 'long'],
+  bangs: ['part', 'down', 'pomade'],
   curl: ['straight', 'ccurl', 'wave'],
 };
 function photoFor(axis: string, label: string, male: boolean): string | null {
   const id = PHOTO_ID[axis]?.[label];
   if (!id) return null;
-  return male && MALE_PHOTOS[axis]?.includes(id) ? `/new/style/male/${axis}-${id}.jpg` : `/new/style/${axis}-${id}.png`;
+  if (male && MALE_PHOTOS[axis]?.includes(id)) return `/new/style/male/${axis}-${id}.jpg`;
+  // 남자 고객에게 여자 얼굴 사진은 보여주지 않는다 (컬러는 머리카락 사진이라 그대로)
+  if (male && axis !== 'color') return null;
+  return `/new/style/${axis}-${id}.png`;
 }
 
 /** 공유 링크에서 FIT-NEW 기록인지 */
@@ -92,19 +101,29 @@ export function FitNewReport({ data }: { data: ConsultationData }) {
   return (
     <div className="min-h-screen bg-white" style={{ fontFamily: "'Pretendard Variable','Inter',-apple-system,sans-serif", color: INK }}>
       <div className="max-w-3xl mx-auto px-6 pt-16 pb-20">
-        {/* 표지 머리 — 1WAY 톤 */}
-        <header className="text-center" style={{ paddingBottom: 36, borderBottom: `1px solid ${INK}` }}>
-          <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.3em', color: SUB, marginBottom: 14 }}>FIT HAIR REPORT</p>
-          <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.35 }}>
-            {name ? `${name} 님의` : ''}
-            <br />
-            오늘의 디자인 기록
-          </h1>
-          <div style={{ width: 40, height: 1, background: INK, margin: '18px auto' }} />
-          <p style={{ fontSize: 13, color: BODY }}>
-            {visitDate}
-            {data.designerName ? ` · 담당 디자이너 ${data.designerName}` : ''}
-          </p>
+        {/* 표지 머리 — 1WAY 리포트 1장 맨 위와 같은 모양 (2026-12-13).
+            왼쪽: CLIENT · 큰 이름 · 리포트 이름 / 오른쪽: 날짜 · 디자이너.
+            휴대폰에서도 두 칸을 나란히 둬서, 이름 아래 빈 공간이 생기지 않게 함 (2026-12-13) */}
+        <header className="grid grid-cols-[1fr_auto] sm:grid-cols-[3fr_2fr] items-end gap-6 sm:gap-12" style={{ paddingBottom: 32, borderBottom: `1px solid ${INK}` }}>
+          <div>
+            <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.28em', color: '#AAAAAA', marginBottom: 16 }}>CLIENT</p>
+            <h1 style={{ fontSize: name ? 34 : 18, fontWeight: name ? 500 : 300, color: name ? INK : '#AAAAAA', letterSpacing: '-0.01em', lineHeight: 1.2, marginBottom: 12 }}>
+              {name || '고객 이름 미입력'}
+            </h1>
+            <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#CCCCCA' }}>AFTER NOTE</p>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'flex-end', textAlign: 'right' }}>
+            <div>
+              <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.24em', color: '#AAAAAA', marginBottom: 6 }}>ANALYSIS DATE</p>
+              <p style={{ fontSize: 13, color: '#333333', fontWeight: 300 }}>{visitDate || '—'}</p>
+            </div>
+            {data.designerName && (
+              <div>
+                <p style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.24em', color: '#AAAAAA', marginBottom: 6 }}>DESIGNER</p>
+                <p style={{ fontSize: 13, color: '#333333', fontWeight: 300 }}>{data.designerName}</p>
+              </div>
+            )}
+          </div>
         </header>
 
         {/* 이미지 타입 · 모발 컨디션 */}
@@ -134,8 +153,8 @@ export function FitNewReport({ data }: { data: ConsultationData }) {
           </div>
         </Block>
 
-        {/* 오늘의 디자인 — 상담 때 고른 사진과 함께 */}
-        <Block title="오늘의 디자인" en="TODAY DESIGN">
+        {/* 오늘의 디자인 — 상담 때 고른 사진과 함께 (제목은 1WAY 와 같은 '스타일 제안') */}
+        <Block title="스타일 제안" en="STYLE CONSULTING">
           {designGroups.length === 0 ? (
             <p style={{ fontSize: 13, color: '#BBBBBB' }}>—</p>
           ) : (
@@ -175,7 +194,7 @@ export function FitNewReport({ data }: { data: ConsultationData }) {
         </Block>
 
         {/* 다음 디자인 방향 */}
-        {directions.length > 0 && (
+        {(directions.length > 0 || nd?.othersMemo?.trim()) && (
           <Block title="다음 디자인 방향" en="NEXT DIRECTION">
             <div className="flex flex-wrap gap-2">
               {directions.map((d) => (
@@ -184,6 +203,12 @@ export function FitNewReport({ data }: { data: ConsultationData }) {
                 </span>
               ))}
             </div>
+            {/* 그 밖의 방향 메모 — 오늘의 디자인 화면에서 적은 그대로 (2026-12-13) */}
+            {nd?.othersMemo?.trim() && (
+              <p style={{ marginTop: directions.length > 0 ? 12 : 0, fontSize: 13, lineHeight: 1.7, color: INK, whiteSpace: 'pre-line' }}>
+                {nd.othersMemo.trim()}
+              </p>
+            )}
           </Block>
         )}
 

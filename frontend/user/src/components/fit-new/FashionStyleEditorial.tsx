@@ -65,7 +65,8 @@ export function FashionStyleEditorial({ data, gender, onChange, onNext, onBack }
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-9">
+        {/* 사진 카드 — 좁은 화면에서도 가로 3칸 (2026-12-13) */}
+        <div className="grid grid-cols-3 gap-x-2.5 sm:gap-x-5 gap-y-6 sm:gap-y-9">
           {keys.map((style, i) => {
             const on = data.selected.includes(style);
             return (
@@ -79,11 +80,13 @@ export function FashionStyleEditorial({ data, gender, onChange, onNext, onBack }
                 transition={{ delay: 0.08 + i * 0.04, duration: 0.5 }}
                 className="group text-left"
               >
-                {/* 사진 — 고르면 가는 검정 테두리. 안 고르면 테두리 자리만 비워 둬 줄이 흔들리지 않게 */}
+                {/* 사진 — 고르면 가는 검정 테두리(아래 이름 칸과 한 상자로 이어지게 아래 줄은 비움). 안 고르면 테두리 자리만 비워 둬 줄이 흔들리지 않게 */}
                 <div
                   className={
                     'p-1 rounded-lg border transition-colors duration-200 ' +
-                    (on ? 'border-[#111111]' : 'border-transparent group-hover:border-[#E5E5E5]')
+                    (on
+                      ? 'border-[#111111] border-b-transparent rounded-b-none'
+                      : 'border-transparent group-hover:border-[#E5E5E5]')
                   }
                 >
                   <StylePhotos title={style} images={styles[style]} />
@@ -92,9 +95,9 @@ export function FashionStyleEditorial({ data, gender, onChange, onNext, onBack }
                 {/* 이름 — 사진 아래 버튼 모양. 고르면 '다음' 버튼과 같은 검정 테두리(채우지 않음) */}
                 <span
                   className={
-                    'mt-3 flex items-center justify-center h-11 rounded-lg border text-[15px] tracking-[-0.01em] transition-colors duration-200 ' +
+                    'flex items-center justify-center h-11 rounded-lg border text-[14px] sm:text-[15px] tracking-[-0.01em] transition-colors duration-200 ' +
                     (on
-                      ? 'border-[#111111] text-[#111111] font-semibold'
+                      ? 'border-[#111111] border-t-transparent rounded-t-none text-[#111111] font-semibold'
                       : 'border-[#E5E5E5] text-[#888888] group-hover:border-[#111111] group-hover:text-[#111111]')
                   }
                 >

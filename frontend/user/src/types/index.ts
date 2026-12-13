@@ -84,6 +84,8 @@ export interface NextDirection {
   lengthChange: string[];
   colorChange: string[];
   others: string[];
+  /** '그 밖의 방향' 메모 — FIT 오늘의 디자인에서 적고 리포트에 그대로 보여줌 (2026-12-13) */
+  othersMemo?: string;
 }
 
 export interface CycleMonth {

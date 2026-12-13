@@ -7,8 +7,8 @@ import type { TodayKeyword } from '@/types';
 // ─────────────────────────────────────────────────────────────────────────
 // FIT-NEW 1단계 '오늘의 키워드' — 1WAY 신규 코스 톤으로 다시 그린 화면 (2026-12-12).
 //
-//   기존 TodayKeywordStep 은 원장님이 쓰는 /fit 이 그대로 쓰므로 건드리지 않고,
-//   /fit-new 만 이 화면을 쓴다. 담는 값(TodayKeyword)과 선택지는 기존과 같다.
+//   /fit 도 /fit-new 로 넘어오므로 FIT 은 모두 이 화면을 쓴다.
+//   담는 값(TodayKeyword)과 선택지는 기존과 같다.
 //
 //   1WAY 톤: 작은 영문 라벨 → 큰 한글 제목 → 짧은 선 → 회색 안내문,
 //            왼쪽 열에 큰 번호 + 질문(위 검정 선), 오른쪽에 테두리 없는 한 줄 목록(고르면 진한 글씨 + 검정 점),
@@ -73,7 +73,6 @@ export function TodayKeywordEditorial({ data, gender, onChange, onNext, onBack }
 
         <div>
           <Question
-            no="01"
             title={"얼굴 중\n보완을 원하는 부위"}
             options={FACE_CONCERNS}
             selected={data.faceConcerns}
@@ -84,7 +83,6 @@ export function TodayKeywordEditorial({ data, gender, onChange, onNext, onBack }
             delay={0.1}
           />
           <Question
-            no="02"
             title="요즘 헤어 고민"
             options={HAIR_CONCERNS}
             selected={data.hairConcerns}
@@ -95,7 +93,6 @@ export function TodayKeywordEditorial({ data, gender, onChange, onNext, onBack }
             delay={0.18}
           />
           <Question
-            no="03"
             title="선호 이미지 키워드"
             options={imageKeywords}
             selected={data.imageKeywords}
@@ -111,7 +108,6 @@ export function TodayKeywordEditorial({ data, gender, onChange, onNext, onBack }
 }
 
 interface QuestionProps {
-  no: string;
   title: string;
   options: string[];
   selected: string[];
@@ -122,7 +118,7 @@ interface QuestionProps {
   delay: number;
 }
 
-function Question({ no, title, options, selected, onChange, memo, memoPlaceholder, onMemoChange, delay }: QuestionProps) {
+function Question({ title, options, selected, onChange, memo, memoPlaceholder, onMemoChange, delay }: QuestionProps) {
   const toggle = (opt: string) =>
     onChange(selected.includes(opt) ? selected.filter((s) => s !== opt) : [...selected, opt]);
   const showMemo = onMemoChange && selected.includes('기타');
@@ -132,12 +128,13 @@ function Question({ no, title, options, selected, onChange, memo, memoPlaceholde
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.5 }}
-      className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-x-8 gap-y-4 py-7 border-t border-[#111111] last:border-b"
+      className="grid grid-cols-[168px_minmax(0,1fr)] sm:grid-cols-[200px_minmax(0,1fr)] gap-x-5 sm:gap-x-8 py-4 border-t border-[#111111] last:border-b"
     >
-      {/* 왼쪽 열 — 큰 가는 번호 · 질문 · 고른 개수 (시안 A ①, 잡지 목차처럼) */}
-      <div>
-        <span className="block text-[36px] font-extralight leading-none tracking-[-0.02em] text-[#111111]">{no}</span>
-        <h2 className="mt-3 text-[16px] font-semibold text-[#111111] tracking-[-0.01em] leading-snug break-keep whitespace-pre-line">{title}</h2>
+      {/* 왼쪽 열 — 질문 · 고른 개수 (번호는 빼기로 함, 2026-12-13)
+          좁은 화면에서도 제목을 목록 옆(왼쪽)에 둔다 — 첫 줄과 높이를 맞춤.
+          제목은 18px, 줄바꿈은 최대 2줄이 되도록 왼쪽 칸 폭을 잡음 (2026-12-13) */}
+      <div className="pt-2.5">
+        <h2 className="text-[18px] font-semibold text-[#111111] tracking-[-0.02em] leading-snug break-keep whitespace-pre-line">{title}</h2>
         <p className="mt-1.5 text-xs text-[#999999]">
           {selected.length > 0 ? `${selected.length}개 선택` : '복수 선택'}
         </p>
