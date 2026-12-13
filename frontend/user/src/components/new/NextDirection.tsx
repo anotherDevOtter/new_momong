@@ -192,7 +192,7 @@ export const SERVICE_DETAILS: Partial<Record<ServiceKey, string[]>> = {
 
 /** 남자 고객 — 펌 세부를 남자 펌 이름으로. NEXT DIRECTION 의 남자 컬 칸과 같은 이름 (2026-12-09) */
 const MALE_SERVICE_DETAILS: Partial<Record<ServiceKey, string[]>> = {
-  PERM: ['다운펌', '가르마펌', '애즈펌', '볼륨펌', '쉐도우펌'],
+  PERM: ['가르마펌', '애즈펌', '볼륨펌', '쉐도우펌'],
 };
 
 /** 성별에 맞는 시술 세부 선택지 */
