@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  SERVICES, SERVICE_ORDER, SERVICE_DETAILS, SERVICE_KO, serviceDetailsFor,
+  SERVICES, serviceOrderFor, keepServicesFor, SERVICE_DETAILS, SERVICE_KO, serviceDetailsFor,
   computeNextCare, computeNextDesign, computeCycleEvents, weekToMonthHint,
   type ServiceKey,
 } from '@/components/new/NextDirection';
@@ -130,7 +130,7 @@ export function SixMonthPlanInput({ initial, gender: clientGender, onChange }: S
               <button
                 key={g}
                 type="button"
-                onClick={() => setGender(g)}
+                onClick={() => { setGender(g); setTodayServices(prev => keepServicesFor(prev, g)); }}
                 aria-pressed={on}
                 className={
                   'pb-1.5 text-[14px] tracking-[-0.01em] border-b-[1.5px] transition-colors duration-200 ' +
@@ -141,8 +141,8 @@ export function SixMonthPlanInput({ initial, gender: clientGender, onChange }: S
           })}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-          {SERVICE_ORDER.map(key => {
+        <div className={`grid grid-cols-2 ${gender === 'male' ? 'sm:grid-cols-6' : 'sm:grid-cols-5'} gap-2`}>
+          {serviceOrderFor(gender).map(key => {
             const meta = SERVICES[key];
             const isOn = todayServices.includes(key);
             return (
