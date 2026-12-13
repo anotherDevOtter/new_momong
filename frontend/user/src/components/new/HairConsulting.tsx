@@ -412,6 +412,8 @@ function MapLegend({
 
 export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gender, variant = 'full' }: Props) {
   const fit = variant === 'fit';
+  // FIT 은 선택 테두리도 1px (2026-12-13) — 1WAY·3WAY 는 2px 그대로
+  const selW = fit ? 1 : 2;
   const isMale = gender === 'male';
   // 3×3 이미지타입 — 남자 고객은 남자용 이름·키워드 (칸 위치는 같다)
   const IMAP = imapFor(gender);
@@ -897,7 +899,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                           <div style={{
                             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 14px',
                             background: isSel ? '#F5F3EE' : '#FAFAF8',
-                            border: isSel ? '2px solid #1A1A1A' : '1px solid #EAEAE6',
+                            border: isSel ? `${selW}px solid #1A1A1A` : '1px solid #EAEAE6',
                             position: 'relative', height: '100%', textAlign: 'center',
                           }}>
                             {/* 위 이름 → 가운데 사진 → 아래 설명 (2026-12-10) */}
@@ -985,7 +987,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                         <div style={{
                           display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 14px',
                           background: isSel ? '#F5F3EE' : '#FAFAF8',
-                          border: isSel ? '2px solid #1A1A1A' : '1px solid #EAEAE6',
+                          border: isSel ? `${selW}px solid #1A1A1A` : '1px solid #EAEAE6',
                           position: 'relative', height: '100%', textAlign: 'center',
                         }}>
                           {/* 손상도와 같은 모양: 위 이름 → 가운데 사진 → 아래 설명.
@@ -1122,8 +1124,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                   {/* Photo */}
                   <div style={{
                     position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10,
-                    outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent',
-                    outlineOffset: -2,
+                    outline: isSel ? `${selW}px solid #1A1A1A` : `${selW}px solid transparent`,
+                    outlineOffset: -selW,
                   }}>
                     <img
                       src={photo}
@@ -1187,7 +1189,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 >
                   <div style={{
                     position: 'relative', overflow: 'hidden', aspectRatio: '8/9', marginBottom: 10,
-                    outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
+                    outline: isSel ? `${selW}px solid #1A1A1A` : `${selW}px solid transparent`, outlineOffset: -selW,
                   }}>
                     <img src={stylePhoto('parting', opt.id, isMale)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
@@ -1231,7 +1233,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 >
                   <div style={{
                     position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10,
-                    outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
+                    outline: isSel ? `${selW}px solid #1A1A1A` : `${selW}px solid transparent`, outlineOffset: -selW,
                   }}>
                     <img src={stylePhoto('length', opt.id, isMale)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
@@ -1275,7 +1277,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 >
                   <div style={{
                     position: 'relative', overflow: 'hidden', aspectRatio: '2/3', marginBottom: 10,
-                    outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
+                    outline: isSel ? `${selW}px solid #1A1A1A` : `${selW}px solid transparent`, outlineOffset: -selW,
                   }}>
                     <img src={stylePhoto('curl', opt.id, isMale)} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
@@ -1319,7 +1321,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 >
                   <div style={{
                     position: 'relative', overflow: 'hidden', aspectRatio: '8/9', marginBottom: 10,
-                    outline: isSel ? '2px solid #1A1A1A' : '2px solid transparent', outlineOffset: -2,
+                    outline: isSel ? `${selW}px solid #1A1A1A` : `${selW}px solid transparent`, outlineOffset: -selW,
                   }}>
                     <img src={`/new/style/male/weight-${opt.id}.jpg`} alt={opt.label} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block', filter: isSel ? 'none' : 'brightness(0.93)' }} />
                     {isSel && (
