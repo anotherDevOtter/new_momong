@@ -180,3 +180,35 @@ export const getTreatmentPhotos = async (token: string, page: number): Promise<T
   const json = await res.json();
   return json.data;
 };
+
+// ── 고객 통계 (/admin/stats/insights) ────────────────────────────────
+// 서버 backend/src/admin/admin-insights.ts 의 InsightsResult 와 같은 모양
+
+export type InsightPeriod = '30d' | '90d' | '12m' | 'all';
+
+export type InsightBucket = { key: string; label: string; count: number };
+
+export type InsightDistribution = { total: number; buckets: InsightBucket[] };
+
+export type AdminInsights = {
+  period: InsightPeriod;
+  generatedAt: string;
+  summary: { consultations: number; customers: number; activeStores: number; drafts: number };
+  monthly: InsightBucket[];
+  course: InsightDistribution;
+  gender: InsightDistribution;
+  ageGroup: InsightDistribution;
+  season: InsightDistribution;
+  undertone: InsightDistribution;
+  skeleton: InsightDistribution;
+  imageType: InsightDistribution;
+  ageBySeason: { rows: string[]; cols: InsightBucket[]; cells: number[][] };
+  topStores: InsightBucket[];
+};
+
+export const getAdminInsights = async (token: string, period: InsightPeriod): Promise<AdminInsights> => {
+  const res = await fetch(`${API_BASE}/admin/stats/insights?period=${period}`, { headers: authHeaders(token) });
+  if (!res.ok) throw new Error('고객 통계 조회 실패');
+  const json = await res.json();
+  return json.data;
+};
