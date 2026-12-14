@@ -4,6 +4,7 @@ import { AdminService } from './admin.service';
 import { AdminGuard } from './admin.guard';
 import { RateLimit } from '../common/decorators/rate-limit.decorator';
 import { UpdateStoreNameDto } from './dto/update-store-name.dto';
+import { INSIGHT_PERIODS, type InsightPeriod } from './admin-insights';
 
 @ApiTags('admin')
 @Controller('admin')
@@ -70,5 +71,19 @@ export class AdminController {
   async getStats() {
     const stats = await this.adminService.getStats();
     return { data: stats };
+  }
+
+  @Get('stats/insights')
+  @UseGuards(AdminGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: '고객 통계 — 퍼스널컬러 · 골격 · 연령대 분포 (어드민)',
+  })
+  async getInsights(@Query('period') period?: string) {
+    const p = INSIGHT_PERIODS.includes(period as InsightPeriod)
+      ? (period as InsightPeriod)
+      : '12m';
+    const insights = await this.adminService.getInsights(p);
+    return { data: insights };
   }
 }

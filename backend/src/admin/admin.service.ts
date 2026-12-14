@@ -13,6 +13,12 @@ import { User } from '../auth/users.entity';
 import { Consultation } from '../consultations/consultations.entity';
 import { AdminAccount } from './admin-account.entity';
 import { S3Service } from '../storage/s3.service';
+import {
+  buildInsights,
+  type InsightPeriod,
+  type InsightRow,
+  type InsightsResult,
+} from './admin-insights';
 
 const DEFAULT_ADMIN_EMAIL = 'admin@momong.com';
 const DEFAULT_ADMIN_PASSWORD = '!Password1234';
@@ -152,5 +158,49 @@ export class AdminService implements OnModuleInit {
       ]);
 
     return { totalUsers, pendingUsers, approvedUsers, rejectedUsers, totalConsultations };
+  }
+
+  /**
+   * 고객 통계 — 퍼스널컬러 · 골격 · 연령대 등 분포.
+   * client_info 에는 얼굴 분석 원본 같은 큰 값도 들어 있어서 통째로 읽지 않고,
+   * 통계에 필요한 값만 DB 에서 뽑아 온다. 묶는 계산은 buildInsights (순수 함수).
+   */
+  async getInsights(period: InsightPeriod): Promise<InsightsResult> {
+    const tw = `c.client_info -> 'threeWay'`;
+    const raw = await this.consultationsRepo
+      .createQueryBuilder('c')
+      .leftJoin('c.user', 'u')
+      .select('c.user_id', 'userId')
+      .addSelect('u.store_name', 'storeName')
+      .addSelect('c.customer_id', 'customerId')
+      .addSelect('c.created_at', 'createdAt')
+      .addSelect(`c.client_info ->> 'course'`, 'course')
+      .addSelect(`c.client_info ->> 'gender'`, 'gender')
+      .addSelect(`c.client_info ->> 'ageGroup'`, 'ageGroup')
+      .addSelect(`${tw} -> 'personalColor' ->> 'season'`, 'season')
+      .addSelect(
+        `COALESCE(${tw} -> 'personalColor' ->> 'undertone', ${tw} -> 'personalColor' ->> 'baseTone')`,
+        'undertone',
+      )
+      .addSelect(`${tw} -> 'skeleton' ->> 'type'`, 'skeletonType')
+      .addSelect(
+        `COALESCE(${tw} -> 'finalImageType' ->> 'ko', ${tw} -> 'consultData' -> 'finalImageType' ->> 'ko',
+                  ${tw} -> 'finalImageType' ->> 'en', ${tw} -> 'consultData' -> 'finalImageType' ->> 'en')`,
+        'imageType',
+      )
+      .addSelect(
+        `COALESCE(jsonb_typeof(${tw} -> 'draft') = 'object', false)`,
+        'isDraft',
+      )
+      .getRawMany<
+        Omit<InsightRow, 'createdAt'> & { createdAt: Date | string }
+      >();
+
+    const rows: InsightRow[] = raw.map((r) => ({
+      ...r,
+      createdAt: new Date(r.createdAt),
+      isDraft: !!r.isDraft,
+    }));
+    return buildInsights(rows, period);
   }
 }
