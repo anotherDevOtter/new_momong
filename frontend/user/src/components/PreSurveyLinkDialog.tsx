@@ -14,6 +14,16 @@ interface PreSurveyLinkDialogProps {
   onClose: () => void;
 }
 
+/**
+ * 문자용 지점 이름: 'MERCI MOMONG 사당' → 'MERCI MOMONG 사당점'.
+ * 한글로 끝나고 아직 '점'이 없을 때만 붙인다 (영문만 있는 이름·이미 '점'으로 끝나는 이름은 그대로).
+ */
+export function toBranchName(name?: string | null): string {
+  const trimmed = (name || '').trim();
+  if (!trimmed || trimmed.endsWith('점')) return trimmed;
+  return /[가-힣]$/.test(trimmed) ? `${trimmed}점` : trimmed;
+}
+
 export function PreSurveyLinkDialog({
   open,
   surveyToken,
@@ -23,7 +33,7 @@ export function PreSurveyLinkDialog({
 }: PreSurveyLinkDialogProps) {
   const [copied, setCopied] = useState(false);
   const { user } = useAuth();
-  const storeName = user?.storeName?.trim();
+  const storeName = toBranchName(user?.storeName);
   const url = surveyToken ? buildPreSurveyUrl(surveyToken) : '';
   const message = [
     storeName ? `[${storeName}]` : null,
