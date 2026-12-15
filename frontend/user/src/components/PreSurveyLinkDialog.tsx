@@ -35,11 +35,14 @@ export function PreSurveyLinkDialog({
   const { user } = useAuth();
   const storeName = toBranchName(user?.storeName);
   const url = surveyToken ? buildPreSurveyUrl(surveyToken) : '';
+  // 문자에는 'https://www.' 를 뺀 짧은 주소를 넣는다 — 휴대폰이 'merci-momong.com/...' 도 링크로 알아보고,
+  // 이 주소(www 없음)로도 사이트가 바로 열린다 (2026-12-15 확인)
+  const shortUrl = url.replace(/^https?:\/\/(www\.)?/, '');
   const message = [
     storeName ? `[${storeName}]` : null,
     `${customerName} 고객님, 안녕하세요.`,
     '방문 전 헤어컨설팅 사전 인터뷰 부탁드립니다.',
-    url,
+    shortUrl,
   ]
     .filter(Boolean)
     .join('\n');
