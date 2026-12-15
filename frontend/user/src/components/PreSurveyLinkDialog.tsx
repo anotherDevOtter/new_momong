@@ -27,7 +27,7 @@ export function PreSurveyLinkDialog({
   const url = surveyToken ? buildPreSurveyUrl(surveyToken) : '';
   const message = [
     storeName ? `[${storeName}]` : null,
-    `${customerName} 고객님, 안녕하세요. 메르시모몽입니다.`,
+    `${customerName} 고객님, 안녕하세요.`,
     '방문 전 헤어컨설팅 사전 인터뷰 부탁드립니다.',
     url,
   ]
