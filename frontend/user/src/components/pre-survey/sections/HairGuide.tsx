@@ -5,6 +5,9 @@
 import { PageLayout } from '../PageLayout';
 import { PhotoUploader } from '../PhotoUploader';
 
+// 헤어스타일 레퍼런스 사진은 넉넉히 받는다 (예전 3장 → 10장, 2026-12-15). 한 번에 여러 장 고를 수 있다.
+const MAX_HAIR_PHOTOS = 10;
+
 interface HairGuideProps {
   surveyToken: string;
   preferredHairPhotos: string[];
@@ -45,19 +48,19 @@ export function HairGuide({
         <div className="mb-16 space-y-10">
           <PhotoUploader
             label="선호하는 헤어스타일 사진"
-            hint="원하는 분위기의 레퍼런스 사진을 올려주세요"
+            hint="원하는 분위기의 레퍼런스 사진을 올려주세요 (여러 장 한 번에 선택 가능)"
             surveyToken={surveyToken}
             photos={preferredHairPhotos}
-            max={3}
+            max={MAX_HAIR_PHOTOS}
             onChange={onChangePreferredHairPhotos}
             displayUrlMap={photoDisplayUrls}
           />
           <PhotoUploader
             label="비선호 헤어스타일 사진"
-            hint="피하고 싶은 스타일의 사진을 올려주세요"
+            hint="피하고 싶은 스타일의 사진을 올려주세요 (여러 장 한 번에 선택 가능)"
             surveyToken={surveyToken}
             photos={dislikedHairPhotos}
-            max={3}
+            max={MAX_HAIR_PHOTOS}
             onChange={onChangeDislikedHairPhotos}
             displayUrlMap={photoDisplayUrls}
           />
