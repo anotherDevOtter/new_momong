@@ -12,7 +12,12 @@ import {
   UseGuards,
   Request,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiQuery,
+} from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CustomersService } from './customers.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
@@ -50,7 +55,11 @@ export class CustomersController {
 
   @Patch(':id')
   @ApiOperation({ summary: '고객 정보 수정 (성별·연령대·연락처 등)' })
-  async update(@Request() req, @Param('id') id: string, @Body() dto: UpdateCustomerDto) {
+  async update(
+    @Request() req,
+    @Param('id') id: string,
+    @Body() dto: UpdateCustomerDto,
+  ) {
     const customer = await this.customersService.update(req.user.id, id, dto);
     return { success: true, data: customer };
   }
