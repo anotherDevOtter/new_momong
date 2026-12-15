@@ -1,19 +1,33 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Copy, X } from 'lucide-react';
+import { Check, Copy, MessageSquare, Share2, X } from 'lucide-react';
 import { buildPreSurveyUrl } from '@/utils/pre-survey-api';
 
 interface PreSurveyLinkDialogProps {
   open: boolean;
   surveyToken: string | null;
   customerName: string;
+  /** 고객 연락처 — 있으면 문자 앱에 받는 사람으로 미리 채운다 */
+  customerPhone?: string;
   onClose: () => void;
 }
 
-export function PreSurveyLinkDialog({ open, surveyToken, customerName, onClose }: PreSurveyLinkDialogProps) {
+export function PreSurveyLinkDialog({
+  open,
+  surveyToken,
+  customerName,
+  customerPhone,
+  onClose,
+}: PreSurveyLinkDialogProps) {
   const [copied, setCopied] = useState(false);
   const url = surveyToken ? buildPreSurveyUrl(surveyToken) : '';
+  const message = `${customerName} 고객님, 안녕하세요.\n방문 전 사전 설문 작성을 부탁드립니다.\n${url}`;
+  const phoneDigits = (customerPhone || '').replace(/[^0-9+]/g, '');
+  // 창은 버튼을 눌러야 열리므로(서버 렌더 없음) 브라우저 기능을 바로 확인해도 된다
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  // iOS·안드로이드 모두 본문이 채워지도록 '?&body=' 형식을 쓴다
+  const smsHref = `sms:${phoneDigits}?&body=${encodeURIComponent(message)}`;
 
   useEffect(() => {
     if (!open) return;
@@ -32,6 +46,14 @@ export function PreSurveyLinkDialog({ open, surveyToken, customerName, onClose }
     await navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleShare = async () => {
+    try {
+      await navigator.share({ text: message });
+    } catch {
+      // 사용자가 공유 창을 닫은 경우 — 아무것도 하지 않음
+    }
   };
 
   return (
@@ -64,8 +86,30 @@ export function PreSurveyLinkDialog({ open, surveyToken, customerName, onClose }
             </button>
           </div>
 
+          <div className={canShare ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1'}>
+            <a
+              href={smsHref}
+              className="flex items-center justify-center gap-2 h-11 bg-[#111111] text-white text-sm hover:bg-[#333333] transition-colors"
+            >
+              <MessageSquare size={15} />
+              문자로 바로 보내기
+            </a>
+            {canShare && (
+              <button
+                onClick={handleShare}
+                className="flex items-center justify-center gap-2 h-11 border border-[#111111] text-[#111111] text-sm hover:bg-[#FAFAFA] transition-colors"
+              >
+                <Share2 size={15} />
+                카카오톡 등 공유
+              </button>
+            )}
+          </div>
+
           <p className="text-xs text-[#999999] leading-relaxed">
-            카카오톡 / 문자로 전송하시면 됩니다. 고객님이 작성을 완료하면 사전 설문 탭에 자동으로 표시됩니다.
+            {phoneDigits
+              ? `버튼을 누르면 ${customerPhone} 번호로 안내 문자가 채워진 채 열려요. 전송만 누르시면 됩니다.`
+              : '등록된 연락처가 없어 문자 앱에서 받는 사람을 직접 골라 주세요.'}{' '}
+            고객님이 작성을 완료하면 사전 설문 탭에 자동으로 표시됩니다.
           </p>
         </div>
 
