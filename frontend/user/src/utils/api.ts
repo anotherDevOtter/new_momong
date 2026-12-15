@@ -41,6 +41,21 @@ export const createCustomer = async (token: string, data: Partial<Customer>): Pr
   return json.data;
 };
 
+export const updateCustomer = async (token: string, id: string, data: Partial<Customer>): Promise<Customer> => {
+  const res = await fetch(`${API_BASE}/customers/${id}`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    // 서버가 알려준 이유(예: 이미 등록된 연락처)를 그대로 보여준다
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.message ? `고객 정보 수정 실패: ${err.message}` : `고객 정보 수정 실패 (${res.status})`);
+  }
+  const json = await res.json();
+  return json.data;
+};
+
 export const deleteCustomer = async (token: string, id: string): Promise<void> => {
   const res = await fetch(`${API_BASE}/customers/${id}`, {
     method: 'DELETE',

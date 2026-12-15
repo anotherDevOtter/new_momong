@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, User, Calendar, Phone, Clock, Scissors, Copy, Check, Eye, EyeOff, Download, Pencil, Trash2, Briefcase, ClipboardList, Link2 } from 'lucide-react';
 import QRCode from 'react-qr-code';
-import { getConsultationsByCustomerId, getShareByConsultation, deleteConsultation } from '@/utils/api';
+import { getConsultationsByCustomerId, getShareByConsultation, deleteConsultation, updateCustomer } from '@/utils/api';
 import { Modal } from '@/components/ui/Modal';
 import {
   createPreSurvey,
@@ -28,8 +28,48 @@ interface ClientDetailStepProps {
   onEditConsultation: (record: ConsultationRecord) => void;
 }
 
-export const ClientDetailStep = ({ client, onBack, onStartNewConsultation, onStart3Way, onEditConsultation }: ClientDetailStepProps) => {
+export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewConsultation, onStart3Way, onEditConsultation }: ClientDetailStepProps) => {
   const { token } = useAuth();
+  // 고객 정보 수정 (성별을 잘못 골랐을 때 등) — 저장하면 화면도 바로 바뀌도록 여기서 들고 있는다
+  const [client, setClient] = useState<Customer>(initialClient);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editForm, setEditForm] = useState({ name: '', gender: 'female' as Customer['gender'], age_group: '', phone: '', memo: '' });
+  const [savingInfo, setSavingInfo] = useState(false);
+
+  const openEdit = () => {
+    setEditForm({
+      name: client.name || '',
+      gender: client.gender || 'female',
+      age_group: client.age_group || '',
+      phone: client.phone || '',
+      memo: client.memo || '',
+    });
+    setEditOpen(true);
+  };
+
+  const handleSaveInfo = async () => {
+    if (!token) return;
+    if (!editForm.name.trim()) {
+      alert('이름을 입력해 주세요.');
+      return;
+    }
+    setSavingInfo(true);
+    try {
+      const updated = await updateCustomer(token, client.id, {
+        name: editForm.name.trim(),
+        gender: editForm.gender,
+        age_group: editForm.age_group,
+        phone: editForm.phone.trim() || undefined,
+        memo: editForm.memo,
+      });
+      setClient((prev) => ({ ...prev, ...updated }));
+      setEditOpen(false);
+    } catch (e) {
+      alert(e instanceof Error ? e.message : '고객 정보 수정 실패');
+    } finally {
+      setSavingInfo(false);
+    }
+  };
   const [consultations, setConsultations] = useState<ConsultationRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [modalConsultation, setModalConsultation] = useState<ConsultationRecord | null>(null);
@@ -153,7 +193,16 @@ export const ClientDetailStep = ({ client, onBack, onStartNewConsultation, onSta
               <User size={32} className="text-[#999999]" />
             </div>
             <div className="flex-1">
-              <h2 className="text-2xl font-semibold text-[#111111] mb-2">{client.name}</h2>
+              <div className="flex items-start justify-between gap-3 mb-2">
+                <h2 className="text-2xl font-semibold text-[#111111]">{client.name}</h2>
+                <button
+                  onClick={openEdit}
+                  className="shrink-0 flex items-center gap-1 text-xs text-[#777777] hover:text-[#111111] transition-colors px-3 py-1.5 border border-[#E5E5E5] hover:border-[#999999]"
+                >
+                  <Pencil size={12} />
+                  정보 수정
+                </button>
+              </div>
               <div className="flex flex-wrap gap-2 mb-3">
                 {client.gender && <span className="px-3 py-1 bg-[#F5F5F5] text-[#555555] text-sm">{client.gender === 'female' ? '여성' : '남성'}</span>}
                 {client.age_group && <span className="px-3 py-1 bg-[#F5F5F5] text-[#555555] text-sm">{client.age_group}</span>}
@@ -313,6 +362,94 @@ export const ClientDetailStep = ({ client, onBack, onStartNewConsultation, onSta
         </>
         )}
       </div>
+
+      <Modal
+        open={editOpen}
+        onClose={() => !savingInfo && setEditOpen(false)}
+        title="고객 정보 수정"
+        maxWidth="max-w-md"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={() => setEditOpen(false)}
+              disabled={savingInfo}
+              className="px-5 py-2 text-sm border border-[#E5E5E5] text-[#555555] hover:border-[#999999] transition-colors disabled:opacity-50"
+            >
+              취소
+            </button>
+            <button
+              onClick={handleSaveInfo}
+              disabled={savingInfo}
+              className="px-5 py-2 text-sm bg-[#111111] text-white hover:bg-[#222222] transition-colors disabled:opacity-50"
+            >
+              {savingInfo ? '저장 중...' : '저장'}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-5 text-sm">
+          <label className="block">
+            <span className="block text-xs text-[#777777] mb-1.5">이름</span>
+            <input
+              value={editForm.name}
+              onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+              className="w-full px-3 py-2 border border-[#E5E5E5] focus:border-[#111111] outline-none"
+            />
+          </label>
+          <div>
+            <span className="block text-xs text-[#777777] mb-1.5">성별</span>
+            <div className="flex gap-2">
+              {([['female', '여성'], ['male', '남성']] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setEditForm((f) => ({ ...f, gender: value }))}
+                  className={`flex-1 py-2 border transition-colors ${
+                    editForm.gender === value ? 'bg-[#111111] border-[#111111] text-white' : 'border-[#E5E5E5] text-[#555555] hover:border-[#999999]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span className="block text-xs text-[#777777] mb-1.5">연령대</span>
+            <div className="grid grid-cols-4 gap-2">
+              {['20-30대', '40대', '50대', '60대 이상'].map((age) => (
+                <button
+                  key={age}
+                  type="button"
+                  onClick={() => setEditForm((f) => ({ ...f, age_group: age }))}
+                  className={`py-2 border text-xs transition-colors ${
+                    editForm.age_group === age ? 'bg-[#111111] border-[#111111] text-white' : 'border-[#E5E5E5] text-[#555555] hover:border-[#999999]'
+                  }`}
+                >
+                  {age}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="block">
+            <span className="block text-xs text-[#777777] mb-1.5">연락처</span>
+            <input
+              value={editForm.phone}
+              onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
+              inputMode="tel"
+              className="w-full px-3 py-2 border border-[#E5E5E5] focus:border-[#111111] outline-none"
+            />
+          </label>
+          <label className="block">
+            <span className="block text-xs text-[#777777] mb-1.5">메모</span>
+            <textarea
+              value={editForm.memo}
+              onChange={(e) => setEditForm((f) => ({ ...f, memo: e.target.value }))}
+              rows={3}
+              className="w-full px-3 py-2 border border-[#E5E5E5] focus:border-[#111111] outline-none resize-none"
+            />
+          </label>
+        </div>
+      </Modal>
 
       <PreSurveyLinkDialog
         open={!!preSurveyDialogToken}
