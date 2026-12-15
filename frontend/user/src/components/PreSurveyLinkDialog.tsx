@@ -25,8 +25,14 @@ export function PreSurveyLinkDialog({
   const { user } = useAuth();
   const storeName = user?.storeName?.trim();
   const url = surveyToken ? buildPreSurveyUrl(surveyToken) : '';
-  const greeting = storeName ? `[${storeName}]\n${customerName} 고객님, 안녕하세요.` : `${customerName} 고객님, 안녕하세요.`;
-  const message = `${greeting}\n방문 전 사전 설문 작성을 부탁드립니다.\n${url}`;
+  const message = [
+    storeName ? `[${storeName}]` : null,
+    `${customerName} 고객님, 안녕하세요. 메르시모몽입니다.`,
+    '방문 전 헤어컨설팅 사전 인터뷰 부탁드립니다.',
+    url,
+  ]
+    .filter(Boolean)
+    .join('\n');
   const phoneDigits = (customerPhone || '').replace(/[^0-9+]/g, '');
   // 창은 버튼을 눌러야 열리므로(서버 렌더 없음) 브라우저 기능을 바로 확인해도 된다
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
