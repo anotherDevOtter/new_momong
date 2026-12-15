@@ -306,11 +306,9 @@ export default function PreSurveyPage() {
         return (
           <HairGuide
             surveyToken={surveyToken}
-            facePhotos={answers.facePhotos ?? []}
             preferredHairPhotos={answers.preferredHairPhotos ?? []}
             dislikedHairPhotos={answers.dislikedHairPhotos ?? []}
             photoDisplayUrls={photoDisplayUrls}
-            onChangeFacePhotos={(v) => update('facePhotos', v)}
             onChangePreferredHairPhotos={(v) => update('preferredHairPhotos', v)}
             onChangeDislikedHairPhotos={(v) => update('dislikedHairPhotos', v)}
             onPrev={goPrev}
