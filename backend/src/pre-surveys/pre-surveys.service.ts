@@ -18,8 +18,11 @@ export class PreSurveysService {
     private readonly s3: S3Service,
   ) {}
 
+  // 문자로 보내는 링크라 짧게: 6바이트 = 8글자 (경우의 수 약 281조 — 하나씩 넣어 맞히기는 사실상 불가능).
+  // 고객 휴대폰 말풍선에서 링크가 한 줄에 들어가도록 줄였다 (2026-12-15).
+  // 예전 32·11글자 링크도 그대로 열린다. 겹치면 DB UNIQUE 로 저장이 막힌다.
   private generateToken(): string {
-    return randomBytes(24).toString('base64url');
+    return randomBytes(6).toString('base64url');
   }
 
   async create(userId: string, customerId: string): Promise<PreSurvey> {

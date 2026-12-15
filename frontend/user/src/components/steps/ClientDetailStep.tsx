@@ -455,6 +455,7 @@ export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewCons
         open={!!preSurveyDialogToken}
         surveyToken={preSurveyDialogToken}
         customerName={client.name}
+        customerPhone={client.phone}
         onClose={() => setPreSurveyDialogToken(null)}
       />
 
