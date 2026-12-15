@@ -197,7 +197,7 @@ export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewCons
                 <h2 className="text-2xl font-semibold text-[#111111]">{client.name}</h2>
                 <button
                   onClick={openEdit}
-                  className="shrink-0 flex items-center gap-1 text-xs text-[#777777] hover:text-[#111111] transition-colors px-3 py-1.5 border border-[#E5E5E5] hover:border-[#999999]"
+                  className="shrink-0 flex items-center gap-1 text-xs text-[#777777] hover:text-[#111111] bg-transparent transition-colors px-3 py-1.5 rounded-lg border border-[#E5E5E5] hover:border-[#999999]"
                 >
                   <Pencil size={12} />
                   정보 수정
@@ -373,14 +373,14 @@ export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewCons
             <button
               onClick={() => setEditOpen(false)}
               disabled={savingInfo}
-              className="px-5 py-2 text-sm border border-[#E5E5E5] text-[#555555] hover:border-[#999999] transition-colors disabled:opacity-50"
+              className="px-5 py-2 text-sm rounded-lg border border-[#E5E5E5] bg-transparent text-[#555555] hover:border-[#999999] transition-colors disabled:opacity-50"
             >
               취소
             </button>
             <button
               onClick={handleSaveInfo}
               disabled={savingInfo}
-              className="px-5 py-2 text-sm bg-[#111111] text-white hover:bg-[#222222] transition-colors disabled:opacity-50"
+              className="px-5 py-2 text-sm rounded-lg border border-[#111111] bg-[#111111] text-white hover:bg-[#222222] transition-colors disabled:opacity-50"
             >
               {savingInfo ? '저장 중...' : '저장'}
             </button>
@@ -393,7 +393,7 @@ export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewCons
             <input
               value={editForm.name}
               onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
-              className="w-full px-3 py-2 border border-[#E5E5E5] focus:border-[#111111] outline-none"
+              className="w-full px-3 py-2 rounded-lg border border-[#E5E5E5] bg-transparent outline-none focus:border-[#111111]"
             />
           </label>
           <div>
@@ -404,8 +404,8 @@ export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewCons
                   key={value}
                   type="button"
                   onClick={() => setEditForm((f) => ({ ...f, gender: value }))}
-                  className={`flex-1 py-2 border transition-colors ${
-                    editForm.gender === value ? 'bg-[#111111] border-[#111111] text-white' : 'border-[#E5E5E5] text-[#555555] hover:border-[#999999]'
+                  className={`flex-1 py-2 rounded-lg border transition-colors ${
+                    editForm.gender === value ? 'bg-transparent border-[#111111] text-[#111111] font-semibold' : 'bg-transparent border-[#E5E5E5] text-[#777777] hover:border-[#999999]'
                   }`}
                 >
                   {label}
@@ -421,8 +421,8 @@ export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewCons
                   key={age}
                   type="button"
                   onClick={() => setEditForm((f) => ({ ...f, age_group: age }))}
-                  className={`py-2 border text-xs transition-colors ${
-                    editForm.age_group === age ? 'bg-[#111111] border-[#111111] text-white' : 'border-[#E5E5E5] text-[#555555] hover:border-[#999999]'
+                  className={`py-2 rounded-lg border text-xs transition-colors ${
+                    editForm.age_group === age ? 'bg-transparent border-[#111111] text-[#111111] font-semibold' : 'bg-transparent border-[#E5E5E5] text-[#777777] hover:border-[#999999]'
                   }`}
                 >
                   {age}
@@ -436,7 +436,7 @@ export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewCons
               value={editForm.phone}
               onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
               inputMode="tel"
-              className="w-full px-3 py-2 border border-[#E5E5E5] focus:border-[#111111] outline-none"
+              className="w-full px-3 py-2 rounded-lg border border-[#E5E5E5] bg-transparent outline-none focus:border-[#111111]"
             />
           </label>
           <label className="block">
@@ -445,7 +445,7 @@ export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewCons
               value={editForm.memo}
               onChange={(e) => setEditForm((f) => ({ ...f, memo: e.target.value }))}
               rows={3}
-              className="w-full px-3 py-2 border border-[#E5E5E5] focus:border-[#111111] outline-none resize-none"
+              className="w-full px-3 py-2 rounded-lg border border-[#E5E5E5] bg-transparent outline-none focus:border-[#111111] resize-none"
             />
           </label>
         </div>
