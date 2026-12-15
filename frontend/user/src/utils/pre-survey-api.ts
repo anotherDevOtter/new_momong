@@ -103,7 +103,8 @@ export const savePreSurveyAnswers = async (
 
 export const buildPreSurveyUrl = (surveyToken: string): string => {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  return `${origin}/pre-survey/${surveyToken}`;
+  // 문자로 보내는 짧은 주소 — next.config 에서 /p/:token → /pre-survey/:token 으로 이어진다
+  return `${origin}/p/${surveyToken}`;
 };
 
 interface UploadUrlResponse {

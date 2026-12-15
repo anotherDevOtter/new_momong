@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   poweredByHeader: false,
+  // 사전설문 짧은 링크: 주소창은 /p/... 그대로 두고 /pre-survey/... 화면을 보여준다 (예전 링크도 계속 열림)
+  async rewrites() {
+    return [{ source: "/p/:token", destination: "/pre-survey/:token" }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
