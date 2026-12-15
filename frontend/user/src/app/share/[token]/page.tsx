@@ -154,12 +154,20 @@ function SharedToneSection({ three, gender }: { three: SharedThreeWay; gender?: 
   );
 }
 
+/** 새 리포트(PremiumReportV2)가 나온 날. 이날부터 만든 기록은 링크도 새 리포트로 그린다 */
+const V2_REPORT_SINCE = new Date('2026-09-12T00:00:00+09:00').getTime();
+
 function SharedReportView({ data, three }: { data: ConsultationData; three: SharedThreeWay }) {
   // 리포트를 시안3 구조(표지+4장)로 바꿨지만, 그 전에 만든 기록에는 '오늘의 시술'
   // 같은 값이 아예 없다. 그런 기록을 새 리포트로 그리면 절반이 빈 채로 나가므로,
   // 값이 있는 기록만 새 리포트로 그리고 나머지는 예전 리포트를 그대로 쓴다.
   // (고객이 이미 받아 간 링크가 바뀌면 안 된다) (2026-09-11)
-  const isV2Record = (three.cycleData?.todayServices?.length ?? 0) > 0;
+  // 그런데 새 리포트가 나온 뒤의 상담이라도 '오늘의 시술'을 안 고르면 예전 리포트로
+  // 빠져서, 같은 손님의 PDF(늘 새 리포트)와 링크 모양이 달라졌다. → 새 리포트가 나온
+  // 날(2026-09-12) 이후에 만든 기록은 시술을 안 골랐어도 새 리포트로 그린다 (2026-12-15)
+  const createdAt = data.createdAt ? new Date(data.createdAt).getTime() : NaN;
+  const isV2Record = (three.cycleData?.todayServices?.length ?? 0) > 0
+    || (!Number.isNaN(createdAt) && createdAt >= V2_REPORT_SINCE);
 
   const common = {
     embedded: true as const,
