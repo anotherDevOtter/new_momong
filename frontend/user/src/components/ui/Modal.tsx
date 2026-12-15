@@ -33,7 +33,7 @@ export function Modal({ open, onClose, title, children, footer, maxWidth = 'max-
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidth} bg-white border border-[#E5E5E5] shadow-xl flex flex-col max-h-[90vh]`}
+        className={`w-full ${maxWidth} bg-white rounded-xl overflow-hidden border border-[#E5E5E5] shadow-xl flex flex-col max-h-[90vh]`}
         onClick={(e) => e.stopPropagation()}
       >
         {(title || true) && (
