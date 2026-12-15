@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, MessageSquare, Share2, X } from 'lucide-react';
 import { buildPreSurveyUrl } from '@/utils/pre-survey-api';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface PreSurveyLinkDialogProps {
   open: boolean;
@@ -21,8 +22,11 @@ export function PreSurveyLinkDialog({
   onClose,
 }: PreSurveyLinkDialogProps) {
   const [copied, setCopied] = useState(false);
+  const { user } = useAuth();
+  const storeName = user?.storeName?.trim();
   const url = surveyToken ? buildPreSurveyUrl(surveyToken) : '';
-  const message = `${customerName} 고객님, 안녕하세요.\n방문 전 사전 설문 작성을 부탁드립니다.\n${url}`;
+  const greeting = storeName ? `[${storeName}]\n${customerName} 고객님, 안녕하세요.` : `${customerName} 고객님, 안녕하세요.`;
+  const message = `${greeting}\n방문 전 사전 설문 작성을 부탁드립니다.\n${url}`;
   const phoneDigits = (customerPhone || '').replace(/[^0-9+]/g, '');
   // 창은 버튼을 눌러야 열리므로(서버 렌더 없음) 브라우저 기능을 바로 확인해도 된다
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
