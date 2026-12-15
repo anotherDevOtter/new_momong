@@ -1305,6 +1305,45 @@ interface PremiumReportProps {
   skeleton?: unknown;
 }
 
+/**
+ * PDF 캡쳐 전에, 다른 주소(S3)에서 온 사진을 내려받은 사본(blob:)으로 바꿔 끼운다.
+ * 캡쳐 도구는 다른 주소의 사진을 그리지 못해 그 칸이 빈 채로 PDF 에 나갔다.
+ * 캐시를 거치지 않고 CORS 로 받는 이유는 useFaceLandmarks 와 같다 — 화면의 <img> 가
+ * CORS 없이 먼저 받아 둔 응답이 캐시에 남아 있으면 그걸 쓰다 막힌다.
+ * 못 받은 사진은 그대로 둔다. 돌려 놓는 함수를 돌려준다 (2026-12-15)
+ */
+async function swapInLocalPhotoCopies(root: HTMLElement): Promise<() => void> {
+  const swapped: { img: HTMLImageElement; src: string; copy: string }[] = [];
+  const imgs = [...root.querySelectorAll('img')].filter(img => {
+    const src = img.currentSrc || img.src;
+    return /^https?:/.test(src) && new URL(src).origin !== window.location.origin;
+  });
+  await Promise.all(imgs.map(async img => {
+    const src = img.getAttribute('src') ?? '';
+    try {
+      const res = await fetch(img.currentSrc || img.src, { mode: 'cors', cache: 'no-store' });
+      if (!res.ok) return;
+      const copy = URL.createObjectURL(await res.blob());
+      await new Promise<void>(resolve => {
+        img.onload = () => resolve();
+        img.onerror = () => resolve();
+        img.src = copy;
+      });
+      img.onload = null;
+      img.onerror = null;
+      swapped.push({ img, src, copy });
+    } catch {
+      // 받지 못하면 원래 주소 그대로 — 그 칸만 비고 PDF 는 만들어진다
+    }
+  }));
+  return () => {
+    for (const s of swapped) {
+      s.img.src = s.src;
+      URL.revokeObjectURL(s.copy);
+    }
+  };
+}
+
 export function PremiumReport({
   onBack, onExit, customerName, consultDate, designerName, cycleData,
   initialDesigns = {},
@@ -1351,6 +1390,7 @@ export function PremiumReport({
   const handleDownloadPdf = async () => {
     if (printing) return;
     setPrinting(true);
+    let restorePhotos = () => {};
     try {
       await new Promise(r => setTimeout(r, 600));
       const root = printRef.current;
@@ -1362,6 +1402,9 @@ export function PremiumReport({
       const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
       const pw = pdf.internal.pageSize.getWidth();
       const ph = pdf.internal.pageSize.getHeight();
+      // 얼굴·시술 사진은 S3(다른 주소)에서 온다. 캡쳐 도구는 다른 주소의 사진을
+      // 건너뛰어서 PDF 에 사진 칸이 비어 나갔다 → 캡쳐 전에 내려받은 사본으로 바꿔 끼운다 (2026-12-15)
+      restorePhotos = await swapInLocalPhotoCopies(root);
       const nodes = Array.from(root.children) as HTMLElement[];
       const SCALE = 2;
       // 한 장이 A4 보다 길면 여러 장으로 잘라 낸다.
@@ -1441,6 +1484,7 @@ export function PremiumReport({
       console.error(e);
       alert('PDF 를 만들지 못했습니다. 잠시 후 다시 시도해주세요.');
     } finally {
+      restorePhotos();
       setPrinting(false);
     }
   };
