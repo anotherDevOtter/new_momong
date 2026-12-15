@@ -89,7 +89,7 @@ export function PreSurveyLinkDialog({
           <div className={canShare ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1'}>
             <a
               href={smsHref}
-              className="flex items-center justify-center gap-2 h-11 bg-[#111111] text-white text-sm hover:bg-[#333333] transition-colors"
+              className="flex items-center justify-center gap-2 h-11 border border-[#111111] bg-transparent text-[#111111] text-sm hover:bg-[#FAFAFA] transition-colors"
             >
               <MessageSquare size={15} />
               문자로 바로 보내기
