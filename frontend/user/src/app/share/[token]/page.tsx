@@ -122,6 +122,10 @@ type SharedThreeWay = {
   /** 골격 진단 (타입 · 밸런스 체크) — 리포트 BODY TYPE 장 */
   skeleton?: unknown;
   cycleData?: { selectedMonths?: unknown[]; directions?: string[]; changeLevel?: number; todayServices?: string[]; subSelections?: Record<string, string> } | null;
+  /** 얼굴 분석 결과 — faceImageUrl: 손님 얼굴 사진 (서버가 읽을 때 새로 서명해 준다) */
+  faceAnalysis?: { faceImageUrl?: string | null } | null;
+  /** 오늘의 시술 전·후 사진 */
+  treatmentPhotos?: { before?: string | null; after?: string | null } | null;
 };
 
 /**
@@ -191,6 +195,11 @@ function SharedReportView({ data, three }: { data: ConsultationData; three: Shar
           gender={data.clientInfo?.gender
             || (['SPORTY', 'GENTLE', 'MASCULINE'].includes(three.hairConsulting?.targetType?.en ?? '') ? 'male' : null)}
           facePosMap={three.faceItemPositions ?? {}}
+          // 손님 사진을 넘기지 않으면 리포트가 예시 사진(성별 추정)을 대신 그려서,
+          // 여자 손님 링크에 남자 예시 얼굴이 나왔다 (2026-12-16)
+          facePhotoUrl={three.faceAnalysis?.faceImageUrl ?? null}
+          beforePhoto={three.treatmentPhotos?.before ?? null}
+          afterPhoto={three.treatmentPhotos?.after ?? null}
           initialSubSel={three.cycleData?.subSelections ?? {}}
           personalColor={three.personalColor ?? null}
           skeleton={three.skeleton ?? null}
