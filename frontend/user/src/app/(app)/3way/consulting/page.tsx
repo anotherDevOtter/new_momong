@@ -521,6 +521,12 @@ function Inner() {
     // customerId 는 진입 시 항상 존재(없으면 입장 거부) → 전화번호 유무와 무관하게 저장
     if (!customerId || !customerData) return null;
     const courseName = courseLabel(selectedCourse);
+    // 끝낸 상담을 다시 열면 분석 결과 원본(faceAnalysisResult)은 복원되지 않는다.
+    // 그때 다시 저장하면 얼굴 분석·사진 주소·실측값이 빈 값으로 덮어써져서,
+    // 공유 링크에 손님 사진 대신 예시 사진이 나왔다 → 복원한 값을 그대로 둔다 (2026-12-17)
+    const keptFace = faceAnalysisResult
+      ? null
+      : ((restored?.faceAnalysis as Record<string, unknown> | null | undefined) ?? null);
 
     return {
       customerId,
@@ -548,7 +554,14 @@ function Inner() {
               // 다시 읽을 때 백엔드가 새로 서명해 준다 (S3Service.refreshOwnUrls, 2026-10-11)
               faceImageUrl: faceImageUrl ? faceImageUrl.split('?')[0] : null,
             }
-          : null,
+          : keptFace
+            ? {
+                ...keptFace,
+                faceImageUrl: faceImageUrl
+                  ? faceImageUrl.split('?')[0]
+                  : ((keptFace.faceImageUrl as string | null | undefined) ?? null),
+              }
+            : null,
         // B1: 이전에 저장 누락되던 디자이너 입력값들
         personalColor: personalColorData,
         skeleton: skeletonData,
@@ -570,8 +583,12 @@ function Inner() {
               faceItemPositions: faceResultPosMap,
               // 항목별 실측 표시값·숫자. 공유 페이지는 로그인 없이 열리므로 분석 결과를
               // 다시 조회할 수 없다 → 리포트를 그리는 데 필요한 값을 함께 저장한다
-              faceValues: faceAnalysisToValues(faceAnalysisResult),
-              faceNumbers: faceAnalysisToNumbers(faceAnalysisResult),
+              faceValues: faceAnalysisResult
+                ? faceAnalysisToValues(faceAnalysisResult)
+                : ((restored?.faceValues as Record<string, string> | undefined) ?? {}),
+              faceNumbers: faceAnalysisResult
+                ? faceAnalysisToNumbers(faceAnalysisResult)
+                : ((restored?.faceNumbers as Record<string, number> | undefined) ?? {}),
               // 위 위치값에서 나온 최종 이미지타입 (화면과 같은 계산)
               finalImageType: Object.keys(faceResultPosMap).length
                 ? deriveImageType(faceResultPosMap, customerData.gender)
