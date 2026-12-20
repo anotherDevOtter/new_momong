@@ -59,12 +59,15 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     if (!data.clientInfo?.name || !token) return;
     onSaveStatusChange('saving');
     try {
-      const record = data.id
-        ? await updateConsultation(token, data.id, data)
+      // 한 번 저장한 뒤 '수정하기' → '완료' 를 누르면 data.id 가 비어 있어 상담이 한 건 더 생겼다.
+      // 저장해서 받은 id 를 우선 쓴다 — 컬러컨설팅(ColorReviewEditorial)과 같은 방식 (2026-12-20)
+      const id = consultationId ?? data.id ?? null;
+      const record = id
+        ? await updateConsultation(token, id, data)
         : await saveConsultation(token, data);
       setConsultationId(record.id);
       onSaveStatusChange('saved');
-      toast.success(data.id ? '컨설팅이 수정되었습니다' : '컨설팅 데이터가 저장되었습니다');
+      toast.success(id ? '컨설팅이 수정되었습니다' : '컨설팅 데이터가 저장되었습니다');
     } catch (err) {
       onSaveStatusChange('failed');
       toast.error(describeApiError(err));
