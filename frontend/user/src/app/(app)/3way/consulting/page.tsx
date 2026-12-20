@@ -43,6 +43,7 @@ import { preSurveyToPreInterview, EMPTY_PRE_INTERVIEW, type PreInterviewData as 
 import { faceAnalysisToPosMap, faceAnalysisToMeasurements, faceAnalysisToValues, faceAnalysisToNumbers, deriveImageType } from '@/components/new/faceAnalysisToPosMap';
 import { designScreenRecommendation, strategyOf } from '@/components/new/hairPrescription';
 import { FORM, PROP, dominantIdx } from '@/components/new/faceAnalysisData';
+import { THREE_WAY_COURSE_NAMES } from '@/lib/threeWayCourseNames';
 import { listPreSurveysByCustomer, getPreSurvey } from '@/utils/pre-survey-api';
 import { ShareLinkModal } from '@/components/ShareLinkModal';
 
@@ -166,16 +167,7 @@ function isNewFlowCourse(course: string): boolean {
 }
 
 // 상담 기록(client_info.course)에 남기는 코스 이름. 복원도 이 이름으로 같은 코스 기록을 찾는다.
-const COURSE_NAMES: Record<string, string> = {
-  '3way': '3WAY',
-  '2way-personal': '2WAY (Personal Color)',
-  '2way-skeleton': '2WAY (Skeleton Image)',
-  '1way': '1WAY',
-  'new': '1WAY (신규 이식 · 개발)',
-  'new2-personal': '2WAY (Personal Color) (신규 이식 · 개발)',
-  'new2-skeleton': '2WAY (Skeleton Image) (신규 이식 · 개발)',
-  'new3': '3WAY (신규 이식 · 개발)',
-};
+const COURSE_NAMES = THREE_WAY_COURSE_NAMES;
 // F6: 알 수 없는 코스는 '1WAY' 로 단정하지 않고 받은 값 그대로 보존
 const courseLabel = (course: string) => COURSE_NAMES[course] || course;
 
@@ -233,6 +225,8 @@ function Inner() {
   // 'new' · 'new2-*' 은 같은 시안 이식 흐름을 탄다
   const isNewFlow = isNewFlowCourse(selectedCourse);
   const customerId = searchParams.get('customerId');
+  // 고객 상세의 '수정' 으로 들어오면 그 기록 id. 날짜·코스와 상관없이 그 기록을 연다 (2026-12-20)
+  const editId = searchParams.get('editId');
   const occupation = searchParams.get('occupation') || '';
 
   // ── 개발용 화면 점프 ──────────────────────────────────────────────
@@ -442,12 +436,14 @@ function Inner() {
         // 같은 코스로 저장한 기록만 이어 쓴다. 코스를 가리지 않으면 같은 날 다른 코스
         // (2WAY 등) 상담을 불러와 이 코스 값으로 덮어쓴다. (2026-12-08)
         const courseName = courseLabel(selectedCourse);
-        const latest = list
-          .filter((c) => c.createdAt && new Date(c.createdAt).toDateString() === today)
-          .filter((c) => (c.clientInfo as { course?: string } | undefined)?.course === courseName)
-          .sort((a, b) => new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime())[0];
+        const latest = editId
+          ? list.find((c) => c.id === editId)
+          : list
+              .filter((c) => c.createdAt && new Date(c.createdAt).toDateString() === today)
+              .filter((c) => (c.clientInfo as { course?: string } | undefined)?.course === courseName)
+              .sort((a, b) => new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime())[0];
         const three = (latest?.clientInfo as { threeWay?: Record<string, unknown> } | undefined)?.threeWay;
-        if (cancelled || !three) return;
+        if (cancelled || !latest || !three) return;
         setRestored(three);
         setSavedConsultId(latest.id);
         savedIdRef.current = latest.id;
@@ -474,6 +470,12 @@ function Inner() {
         }
         const hc = three.hairConsulting as HairConsultingData | undefined;
         if (hc) setHairConsultingData(hc);
+        // 퍼스널 컬러·골격·헤어 디자인·모질도 되살린다. 안 그러면 리포트에서 빠지고,
+        // 다시 저장할 때 빈 값으로 덮어써 지워졌다 (2026-12-20)
+        if (three.personalColor) setPersonalColorData(three.personalColor as PersonalColorData);
+        if (three.skeleton) setSkeletonData(three.skeleton as SkeletonData);
+        if (three.hairDesign) setHairDesignData(three.hairDesign as HairDesignData);
+        if (three.hairTexture) setHairTextureData(three.hairTexture as HairTextureData);
         const cd = three.cycleData as CycleData | undefined;
         if (cd) {
           setNewCycleData(cd);
@@ -482,6 +484,12 @@ function Inner() {
         // 임시저장된 상담이면 그 화면에서 이어간다. 사진 이후 화면은 분석 결과 원본이 있어야 열린다.
         const draftStep = (three.draft as { step?: PageKey } | undefined)?.step;
         completedRef.current = !draftStep;
+        // 끝낸 상담을 '수정' 으로 열면 완료 화면에서 시작한다 — 리포트 보기·PDF·링크 공유·'수정' 이 다 있다.
+        // 첫 화면부터 열면 사진·분석이 다시 필요한 화면이라 빈 칸으로 보였다.
+        if (!draftStep && editId) {
+          lastDraftPageRef.current = 'completion';
+          setCurrentPage('completion');
+        }
         if (draftStep) {
           const raw = three.faceAnalysisRaw as AnalyzeResponse | null | undefined;
           if (raw) setFaceAnalysisResult(raw);
@@ -503,7 +511,7 @@ function Inner() {
       }
     })();
     return () => { cancelled = true; };
-  }, [isNewFlow, token, customerId, selectedCourse]);
+  }, [isNewFlow, token, customerId, selectedCourse, editId]);
 
   // 'new' 코스는 사전 인터뷰 화면을 뺐으므로, 고객이 방문 전 작성한 사전설문을 대신 읽는다.
   // 제출된 것 중 가장 최근 1건. 없으면 빈 값으로 두고 화면은 그대로 띄운다.
