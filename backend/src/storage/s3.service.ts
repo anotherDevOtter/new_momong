@@ -16,6 +16,8 @@ export class S3Service {
   private readonly bucketName: string | undefined;
   private readonly s3Client: S3Client | undefined;
   private readonly presignedUrlExpiresIn: number;
+  /** 사진을 '보는' 서명 주소의 유효 시간(초). 올리는 주소(presignedUrlExpiresIn)와 따로 둔다 */
+  private readonly downloadUrlExpiresIn: number;
 
   constructor(private readonly configService: ConfigService) {
     this.bucketName = this.configService.get<string>('AWS_S3_BUCKET');
@@ -24,6 +26,11 @@ export class S3Service {
     const secretAccessKey = this.configService.get<string>('AWS_SECRET_ACCESS_KEY');
     const expiresIn = this.configService.get<string>('AWS_PRESIGNED_EXPIRES_IN');
     this.presignedUrlExpiresIn = expiresIn && Number(expiresIn) > 0 ? Number(expiresIn) : 300;
+    // 보는 주소가 5분이면 상담 도중(특히 2WAY·3WAY 처럼 사진 뒤 화면이 긴 코스)·공유 링크를 띄워 둔 사이
+    // 만료돼 리포트 사진 칸이 빈 회색으로 나왔다 (2026-12-20 현장 제보). 기본 6시간 — 상담 하루치를 넉넉히 덮는다.
+    // 서명 최대치(7일)를 넘지 않게 자른다.
+    const downloadExpiresIn = Number(this.configService.get<string>('AWS_PRESIGNED_DOWNLOAD_EXPIRES_IN'));
+    this.downloadUrlExpiresIn = Math.min(downloadExpiresIn > 0 ? downloadExpiresIn : 6 * 60 * 60, 7 * 24 * 60 * 60);
 
     if (region) {
       this.s3Client = new S3Client({
@@ -81,7 +88,7 @@ export class S3Service {
       return originalUrl;
     }
     const cmd = new GetObjectCommand({ Bucket: loc.bucket, Key: loc.key });
-    return getSignedUrl(this.s3Client, cmd, { expiresIn: this.presignedUrlExpiresIn });
+    return getSignedUrl(this.s3Client, cmd, { expiresIn: this.downloadUrlExpiresIn });
   }
 
   /**

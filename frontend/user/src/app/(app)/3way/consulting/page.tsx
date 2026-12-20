@@ -325,8 +325,32 @@ function Inner() {
   const [directionSubSel, setDirectionSubSel] = useState<Record<string, string>>({});
   const [faceAnalysisResult, setFaceAnalysisResult] = useState<AnalyzeResponse | null>(null);
   const [faceImageUrl, setFaceImageUrl] = useState<string | null>(null);
+  // 화면에 보여 줄 얼굴 사진의 이 탭 전용 사본(blob:).
+  // faceImageUrl 은 S3 서명 주소라 5분 뒤 만료된다. 2WAY 처럼 사진 뒤 화면이 길면 리포트를 열 때
+  // 이미 만료돼 '최종 이미지 타입' 사진 칸이 빈 회색으로 나왔다 (2026-12-20 현장 제보).
+  // → 주소를 받자마자 사본을 내려받아 두고 화면은 그걸 쓴다. 저장은 여전히 faceImageUrl(S3) 로 한다.
+  const [faceLocalCopy, setFaceLocalCopy] = useState<string | null>(null);
+  useEffect(() => {
+    setFaceLocalCopy(null);
+    if (!faceImageUrl || !/^https?:/.test(faceImageUrl)) return;
+    let cancelled = false;
+    let copy: string | null = null;
+    // 캐시를 거치지 않는 이유는 useFaceLandmarks 와 같다 — CORS 없이 받아 둔 응답이 캐시에 있으면 막힌다
+    fetch(faceImageUrl, { mode: 'cors', cache: 'no-store' })
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (!blob || cancelled) return;
+        copy = URL.createObjectURL(blob);
+        setFaceLocalCopy(copy);
+      })
+      .catch(() => { /* 못 받으면 서명 주소를 그대로 쓴다 */ });
+    return () => {
+      cancelled = true;
+      if (copy) URL.revokeObjectURL(copy);
+    };
+  }, [faceImageUrl]);
   // 고객 화면도 보정 없이 원본을 보여 준다 (2026-11-09 현장 요청).
-  const displayFaceUrl = faceImageUrl;
+  const displayFaceUrl = faceLocalCopy ?? faceImageUrl;
   // 사진이 정해지면 얼굴 점 찾기를 바로 시작해 둔다. 분석 중 화면(약 6초) 동안 끝나서
   // 이목구비 화면에 들어오자마자 실제 얼굴에 맞춘 가이드선이 그려진다. (2026-12-10)
   useEffect(() => { prefetchLandmarks(displayFaceUrl); }, [displayFaceUrl]);
