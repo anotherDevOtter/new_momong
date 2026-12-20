@@ -1,25 +1,25 @@
 # 사이트맵 — 현재 앱 ↔ 시안 `figma/1way (Copy)`
 
-> 갱신 2026-08-31. **1WAY 기준.** (이전 판은 3WAY 기준으로 잘못 작성 → 폐기)
-> 이식 계획은 [MIGRATION.md](./MIGRATION.md)
+> 갱신 2026-12-20. **모든 코스(1WAY · 2WAY 퍼스널컬러/골격 · 3WAY) 완성** 기준.
+> 0·1절이 현재 앱, 2·3절은 2026-08 시안 이식 당시의 기록이다. 이식 계획은 [MIGRATION.md](./MIGRATION.md)
 
 ---
 
 ## 0. 먼저 알아야 할 것
 
-**실제로 열려있고 개발된 코스는 1WAY 하나뿐이다.**
+**3WAY 탭의 네 코스와 FIT 탭의 두 코스가 모두 개발되어 있다.**
 
-| 코스 | DB 토글 | 코스 선택 화면 | 개발 |
-|---|:--:|:--:|:--:|
-| **1WAY** | `t` | **노출** | **완료** |
-| 2WAY 퍼스널 | `f` | 안 뜸 | 미개발 |
-| 2WAY 골격 | `f` | 안 뜸 | 미개발 |
-| 3WAY | `f` | 안 뜸 | 미개발 |
+| 탭 | 코스 카드 | 코스 id / 경로 | 노출 조건 | 개발 |
+|---|---|---|---|:--:|
+| 3WAY | **3WAY** (추천) | `new3` | `courses['3way']` | 완료 |
+| 3WAY | **2WAY 옵션 A** 퍼스널컬러 | `new2-personal` | `courses['2way-personal']` | 완료 |
+| 3WAY | **2WAY 옵션 B** 골격 | `new2-skeleton` | `courses['2way-skeleton']` | 완료 |
+| 3WAY | **1WAY** | `new` | 항상 | 완료 |
+| FIT | **FIT CUT** | `/fit-new` | 항상 | 완료 |
+| FIT | **FIT COLOR** | `/fit-color` | 항상 | 완료 |
 
-`COURSE_STEPS` 표에 4개가 다 있지만, 2WAY·3WAY 는 1WAY 에 퍼스널컬러/골격 화면을
-끼워 넣기만 한 구성이다. 별도로 만든 화면이 없다.
-
-**시안 폴더 이름이 `1way (Copy)` 인 것도 1WAY 를 다시 그린 것이기 때문이다.**
+- 2WAY 는 1WAY 흐름에 진단 화면 하나, 3WAY 는 두 개를 **이미지타입 결과 바로 뒤에** 끼운다.
+- 예전 코스 id(`1way` · `2way-*` · `3way`)는 옛 상담 기록을 열기 위해 `COURSE_STEPS` 에 남아 있다.
 
 ---
 
@@ -31,53 +31,56 @@
 /signup             회원가입 → 어드민 승인 대기
 /find-id            아이디 찾기
 /reset-password     비밀번호 재설정
-/share/[token]      AFTER NOTE — 고객에게 보내는 결과 공유 링크
-/pre-survey/[token] 사전설문 — 고객이 방문 전 작성 (8섹션)
-                    cover → programs → notice → intro → concerns → summary → hair → body
+/share/[token]      결과 공유 링크 — 고객에게 리포트를 그대로 보여줌
+/pre-survey/[token] 사전설문 — 고객이 방문 전 작성
+/p/[token]          사전설문 짧은 링크 (문자·카카오톡 발송용, /pre-survey 와 같은 화면)
 ```
 
 ### 🔒 로그인 후 (디자이너)
 ```
 /                             홈 — FIT / 3WAY / 고객관리 3갈래
 │
-├─ /3way                      코스 선택  ← 지금은 1WAY 카드만 노출
-│   └─ /consulting/start      고객 선택 / 신규 등록
-│       └─ /3way/consulting   ★ 컨설팅 본체 — 코스에 따라 화면 목록이 결정됨
+├─ /3way                      코스 선택 — 위 탭 3WAY / FIT
+│   ├─ [3WAY 탭] 3WAY · 2WAY(A/B) · 1WAY
+│   │   └─ /consulting/start  고객 선택 / 신규 등록
+│   │       └─ /3way/consulting?course=…  ★ 컨설팅 본체 — 코스에 따라 화면 목록이 결정됨
+│   └─ [FIT 탭]
+│       ├─ /fit-new           ★ FIT CUT
+│       └─ /fit-color         ★ FIT COLOR
 │
 ├─ /consulting/start?type=fit 고객 선택
-│   └─ /fit                   ★ FIT 컨설팅 — 11단계
+│   └─ /fit                   예전 FIT 컨설팅 (홈의 FIT 버튼)
 │
-└─ /customers                 고객 목록
-    └─ /customers/[id]        고객 상세 — 이력 · 사전설문 · 공유링크
+└─ /customers                 고객 목록 · 상담 이력 탭
+    └─ /customers/[id]        고객 상세 — 이력 · 사전설문 · 공유링크 · 고객 정보 수정
 ```
 
-### ★ 1WAY 컨설팅 13화면 (`/3way/consulting?course=1way`)
+### ★ 3WAY 탭 컨설팅 화면 (`/3way/consulting?course=…`)
 ```
- 1 사전 인터뷰        PreInterview
- 2 이미지 선호도      ImagePreferenceDiagnosis
- 3 패션 선호도        FashionPreferenceDiagnosis
- 4 컨설팅 요약        ConsultingSummary
- 5 얼굴 촬영          FaceAnalysisCapture
- 6 얼굴 분석 중       FaceAnalysisProcessing      ← 전환 화면, 진행률에 안 셈
- 7 얼굴 분석 결과     FaceAnalysisResult
- 8 이미지 방향        ImageDirectionSetting
- 9 헤어디자인 제안    HairDesignProposal
-10 모발 진단          HairTextureAnalysis
-11 다음 방향          NextDirection  └ 최종 리포트(PremiumReport) 모달
-12 사전설문 확인      PreSurveyReview
-13 완료               CompletionPage
+ 1 컨설팅 요약        ConsultingSummary        ← 사전설문 내용. 사전설문이 없으면 건너뜀
+ 2 얼굴 촬영          FaceAnalysisCapture
+ 3 얼굴 분석 중       FaceAnalysisProcessing   ← 전환 화면, 진행률에 안 셈
+ 4 이목구비 분석      AIFaceFeature
+ 5 최종 이미지타입    AIFaceResultDerived
+   ├ [2WAY A · 3WAY]  퍼스널컬러      PersonalColorAnalysis
+   └ [2WAY B · 3WAY]  골격 이미지 진단 SkeletonImageAnalysis
+ 6 헤어컨설팅         HairConsulting           ← 이미지맵 · 모질 분석 · 스타일 제안
+ 7 다음 방향          NextDirection  └ 최종 리포트(PremiumReport) 모달 — PDF 저장 가능
+   완료               CompletionPage
 ```
-> 2WAY = 위에 `퍼스널컬러` 또는 `골격` 1개 추가 · 3WAY = 2개 추가. 그게 전부다.
+> 1WAY `new` = 끼우는 화면 없음 · 2WAY `new2-personal`/`new2-skeleton` = 1개 · 3WAY `new3` = 2개 (퍼스널컬러 → 골격).
 
 ### ⚙️ 어드민 (별도 앱 :3202)
 ```
 /login  /dashboard(가입승인)  /users  /features(기능토글)
-/face-analysis-test  /face-modules(얼굴분석 항목 편집)
+/face-analysis-test  /face-modules(얼굴분석 항목 편집)  /face-criteria(판정 기준)
+/landmark-accuracy  /landmark-review  /landmark-truth   (자동 측정 점 정확도)
+/insights(고객 통계)  /treatment-photos(시술 사진)
 ```
 
 ---
 
-## 2. 시안 `1way (Copy)` 사이트맵
+## 2. (기록, 2026-08) 시안 `1way (Copy)` 사이트맵
 
 로그인·라우트 없음. **화면 17개를 한 페이지에서 state 로 전환.**
 하단 `DevNav` 바로 아무 화면이나 점프 가능 (개발용).
@@ -117,7 +120,7 @@
 
 ---
 
-## 3. 범위 비교
+## 3. (기록, 2026-08) 범위 비교
 
 | 영역 | 우리 | 시안 | 판단 |
 |---|:--:|:--:|---|
