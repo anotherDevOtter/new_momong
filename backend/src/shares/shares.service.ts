@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -40,11 +41,14 @@ export class SharesService {
     });
     if (!consultation) throw new NotFoundException('컨설팅을 찾을 수 없습니다');
 
-    // 기존 share 있으면 삭제 후 새로 생성
-    await this.shareRepo.delete({ consultation_id: consultationId });
-
+    if (typeof password !== 'string' || !password) {
+      throw new BadRequestException('비밀번호를 입력해 주세요');
+    }
     const token = randomBytes(32).toString('hex');
     const password_hash = await bcrypt.hash(password, 10);
+
+    // 기존 share 있으면 삭제 후 새로 생성 (새 링크 준비가 끝난 뒤에 지운다)
+    await this.shareRepo.delete({ consultation_id: consultationId });
 
     const share = this.shareRepo.create({
       token,
@@ -88,7 +92,8 @@ export class SharesService {
       throw new UnauthorizedException('만료된 링크입니다');
     }
 
-    const isValid = await bcrypt.compare(password, share.password_hash);
+    const isValid =
+      typeof password === 'string' && (await bcrypt.compare(password, share.password_hash));
     if (!isValid) throw new UnauthorizedException('비밀번호가 올바르지 않습니다');
 
     const c = share.consultation;

@@ -116,3 +116,32 @@ describe('buildInsights', () => {
     expect(r.topStores[0]).toEqual({ key: 's1', label: '매장A', count: 2 });
   });
 });
+
+describe('한국 시각 · 연령대 표기', () => {
+  const base = {
+    userId: 'u',
+    storeName: '매장',
+    isDraft: false,
+    ageGroup: '20–30대',
+    season: 'spring',
+  } as unknown as Parameters<typeof buildInsights>[0][number];
+
+  it('한국 시각 1일 새벽 상담은 이번 달로 센다', () => {
+    const r = buildInsights(
+      [{ ...base, createdAt: new Date('2026-12-01T01:00:00+09:00') }],
+      'all',
+      new Date('2026-12-14T12:00:00+09:00'),
+    );
+    expect(r.monthly.at(-1)).toMatchObject({ key: '2026-12', count: 1 });
+    expect(r.monthly).toHaveLength(12);
+  });
+
+  it("'20–30대'(긴 줄표)도 20-30대 칸에 센다", () => {
+    const r = buildInsights(
+      [{ ...base, createdAt: new Date('2026-12-02T12:00:00+09:00') }],
+      'all',
+      new Date('2026-12-14T12:00:00+09:00'),
+    );
+    expect(r.ageGroup.buckets.find((b) => b.key === '20-30대')?.count).toBe(1);
+  });
+});

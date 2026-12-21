@@ -45,10 +45,13 @@ export const ClientListStep = ({ onBack, onSelectClient }: ClientListStepProps) 
     if (searchQuery.trim() === '') {
       setFilteredCustomers(customers);
     } else {
-      const q = searchQuery.toLowerCase();
+      const q = searchQuery.trim().toLowerCase();
+      // 하이픈 없이 01012345678 로 쳐도 찾는다. 숫자가 없는 검색어(이름)는 전화번호와 비교하지 않는다
+      const digits = q.replace(/\D/g, '');
       setFilteredCustomers(
         customers.filter(
-          (c) => c.name.toLowerCase().includes(q) || c.phone.includes(searchQuery)
+          (c) => c.name.toLowerCase().includes(q) ||
+            (/^[\d\s-]+$/.test(q) && digits !== '' && (c.phone ?? '').replace(/\D/g, '').includes(digits))
         )
       );
     }

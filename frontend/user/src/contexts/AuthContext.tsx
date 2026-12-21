@@ -68,7 +68,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers: { Authorization: `Bearer ${t}` },
         signal: controller.signal,
       });
-      if (!res.ok) throw new Error('unauthorized');
+      // 서버가 잠깐 아픈 것(5xx)까지 로그아웃시키지 않는다. 로그인이 끝났거나 계정이 없을 때만
+      if ([401, 403, 404].includes(res.status)) throw new Error('unauthorized');
+      if (!res.ok) throw new Error('server');
       const json = await res.json();
       return json.data;
     } finally {

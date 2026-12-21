@@ -47,6 +47,8 @@ export interface CycleData {
   subSelections?: Record<string, string>;
   /** 방향별 메모 — 옵션으로 못 적는 얘기 (2026-09-12) */
   memos?: Record<string, string>;
+  /** 디자이너가 직접 고친 시술별 주기(주). 없으면 다시 열 때 자동 계산값으로 되돌아간다 (2026-12-21) */
+  cycleOverrides?: Partial<Record<string, number>>;
   /** ↓ 아래 셋은 지금 리포트가 보는 값. 시안3 리포트로 갈아탈 때 정리한다. */
   selectedMonths: MonthCycleData[];
   directions?: DirectionOption[];
@@ -658,7 +660,7 @@ export function NextDirection({
   const [todayDetails, setTodayDetails] = useState<Partial<Record<ServiceKey, string[]>>>((initial?.todayDetails ?? {}) as Partial<Record<ServiceKey, string[]>>);
 
   // 시술별로 직접 고친 주기 — NEXT CARE / NEXT DESIGN 과 6개월 주기가 같이 본다 (2026-12-13)
-  const [cycleOverrides, setCycleOverrides] = useState<CycleOverrides>({});
+  const [cycleOverrides, setCycleOverrides] = useState<CycleOverrides>((initial?.cycleOverrides ?? {}) as CycleOverrides);
 
   // 홈케어 가이드 — 접어 두고 필요할 때 연다
   const [showCare, setShowCare] = useState(false);
@@ -685,6 +687,7 @@ export function NextDirection({
       homeCare: getHomeCare(todayServices),
       subSelections: dirSubSel,
       memos: dirMemo,
+      cycleOverrides,
       // 아래 셋은 아직 시안3 리포트로 갈아타지 않은 페이지들이 본다
       selectedMonths: toMonthPlan(cycleEvents),
       directions: selectedDirections,

@@ -307,7 +307,7 @@ function AfterNoteView({ data }: { data: ConsultationData }) {
         </div>
 
         {/* TODAY DESIGN */}
-        {data.todayDesign?.length?.length > 0 && (
+        {[data.todayDesign?.length, data.todayDesign?.bangs, data.todayDesign?.curlTexture, data.todayDesign?.color].some((v) => v?.length > 0) && (
           <div>
             <div className="text-sm font-semibold tracking-[0.05em] text-[#1C1C1C] mb-4">TODAY DESIGN</div>
             <div className="border border-[#EAEAEA]">
