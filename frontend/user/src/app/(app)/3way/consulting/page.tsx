@@ -417,6 +417,9 @@ function Inner() {
   // 같은 날 기록만 되살린다. 재방문 고객의 지난 방문 값을 미리 채워 두면
   // 디자이너가 못 보고 그대로 저장해 엉뚱한 기록이 남는다. (2026-09-11)
   const [restored, setRestored] = useState<Record<string, unknown> | null>(null);
+  // 방문 날짜. 지난 상담을 '수정' 으로 열면 그 기록의 날짜를 그대로 쓴다 —
+  // 매번 오늘 날짜로 만들면 열어 보기만 해도 방문 날짜가 오늘로 바뀌어 저장된다 (2026-12-21)
+  const [visitDate, setVisitDate] = useState(() => new Date().toLocaleDateString('ko-KR'));
   // 임시저장이 마지막으로 본 화면. 복원도 이걸 건드리므로 복원 effect 보다 먼저 선언한다.
   const lastDraftPageRef = useRef<PageKey | null>(null);
   // 이 상담이 이미 완료(리포트 '완료')됐는지. 완료 뒤에 돌아와 고친 것은 임시저장이 아니라
@@ -445,6 +448,7 @@ function Inner() {
         const three = (latest?.clientInfo as { threeWay?: Record<string, unknown> } | undefined)?.threeWay;
         if (cancelled || !latest || !three) return;
         setRestored(three);
+        if (latest.visitDate) setVisitDate(latest.visitDate);
         setSavedConsultId(latest.id);
         savedIdRef.current = latest.id;
         const pos = three.faceItemPositions as Record<string, number> | undefined;
@@ -563,6 +567,7 @@ function Inner() {
     return {
       customerId,
       phone: customerData.phone,
+      visitDate,
       name: customerData.name,
       course: courseName,
       designerName: customerData.designerName,
@@ -950,7 +955,7 @@ function Inner() {
               onBack={handleReportClose}
               onExit={() => setShowReport(false)}
               customerName={customerData.name}
-              consultDate={new Date().toLocaleDateString('ko-KR')}
+              consultDate={visitDate}
               designerName={customerData.designerName || '디자이너'}
               cycleData={newCycleData}
               hairTargetType={hairConsultingData?.targetType?.en ?? null}
@@ -975,6 +980,7 @@ function Inner() {
       return (
         <>
           <NewCompletionPage
+            visitDate={visitDate}
             onDownloadPDF={handleDownloadPDF}
             onEdit={() => setCurrentPage('nextDirection')}
             onShareLink={handleShareLink}
@@ -987,7 +993,7 @@ function Inner() {
             <ShareLinkModal
               consultationId={savedConsultId}
               clientName={customerData.name}
-              visitDate={new Date().toLocaleDateString('ko-KR')}
+              visitDate={visitDate}
               designerName={customerData.designerName || undefined}
               onClose={() => setShareModalOpen(false)}
             />
@@ -999,7 +1005,7 @@ function Inner() {
               autoPdf
               onBack={() => setShowReport(false)}
               customerName={customerData.name}
-              consultDate={new Date().toLocaleDateString('ko-KR')}
+              consultDate={visitDate}
               designerName={customerData.designerName || '디자이너'}
               cycleData={newCycleData}
               hairTargetType={hairConsultingData?.targetType?.en ?? null}
@@ -1073,7 +1079,7 @@ function Inner() {
             <PremiumReport
               onClose={handleReportClose}
               customerName={customerData.name}
-              consultDate={new Date().toLocaleDateString('ko-KR')}
+              consultDate={visitDate}
               designerName={customerData.designerName || '디자이너'}
               cycleData={cycleData}
               selectedCourse={selectedCourse}
@@ -1095,7 +1101,7 @@ function Inner() {
             <ShareLinkModal
               consultationId={savedConsultId}
               clientName={customerData.name}
-              visitDate={new Date().toLocaleDateString('ko-KR')}
+              visitDate={visitDate}
               designerName={customerData.designerName || undefined}
               onClose={() => setShareModalOpen(false)}
             />

@@ -17,6 +17,8 @@ export interface SaveConsultPayload {
   ageGroup?: string;
   gender?: 'female' | 'male' | '여자' | '남자' | '';
   occupation?: string;
+  /** 방문 날짜 (ko-KR 표기). 없으면 오늘 */
+  visitDate?: string;
   consultData?: Record<string, unknown>;
 }
 
@@ -52,7 +54,7 @@ function toConsultationData(payload: SaveConsultPayload): ConsultationData {
     nextDirection: { lengthChange: [], colorChange: [], others: [] },
     designCycleGuide: { selectedMonths: [] },
     designerName: payload.designerName || '',
-    visitDate: new Date().toLocaleDateString('ko-KR'),
+    visitDate: payload.visitDate || new Date().toLocaleDateString('ko-KR'),
     afterNote: '',
   };
 }
