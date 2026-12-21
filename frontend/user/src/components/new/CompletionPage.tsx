@@ -12,6 +12,8 @@ interface CompletionPageProps {
   courseLabel?: string;
   /** 표지 사진 위에 쓰는 고객 이름 */
   customerName?: string;
+  /** 방문 날짜 (예: '2026. 12. 20.'). 없으면 오늘 */
+  visitDate?: string;
   /** 남자 고객이면 리포트 표지와 같은 남자 사진을 쓴다 (안 넘기면 여자 사진) */
   isMale?: boolean;
 }
@@ -38,9 +40,10 @@ const fade = (delay: number) => ({
  * 아래: 왼쪽 표지 사진(원래 비율, 안 잘림) + 오른쪽 목차(장마다 담긴 항목) · 버튼.
  * 목차는 리포트의 CHAPTERS 를 그대로 쓴다 — 리포트와 내용이 갈라지면 안 된다.
  */
-export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, courseLabel = '1WAY', customerName, isMale = false }: CompletionPageProps) {
-  const today = new Date();
-  const dateLabel = `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}`;
+export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, courseLabel = '1WAY', customerName, visitDate, isMale = false }: CompletionPageProps) {
+  const dateLabel = ((visitDate || new Date().toLocaleDateString('ko-KR')).match(/\d+/g) ?? [])
+    .map((n) => n.padStart(2, '0'))
+    .join('.');
 
   return (
     <div className="min-h-screen bg-white px-5 sm:px-10 pt-14 pb-20">
