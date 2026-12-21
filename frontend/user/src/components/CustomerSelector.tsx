@@ -44,7 +44,7 @@ export function CustomerSelector({
     const q = search.trim().toLowerCase();
     if (!q) return customers;
     return customers.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.phone.replace(/-/g, '').includes(q.replace(/-/g, '')),
+      (c) => c.name.toLowerCase().includes(q) || (c.phone ?? '').replace(/-/g, '').includes(q.replace(/-/g, '')),
     );
   }, [customers, search]);
 

@@ -171,8 +171,19 @@ function openDistribution(
   return { total, buckets };
 }
 
+/** 달은 한국 시각으로 나눈다. 서버 시계는 UTC 라 그대로 쓰면 1일 오전 9시 전 상담이 지난달로 잡힌다 */
+function kst(d: Date): Date {
+  return new Date(d.getTime() + 9 * 60 * 60 * 1000); // getUTC… 로 읽으면 한국 시각
+}
+
 function monthKey(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const k = kst(d);
+  return `${k.getUTCFullYear()}-${String(k.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+/** 화면마다 '20–30대'(긴 줄표)와 '20-30대'(하이픈)로 다르게 저장돼 있다 → 한 가지로 읽는다 */
+function ageKey(v: string | null): string | null {
+  return v ? v.replace(/[–—]/g, '-') : null;
 }
 
 export function buildInsights(
@@ -185,11 +196,14 @@ export function buildInsights(
 
   // 월별 추이 — 이번 달 포함 최근 12개월
   const monthly: Bucket[] = [];
+  const today = kst(now);
   for (let i = 11; i >= 0; i -= 1) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const d = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - i, 1),
+    );
     monthly.push({
       key: monthKey(d),
-      label: `${d.getMonth() + 1}월`,
+      label: `${d.getUTCMonth() + 1}월`,
       count: 0,
     });
   }
@@ -211,7 +225,7 @@ export function buildInsights(
   }));
   const cells = AGE_GROUPS.map(() => SEASONS.map(() => 0));
   for (const r of scoped) {
-    const ai = AGE_GROUPS.indexOf(r.ageGroup ?? '');
+    const ai = AGE_GROUPS.indexOf(ageKey(r.ageGroup) ?? '');
     const si = SEASONS.findIndex(([k]) => k === seasonOf(r));
     if (ai < 0 || si < 0) continue;
     cells[ai][si] += 1;
@@ -252,7 +266,7 @@ export function buildInsights(
       GENDER,
     ),
     ageGroup: fixedDistribution(
-      scoped.map((r) => r.ageGroup || null),
+      scoped.map((r) => ageKey(r.ageGroup)),
       AGE_GROUPS.map((a) => [a, a]),
     ),
     season: fixedDistribution(scoped.map(seasonOf), SEASONS),

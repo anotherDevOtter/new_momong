@@ -746,6 +746,8 @@ function Inner() {
     setFaceAnalysisResult(result);
     // 화면 표시는 GET presigned URL 로 한다. 업로드에 쓴 imageUrl 은 비공개 버킷이라 읽히지 않는다.
     setFaceImageUrl(result.faceImageDownloadUrl || imageUrl);
+    // 새로 찍은 사진이면 앞 사진에서 잡은 이목구비 값은 버린다 — 남겨 두면 새 얼굴에 옛 분석이 붙는다
+    setFaceResultPosMap({});
     goNext('faceAnalysis');
   };
   const handleFaceProcessingComplete = () => goNext('faceProcessing');
@@ -790,7 +792,13 @@ function Inner() {
     setShowReport(false);
     completedRef.current = true;
     const payload = buildSavePayload(null);
-    if (payload) persistConsult(payload).catch(() => undefined);
+    // 마지막 저장이 실패했는데 아무 말이 없으면 저장된 줄 알고 넘어간다 → 알리고 그 자리에서 다시 저장한다 (2026-12-21)
+    const save = (p: SaveConsultPayload) => {
+      persistConsult(p).catch(() => {
+        if (window.confirm('저장하지 못했어요.\n인터넷 연결을 확인하고 [확인]을 누르면 다시 저장해요.')) save(p);
+      });
+    };
+    if (payload) save(payload);
     setCurrentPage('completion');
   };
 
@@ -885,10 +893,10 @@ function Inner() {
     }
     // 2WAY(신규) 의 두 번째 진단 축 — 기존 화면을 그대로 쓴다
     if (currentPage === 'personalColor') {
-      return <PersonalColorAnalysis onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} showToneTable isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
+      return <PersonalColorAnalysis initial={personalColorData} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} showToneTable isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     }
     if (currentPage === 'skeletonImage') {
-      return <SkeletonImageAnalysis onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} showChart isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
+      return <SkeletonImageAnalysis initial={skeletonData} onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} showChart isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     }
     if (currentPage === 'hairDesign') {
       // 8.10 헤어 처방 — 이목구비 판정 좌표에서 바로 나온다. 촬영 전이면 null 이라 추천이 안 뜬다.
@@ -927,7 +935,9 @@ function Inner() {
         <HairConsulting
           posMap={faceResultPosMap}
           gender={customerData.gender === '남자' || customerData.gender === 'male' ? 'male' : 'female'}
-          initial={(restored?.hairConsulting as HairConsultingData | undefined) ?? null}
+          // 화면을 오갈 때도 지금 값에서 시작한다. 불러온 값(restored)만 넘기면 '이전' 으로 돌아온 순간
+          // 빈 화면으로 시작해 고른 값을 빈 값으로 덮어써 저장했다 (2026-12-21)
+          initial={hairConsultingData}
           onChange={setHairConsultingData}
           onNext={() => goNext('hairConsulting')}
           onBack={() => goBack('hairConsulting')}
@@ -941,7 +951,7 @@ function Inner() {
             onBack={() => goBack('nextDirection')}
             onNext={() => setShowReport(true)}
             onCycleDataChange={setNewCycleData}
-            initial={(restored?.cycleData as CycleData | undefined) ?? null}
+            initial={newCycleData}
             customerGender={customerData?.gender}
             onSubSelectionsChange={setDirectionSubSel}
             beforePhoto={beforePhoto}
@@ -1052,8 +1062,8 @@ function Inner() {
     if (currentPage === 'faceAnalysis') return <FaceAnalysisCapture onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />;
     if (currentPage === 'faceProcessing') return <FaceAnalysisProcessing onComplete={handleFaceProcessingComplete} />;
     if (currentPage === 'faceResult') return <FaceAnalysisResult analysisResult={faceAnalysisResult} onBack={handleFaceResultBack} onNext={handleFaceResultNext} />;
-    if (currentPage === 'personalColor') return <PersonalColorAnalysis onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
-    if (currentPage === 'skeletonImage') return <SkeletonImageAnalysis onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
+    if (currentPage === 'personalColor') return <PersonalColorAnalysis initial={personalColorData} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
+    if (currentPage === 'skeletonImage') return <SkeletonImageAnalysis initial={skeletonData} onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     if (currentPage === 'imageDirection') return <ImageDirectionSetting onBack={handleImageDirectionBack} onNext={handleImageDirectionNext} currentType={currentImageType} onChange={setImageDirectionData} />;
     if (currentPage === 'hairDesign') return <HairDesignProposal onBack={handleHairDesignBack} onNext={handleHairDesignNext} imageTypeLabel={imageTypeLabel} onChange={setHairDesignData} />;
     if (currentPage === 'hairTexture') return <HairTextureAnalysis onBack={handleHairTextureBack} onNext={handleHairTextureNext} onChange={setHairTextureData} />;

@@ -18,6 +18,7 @@ import { PreSurveyLinkDialog } from '@/components/PreSurveyLinkDialog';
 import { PreSurveyDetailView } from '@/components/pre-survey/PreSurveyDetailView';
 import { FaceAnalysisSummary, type SavedFaceAnalysis } from '@/components/3way/FaceAnalysisSummary';
 import { useAuth } from '@/contexts/AuthContext';
+import { formatPhone } from '@/lib/utils';
 import { Customer, ConsultationRecord } from '@/types';
 
 interface ClientDetailStepProps {
@@ -59,7 +60,8 @@ export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewCons
         name: editForm.name.trim(),
         gender: editForm.gender,
         age_group: editForm.age_group,
-        phone: editForm.phone.trim() || undefined,
+        // 지우고 저장하면 정말 지운다 (undefined 로 보내면 서버가 옛 번호를 그대로 둔다)
+        phone: (editForm.phone.trim() || null) as string,
         memo: editForm.memo,
       });
       setClient((prev) => ({ ...prev, ...updated }));
@@ -93,7 +95,12 @@ export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewCons
 
   const handleDelete = async (id: string) => {
     if (!token || !window.confirm('이 컨설팅 기록을 삭제하시겠습니까?')) return;
-    await deleteConsultation(token, id);
+    try {
+      await deleteConsultation(token, id);
+    } catch (e) {
+      alert(e instanceof Error ? e.message : '컨설팅 삭제 실패');
+      return;
+    }
     setConsultations((prev) => prev.filter((c) => c.id !== id));
     if (modalConsultation?.id === id) setModalConsultation(null);
   };
@@ -101,8 +108,12 @@ export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewCons
   const handleOpenConsultation = async (record: ConsultationRecord) => {
     setModalConsultation(record);
     if (!(record.id in shareInfo) && token) {
-      const info = await getShareByConsultation(token, record.id);
-      setShareInfo((prev) => ({ ...prev, [record.id]: info }));
+      try {
+        const info = await getShareByConsultation(token, record.id);
+        setShareInfo((prev) => ({ ...prev, [record.id]: info }));
+      } catch {
+        alert('공유 링크를 불러오지 못했어요. 창을 닫고 다시 열어 주세요.');
+      }
     }
   };
 
@@ -422,7 +433,7 @@ export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewCons
                   type="button"
                   onClick={() => setEditForm((f) => ({ ...f, age_group: age }))}
                   className={`py-2 rounded-lg border text-xs transition-colors ${
-                    editForm.age_group === age ? 'bg-transparent border-[#111111] text-[#111111] font-semibold' : 'bg-transparent border-[#E5E5E5] text-[#777777] hover:border-[#999999]'
+                    editForm.age_group?.replace(/[–—]/g, '-') === age ? 'bg-transparent border-[#111111] text-[#111111] font-semibold' : 'bg-transparent border-[#E5E5E5] text-[#777777] hover:border-[#999999]'
                   }`}
                 >
                   {age}
@@ -434,7 +445,7 @@ export const ClientDetailStep = ({ client: initialClient, onBack, onStartNewCons
             <span className="block text-xs text-[#777777] mb-1.5">연락처</span>
             <input
               value={editForm.phone}
-              onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
+              onChange={(e) => setEditForm((f) => ({ ...f, phone: formatPhone(e.target.value) }))}
               inputMode="tel"
               className="w-full px-3 py-2 rounded-lg border border-[#E5E5E5] bg-transparent outline-none focus:border-[#111111]"
             />
@@ -611,7 +622,7 @@ function ConsultationDetailView({
       })()}
 
       {/* 진단 결과 */}
-      {(record.faceImageType?.type || record.hairCondition) && (
+      {(record.faceImageType?.type || record.hairCondition?.damageLevel || record.hairCondition?.hairType?.length > 0 || record.hairCondition?.thickness || record.hairCondition?.density) && (
         <div>
           <p className="text-xs font-semibold text-[#111111] uppercase tracking-wider mb-3">진단 결과</p>
           <div className="border border-[#EAEAEA] overflow-hidden">
@@ -680,7 +691,7 @@ function ConsultationDetailView({
       )}
 
       {/* TODAY DESIGN */}
-      {record.todayDesign && (
+      {[record.todayDesign?.length, record.todayDesign?.bangs, record.todayDesign?.curlTexture, record.todayDesign?.color].some((v) => v?.length > 0) && (
         <div>
           <p className="text-xs font-semibold text-[#111111] uppercase tracking-wider mb-3">Today Design</p>
           <div className="border border-[#EAEAEA] overflow-hidden">

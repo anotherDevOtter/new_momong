@@ -34,15 +34,17 @@ interface SkeletonImageAnalysisProps {
   showChart?: boolean;
   /** 남자 고객 — 실루엣을 남자용(골격마다 2개)으로 */
   isMale?: boolean;
+  /** 앞서 고른 값 — 뒤 화면에서 돌아오거나 저장된 상담을 다시 열 때 그 값에서 시작한다 */
+  initial?: SkeletonData | null;
 }
 
-export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = false, isMale = false }: SkeletonImageAnalysisProps) {
+export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = false, isMale = false, initial }: SkeletonImageAnalysisProps) {
   // 차트 화면은 타입 여러 개 · 타입마다 포인트 여러 개
-  const [typeList, setTypeList] = useState<string[]>([]);
-  const [points, setPoints] = useState<Record<string, string[]>>({});
-  const [balance, setBalance] = useState<BalanceSel>({});
+  const [typeList, setTypeList] = useState<string[]>(initial?.types ?? (initial?.type ? [initial.type] : []));
+  const [points, setPoints] = useState<Record<string, string[]>>(initial?.pointMap ?? {});
+  const [balance, setBalance] = useState<BalanceSel>(initial?.balance ?? {});
   // 세부 실루엣은 대표 타입(처음 고른 타입)에 딸린다 — 대표가 바뀌면 다시 고른다
-  const [silhouette, setSilhouette] = useState<{ of: string; id: string | null }>({ of: '', id: null });
+  const [silhouette, setSilhouette] = useState<{ of: string; id: string | null }>({ of: initial?.type ?? '', id: initial?.silhouette ?? null });
   const [tab, setTab] = useState<ChartTab>('type');
   // 골격 차트 화면에서는 밸런스 체크에서 가장 많이 고른 타입이 곧 골격 타입이다 (골격 타입 탭 사진은 설명용).
   // 동점이거나 아직 안 골랐으면 타입 없음.

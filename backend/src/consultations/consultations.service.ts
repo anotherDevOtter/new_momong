@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Consultation } from './consultations.entity';
@@ -62,6 +62,13 @@ export class ConsultationsService {
 
   async create(userId: string, dto: CreateConsultationDto) {
     const id = dto.id || this.generateId();
+    // 보내온 id 가 다른 매장 상담과 같으면 그 기록을 덮어쓰게 된다 → 막는다
+    if (dto.id) {
+      const existing = await this.repo.findOne({ where: { id: dto.id } });
+      if (existing && existing.user_id !== userId) {
+        throw new ConflictException('저장할 수 없는 상담 번호입니다');
+      }
+    }
     const { clientInfo } = dto;
 
     // 고객 연결: customerId 가 오면 그대로 사용(소유 검증), 없으면 레거시로 전화번호 upsert

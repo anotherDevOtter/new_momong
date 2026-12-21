@@ -55,7 +55,15 @@ export class AuthService {
   }
 
   async findId(dto: FindIdDto) {
-    const user = await this.usersRepo.findOne({ where: { phone: dto.phone } });
+    // 가입할 때는 010-1234-5678 로 저장되는데 여기서는 01012345678 로 치는 일이 많다 → 숫자만 비교한다
+    const digits = (dto.phone ?? '').replace(/\D/g, '');
+    const user = digits
+      ? await this.usersRepo
+          .createQueryBuilder('u')
+          .where("regexp_replace(u.phone, '[^0-9]', '', 'g') = :digits", { digits })
+          .orderBy('u.created_at', 'ASC')
+          .getOne()
+      : null;
     if (!user) throw new NotFoundException('해당 전화번호로 가입된 계정이 없습니다');
 
     // 이메일 일부 마스킹: abc***@example.com
