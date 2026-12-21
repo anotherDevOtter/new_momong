@@ -45,6 +45,15 @@ export class CustomersService {
   }
 
   async create(userId: string, dto: CreateCustomerDto): Promise<Customer> {
+    // 같은 연락처가 이미 있으면 DB 가 거부해 '서버 오류' 로만 보인다 → 누구와 겹치는지 알려준다
+    if (dto.phone) {
+      const other = await this.findByPhone(userId, dto.phone);
+      if (other) {
+        throw new ConflictException(
+          `이미 등록된 연락처입니다 (${other.name} 고객)`,
+        );
+      }
+    }
     const customer = this.repo.create({ ...dto, user_id: userId });
     return this.repo.save(customer);
   }

@@ -32,7 +32,8 @@ export function NewCustomerForm({
   const [gender, setGender] = useState<'female' | 'male' | ''>('');
   const [occupation, setOccupation] = useState('');
 
-  const isValid = name.trim() && phone.trim();
+  // 성별을 안 고르면 말없이 '여자' 로 저장돼 남자 손님이 여자 기준 화면으로 진행됐다 → 꼭 고르게 한다
+  const isValid = name.trim() && phone.trim() && gender;
 
   const formatPhone = (v: string) => {
     const digits = v.replace(/\D/g, '').slice(0, 11);
@@ -107,7 +108,9 @@ export function NewCustomerForm({
         </div>
 
         <div>
-          <label className="block text-sm text-[#555555] mb-2">성별</label>
+          <label className="block text-sm text-[#555555] mb-2">
+            성별 <span className="text-red-500">*</span>
+          </label>
           <div className="grid grid-cols-2 gap-2">
             {(['female', 'male'] as const).map((g) => (
               <button
@@ -138,12 +141,12 @@ export function NewCustomerForm({
 
         <button
           onClick={() =>
-            isValid &&
+            name.trim() && phone.trim() && gender &&
             onSubmit({
               name: name.trim(),
               phone: phone.trim(),
               ageGroup,
-              gender: gender || 'female',
+              gender,
               occupation: occupation.trim(),
             })
           }

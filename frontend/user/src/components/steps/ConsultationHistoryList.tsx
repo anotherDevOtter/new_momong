@@ -31,9 +31,12 @@ function courseOf(c: ConsultationRecord): string {
 /** 최종 이미지타입 — 'new' 코스는 threeWay 안에, 기존 코스는 faceImageType 에 있다 */
 function imageTypeOf(c: ConsultationRecord): string {
   const three = (c.clientInfo as unknown as {
-    threeWay?: { consultData?: { finalImageType?: { en?: string; ko?: string } } };
+    threeWay?: {
+      finalImageType?: { en?: string; ko?: string } | null;
+      consultData?: { finalImageType?: { en?: string; ko?: string } };   // 예전 기록
+    };
   })?.threeWay;
-  const t = three?.consultData?.finalImageType;
+  const t = three?.finalImageType ?? three?.consultData?.finalImageType;
   if (t?.en) {
     // 예전에 남자 고객도 여자 표 이름(CHIC · FEMININE · MODERN)으로 저장됐다 —
     // 같은 칸의 고객 성별 표 이름으로 읽는다 (2026-12-07)
