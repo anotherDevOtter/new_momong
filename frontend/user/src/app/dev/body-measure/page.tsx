@@ -4,37 +4,20 @@
  * 사진으로 몸 비율 재기 — 시험용 개발 페이지. (2026-12-22)
  *
  * 전신 사진을 올리면 몸의 점·윤곽을 찾아 어깨너비, 허리·엉덩이 위치, 다리 길이를 재고
- * 한국인 1,000명(AI Hub 전신 치수 데이터)과 비교한다. 실제 상담 화면과는 아직 연결하지 않는다.
+ * 사진 오차와 같은 키 한국인 평균(AI Hub 전신 치수 데이터)을 함께 보여 준다. 순위는 오차가 커서 보여 주지 않는다.
  * 운영 빌드에서는 열리지 않는다.
  */
 
 import { useEffect, useRef, useState } from 'react';
 import { notFound } from 'next/navigation';
 import {
-  STATS_COUNT, averageFor, measureBody, percentile, shapeHint, toCanvas,
-  type BodyMeasure, type CompareKey, type Sex,
+  MEASURE_ROWS, averageFor, measureBody, measureValue, shapeHint, toCanvas,
+  type BodyMeasure, type Sex,
 } from '@/lib/body-measure/poseMeasure';
 import { drawBodyMeasure } from '@/lib/body-measure/drawMeasure';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
 const INK = '#111111';
-
-/** 기준표와 비교하는 항목. big/small = 값이 클 때/작을 때 하는 말 */
-const ROWS: { key: CompareKey; label: string; hint: string; big: string; small: string }[] = [
-  { key: 'shoulderWidth', label: '어깨너비', hint: '양쪽 어깨 끝 사이', big: '넓은 편', small: '좁은 편' },
-  { key: 'waistHeight', label: '허리 위치', hint: '바닥 ~ 가장 잘록한 곳', big: '높은 편', small: '낮은 편' },
-  { key: 'hipHeight', label: '엉덩이 위치', hint: '바닥 ~ 엉덩이가 가장 나온 곳', big: '높은 편', small: '낮은 편' },
-  { key: 'crotchHeight', label: '다리 길이', hint: '바닥 ~ 가랑이', big: '긴 편', small: '짧은 편' },
-  { key: 'kneeHeight', label: '무릎 높이', hint: '바닥 ~ 무릎', big: '높은 편', small: '낮은 편' },
-];
-
-const VALUE: Record<CompareKey, (m: BodyMeasure) => number | null> = {
-  shoulderWidth: (m) => m.cm.shoulderWidth,
-  waistHeight: (m) => m.cm.waistHeight,
-  hipHeight: (m) => m.cm.hipHeight,
-  crotchHeight: (m) => m.cm.crotchHeight,
-  kneeHeight: (m) => m.cm.kneeHeight,
-};
 
 function Tool() {
   const [sex, setSex] = useState<Sex>('F');
@@ -189,13 +172,14 @@ function Tool() {
               )}
 
               <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.24em', color: '#999999' }}>
-                한국인 {usedSex === 'F' ? '여성' : '남성'} {STATS_COUNT(usedSex)}명과 비교 · 키 {usedHeight}cm 기준
+                잰 값 · 키 {usedHeight}cm 기준 · 참고용
+              </p>
+              <p style={{ fontSize: 12, color: '#999999', marginTop: 6, lineHeight: 1.6 }}>
+                사진 오차가 사람끼리 차이만큼 커서 &lsquo;높은 편 · 낮은 편&rsquo;이나 순위는 보여 주지 않아요. 휴대폰을 배꼽 높이에 두고 찍었을 때의 오차예요.
               </p>
               <div style={{ marginTop: 10 }}>
-                {ROWS.map((row) => {
-                  const v = VALUE[row.key](result);
-                  const pct = v === null ? null : percentile(usedSex, row.key, v, usedHeight);
-                  const word = pct === null ? '' : pct >= 70 ? row.big : pct <= 30 ? row.small : '보통';
+                {MEASURE_ROWS.map((row) => {
+                  const v = measureValue(result, row.key);
                   return (
                     <div key={row.key} style={{ padding: '14px 0', borderBottom: '1px solid #F0F0F0' }}>
                       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
@@ -203,21 +187,13 @@ function Tool() {
                           <span style={{ fontSize: 15, fontWeight: 600 }}>{row.label}</span>
                           <span style={{ fontSize: 12, color: '#999999', marginLeft: 8 }}>{row.hint}</span>
                         </div>
-                        <div style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>
-                          {v === null ? '—' : `${v}cm`}
-                          {word && <span style={{ fontSize: 12, fontWeight: 500, color: '#555555', marginLeft: 8 }}>{word}</span>}
-                        </div>
+                        <div style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{v === null ? '—' : `${v}cm`}</div>
                       </div>
-                      {pct !== null ? (
-                        <>
-                          <Bar pct={pct} />
-                          <p style={{ fontSize: 12, color: '#999999', marginTop: 6 }}>
-                            같은 키 평균 {averageFor(usedSex, row.key, usedHeight)}cm · 100명 중 {pct >= 50 ? `위에서 ${Math.max(1, 100 - pct)}번째` : `아래에서 ${Math.max(1, pct)}번째`}쯤
-                          </p>
-                        </>
-                      ) : (
-                        <p style={{ fontSize: 12, color: '#999999', marginTop: 6 }}>사진에서 이 부분을 찾지 못했어요</p>
-                      )}
+                      <p style={{ fontSize: 12, color: '#999999', marginTop: 6 }}>
+                        {v === null
+                          ? '사진에서 이 부분을 찾지 못했어요'
+                          : `오차 ${row.error(usedSex)} · 같은 키 한국인 ${usedSex === 'F' ? '여성' : '남성'} 평균 ${averageFor(usedSex, row.key, usedHeight)}cm`}
+                      </p>
                     </div>
                   );
                 })}
@@ -251,17 +227,6 @@ function Tool() {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-/** 1,000명 중 위치 막대 — 가운데 눈금이 중간(50번째) */
-function Bar({ pct }: { pct: number }) {
-  return (
-    <div style={{ position: 'relative', height: 14, marginTop: 10 }} aria-label={`100명 중 ${pct}% 위치`}>
-      <div style={{ position: 'absolute', top: 6, left: 0, right: 0, height: 2, background: '#EEEEEE', borderRadius: 1 }} />
-      <div style={{ position: 'absolute', top: 2, left: '50%', width: 1, height: 10, background: '#CCCCCC' }} />
-      <div style={{ position: 'absolute', top: 1, left: `calc(${pct}% - 6px)`, width: 12, height: 12, borderRadius: 6, background: INK, border: '2px solid #FFFFFF', boxShadow: '0 0 0 1px #111111' }} />
     </div>
   );
 }
