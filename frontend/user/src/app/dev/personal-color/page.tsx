@@ -340,6 +340,39 @@ function Draping({ photo, samples, result }: { photo: HTMLCanvasElement | null; 
   );
 }
 
+/** #RRGGBB → 밝기 L, 선명도 C, 색상각 h */
+function hexLch(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const r = lin(n >> 16), g = lin((n >> 8) & 255), b = lin(n & 255);
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const fx = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), fy = f(0.2126 * r + 0.7152 * g + 0.0722 * b), fz = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  const a = 500 * (fx - fy), bb = 200 * (fy - fz);
+  return { L: 116 * fy - 16, C: Math.hypot(a, bb), h: ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360 };
+}
+
+/**
+ * 드레이핑 천 4색 — 톤 팔레트 전체에서 그 톤의 밝기·선명도·웜쿨에 가장 가까운 색을 고른다.
+ * (팔레트 줄의 가운데 색을 그냥 쓰면 '베이지' 줄 때문에 겨울 톤에 노란색이 들어가는 문제가 있었다)
+ */
+function drapeColors(tone: (typeof TONE_BY_KEY)[ToneKey]): string[] {
+  const [cool, soft, deep] = tone.axes;
+  const tL = 85 - 55 * deep, tC = 55 - 40 * soft, tWarm = 1 - 2 * cool;
+  const all = [...new Set(tone.palette.flatMap((r) => r.colors))].map((hex) => {
+    const c = hexLch(hex);
+    const warm = c.C < 8 ? 0 : Math.cos(((c.h - 60) * Math.PI) / 180); // 노랑·주황 쪽 +1, 파랑·보라 쪽 -1
+    return { hex, ...c, s: Math.abs(c.L - tL) + 0.7 * Math.abs(c.C - tC) + 30 * Math.abs(warm - tWarm) };
+  }).sort((p, q) => p.s - q.s);
+  const hueGap = (p: number, q: number) => Math.min(Math.abs(p - q), 360 - Math.abs(p - q));
+  const out: typeof all = [];
+  for (const c of all) {
+    if (out.length === 4) break;
+    if (Math.abs(c.L - tL) <= 18 && out.every((o) => hueGap(o.h, c.h) >= 25)) out.push(c);
+  }
+  for (const c of all) { if (out.length >= 4) break; if (!out.includes(c)) out.push(c); }
+  return out.sort((p, q) => p.h - q.h).map((c) => c.hex);
+}
+
 function DrapeCard({ photo, samples, toneKey, tag }: { photo: HTMLCanvasElement | null; samples: Samples; toneKey: ToneKey; tag: string }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
@@ -363,8 +396,8 @@ function DrapeCard({ photo, samples, toneKey, tag }: { photo: HTMLCanvasElement 
     const fw = (w / 1.6) * s; // 얼굴 너비 (카드 위)
     const chinY = top0 + h * 0.8 * s;
     const collarY = chinY + fw * 0.04;
-    // 목을 덮고 어깨·가슴까지 내려오는 천 — 팔레트 줄마다 가운데 색 하나씩, 4줄
-    const colors = tone.palette.map((r) => r.colors[Math.min(2, r.colors.length - 1)]).slice(0, 4);
+    // 목을 덮고 어깨·가슴까지 내려오는 천 — 톤에 맞는 색 4줄
+    const colors = drapeColors(tone);
     ctx.save();
     // 턱 바로 아래에서 카드 양 끝까지 일자로 덮는다
     ctx.beginPath();
