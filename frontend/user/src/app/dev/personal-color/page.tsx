@@ -321,20 +321,77 @@ function Scale({ v }: { v: number }) {
   );
 }
 
-/** 가상 드레이핑 — 상위 3톤 + 가장 먼 톤의 팔레트를 얼굴 아래에 대 본다 */
+type DrapeFill = { kind: 'solid'; hex: string } | { kind: 'stripes'; colors: string[] } | { kind: 'metal'; stops: string[] };
+
+const GOLD: string[] = ['#7A5A14', '#C9A13B', '#F3D57A', '#FFF3C4', '#D8B04A', '#8A6A1F', '#E5C060', '#A9822A'];
+const SILVER: string[] = ['#6E737A', '#AEB3B9', '#E3E6E9', '#FFFFFF', '#C4C8CD', '#7D8288', '#DADDE0', '#9AA0A6'];
+
+/** 4계절 대표 드레이프 */
+const SEASON_DRAPES: { season: 'spring' | 'summer' | 'autumn' | 'winter'; name: string; hex: string; desc: string }[] = [
+  { season: 'spring', name: '봄', hex: '#FF9E6B', desc: '피치 코랄' },
+  { season: 'summer', name: '여름', hex: '#B7A8DC', desc: '라벤더' },
+  { season: 'autumn', name: '가을', hex: '#8C5A2B', desc: '카멜 브라운' },
+  { season: 'winter', name: '겨울', hex: '#1F3A93', desc: '로열 블루' },
+];
+
+/**
+ * 12톤 대표 드레이프 — PCCS 색채계의 톤(명도·채도 묶음) 기준.
+ * 웜 톤은 PCCS 색상 2~8(빨강~노랑 쪽), 쿨 톤은 18~24(파랑~자주 쪽)에서 그 톤에 해당하는 색을 골랐다.
+ */
+const TONE_DRAPES: { key: ToneKey; pccs: string; hex: string; desc: string }[] = [
+  { key: 'spring-light', pccs: 'lt', hex: '#F7AE8E', desc: '라이트 피치' },
+  { key: 'spring-true', pccs: 'b', hex: '#F28A4E', desc: '브라이트 오렌지' },
+  { key: 'spring-bright', pccs: 'v', hex: '#F0533A', desc: '비비드 코랄레드' },
+  { key: 'summer-light', pccs: 'p', hex: '#F1C6D8', desc: '페일 핑크' },
+  { key: 'summer-true', pccs: 'lt', hex: '#D98FB0', desc: '라이트 로즈' },
+  { key: 'summer-mute', pccs: 'ltg', hex: '#A98D9D', desc: '그레이시 모브' },
+  { key: 'autumn-mute', pccs: 'sf', hex: '#B89A78', desc: '소프트 베이지' },
+  { key: 'autumn-true', pccs: 's', hex: '#B8612E', desc: '스트롱 테라코타' },
+  { key: 'autumn-dark', pccs: 'dk', hex: '#6B3E22', desc: '다크 브라운' },
+  { key: 'winter-bright', pccs: 'v', hex: '#DE1F86', desc: '비비드 푸시아' },
+  { key: 'winter-true', pccs: 'dp', hex: '#B5123F', desc: '딥 쿨레드' },
+  { key: 'winter-dark', pccs: 'dkg', hex: '#3A2350', desc: '다크 플럼' },
+];
+
+/** 가상 드레이핑 — 골드·실버, 4계절, 12톤(PCCS) 드레이프와 추천 톤 팔레트를 얼굴 아래에 대 본다 */
 function Draping({ photo, samples, result }: { photo: HTMLCanvasElement | null; samples: Samples; result: Analysis }) {
+  const top = result.tones[0].key;
+  const topSeason = TONE_BY_KEY[top].season;
+  const warm = result.axes.cool < 0.5;
   const picks: { key: ToneKey; tag: string }[] = [
     ...result.tones.slice(0, 3).map((t, i) => ({ key: t.key, tag: `${i + 1}위` })),
     { key: result.tones[result.tones.length - 1].key, tag: '반대 톤' },
   ];
+  const grid = (cols: number) => ({ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 10, marginTop: 10 });
+  const sub = (t: string) => <p style={{ fontSize: 13, fontWeight: 600, marginTop: 22 }}>{t}</p>;
   return (
     <div>
       <Eyebrow>가상 드레이핑 · 얼굴빛 비교</Eyebrow>
       <p style={{ fontSize: 12, color: '#999999', marginTop: 6 }}>
-        얼굴이 화사하고 그림자·붉은기가 줄어 보이는 쪽이 어울리는 색이에요. 최종 판단은 상담사가 해요.
+        얼굴이 화사하고 그림자·붉은기가 줄어 보이는 쪽이 어울리는 색이에요. 검은 테두리는 분석 추천이에요. 최종 판단은 상담사가 해요.
       </p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10, marginTop: 12 }}>
-        {picks.map((p) => <DrapeCard key={p.tag} photo={photo} samples={samples} toneKey={p.key} tag={p.tag} />)}
+      {sub('1단계 · 골드 vs 실버')}
+      <div style={grid(4)}>
+        <DrapeCard photo={photo} samples={samples} fill={{ kind: 'metal', stops: GOLD }} title="골드" note="웜" pick={warm} />
+        <DrapeCard photo={photo} samples={samples} fill={{ kind: 'metal', stops: SILVER }} title="실버" note="쿨" pick={!warm} />
+      </div>
+      {sub('2단계 · 4계절')}
+      <div style={grid(4)}>
+        {SEASON_DRAPES.map((d) => (
+          <DrapeCard key={d.season} photo={photo} samples={samples} fill={{ kind: 'solid', hex: d.hex }} title={d.name} note={d.desc} pick={d.season === topSeason} />
+        ))}
+      </div>
+      {sub('3단계 · 12톤 (PCCS 톤 기준)')}
+      <div style={grid(6)}>
+        {TONE_DRAPES.map((d) => (
+          <DrapeCard key={d.key} photo={photo} samples={samples} fill={{ kind: 'solid', hex: d.hex }} title={toneShort(d.key)} note={`PCCS ${d.pccs} · ${d.desc}`} pick={d.key === top} />
+        ))}
+      </div>
+      {sub('추천 톤 팔레트')}
+      <div style={grid(4)}>
+        {picks.map((p) => (
+          <DrapeCard key={p.tag} photo={photo} samples={samples} fill={{ kind: 'stripes', colors: drapeColors(TONE_BY_KEY[p.key]) }} title={`${p.tag} · ${toneShort(p.key)}`} />
+        ))}
       </div>
     </div>
   );
@@ -373,12 +430,13 @@ function drapeColors(tone: (typeof TONE_BY_KEY)[ToneKey]): string[] {
   return out.sort((p, q) => p.h - q.h).map((c) => c.hex);
 }
 
-function DrapeCard({ photo, samples, toneKey, tag }: { photo: HTMLCanvasElement | null; samples: Samples; toneKey: ToneKey; tag: string }) {
+function DrapeCard({ photo, samples, fill, title, note, pick }: { photo: HTMLCanvasElement | null; samples: Samples; fill: DrapeFill; title: string; note?: string; pick?: boolean }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
+  const fillKey = JSON.stringify(fill);
   useEffect(() => {
     const c = ref.current;
     if (!c || !photo) return;
-    const tone = TONE_BY_KEY[toneKey];
+    const f = JSON.parse(fillKey) as DrapeFill;
     const W = 240, H = 360;
     c.width = W; c.height = H;
     const ctx = c.getContext('2d')!;
@@ -394,29 +452,51 @@ function DrapeCard({ photo, samples, toneKey, tag }: { photo: HTMLCanvasElement 
     const sy = y - top0 / s;
     ctx.drawImage(photo, sx, sy, W / s, H / s, 0, 0, W, H);
     const fw = (w / 1.6) * s; // 얼굴 너비 (카드 위)
-    const chinY = top0 + h * 0.8 * s;
-    const collarY = chinY + fw * 0.04;
-    // 목을 덮고 어깨·가슴까지 내려오는 천 — 톤에 맞는 색 4줄
-    const colors = drapeColors(tone);
-    ctx.save();
-    // 턱 바로 아래에서 카드 양 끝까지 일자로 덮는다
-    ctx.beginPath();
-    ctx.rect(0, collarY, W, H - collarY);
-    ctx.clip();
-    const bw = W / colors.length;
-    colors.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(i * bw, collarY, bw + 1, H); });
-    // 천의 입체감 — 어깨 쪽은 살짝 밝게, 아래로 갈수록 살짝 어둡게
-    const g = ctx.createLinearGradient(0, collarY, 0, H);
-    g.addColorStop(0, 'rgba(255,255,255,0.10)');
-    g.addColorStop(1, 'rgba(0,0,0,0.12)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, collarY, W, H);
-    ctx.restore();
-  }, [photo, samples, toneKey]);
+    const top = top0 + h * 0.8 * s + fw * 0.04; // 턱 바로 아래
+    const D = H - top;
+    // 천 바탕
+    if (f.kind === 'solid') {
+      ctx.fillStyle = f.hex;
+      ctx.fillRect(0, top, W, D);
+    } else if (f.kind === 'stripes') {
+      const bw = W / f.colors.length;
+      f.colors.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(i * bw, top, bw + 1, D); });
+    } else {
+      // 금속 천 — 비스듬한 광택 띠
+      const g = ctx.createLinearGradient(0, top, W, H);
+      f.stops.forEach((col, i) => g.addColorStop(i / (f.stops.length - 1), col));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, top, W, D);
+    }
+    // 드레이프지처럼 세로 주름 — 밝은 결과 어두운 결을 번갈아 얹는다
+    const folds = [0.08, 0.22, 0.38, 0.55, 0.7, 0.86];
+    folds.forEach((fx, i) => {
+      const cx = fx * W, half = W * 0.07;
+      const g = ctx.createLinearGradient(cx - half, 0, cx + half, 0);
+      const a = i % 2 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.14)';
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(0.5, a);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - half, top, half * 2, D);
+    });
+    // 위는 살짝 밝게, 아래로 갈수록 살짝 어둡게 + 턱 밑 접힌 깃 그림자
+    const v = ctx.createLinearGradient(0, top, 0, H);
+    v.addColorStop(0, 'rgba(255,255,255,0.12)');
+    v.addColorStop(1, 'rgba(0,0,0,0.16)');
+    ctx.fillStyle = v;
+    ctx.fillRect(0, top, W, D);
+    const e = ctx.createLinearGradient(0, top, 0, top + 8);
+    e.addColorStop(0, 'rgba(0,0,0,0.22)');
+    e.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = e;
+    ctx.fillRect(0, top, W, 8);
+  }, [photo, samples, fillKey]);
   return (
     <div>
-      <canvas ref={ref} style={{ width: '100%', height: 'auto', borderRadius: 10, border: '1px solid #E5E5E5' }} />
-      <p style={{ fontSize: 12, fontWeight: 600, marginTop: 6 }}>{tag} · {toneShort(toneKey)}</p>
+      <canvas ref={ref} style={{ width: '100%', height: 'auto', borderRadius: 10, border: pick ? `2px solid ${INK}` : '1px solid #E5E5E5' }} />
+      <p style={{ fontSize: 12, fontWeight: 600, marginTop: 6 }}>{title}{pick ? ' · 추천' : ''}</p>
+      {note && <p style={{ fontSize: 11, color: '#999999', marginTop: 2 }}>{note}</p>}
     </div>
   );
 }
