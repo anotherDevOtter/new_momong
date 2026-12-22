@@ -324,8 +324,8 @@ function Inner() {
   const [faceAnalysisResult, setFaceAnalysisResult] = useState<AnalyzeResponse | null>(null);
   const [faceImageUrl, setFaceImageUrl] = useState<string | null>(null);
   // 화면에 보여 줄 얼굴 사진의 이 탭 전용 사본(blob:).
-  // faceImageUrl 은 S3 서명 주소라 5분 뒤 만료된다. 2WAY 처럼 사진 뒤 화면이 길면 리포트를 열 때
-  // 이미 만료돼 '최종 이미지 타입' 사진 칸이 빈 회색으로 나왔다 (2026-12-20 현장 제보).
+  // faceImageUrl 은 S3 서명 주소라 시간이 지나면 만료된다 (보는 주소는 지금 6시간 — S3Service.downloadUrlExpiresIn).
+  // 예전에는 5분이라 2WAY 처럼 사진 뒤 화면이 길면 리포트를 열 때 이미 만료돼 '최종 이미지 타입' 사진 칸이 빈 회색으로 나왔다 (2026-12-20 현장 제보).
   // → 주소를 받자마자 사본을 내려받아 두고 화면은 그걸 쓴다. 저장은 여전히 faceImageUrl(S3) 로 한다.
   const [faceLocalCopy, setFaceLocalCopy] = useState<string | null>(null);
   useEffect(() => {
@@ -591,7 +591,7 @@ function Inner() {
               summaryItems: faceResultData?.summaryItems,
               warmCool: faceResultData?.warmCool,
               softHard: faceResultData?.softHard,
-              // 화면 표시용은 5분짜리 서명 주소라 서명을 떼고 원래 주소만 저장한다.
+              // 화면 표시용은 유효 시간이 있는 서명 주소(6시간)라 서명을 떼고 원래 주소만 저장한다.
               // 다시 읽을 때 백엔드가 새로 서명해 준다 (S3Service.refreshOwnUrls, 2026-10-11)
               faceImageUrl: faceImageUrl ? faceImageUrl.split('?')[0] : null,
             }
@@ -640,7 +640,7 @@ function Inner() {
               treatmentPhotoOriginals: treatmentOriginalUrls,
               // 임시저장 표시 — 끝나지 않은 상담. 최종 저장(draftStep=null)에서는 빠져서 완료로 바뀐다.
               // faceAnalysisRaw 는 사진 이후 화면을 다시 열 때 필요한 분석 결과 원본.
-              // 서명 주소(faceImageDownloadUrl)는 5분짜리라 떼고 저장한다.
+              // 서명 주소(faceImageDownloadUrl)는 유효 시간(6시간)이 있어 떼고 저장한다.
               ...(draftStep
                 ? {
                     draft: { step: draftStep, savedAt: new Date().toISOString() },
