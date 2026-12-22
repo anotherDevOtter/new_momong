@@ -321,10 +321,10 @@ function Scale({ v }: { v: number }) {
   );
 }
 
-type DrapeFill = { kind: 'solid'; hex: string } | { kind: 'stripes'; colors: string[] } | { kind: 'metal'; stops: string[] };
+type DrapeFill = { kind: 'solid'; hex: string } | { kind: 'stripes'; colors: string[] };
 
-const GOLD: string[] = ['#7A5A14', '#C9A13B', '#F3D57A', '#FFF3C4', '#D8B04A', '#8A6A1F', '#E5C060', '#A9822A'];
-const SILVER: string[] = ['#6E737A', '#AEB3B9', '#E3E6E9', '#FFFFFF', '#C4C8CD', '#7D8288', '#DADDE0', '#9AA0A6'];
+const GOLD = '#D4AF4F';
+const SILVER = '#C4C8CD';
 
 /** 4계절 대표 드레이프 */
 const SEASON_DRAPES: { season: 'spring' | 'summer' | 'autumn' | 'winter'; name: string; colors: string[]; desc: string }[] = [
@@ -367,8 +367,8 @@ function Draping({ photo, samples, result }: { photo: HTMLCanvasElement | null; 
       </p>
       {sub('1단계 · 골드 vs 실버')}
       <div style={grid(4)}>
-        <DrapeCard photo={photo} samples={samples} fill={{ kind: 'metal', stops: GOLD }} title="골드" note="웜" pick={warm} />
-        <DrapeCard photo={photo} samples={samples} fill={{ kind: 'metal', stops: SILVER }} title="실버" note="쿨" pick={!warm} />
+        <DrapeCard photo={photo} samples={samples} fill={{ kind: 'solid', hex: GOLD }} title="골드" note="웜" pick={warm} />
+        <DrapeCard photo={photo} samples={samples} fill={{ kind: 'solid', hex: SILVER }} title="실버" note="쿨" pick={!warm} />
       </div>
       {sub('2단계 · 4계절')}
       <div style={grid(4)}>
@@ -447,41 +447,16 @@ function DrapeCard({ photo, samples, fill, title, note, pick }: { photo: HTMLCan
     if (f.kind === 'solid') {
       ctx.fillStyle = f.hex;
       ctx.fillRect(0, top, W, D);
-    } else if (f.kind === 'stripes') {
+    } else {
       const bw = W / f.colors.length;
       f.colors.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(i * bw, top, bw + 1, D); });
-    } else {
-      // 금속 천 — 비스듬한 광택 띠
-      const g = ctx.createLinearGradient(0, top, W, H);
-      f.stops.forEach((col, i) => g.addColorStop(i / (f.stops.length - 1), col));
-      ctx.fillStyle = g;
-      ctx.fillRect(0, top, W, D);
     }
-    // 골드·실버만 드레이프지처럼 세로 주름 — 밝은 결과 어두운 결을 번갈아 얹는다 (팔레트는 기존처럼 평평하게)
-    const folds = f.kind === 'metal' ? [0.08, 0.22, 0.38, 0.55, 0.7, 0.86] : [];
-    folds.forEach((fx, i) => {
-      const cx = fx * W, half = W * 0.07;
-      const g = ctx.createLinearGradient(cx - half, 0, cx + half, 0);
-      const a = i % 2 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.14)';
-      g.addColorStop(0, 'rgba(0,0,0,0)');
-      g.addColorStop(0.5, a);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(cx - half, top, half * 2, D);
-    });
-    // 위는 살짝 밝게, 아래로 갈수록 살짝 어둡게
+    // 주름 없이 평평하게 — 위는 살짝 밝게, 아래로 갈수록 살짝 어둡게
     const v = ctx.createLinearGradient(0, top, 0, H);
     v.addColorStop(0, 'rgba(255,255,255,0.10)');
     v.addColorStop(1, 'rgba(0,0,0,0.12)');
     ctx.fillStyle = v;
     ctx.fillRect(0, top, W, D);
-    if (f.kind !== 'metal') return;
-    // 골드·실버는 턱 밑 접힌 깃 그림자
-    const e = ctx.createLinearGradient(0, top, 0, top + 8);
-    e.addColorStop(0, 'rgba(0,0,0,0.22)');
-    e.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = e;
-    ctx.fillRect(0, top, W, 8);
   }, [photo, samples, fillKey]);
   return (
     <div>
