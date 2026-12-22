@@ -14,7 +14,7 @@ import { drawBodyMeasure } from '@/lib/body-measure/drawMeasure';
 import { BALANCE_ITEMS, BODY_TYPE_INFO, type BalanceKey, type BodyType } from '@/components/new/bodyTypeData';
 
 /**
- * 사진으로 본 '가까운 쪽' — 여자만, 확실히 높을 때만.
+ * 사진으로 본 '가까운 쪽' — 여자만. 엉덩이·다리는 확실히 높을 때만, 몸 중심은 정면 너비 비율(임시 기준).
  * AI Hub 실측 남녀 8명(정면 사진 64장)에서 사람끼리 실제 차이는 같은 키 평균 ±4cm 안이었는데
  * 사진 값은 -7~+10cm 로 흔들렸다. 평균보다 6cm 이상 높게 나온 사진은 실제로도 높은 사람이었고,
  * '낮은 편'은 높은 카메라에서 자주 틀려 쓰지 않는다. 남자 밸런스 항목(허리 높이·무릎뼈 등)은 사진 길이로 볼 수 없다.
@@ -24,9 +24,18 @@ interface PhotoHint { key: BalanceKey; type: BodyType; reason: string }
 function photoHints(m: BodyMeasure, avg: (k: 'hipHeight' | 'crotchHeight') => number): PhotoHint[] {
   const out: PhotoHint[] = [];
   const hipUp = Math.round(m.cm.hipHeight - avg('hipHeight'));
-  if (hipUp >= HIGH_CM) out.push({ key: 'pelvis', type: 'straight', reason: `엉덩이 위치 ${m.cm.hipHeight}cm — 같은 키 평균보다 ${hipUp}cm 높아요` });
+  if (hipUp >= HIGH_CM) out.push({ key: 'pelvis', type: 'straight', reason: '엉덩이 위치가 높은 편' });
   const legUp = Math.round(m.cm.crotchHeight - avg('crotchHeight'));
-  if (legUp >= HIGH_CM) out.push({ key: 'leg', type: 'natural', reason: `다리 길이 ${m.cm.crotchHeight}cm — 같은 키 평균보다 ${legUp}cm 길어요` });
+  if (legUp >= HIGH_CM) out.push({ key: 'leg', type: 'natural', reason: '다리가 긴 편' });
+  // 몸 중심 — 정면 어깨(바깥):엉덩이 너비. 임시 기준(1,000명 데이터에 정면 너비가 없어 맞춰 보지 못함).
+  // 팔이 몸에 붙으면 손이 엉덩이 너비에 섞여 쓰지 않는다.
+  const { shoulderOuter, hipWidth } = m.cm;
+  if (shoulderOuter && hipWidth && !m.warnings.some((w) => w.startsWith('팔이 몸에'))) {
+    const r = shoulderOuter / hipWidth;
+    if (r >= 1.35) out.push({ key: 'center', type: 'straight', reason: '어깨가 엉덩이보다 넓음' });
+    else if (r < 1.15) out.push({ key: 'center', type: 'wave', reason: '엉덩이가 어깨만큼 넓음' });
+    else out.push({ key: 'center', type: 'natural', reason: '어깨와 엉덩이가 고른 편' });
+  }
   return out;
 }
 
@@ -158,7 +167,7 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
                           <span className="font-semibold text-[#111111] whitespace-nowrap">{v === null ? '—' : `${v}cm`}</span>
                         </div>
                         <p className="text-[11px] leading-[1.45] text-[#999999]">
-                          {v === null ? '사진에서 찾지 못했어요' : `오차 ${row.error(sex)} · 같은 키 평균 ${averageFor(sex, row.key, usedHeight)}cm`}
+                          {v === null ? '사진에서 찾지 못했어요' : `같은 키 평균 ${averageFor(sex, row.key, usedHeight)}cm`}
                         </p>
                       </li>
                     );
@@ -168,9 +177,8 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
                   <p key={w} className="mt-2 text-[12px] text-[#555555] break-keep">· {w}</p>
                 ))}
                 <p className="mt-3 text-[11px] text-[#999999] break-keep">
-                  {hints.length > 0
-                    ? '사진상 확실히 높을 때만 가까운 타입을 적어 줘요. 체크는 아래에서 직접 해 주세요.'
-                    : '사진 오차가 사람끼리 차이만큼 커서 밸런스는 자동으로 고르지 않아요. 아래에서 직접 보고 골라 주세요.'}
+                  사진 오차는 2~5cm예요{male ? ' (어깨너비는 실제보다 3~4cm 작게, 허리 위치는 ±10cm)' : ' (팔이 몸에 붙으면 허리 위치는 ±10cm)'}.
+                  {hints.length > 0 ? ' 위 타입은 참고만 하고, 체크는 아래에서 직접 해 주세요.' : ' 밸런스는 아래에서 직접 보고 골라 주세요.'}
                 </p>
               </div>
             </div>
