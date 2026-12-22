@@ -10,7 +10,7 @@
  *  6. 4가지 축으로 헤어컬러 명도·색상·채도별 적합도를 낸다.
  *
  * 기준 숫자는 AI-Hub 동북아시아 피부색 실측 사진 316장으로 맞췄다 (BASELINE 참고).
- * AI-Hub 피부색 데이터와 상담사 확정 결과로 맞춰 갈 예정이다.
+ * 상담실 촬영 조건은 docs/personal-color-shooting-guide.md 참고. 상담사 확정 결과로 계속 맞춰 갈 예정이다.
  */
 
 import { TONES, type ToneKey } from '@/components/personalColor/tones';
