@@ -272,7 +272,7 @@ function AxisTable({ result }: { result: Analysis }) {
   ];
   return (
     <div>
-      <Eyebrow>분석 항목 · 임시 기준</Eyebrow>
+      <Eyebrow>분석 항목 · AI-Hub 실측 기준</Eyebrow>
       <div style={{ marginTop: 8 }}>
         {rows.map((r) => (
           <div key={r.name} style={{ padding: '12px 0', borderBottom: '1px solid #F0F0F0' }}>

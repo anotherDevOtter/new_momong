@@ -9,7 +9,7 @@
  *  5. 12톤 기준(tones.ts 의 axes + 여기서 정한 대비감)과 거리를 재서 가까운 순서로 확률을 낸다.
  *  6. 4가지 축으로 헤어컬러 명도·색상·채도별 적합도를 낸다.
  *
- * 기준 숫자(한국인 피부 범위 등)는 이론과 일반적인 측정 범위로 정한 '임시 기준'이다.
+ * 기준 숫자는 AI-Hub 동북아시아 피부색 실측 사진 316장으로 맞췄다 (BASELINE 참고).
  * AI-Hub 피부색 데이터와 상담사 확정 결과로 맞춰 갈 예정이다.
  */
 
@@ -206,15 +206,28 @@ export type WhiteMode = 'none' | 'sclera' | 'manual';
 /** 채널별 곱셈값. [1,1,1] 이면 보정 없음 */
 export type Gains = RGB;
 
-/** 흰색이어야 할 픽셀들 → 회색(무채색)이 되게 하는 곱셈값. exposure 면 밝기도 흰 종이 밝기로 맞춘다 */
-export function gainsFromWhite(px: RGB[], exposure: boolean): Gains | null {
+/** 사진 속 흰 종이를 맞출 밝기 (선형 Y 0.8 ≈ L* 92) */
+export const PAPER_WHITE_Y = 0.8;
+/**
+ * 눈 흰자를 맞출 밝기. 흰자는 눈꺼풀 그늘이 져서 종이보다 훨씬 어둡게 찍힌다.
+ * AI-Hub 동북아시아 흰피부 76장(조명 4가지)에서 피부 실측값과 오차가 가장 작은 값으로 골랐고,
+ * 처음 보는 중간색 240장에서 확인했다 (ΔE2000 23.5 → 10.7). (2026-12-23)
+ */
+export const SCLERA_WHITE_Y = 0.2;
+
+/**
+ * 흰색이어야 할 픽셀들 → 회색(무채색)이 되게 하는 곱셈값.
+ * targetY 를 주면 밝기도 그 값에 맞춘다(사진마다 다른 노출을 맞춘다). 없으면 밝기는 그대로 둔다
+ */
+export function gainsFromWhite(px: RGB[], targetY?: number): Gains | null {
   // 가장 밝은 절반만 쓴다 (속눈썹·그림자 제외). 빛이 넘쳐 꽉 찬 픽셀은 뺀다
   const sorted = px.filter((p) => Math.max(...p) < 0.98).sort((p, q) => lum(q) - lum(p));
   const top = sorted.slice(0, Math.max(3, Math.floor(sorted.length / 2)));
   if (top.length < 3) return null;
   const m: RGB = [median(top.map((p) => p[0])), median(top.map((p) => p[1])), median(top.map((p) => p[2]))];
   if (Math.min(...m) <= 0.01) return null;
-  const target = exposure ? 0.8 : (m[0] + m[1] + m[2]) / 3; // 0.8 ≈ L* 92
+  // 세 채널을 모두 target 으로 → 무채색이 되고 휘도(Y)도 target 이 된다
+  const target = targetY ?? (m[0] + m[1] + m[2]) / 3;
   return [target / m[0], target / m[1], target / m[2]];
 }
 
@@ -266,15 +279,17 @@ function hairColor(px: RGB[], g: Gains, skinL: number): RegionColor | null {
 // ─────────────────────────── 4가지 축 ───────────────────────────
 
 /**
- * 임시 기준 — 한국인 얼굴의 흔한 범위(보정 후 기준).
- * 피부 색상각 48~64°, 피부 L* 56~72, 피부 채도 C* 15~27, 머리 L* 14~45, 피부-이목구비 밝기 차 18~52.
+ * 기준값 — AI-Hub 글로벌 다인종 피부색 데이터, 동북아시아 79명 316장(흰피부+중간색, 조명 4가지)을
+ * 이 분석기로 잰 값의 하위 15% ~ 상위 15% 지점 (흰자 보정 후 기준, 2026-12-23).
+ * 피부 색상각 52~86°, 피부 L* 57~75, 피부 채도 C* 9~19, 머리 L* 8~25, 피부-이목구비 밝기 차 37~47.
+ * 주의: 실측 대비 색상각이 평균 +11° 정도 높게 나온다(흰자 보정의 한계). 기준도 같은 분석기로 잡아 서로 상쇄된다.
  */
 export const BASELINE = {
-  hue: { warm: 64, cool: 48 },
-  skinL: { light: 72, deep: 56 },
-  hairL: { light: 45, deep: 14 },
-  chroma: { clear: 27, soft: 15 },
-  contrast: { low: 18, high: 52 },
+  hue: { warm: 86, cool: 52 },
+  skinL: { light: 75, deep: 57 },
+  hairL: { light: 25, deep: 8 },
+  chroma: { clear: 19, soft: 9 },
+  contrast: { low: 37, high: 47 },
 };
 
 export type Temp = 'Warm' | 'Neutral' | 'Cool';
@@ -391,11 +406,11 @@ export function analyze(s: Samples, mode: WhiteMode, manualWhite: RGB[] | null):
   let whiteUsed: WhiteMode = 'none';
 
   if (mode === 'manual') {
-    const g = manualWhite ? gainsFromWhite(manualWhite, true) : null;
+    const g = manualWhite ? gainsFromWhite(manualWhite, PAPER_WHITE_Y) : null;
     if (g) { gains = g; whiteUsed = 'manual'; }
     else warnings.push('흰 물체를 아직 안 찍었어요. 사진에서 흰 종이·흰 옷·흰 벽을 눌러 주세요.');
   } else if (mode === 'sclera') {
-    const g = s.pixels.sclera ? gainsFromWhite(s.pixels.sclera, false) : null;
+    const g = s.pixels.sclera ? gainsFromWhite(s.pixels.sclera, SCLERA_WHITE_Y) : null;
     if (g) { gains = g; whiteUsed = 'sclera'; }
     else warnings.push('눈 흰자를 찾지 못해 조명 보정을 못 했어요. 눈을 뜨고 정면을 본 사진이 좋아요.');
   }
@@ -424,7 +439,7 @@ export function analyze(s: Samples, mode: WhiteMode, manualWhite: RGB[] | null):
 
   // 색온도 — 피부 색상각이 클수록(노랑 쪽) 웜. 입술이 푸른 붉은 쪽이면 쿨 쪽으로 조금 민다
   let cool = clamp01((B.hue.warm - hueAngle(skin.lab)) / (B.hue.warm - B.hue.cool));
-  if (lip) cool = clamp01(cool * 0.85 + clamp01((45 - hueAngle(lip.lab)) / 30) * 0.15);
+  if (lip) cool = clamp01(cool * 0.85 + clamp01((25 - hueAngle(lip.lab)) / 24) * 0.15);
 
   // 명도 — 피부 밝기 60% + 머리카락 밝기 40% (머리를 못 찾으면 피부만)
   const skinDeep = clamp01((B.skinL.light - L) / (B.skinL.light - B.skinL.deep));
