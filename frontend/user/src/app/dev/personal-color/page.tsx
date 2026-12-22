@@ -1,0 +1,458 @@
+'use client';
+
+/**
+ * 얼굴 사진으로 퍼스널컬러 자동 분석 — 시험용 개발 페이지. (2026-12-23)
+ *
+ * 얼굴 사진을 올리면 색온도·명도·채도·대비감·피부 Lab·12톤·헤어컬러 적합도를 내고
+ * 상위 톤 팔레트를 얼굴 아래에 대 보는 가상 드레이핑을 보여 준다.
+ * 실제 상담 화면과는 아직 연결하지 않는다. 운영 빌드에서는 열리지 않는다.
+ */
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { notFound } from 'next/navigation';
+import { detectLandmarks } from '@/components/new/useFaceLandmarks';
+import { TONE_BY_KEY, type ToneKey } from '@/components/personalColor/tones';
+import {
+  REGION_LABEL, analyze, chroma, collectSamples, hueAngle, itaClass, pixelsAround,
+  type Analysis, type FitRow, type Img, type RGB, type RegionKey, type Samples, type WhiteMode,
+} from '@/lib/personal-color/analyze';
+
+const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+const INK = '#111111';
+const MAX_SIDE = 1600;
+
+const LABEL_KO: Record<string, string> = {
+  Warm: '웜', Neutral: '뉴트럴', Cool: '쿨',
+  Light: '밝음', Medium: '중간', Dark: '어두움',
+  Soft: '부드러움', Clear: '선명', Low: '낮음', High: '높음',
+};
+
+const WHITE_MODES: { key: WhiteMode; label: string }[] = [
+  { key: 'sclera', label: '눈 흰자로 자동 보정' },
+  { key: 'manual', label: '흰 물체 직접 찍기' },
+  { key: 'none', label: '보정 안 함' },
+];
+
+function Tool() {
+  const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'fail'>('idle');
+  const [samples, setSamples] = useState<Samples | null>(null);
+  const [mode, setMode] = useState<WhiteMode>('sclera');
+  const [manualWhite, setManualWhite] = useState<{ x: number; y: number; px: RGB[] } | null>(null);
+  const [showMarks, setShowMarks] = useState(true);
+  const photoRef = useRef<HTMLCanvasElement | null>(null);
+  const imgRef = useRef<Img | null>(null);
+  const viewRef = useRef<HTMLCanvasElement | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const result: Analysis | null = useMemo(
+    () => (samples ? analyze(samples, mode, manualWhite?.px ?? null) : null),
+    [samples, mode, manualWhite],
+  );
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    setStatus('loading');
+    setManualWhite(null);
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('사진을 열지 못했어요'));
+        el.src = url;
+      });
+      const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      const ctx = c.getContext('2d', { willReadFrequently: true })!;
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      const data = ctx.getImageData(0, 0, c.width, c.height).data;
+      photoRef.current = c;
+      imgRef.current = { width: c.width, height: c.height, data };
+      const lms = await detectLandmarks(url);
+      if (!lms) { setSamples(null); setStatus('fail'); return; }
+      setSamples(collectSamples(imgRef.current, lms));
+      setStatus('done');
+    } catch (e) {
+      console.error(e);
+      setSamples(null);
+      setStatus('fail');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  // 사진 + 잰 부위 표시
+  useEffect(() => {
+    const view = viewRef.current, photo = photoRef.current;
+    if (!view || !photo || !samples) return;
+    view.width = photo.width;
+    view.height = photo.height;
+    const ctx = view.getContext('2d')!;
+    ctx.drawImage(photo, 0, 0);
+    const u = Math.max(1, photo.width / 500);
+    if (showMarks) {
+      ctx.lineWidth = 1.6 * u;
+      ctx.strokeStyle = '#FFFFFF';
+      for (const m of samples.markers) {
+        ctx.setLineDash(m.key === 'hair' ? [5 * u, 4 * u] : []);
+        ctx.beginPath();
+        if (m.r !== undefined) ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        else ctx.rect(m.x, m.y, m.w ?? 0, m.h ?? 0);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      // 큰 부위만 이름표
+      ctx.font = `500 ${11 * u}px ${MONO}`;
+      ctx.textBaseline = 'middle';
+      const named = new Set<RegionKey>();
+      for (const m of samples.markers) {
+        if (!['cheekL', 'cheekR', 'forehead', 'hair'].includes(m.key) || named.has(m.key)) continue;
+        named.add(m.key);
+        const label = REGION_LABEL[m.key];
+        const tx = m.r !== undefined ? m.x + m.r + 4 * u : m.x;
+        const ty = m.r !== undefined ? m.y : m.y - 9 * u;
+        const tw = ctx.measureText(label).width + 10 * u;
+        ctx.fillStyle = INK; ctx.fillRect(tx, ty - 8 * u, tw, 16 * u);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillText(label, tx + 5 * u, ty);
+      }
+    }
+    if (manualWhite && mode === 'manual') {
+      ctx.strokeStyle = '#E8344E'; ctx.lineWidth = 2.5 * u;
+      ctx.beginPath(); ctx.arc(manualWhite.x, manualWhite.y, 12 * u, 0, Math.PI * 2); ctx.stroke();
+    }
+  }, [samples, showMarks, manualWhite, mode]);
+
+  const onPhotoClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (mode !== 'manual' || !imgRef.current || !viewRef.current) return;
+    const rect = viewRef.current.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * imgRef.current.width;
+    const y = ((e.clientY - rect.top) / rect.height) * imgRef.current.height;
+    const r = Math.max(6, imgRef.current.width / 80);
+    setManualWhite({ x, y, px: pixelsAround(imgRef.current, x, y, r) });
+  };
+
+  return (
+    <div style={{ background: '#FFFFFF', minHeight: '100vh', color: INK }}>
+      <div className="max-w-6xl mx-auto" style={{ padding: '32px 20px 80px' }}>
+        <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.24em', color: '#999999' }}>PERSONAL COLOR · 시험용</p>
+        <h1 style={{ fontSize: 24, fontWeight: 600, marginTop: 8 }}>얼굴 사진으로 퍼스널컬러 자동 분석</h1>
+        <p style={{ fontSize: 13, color: '#555555', marginTop: 6, lineHeight: 1.7 }}>
+          정면 · 화장 안 한 얼굴 · 자연광이나 흰 조명 · 앞머리는 넘기고 · 눈은 크게 뜨고.
+          옆에 흰 종이를 같이 찍으면 &lsquo;흰 물체 직접 찍기&rsquo;로 더 정확하게 보정할 수 있어요.
+          사진은 이 컴퓨터 안에서만 분석하고 어디에도 보내지 않아요.
+        </p>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 24, paddingBottom: 24, borderBottom: '1px solid #E5E5E5' }}>
+          <button type="button" onClick={() => fileRef.current?.click()} className="rounded-full" style={{ height: 40, padding: '0 22px', fontSize: 13, background: INK, color: '#FFFFFF' }}>
+            얼굴 사진 고르기
+          </button>
+          <span style={{ width: 1, height: 24, background: '#E5E5E5', margin: '0 8px' }} />
+          <span style={{ fontSize: 12, color: '#999999' }}>조명 보정</span>
+          {WHITE_MODES.map((m) => (
+            <button
+              key={m.key}
+              type="button"
+              onClick={() => setMode(m.key)}
+              className="rounded-full"
+              style={{ height: 34, padding: '0 14px', fontSize: 12, border: `1px solid ${mode === m.key ? INK : '#E5E5E5'}`, background: mode === m.key ? INK : '#FFFFFF', color: mode === m.key ? '#FFFFFF' : '#555555' }}
+            >
+              {m.label}
+            </button>
+          ))}
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+        </div>
+
+        {status === 'loading' && <p style={{ marginTop: 32, fontSize: 14, color: '#555555' }}>얼굴의 점을 찾는 중이에요… (처음 한 번은 분석 도구를 받느라 10~20초 걸려요)</p>}
+        {status === 'fail' && <p style={{ marginTop: 32, fontSize: 14, color: '#D93025' }}>얼굴을 찾지 못했어요. 한 사람만, 정면을 본 사진으로 다시 해 주세요.</p>}
+        {status === 'idle' && <p style={{ marginTop: 32, fontSize: 14, color: '#999999' }}>얼굴 사진을 올려 주세요.</p>}
+
+        {status === 'done' && samples && (
+          <div className="grid md:grid-cols-[minmax(0,380px)_minmax(0,1fr)]" style={{ gap: 32, marginTop: 32 }}>
+            {/* 왼쪽: 사진 */}
+            <div>
+              <canvas
+                ref={viewRef}
+                onClick={onPhotoClick}
+                style={{ width: '100%', height: 'auto', borderRadius: 12, border: '1px solid #E5E5E5', cursor: mode === 'manual' ? 'crosshair' : 'default' }}
+              />
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12, color: '#555555' }}>
+                <input type="checkbox" checked={showMarks} onChange={(e) => setShowMarks(e.target.checked)} />
+                색을 잰 부위 보기
+              </label>
+              {mode === 'manual' && (
+                <p style={{ fontSize: 12, color: '#E8344E', marginTop: 6 }}>사진에서 흰 종이·흰 옷·흰 벽을 눌러 주세요.</p>
+              )}
+              {result && <RegionTable result={result} />}
+            </div>
+
+            {/* 오른쪽: 결과 */}
+            {!result ? (
+              <p style={{ fontSize: 14, color: '#D93025' }}>피부 색을 읽지 못했어요. 얼굴이 더 크게 나온 사진으로 다시 해 주세요.</p>
+            ) : (
+              <div>
+                {result.warnings.length > 0 && (
+                  <div style={{ border: '1px solid #F2C4C0', background: '#FDF5F4', borderRadius: 12, padding: '14px 16px', marginBottom: 24 }}>
+                    {result.warnings.map((w) => <p key={w} style={{ fontSize: 13, color: '#B3261E', lineHeight: 1.7 }}>· {w}</p>)}
+                  </div>
+                )}
+                <ToneResult result={result} />
+                <AxisTable result={result} />
+                <Draping photo={photoRef.current} samples={samples} result={result} />
+                <HairSection result={result} />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Eyebrow({ children, top = 32 }: { children: React.ReactNode; top?: number }) {
+  return <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.24em', color: '#999999', marginTop: top }}>{children}</p>;
+}
+
+const toneShort = (key: ToneKey) => TONE_BY_KEY[key].subtitle.split(' · ')[0];
+
+/** 12톤 결과 */
+function ToneResult({ result }: { result: Analysis }) {
+  const [open, setOpen] = useState(false);
+  const top = result.tones[0];
+  const tone = TONE_BY_KEY[top.key];
+  const list = open ? result.tones : result.tones.slice(0, 3);
+  const strip = tone.palette.flatMap((r) => r.colors).slice(0, 5);
+  return (
+    <div>
+      <Eyebrow top={0}>계절 톤 · 12톤 자동 추천</Eyebrow>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 12 }}>
+        <div style={{ display: 'flex', borderRadius: 8, overflow: 'hidden' }}>
+          {strip.map((c, i) => <span key={c + i} style={{ width: 22, height: 44, background: c }} />)}
+        </div>
+        <div>
+          <p style={{ fontSize: 22, fontWeight: 600 }}>
+            {top.name} <span style={{ fontSize: 14, color: '#555555', fontWeight: 500 }}>{Math.round(top.pct)}%</span>
+          </p>
+          <p style={{ fontSize: 12, color: '#999999', marginTop: 2 }}>{tone.subtitle}</p>
+        </div>
+      </div>
+      <p style={{ marginTop: 12, fontSize: 13, color: result.confident ? '#1E7B45' : '#B26B00' }}>
+        {result.confident
+          ? '1등이 뚜렷해요. 자동 결과로 보여 줘도 돼요.'
+          : `1등과 2등(${result.tones[1].name}) 차이가 작아요. 상담사가 가상 드레이핑으로 확인해 주세요.`}
+      </p>
+      <div style={{ marginTop: 12 }}>
+        {list.map((t, i) => (
+          <div key={t.key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 0' }}>
+            <span style={{ width: 14, height: 14, borderRadius: 7, background: TONE_BY_KEY[t.key].palette[0]?.colors[2] ?? '#CCCCCC', border: '1px solid #E5E5E5' }} />
+            <span style={{ width: 96, fontSize: 13, fontWeight: i === 0 ? 600 : 400, color: i === 0 ? INK : '#555555' }}>{t.name}</span>
+            <span style={{ flex: 1, height: 6, background: '#F0F0F0', borderRadius: 3, overflow: 'hidden' }}>
+              <span style={{ display: 'block', width: `${Math.round(t.pct)}%`, height: '100%', background: i === 0 ? INK : '#AAAAAA' }} />
+            </span>
+            <span style={{ width: 40, textAlign: 'right', fontSize: 12, color: '#555555' }}>{Math.round(t.pct)}%</span>
+          </div>
+        ))}
+      </div>
+      <button type="button" onClick={() => setOpen(!open)} style={{ marginTop: 6, fontSize: 12, color: '#555555', textDecoration: 'underline' }}>
+        {open ? '3개만 보기' : '12톤 전부 보기'}
+      </button>
+    </div>
+  );
+}
+
+/** 색온도·명도·채도·대비감 + 피부 Lab */
+function AxisTable({ result }: { result: Analysis }) {
+  const { axes, labels, skin } = result;
+  const rows: { name: string; label: string; v: number; left: string; right: string; how: string }[] = [
+    { name: '색온도', label: labels.temp, v: axes.cool, left: '웜', right: '쿨', how: `피부 색상각 ${hueAngle(skin.lab).toFixed(1)}° (클수록 노란 기운)` },
+    { name: '명도', label: labels.value, v: axes.deep, left: '밝음', right: '어두움', how: `피부 L* ${skin.lab.L.toFixed(1)}${result.regions.hair ? ` · 머리 L* ${result.regions.hair.lab.L.toFixed(1)}` : ''}` },
+    { name: '채도', label: labels.chroma, v: axes.soft, left: '선명', right: '부드러움', how: `피부 채도 C* ${chroma(skin.lab).toFixed(1)}` },
+    { name: '대비감', label: labels.contrast, v: axes.contrast, left: '낮음', right: '높음', how: `피부와 이목구비 밝기 차 ${(skin.lab.L - result.featureL).toFixed(1)}` },
+  ];
+  return (
+    <div>
+      <Eyebrow>분석 항목 · 임시 기준</Eyebrow>
+      <div style={{ marginTop: 8 }}>
+        {rows.map((r) => (
+          <div key={r.name} style={{ padding: '12px 0', borderBottom: '1px solid #F0F0F0' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>{r.name}</span>
+              <span style={{ fontSize: 14, fontWeight: 600 }}>
+                {r.label} <span style={{ fontSize: 12, color: '#555555', fontWeight: 500 }}>{LABEL_KO[r.label]}</span>
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+              <span style={{ width: 52, fontSize: 11, color: '#999999' }}>{r.left}</span>
+              <Scale v={r.v} />
+              <span style={{ width: 52, fontSize: 11, color: '#999999', textAlign: 'right' }}>{r.right}</span>
+            </div>
+            <p style={{ fontSize: 12, color: '#999999', marginTop: 6 }}>{r.how}</p>
+          </div>
+        ))}
+        <div style={{ padding: '12px 0', borderBottom: '1px solid #F0F0F0', display: 'flex', alignItems: 'center', gap: 14 }}>
+          <span style={{ width: 44, height: 44, borderRadius: 10, background: skin.hex, border: '1px solid #E5E5E5', flex: 'none' }} />
+          <div style={{ flex: 1 }}>
+            <p style={{ fontSize: 15, fontWeight: 600 }}>피부색 L*a*b*</p>
+            <p style={{ fontFamily: MONO, fontSize: 13, marginTop: 2 }}>
+              L* {skin.lab.L.toFixed(1)} · a* {skin.lab.a.toFixed(1)} · b* {skin.lab.b.toFixed(1)}
+            </p>
+            <p style={{ fontSize: 12, color: '#999999', marginTop: 2 }}>
+              ITA {result.ita.toFixed(1)}° ({itaClass(result.ita)}) · {skin.hex.toUpperCase()} · 양 볼 + 이마 {skin.n.toLocaleString()}개 점
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 0~1 위치 막대 — 눈금 두 개가 세 구간(낮음/중간/높음) 경계 */
+function Scale({ v }: { v: number }) {
+  return (
+    <div style={{ position: 'relative', flex: 1, height: 14 }}>
+      <div style={{ position: 'absolute', top: 6, left: 0, right: 0, height: 2, background: '#EEEEEE' }} />
+      {[38, 62].map((p) => <div key={p} style={{ position: 'absolute', top: 3, left: `${p}%`, width: 1, height: 8, background: '#CCCCCC' }} />)}
+      <div style={{ position: 'absolute', top: 1, left: `calc(${Math.round(v * 100)}% - 6px)`, width: 12, height: 12, borderRadius: 6, background: INK, border: '2px solid #FFFFFF', boxShadow: '0 0 0 1px #111111' }} />
+    </div>
+  );
+}
+
+/** 가상 드레이핑 — 상위 3톤 + 가장 먼 톤의 팔레트를 얼굴 아래에 대 본다 */
+function Draping({ photo, samples, result }: { photo: HTMLCanvasElement | null; samples: Samples; result: Analysis }) {
+  const picks: { key: ToneKey; tag: string }[] = [
+    ...result.tones.slice(0, 3).map((t, i) => ({ key: t.key, tag: `${i + 1}위` })),
+    { key: result.tones[result.tones.length - 1].key, tag: '반대 톤' },
+  ];
+  return (
+    <div>
+      <Eyebrow>가상 드레이핑 · 얼굴빛 비교</Eyebrow>
+      <p style={{ fontSize: 12, color: '#999999', marginTop: 6 }}>
+        얼굴이 화사하고 그림자·붉은기가 줄어 보이는 쪽이 어울리는 색이에요. 최종 판단은 상담사가 해요.
+      </p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10, marginTop: 12 }}>
+        {picks.map((p) => <DrapeCard key={p.tag} photo={photo} samples={samples} toneKey={p.key} tag={p.tag} />)}
+      </div>
+    </div>
+  );
+}
+
+function DrapeCard({ photo, samples, toneKey, tag }: { photo: HTMLCanvasElement | null; samples: Samples; toneKey: ToneKey; tag: string }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c || !photo) return;
+    const tone = TONE_BY_KEY[toneKey];
+    const W = 240, H = 300;
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#F4F4F4';
+    ctx.fillRect(0, 0, W, H);
+    const { x, y, w, h } = samples.faceBox;
+    // 얼굴 상자를 카드 너비에 꽉 맞춰 그린다. 턱은 상자 높이의 80% 지점 (collectSamples 의 faceBox 참고)
+    const s = W / w;
+    const dh = h * s;
+    ctx.drawImage(photo, x, y, w, h, 0, 0, W, dh);
+    // 턱 바로 아래부터 어깨를 덮는 천 — 팔레트 줄마다 가운데 색 하나씩, 4줄
+    const colors = tone.palette.map((r) => r.colors[Math.min(2, r.colors.length - 1)]).slice(0, 4);
+    const top = dh * 0.8 + 10;
+    const bw = W / colors.length;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, top + 24);
+    ctx.quadraticCurveTo(W / 2, top - 18, W, top + 24);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.clip();
+    colors.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(i * bw, top - 20, bw + 1, H); });
+    ctx.restore();
+  }, [photo, samples, toneKey]);
+  return (
+    <div>
+      <canvas ref={ref} style={{ width: '100%', height: 'auto', borderRadius: 10, border: '1px solid #E5E5E5' }} />
+      <p style={{ fontSize: 12, fontWeight: 600, marginTop: 6 }}>{tag} · {toneShort(toneKey)}</p>
+    </div>
+  );
+}
+
+/** 헤어컬러 적합도 */
+function HairSection({ result }: { result: Analysis }) {
+  const top = result.tones[0].key;
+  const groups: [string, FitRow[]][] = [['명도', result.hair.value], ['색상', result.hair.hue], ['채도', result.hair.chroma]];
+  return (
+    <div>
+      <Eyebrow>헤어컬러 적합도</Eyebrow>
+      <div className="grid md:grid-cols-3" style={{ gap: 12, marginTop: 10 }}>
+        {groups.map(([name, rows]) => {
+          const max = Math.max(...rows.map((x) => x.pct));
+          return (
+            <div key={name} style={{ border: '1px solid #E5E5E5', borderRadius: 12, padding: '12px 14px' }}>
+              <p style={{ fontSize: 13, fontWeight: 600 }}>{name}</p>
+              {rows.map((r) => {
+                const best = r.pct === max;
+                return (
+                  <div key={r.label} style={{ marginTop: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontSize: 12 }}>
+                      <span style={{ fontWeight: best ? 600 : 400, color: best ? INK : '#555555' }}>
+                        {r.label} <span style={{ color: '#AAAAAA', fontWeight: 400 }}>{r.detail}</span>
+                      </span>
+                      <span style={{ color: '#555555' }}>{r.pct}</span>
+                    </div>
+                    <div style={{ height: 4, background: '#F0F0F0', borderRadius: 2, marginTop: 4, overflow: 'hidden' }}>
+                      <div style={{ width: `${r.pct}%`, height: '100%', background: best ? INK : '#BBBBBB' }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+      <p style={{ fontSize: 12, color: '#999999', marginTop: 16 }}>{toneShort(top)} 추천 헤어 (무드보드)</p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10, marginTop: 8 }}>
+        {TONE_BY_KEY[top].hair.map((h) => (
+          <div key={h.src}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={h.src} alt={h.label} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 10 }} />
+            <p style={{ fontSize: 12, marginTop: 4 }}>{h.label}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** 부위별로 잰 색 */
+function RegionTable({ result }: { result: Analysis }) {
+  const keys: RegionKey[] = ['cheekL', 'cheekR', 'forehead', 'brow', 'iris', 'lip', 'hair', 'sclera'];
+  return (
+    <div style={{ marginTop: 24 }}>
+      <Eyebrow top={0}>부위별 색 {result.whiteUsed === 'none' ? '(보정 전)' : '(보정 후)'}</Eyebrow>
+      <div style={{ marginTop: 8 }}>
+        {keys.map((k) => {
+          const c = result.regions[k];
+          return (
+            <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', borderBottom: '1px solid #F5F5F5' }}>
+              <span style={{ width: 22, height: 22, borderRadius: 6, background: c?.hex ?? 'transparent', border: '1px solid #E5E5E5' }} />
+              <span style={{ width: 64, fontSize: 12 }}>{REGION_LABEL[k]}</span>
+              <span style={{ fontFamily: MONO, fontSize: 11, color: '#555555' }}>
+                {c ? `L ${c.lab.L.toFixed(0)}  a ${c.lab.a.toFixed(0)}  b ${c.lab.b.toFixed(0)}` : '못 찾음'}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      {result.whiteUsed !== 'none' && (
+        <p style={{ fontSize: 11, color: '#999999', marginTop: 8 }}>
+          보정 곱셈값 R {result.gains[0].toFixed(2)} · G {result.gains[1].toFixed(2)} · B {result.gains[2].toFixed(2)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function PersonalColorTestPage() {
+  if (process.env.NODE_ENV !== 'development') notFound();
+  return <Tool />;
+}
