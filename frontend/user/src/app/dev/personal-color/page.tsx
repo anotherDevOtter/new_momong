@@ -327,16 +327,15 @@ const GOLD: string[] = ['#7A5A14', '#C9A13B', '#F3D57A', '#FFF3C4', '#D8B04A', '
 const SILVER: string[] = ['#6E737A', '#AEB3B9', '#E3E6E9', '#FFFFFF', '#C4C8CD', '#7D8288', '#DADDE0', '#9AA0A6'];
 
 /** 4계절 대표 드레이프 */
-const SEASON_DRAPES: { season: 'spring' | 'summer' | 'autumn' | 'winter'; name: string; hex: string; desc: string }[] = [
-  { season: 'spring', name: '봄', hex: '#FF9E6B', desc: '피치 코랄' },
-  { season: 'summer', name: '여름', hex: '#B7A8DC', desc: '라벤더' },
-  { season: 'autumn', name: '가을', hex: '#8C5A2B', desc: '카멜 브라운' },
-  { season: 'winter', name: '겨울', hex: '#1F3A93', desc: '로열 블루' },
+const SEASON_DRAPES: { season: 'spring' | 'summer' | 'autumn' | 'winter'; name: string; colors: string[]; desc: string }[] = [
+  { season: 'spring', name: '봄', colors: ['#F7AE8E', '#FFD25E', '#8FCB6B', '#F0533A'], desc: '피치 · 웜옐로 · 연두 · 코랄레드' },
+  { season: 'summer', name: '여름', colors: ['#F1C6D8', '#B7A8DC', '#9EC3E6', '#A98D9D'], desc: '핑크 · 라벤더 · 파우더블루 · 모브' },
+  { season: 'autumn', name: '가을', colors: ['#C9A15A', '#B8612E', '#6E7B3A', '#6B3E22'], desc: '머스터드 · 테라코타 · 올리브 · 브라운' },
+  { season: 'winter', name: '겨울', colors: ['#DE1F86', '#1F3A93', '#0E7C61', '#3A2350'], desc: '푸시아 · 로열블루 · 에메랄드 · 플럼' },
 ];
 
 /**
- * 12톤 대표 드레이프 — PCCS 색채계의 톤(명도·채도 묶음) 기준.
- * 웜 톤은 PCCS 색상 2~8(빨강~노랑 쪽), 쿨 톤은 18~24(파랑~자주 쪽)에서 그 톤에 해당하는 색을 골랐다.
+ * 12톤 — 각 톤이 해당하는 PCCS 톤(명도·채도 묶음) 표시. 천 색은 drapeColors 가 톤 팔레트에서 고른 4색.
  */
 const TONE_DRAPES: { key: ToneKey; pccs: string; hex: string; desc: string }[] = [
   { key: 'spring-light', pccs: 'lt', hex: '#F7AE8E', desc: '라이트 피치' },
@@ -353,15 +352,11 @@ const TONE_DRAPES: { key: ToneKey; pccs: string; hex: string; desc: string }[] =
   { key: 'winter-dark', pccs: 'dkg', hex: '#3A2350', desc: '다크 플럼' },
 ];
 
-/** 가상 드레이핑 — 골드·실버, 4계절, 12톤(PCCS) 드레이프와 추천 톤 팔레트를 얼굴 아래에 대 본다 */
+/** 가상 드레이핑 — 골드·실버(한 색), 4계절·12톤(PCCS) 팔레트 드레이프를 얼굴 아래에 대 본다 */
 function Draping({ photo, samples, result }: { photo: HTMLCanvasElement | null; samples: Samples; result: Analysis }) {
   const top = result.tones[0].key;
   const topSeason = TONE_BY_KEY[top].season;
   const warm = result.axes.cool < 0.5;
-  const picks: { key: ToneKey; tag: string }[] = [
-    ...result.tones.slice(0, 3).map((t, i) => ({ key: t.key, tag: `${i + 1}위` })),
-    { key: result.tones[result.tones.length - 1].key, tag: '반대 톤' },
-  ];
   const grid = (cols: number) => ({ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 10, marginTop: 10 });
   const sub = (t: string) => <p style={{ fontSize: 13, fontWeight: 600, marginTop: 22 }}>{t}</p>;
   return (
@@ -378,19 +373,13 @@ function Draping({ photo, samples, result }: { photo: HTMLCanvasElement | null; 
       {sub('2단계 · 4계절')}
       <div style={grid(4)}>
         {SEASON_DRAPES.map((d) => (
-          <DrapeCard key={d.season} photo={photo} samples={samples} fill={{ kind: 'solid', hex: d.hex }} title={d.name} note={d.desc} pick={d.season === topSeason} />
+          <DrapeCard key={d.season} photo={photo} samples={samples} fill={{ kind: 'stripes', colors: d.colors }} title={d.name} note={d.desc} pick={d.season === topSeason} />
         ))}
       </div>
       {sub('3단계 · 12톤 (PCCS 톤 기준)')}
       <div style={grid(6)}>
         {TONE_DRAPES.map((d) => (
-          <DrapeCard key={d.key} photo={photo} samples={samples} fill={{ kind: 'solid', hex: d.hex }} title={toneShort(d.key)} note={`PCCS ${d.pccs} · ${d.desc}`} pick={d.key === top} />
-        ))}
-      </div>
-      {sub('추천 톤 팔레트')}
-      <div style={grid(4)}>
-        {picks.map((p) => (
-          <DrapeCard key={p.tag} photo={photo} samples={samples} fill={{ kind: 'stripes', colors: drapeColors(TONE_BY_KEY[p.key]) }} title={`${p.tag} · ${toneShort(p.key)}`} />
+          <DrapeCard key={d.key} photo={photo} samples={samples} fill={{ kind: 'stripes', colors: drapeColors(TONE_BY_KEY[d.key]) }} title={toneShort(d.key)} note={`PCCS ${d.pccs} 톤`} pick={d.key === top} />
         ))}
       </div>
     </div>
