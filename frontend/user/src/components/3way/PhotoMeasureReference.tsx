@@ -21,19 +21,21 @@ import { BALANCE_ITEMS, BODY_TYPE_INFO, type BalanceKey, type BodyType } from '@
  */
 const HIGH_CM = 6;
 /**
- * cm 줄 아래 짧은 말. 같은 키 평균과의 차이가 사진 오차보다 확실히 클 때만 '높은/긴/넓은 편'.
- * '낮은 편'은 높은 카메라에서 낮게 나오는 일이 잦아(실측 8명에서 -7cm 까지) 더 크게 벗어날 때만 쓴다.
- * 남자 어깨너비는 사진이 3~4cm 작게 나와 그만큼 더해서 비교한다.
+ * cm 줄 아래 짧은 말. AI Hub 실측 남녀 8명의 정면 사진 64장으로 맞춘 기준이다.
+ * 같은 키 평균과의 차이가 사진이 흔들리는 폭보다 클 때만 '높은/긴/넓은 편'이라고 하고, 나머지는 '보통'.
+ * - '낮은/짧은 편'은 높은 카메라에서 낮게 나오는 일이 잦아(-7cm 까지) 더 크게 벗어날 때만 쓴다.
+ * - 남자 어깨너비는 사진이 3~4cm 작게 나와 3.5cm 더해서 비교한다.
+ * - 허리 위치는 셔츠를 입거나 팔이 몸에 붙으면 -27~+10cm 로 흔들려 말을 붙이지 않는다('참고만').
  */
-const WORDS: Record<CompareKey, { up: number; down: number; big: string; small: string }> = {
+const WORDS: Partial<Record<CompareKey, { up: number; down: number; big: string; small: string }>> = {
   crotchHeight: { up: 6, down: 9, big: '긴 편', small: '짧은 편' },
   hipHeight: { up: 6, down: 9, big: '높은 편', small: '낮은 편' },
-  kneeHeight: { up: 4, down: 6, big: '높은 편', small: '낮은 편' },
-  shoulderWidth: { up: 4, down: 4, big: '넓은 편', small: '좁은 편' },
-  waistHeight: { up: 10, down: 10, big: '높은 편', small: '낮은 편' },
+  kneeHeight: { up: 6, down: 6, big: '높은 편', small: '낮은 편' },
+  shoulderWidth: { up: 5, down: 6, big: '넓은 편', small: '좁은 편' },
 };
 function sizeWord(key: CompareKey, v: number, avg: number, male: boolean) {
   const w = WORDS[key];
+  if (!w) return '참고만';
   const d = v + (male && key === 'shoulderWidth' ? 3.5 : 0) - avg;
   return d >= w.up ? w.big : d <= -w.down ? w.small : '보통';
 }
