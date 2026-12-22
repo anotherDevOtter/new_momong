@@ -29,9 +29,12 @@ const LABEL_KO: Record<string, string> = {
 
 const WHITE_MODES: { key: WhiteMode; label: string }[] = [
   { key: 'sclera', label: '눈 흰자로 자동 보정' },
+  { key: 'cape', label: '흰 케이프로 자동 보정' },
   { key: 'manual', label: '흰 물체 직접 찍기' },
   { key: 'none', label: '보정 안 함' },
 ];
+
+const WHITE_USED_LABEL: Record<WhiteMode, string> = { sclera: '눈 흰자', cape: '흰 케이프', manual: '직접 찍은 흰 물체', none: '없음' };
 
 function Tool() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'fail'>('idle');
@@ -425,7 +428,7 @@ function HairSection({ result }: { result: Analysis }) {
 
 /** 부위별로 잰 색 */
 function RegionTable({ result }: { result: Analysis }) {
-  const keys: RegionKey[] = ['cheekL', 'cheekR', 'forehead', 'brow', 'iris', 'lip', 'hair', 'sclera'];
+  const keys: RegionKey[] = ['cheekL', 'cheekR', 'forehead', 'brow', 'iris', 'lip', 'hair', 'sclera', 'cape'];
   return (
     <div style={{ marginTop: 24 }}>
       <Eyebrow top={0}>부위별 색 {result.whiteUsed === 'none' ? '(보정 전)' : '(보정 후)'}</Eyebrow>
@@ -445,7 +448,7 @@ function RegionTable({ result }: { result: Analysis }) {
       </div>
       {result.whiteUsed !== 'none' && (
         <p style={{ fontSize: 11, color: '#999999', marginTop: 8 }}>
-          보정 곱셈값 R {result.gains[0].toFixed(2)} · G {result.gains[1].toFixed(2)} · B {result.gains[2].toFixed(2)}
+          보정 기준 {WHITE_USED_LABEL[result.whiteUsed]} · 곱셈값 R {result.gains[0].toFixed(2)} · G {result.gains[1].toFixed(2)} · B {result.gains[2].toFixed(2)}
         </p>
       )}
     </div>

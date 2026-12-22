@@ -73,11 +73,11 @@ const lum = (p: RGB) => 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
 // ─────────────────────────── 부위 잡기 ───────────────────────────
 
 export interface Pt { x: number; y: number }
-export type RegionKey = 'cheekL' | 'cheekR' | 'forehead' | 'brow' | 'iris' | 'sclera' | 'lip' | 'hair';
+export type RegionKey = 'cheekL' | 'cheekR' | 'forehead' | 'brow' | 'iris' | 'sclera' | 'lip' | 'hair' | 'cape';
 
 export const REGION_LABEL: Record<RegionKey, string> = {
   cheekL: '왼쪽 볼', cheekR: '오른쪽 볼', forehead: '이마', brow: '눈썹',
-  iris: '눈동자', sclera: '눈 흰자', lip: '입술', hair: '머리카락',
+  iris: '눈동자', sclera: '눈 흰자', lip: '입술', hair: '머리카락', cape: '케이프',
 };
 
 /** 사진 위에 그릴 표시. 원(r) 또는 사각형(w·h) */
@@ -191,6 +191,13 @@ export function collectSamples(img: Img, landmarks: { x: number; y: number }[]):
   rect('hair', tR.x + fw * 0.04, tR.y - fh * 0.15, tR.x + fw * 0.16, tR.y + fh * 0.05);
 
   const cx = (P(234).x + P(454).x) / 2;
+
+  // 케이프 — 목 양옆 어깨·가슴 쪽 (목 피부·늘어진 머리는 색 계산에서 걸러 낸다)
+  const chin = P(152);
+  rect('cape', cx - fw * 0.95, chin.y + fh * 0.4, cx - fw * 0.4, chin.y + fh * 0.7);
+  rect('cape', cx + fw * 0.4, chin.y + fh * 0.4, cx + fw * 0.95, chin.y + fh * 0.7);
+  rect('cape', cx - fw * 0.22, chin.y + fh * 0.62, cx + fw * 0.22, chin.y + fh * 0.82);
+
   // 위로 얼굴 길이의 40%, 아래로 턱까지 → 턱이 상자 높이의 80%(1.4/1.75) 지점에 온다
   const faceBox = { x: cx - fw * 0.8, y: top.y - fh * 0.4, w: fw * 1.6, h: fh * 1.75 };
   return { width: img.width, height: img.height, faceWidth: fw, pixels, markers, faceBox };
@@ -201,7 +208,7 @@ export const pixelsAround = (img: Img, x: number, y: number, r: number) => pixel
 
 // ─────────────────────────── 조명 보정 ───────────────────────────
 
-export type WhiteMode = 'none' | 'sclera' | 'manual';
+export type WhiteMode = 'none' | 'sclera' | 'cape' | 'manual';
 
 /** 채널별 곱셈값. [1,1,1] 이면 보정 없음 */
 export type Gains = RGB;
@@ -214,6 +221,8 @@ export const PAPER_WHITE_Y = 0.8;
  * 처음 보는 중간색 240장에서 확인했다 (ΔE2000 23.5 → 10.7). (2026-12-23)
  */
 export const SCLERA_WHITE_Y = 0.2;
+/** 흰 케이프를 맞출 밝기 — 흰 천은 종이와 비슷하게 빛을 돌려준다. 아직 실제 상담실 사진으로 검증 전(임시) */
+export const CAPE_WHITE_Y = 0.8;
 
 /**
  * 흰색이어야 할 픽셀들 → 회색(무채색)이 되게 하는 곱셈값.
@@ -381,6 +390,38 @@ export function hairFit(ax: Axes): HairFit {
   };
 }
 
+// ─────────────────────────── 케이프 확인 ───────────────────────────
+
+/** 밝은 절반 (흰 천에서 주름 그늘·늘어진 머리·목 피부를 뺀다) */
+function brightHalf(px: RGB[]): RGB[] {
+  const ok = px.filter((p) => Math.max(...p) < 0.98).sort((p, q) => lum(q) - lum(p));
+  return ok.slice(0, Math.floor(ok.length / 2));
+}
+
+function brightColor(px: RGB[], g: Gains): RegionColor | null {
+  const top = brightHalf(px);
+  return top.length < 20 ? null : summarize(top.map((p) => linearToLab(applyGains(p, g))));
+}
+
+/**
+ * 케이프가 정말 흰 천으로 보이는지 확인한다 (보정 전 색으로).
+ * 흰 천이면 피부보다 밝고, 피부보다 색이 옅어야 한다. 검은·색 있는 옷이면 쓰지 않는다
+ */
+function checkCape(s: Samples): { ok: boolean; px: RGB[]; clipped: number; reason?: string } {
+  const all = s.pixels.cape ?? [];
+  const clipped = all.length ? all.filter((p) => Math.max(...p) >= 0.98).length / all.length : 0;
+  const px = brightHalf(all);
+  if (px.length < 50) {
+    return { ok: false, px, clipped, reason: clipped > 0.5 ? '케이프가 하얗게 날아가 기준으로 쓸 수 없어요. 조명을 낮춰 주세요.' : '사진에 케이프가 잘 안 보여요. 어깨까지 나오게 찍어 주세요.' };
+  }
+  const rawCape = summarize(px.map(linearToLab));
+  const rawSkin = skinColor([...(s.pixels.cheekL ?? []), ...(s.pixels.cheekR ?? []), ...(s.pixels.forehead ?? [])], [1, 1, 1]);
+  if (rawSkin && (rawCape.lab.L < rawSkin.lab.L + 3 || chroma(rawCape.lab) > chroma(rawSkin.lab) * 0.8)) {
+    return { ok: false, px, clipped, reason: '케이프가 흰색으로 보이지 않아요(어두운 옷이거나 그늘). 흰 케이프를 평평하게 펴 주세요.' };
+  }
+  return { ok: true, px, clipped };
+}
+
 // ─────────────────────────── 합치기 ───────────────────────────
 
 export interface Analysis {
@@ -405,7 +446,19 @@ export function analyze(s: Samples, mode: WhiteMode, manualWhite: RGB[] | null):
   let gains: Gains = [1, 1, 1];
   let whiteUsed: WhiteMode = 'none';
 
-  if (mode === 'manual') {
+  if (mode === 'cape') {
+    const c = checkCape(s);
+    if (c.ok) {
+      const g = gainsFromWhite(s.pixels.cape ?? [], CAPE_WHITE_Y);
+      if (g) { gains = g; whiteUsed = 'cape'; }
+      if (c.clipped > 0.25) warnings.push('케이프가 하얗게 날아갔어요. 조명을 조금 낮추거나 카메라 밝기를 내려 주세요.');
+    }
+    if (whiteUsed !== 'cape') {
+      warnings.push(c.reason ?? '케이프를 기준으로 쓰지 못했어요.');
+      const g = s.pixels.sclera ? gainsFromWhite(s.pixels.sclera, SCLERA_WHITE_Y) : null;
+      if (g) { gains = g; whiteUsed = 'sclera'; warnings.push('대신 눈 흰자로 보정했어요.'); }
+    }
+  } else if (mode === 'manual') {
     const g = manualWhite ? gainsFromWhite(manualWhite, PAPER_WHITE_Y) : null;
     if (g) { gains = g; whiteUsed = 'manual'; }
     else warnings.push('흰 물체를 아직 안 찍었어요. 사진에서 흰 종이·흰 옷·흰 벽을 눌러 주세요.');
@@ -433,6 +486,10 @@ export function analyze(s: Samples, mode: WhiteMode, manualWhite: RGB[] | null):
   if (lip) regions.lip = lip;
   if (sclera) regions.sclera = sclera;
   if (hair) regions.hair = hair;
+  if (s.pixels.cape) {
+    const cape = brightColor(s.pixels.cape, gains);
+    if (cape) regions.cape = cape;
+  }
 
   const L = skin.lab.L;
   const B = BASELINE;
