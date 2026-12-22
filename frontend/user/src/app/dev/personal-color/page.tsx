@@ -360,33 +360,24 @@ function DrapeCard({ photo, samples, toneKey, tag }: { photo: HTMLCanvasElement 
     const sx = x + w / 2 - W / 2 / s;
     const sy = y - top0 / s;
     ctx.drawImage(photo, sx, sy, W / s, H / s, 0, 0, W, H);
-    const cx = W / 2;
     const fw = (w / 1.6) * s; // 얼굴 너비 (카드 위)
     const chinY = top0 + h * 0.8 * s;
-    const neckW = fw * 0.62;
-    // 턱 바로 아래까지 올라와 목 전체를 덮는 높은 깃
     const collarY = chinY + fw * 0.04;
-    const shoulderY = collarY + fw * 0.34;
     // 목을 덮고 어깨·가슴까지 내려오는 천 — 팔레트 줄마다 가운데 색 하나씩, 4줄
     const colors = tone.palette.map((r) => r.colors[Math.min(2, r.colors.length - 1)]).slice(0, 4);
     ctx.save();
+    // 턱 바로 아래에서 카드 양 끝까지 일자로 덮는다
     ctx.beginPath();
-    ctx.moveTo(0, shoulderY + fw * 0.12);
-    ctx.quadraticCurveTo(cx - neckW * 1.3, shoulderY - fw * 0.06, cx - neckW / 2, collarY);
-    ctx.quadraticCurveTo(cx, collarY + neckW * 0.12, cx + neckW / 2, collarY);
-    ctx.quadraticCurveTo(cx + neckW * 1.3, shoulderY - fw * 0.06, W, shoulderY + fw * 0.12);
-    ctx.lineTo(W, H);
-    ctx.lineTo(0, H);
-    ctx.closePath();
+    ctx.rect(0, collarY, W, H - collarY);
     ctx.clip();
     const bw = W / colors.length;
-    colors.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(i * bw, collarY - 4, bw + 1, H); });
+    colors.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(i * bw, collarY, bw + 1, H); });
     // 천의 입체감 — 어깨 쪽은 살짝 밝게, 아래로 갈수록 살짝 어둡게
     const g = ctx.createLinearGradient(0, collarY, 0, H);
     g.addColorStop(0, 'rgba(255,255,255,0.10)');
     g.addColorStop(1, 'rgba(0,0,0,0.12)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, collarY - 4, W, H);
+    ctx.fillRect(0, collarY, W, H);
     ctx.restore();
   }, [photo, samples, toneKey]);
   return (
