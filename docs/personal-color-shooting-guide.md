@@ -1,5 +1,7 @@
 # 상담실 퍼스널컬러 촬영 방법 (2026-12-23 결정안)
 
+> 한 장짜리 그림 가이드: [personal-color-shooting-guide/index.html](personal-color-shooting-guide/index.html) (미리보기 `guide-preview.jpg`)
+
 사진만으로 12톤을 자동 추천하려면 **매번 같은 조건에서 찍는 것**이 가장 중요하다.
 AI-Hub 동북아시아 79명 316장으로 채점해 보니, 측정 오차 대부분이 피부가 아니라 **조명 밝기·색이 사진마다 달라서** 생겼다.
 
