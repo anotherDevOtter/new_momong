@@ -363,16 +363,17 @@ function DrapeCard({ photo, samples, toneKey, tag }: { photo: HTMLCanvasElement 
     const cx = W / 2;
     const fw = (w / 1.6) * s; // 얼굴 너비 (카드 위)
     const chinY = top0 + h * 0.8 * s;
-    const neckW = fw * 0.5;
-    const collarY = chinY + fw * 0.18;
-    const shoulderY = collarY + fw * 0.28;
-    // 목을 감싸고 어깨·가슴을 덮는 천 — 팔레트 줄마다 가운데 색 하나씩, 4줄
+    const neckW = fw * 0.62;
+    // 턱 바로 아래까지 올라와 목 전체를 덮는 높은 깃
+    const collarY = chinY + fw * 0.04;
+    const shoulderY = collarY + fw * 0.34;
+    // 목을 덮고 어깨·가슴까지 내려오는 천 — 팔레트 줄마다 가운데 색 하나씩, 4줄
     const colors = tone.palette.map((r) => r.colors[Math.min(2, r.colors.length - 1)]).slice(0, 4);
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(0, shoulderY + fw * 0.12);
     ctx.quadraticCurveTo(cx - neckW * 1.3, shoulderY - fw * 0.06, cx - neckW / 2, collarY);
-    ctx.quadraticCurveTo(cx, collarY + neckW * 0.45, cx + neckW / 2, collarY);
+    ctx.quadraticCurveTo(cx, collarY + neckW * 0.12, cx + neckW / 2, collarY);
     ctx.quadraticCurveTo(cx + neckW * 1.3, shoulderY - fw * 0.06, W, shoulderY + fw * 0.12);
     ctx.lineTo(W, H);
     ctx.lineTo(0, H);
