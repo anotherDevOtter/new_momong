@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { NavigationButtons } from './NavigationButtons';
 import { BalanceCheck, SilhouettePicker, SilhouetteResultPreview } from '@/components/new/BodyTypeReport';
+import { PhotoBalanceAssist } from './PhotoBalanceAssist';
 import { suggestType, type BalanceSel, type BodyType } from '@/components/new/bodyTypeData';
 import { AssetImage, bodyAsset } from '@/components/new/bodyAssets';
 import { SilhouetteShape } from '@/components/new/bodyTypeVisuals';
@@ -190,6 +191,7 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
         {/* 밸런스 체크 — 부위별 사진을 골라 타입을 확인한다 (Canva 골격 차트의 밸런스 분석) */}
         {showChart && tab === 'balance' && (
           <motion.div key="tab-balance" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="mb-12">
+            <PhotoBalanceAssist value={balance} onApply={setBalance} male={isMale} />
             <BalanceCheck value={balance} onChange={setBalance} male={isMale} />
           </motion.div>
         )}
