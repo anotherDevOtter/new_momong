@@ -132,8 +132,8 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
 
   // ───────────────────────────────────────────────────────────────────
   // 'new2-*' — 2WAY 시안 이식본. 'new'(1WAY 신규) 흐름을 그대로 쓰고
-  // 진단 축 하나(퍼스널 컬러 또는 골격)만 얼굴 결과 뒤에 끼운다.
-  // 기존 2WAY 가 1WAY 에 축 하나를 끼우는 것과 같은 약속이다.
+  // 진단 축 하나(퍼스널 컬러 또는 골격)를 얼굴 촬영 앞에 끼운다.
+  // 순서: 사전설문 요약 → 컬러/골격 진단 → 얼굴 촬영·이목구비 → 헤어컨설팅 (2026-12-22)
   //   접속: /3way/consulting?course=new2-personal&customerId=<고객 UUID>
   // 축 화면은 시안에 아직 없어 기존 3WAY 화면(PersonalColorAnalysis·SkeletonImageAnalysis)을 쓴다.
   // ───────────────────────────────────────────────────────────────────
@@ -145,17 +145,21 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
   'new3': withAxes(['personalColor', 'skeletonImage']),
 };
 
-/** 'new'(1WAY 신규) 흐름에 진단 축 화면 하나를 이미지타입 결과 바로 뒤에 끼운다. */
+/** 'new'(1WAY 신규) 흐름에 진단 축 화면 하나를 얼굴 촬영 바로 앞에 끼운다. */
 function withAxis(axis: PageKey): PageKey[] {
   return withAxes([axis]);
 }
 
-/** 진단 축 화면 여러 개를 순서대로 이미지타입 결과 바로 뒤에 끼운다. */
+/**
+ * 진단 축 화면 여러 개를 순서대로 얼굴 촬영(faceAnalysis) 바로 앞에 끼운다.
+ * 컬러·골격 진단을 먼저 끝내고 사진을 찍어야 이목구비 분석이 헤어컨설팅으로 곧장 이어진다. (2026-12-22)
+ * 진단 화면은 얼굴 사진·분석 결과를 쓰지 않으므로 앞으로 옮겨도 된다.
+ */
 function withAxes(axes: PageKey[]): PageKey[] {
   const out: PageKey[] = [];
   for (const s of NEW_STEPS) {
+    if (s === 'faceAnalysis') out.push(...axes);
     out.push(s);
-    if (s === 'aiFaceResultDerived') out.push(...axes);
   }
   return out;
 }
@@ -320,8 +324,8 @@ function Inner() {
   const [faceAnalysisResult, setFaceAnalysisResult] = useState<AnalyzeResponse | null>(null);
   const [faceImageUrl, setFaceImageUrl] = useState<string | null>(null);
   // 화면에 보여 줄 얼굴 사진의 이 탭 전용 사본(blob:).
-  // faceImageUrl 은 S3 서명 주소라 5분 뒤 만료된다. 2WAY 처럼 사진 뒤 화면이 길면 리포트를 열 때
-  // 이미 만료돼 '최종 이미지 타입' 사진 칸이 빈 회색으로 나왔다 (2026-12-20 현장 제보).
+  // faceImageUrl 은 S3 서명 주소라 시간이 지나면 만료된다 (보는 주소는 지금 6시간 — S3Service.downloadUrlExpiresIn).
+  // 예전에는 5분이라 2WAY 처럼 사진 뒤 화면이 길면 리포트를 열 때 이미 만료돼 '최종 이미지 타입' 사진 칸이 빈 회색으로 나왔다 (2026-12-20 현장 제보).
   // → 주소를 받자마자 사본을 내려받아 두고 화면은 그걸 쓴다. 저장은 여전히 faceImageUrl(S3) 로 한다.
   const [faceLocalCopy, setFaceLocalCopy] = useState<string | null>(null);
   useEffect(() => {
@@ -587,7 +591,7 @@ function Inner() {
               summaryItems: faceResultData?.summaryItems,
               warmCool: faceResultData?.warmCool,
               softHard: faceResultData?.softHard,
-              // 화면 표시용은 5분짜리 서명 주소라 서명을 떼고 원래 주소만 저장한다.
+              // 화면 표시용은 유효 시간이 있는 서명 주소(6시간)라 서명을 떼고 원래 주소만 저장한다.
               // 다시 읽을 때 백엔드가 새로 서명해 준다 (S3Service.refreshOwnUrls, 2026-10-11)
               faceImageUrl: faceImageUrl ? faceImageUrl.split('?')[0] : null,
             }
@@ -636,7 +640,7 @@ function Inner() {
               treatmentPhotoOriginals: treatmentOriginalUrls,
               // 임시저장 표시 — 끝나지 않은 상담. 최종 저장(draftStep=null)에서는 빠져서 완료로 바뀐다.
               // faceAnalysisRaw 는 사진 이후 화면을 다시 열 때 필요한 분석 결과 원본.
-              // 서명 주소(faceImageDownloadUrl)는 5분짜리라 떼고 저장한다.
+              // 서명 주소(faceImageDownloadUrl)는 유효 시간(6시간)이 있어 떼고 저장한다.
               ...(draftStep
                 ? {
                     draft: { step: draftStep, savedAt: new Date().toISOString() },
