@@ -132,8 +132,8 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
 
   // ───────────────────────────────────────────────────────────────────
   // 'new2-*' — 2WAY 시안 이식본. 'new'(1WAY 신규) 흐름을 그대로 쓰고
-  // 진단 축 하나(퍼스널 컬러 또는 골격)만 얼굴 결과 뒤에 끼운다.
-  // 기존 2WAY 가 1WAY 에 축 하나를 끼우는 것과 같은 약속이다.
+  // 진단 축 하나(퍼스널 컬러 또는 골격)를 얼굴 촬영 앞에 끼운다.
+  // 순서: 사전설문 요약 → 컬러/골격 진단 → 얼굴 촬영·이목구비 → 헤어컨설팅 (2026-12-22)
   //   접속: /3way/consulting?course=new2-personal&customerId=<고객 UUID>
   // 축 화면은 시안에 아직 없어 기존 3WAY 화면(PersonalColorAnalysis·SkeletonImageAnalysis)을 쓴다.
   // ───────────────────────────────────────────────────────────────────
@@ -145,17 +145,21 @@ const COURSE_STEPS: Record<string, PageKey[]> = {
   'new3': withAxes(['personalColor', 'skeletonImage']),
 };
 
-/** 'new'(1WAY 신규) 흐름에 진단 축 화면 하나를 이미지타입 결과 바로 뒤에 끼운다. */
+/** 'new'(1WAY 신규) 흐름에 진단 축 화면 하나를 얼굴 촬영 바로 앞에 끼운다. */
 function withAxis(axis: PageKey): PageKey[] {
   return withAxes([axis]);
 }
 
-/** 진단 축 화면 여러 개를 순서대로 이미지타입 결과 바로 뒤에 끼운다. */
+/**
+ * 진단 축 화면 여러 개를 순서대로 얼굴 촬영(faceAnalysis) 바로 앞에 끼운다.
+ * 컬러·골격 진단을 먼저 끝내고 사진을 찍어야 이목구비 분석이 헤어컨설팅으로 곧장 이어진다. (2026-12-22)
+ * 진단 화면은 얼굴 사진·분석 결과를 쓰지 않으므로 앞으로 옮겨도 된다.
+ */
 function withAxes(axes: PageKey[]): PageKey[] {
   const out: PageKey[] = [];
   for (const s of NEW_STEPS) {
+    if (s === 'faceAnalysis') out.push(...axes);
     out.push(s);
-    if (s === 'aiFaceResultDerived') out.push(...axes);
   }
   return out;
 }
