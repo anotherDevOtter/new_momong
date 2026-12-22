@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { MEASURE_ROWS, averageFor, measureBody, measureValue, toCanvas, type BodyMeasure } from '@/lib/body-measure/poseMeasure';
+import { MEASURE_ROWS, averageFor, measureBody, measureValue, toCanvas, type BodyMeasure, type CompareKey } from '@/lib/body-measure/poseMeasure';
 import { drawBodyMeasure } from '@/lib/body-measure/drawMeasure';
 import { BALANCE_ITEMS, BODY_TYPE_INFO, type BalanceKey, type BodyType } from '@/components/new/bodyTypeData';
 
@@ -20,6 +20,24 @@ import { BALANCE_ITEMS, BODY_TYPE_INFO, type BalanceKey, type BodyType } from '@
  * '낮은 편'은 높은 카메라에서 자주 틀려 쓰지 않는다. 남자 밸런스 항목(허리 높이·무릎뼈 등)은 사진 길이로 볼 수 없다.
  */
 const HIGH_CM = 6;
+/**
+ * cm 줄 아래 짧은 말. 같은 키 평균과의 차이가 사진 오차보다 확실히 클 때만 '높은/긴/넓은 편'.
+ * '낮은 편'은 높은 카메라에서 낮게 나오는 일이 잦아(실측 8명에서 -7cm 까지) 더 크게 벗어날 때만 쓴다.
+ * 남자 어깨너비는 사진이 3~4cm 작게 나와 그만큼 더해서 비교한다.
+ */
+const WORDS: Record<CompareKey, { up: number; down: number; big: string; small: string }> = {
+  crotchHeight: { up: 6, down: 9, big: '긴 편', small: '짧은 편' },
+  hipHeight: { up: 6, down: 9, big: '높은 편', small: '낮은 편' },
+  kneeHeight: { up: 4, down: 6, big: '높은 편', small: '낮은 편' },
+  shoulderWidth: { up: 4, down: 4, big: '넓은 편', small: '좁은 편' },
+  waistHeight: { up: 10, down: 10, big: '높은 편', small: '낮은 편' },
+};
+function sizeWord(key: CompareKey, v: number, avg: number, male: boolean) {
+  const w = WORDS[key];
+  const d = v + (male && key === 'shoulderWidth' ? 3.5 : 0) - avg;
+  return d >= w.up ? w.big : d <= -w.down ? w.small : '보통';
+}
+
 interface PhotoHint { key: BalanceKey; type: BodyType; reason: string }
 function photoHints(m: BodyMeasure, avg: (k: 'hipHeight' | 'crotchHeight') => number): PhotoHint[] {
   const out: PhotoHint[] = [];
@@ -167,7 +185,7 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
                           <span className="font-semibold text-[#111111] whitespace-nowrap">{v === null ? '—' : `${v}cm`}</span>
                         </div>
                         <p className="text-[11px] leading-[1.45] text-[#999999]">
-                          {v === null ? '사진에서 찾지 못했어요' : `같은 키 평균 ${averageFor(sex, row.key, usedHeight)}cm`}
+                          {v === null ? '사진에서 찾지 못했어요' : sizeWord(row.key, v, averageFor(sex, row.key, usedHeight), male)}
                         </p>
                       </li>
                     );
