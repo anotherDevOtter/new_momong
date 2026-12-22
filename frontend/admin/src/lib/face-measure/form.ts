@@ -199,31 +199,47 @@ export function eyeshape(input: MeasureInput): MeasureResult | null {
   };
 }
 
-/** 눈꼬리 ← WNC_TYPE_07_eye_tail_angle */
+/**
+ * 눈꼬리 기울기 판정 기준 — 한국인 정면 사진 계측 (Shin et al., PLoS One 2025, 80명).
+ * 눈머리(안쪽 눈꺼풀 만나는 점)~눈꼬리 선이 수평과 이루는 각. 여 9.98±3.07° · 남 7.52±2.89°.
+ * 측정 함수에 성별이 들어오지 않아 남녀 40명씩을 합친 평균·표준편차를 쓴다.
+ * 평균 ±0.5 표준편차 안은 보통(N), 그보다 내려가면 W, 올라가면 C.
+ */
+export const EYETAIL_NORM = { mean: 8.75, sd: 3.21, band: 0.5 } as const;
+
+/** 눈꼬리 ← WNC_TYPE_07_eye_tail_angle. 눈머리(133·362)→눈꼬리(33·263) 기울기, 양쪽 눈 평균 */
 export function eyetail(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const lm = input.landmarks;
-  const p226 = pt(lm, 226, w, h);
-  const p133 = pt(lm, 133, w, h);
+  const lIn = pt(lm, 133, w, h), lOut = pt(lm, 33, w, h);
+  const rIn = pt(lm, 362, w, h), rOut = pt(lm, 263, w, h);
 
-  const hd = p133[0] - p226[0];
-  const vd = p133[1] - p226[1];
-  const slope = hd !== 0 ? deg(Math.atan(vd / hd)) : vd > 0 ? 90 : -90;
-  const grade: FormGrade = slope <= -10 ? 'W' : slope < 10 ? 'N' : 'C';
+  // 눈꼬리가 눈머리보다 높으면 + (화면 y 는 아래로 커진다)
+  const tilt = (inner: number[], outer: number[]) =>
+    deg(Math.atan2(inner[1] - outer[1], Math.abs(outer[0] - inner[0])));
+  const slope = (tilt(lIn, lOut) + tilt(rIn, rOut)) / 2;
+
+  const { mean, sd, band } = EYETAIL_NORM;
+  const z = (slope - mean) / sd;
+  const grade: FormGrade = z < -band ? 'W' : z > band ? 'C' : 'N';
 
   return {
     name: '눈꼬리',
     grade,
     value: round(slope, 2),
-    description: `눈꼬리 기울기 ${fmt(slope, 1)}° (${grade})`,
+    description: `눈꼬리 기울기 ${fmt(slope, 1)}° · 한국인 평균 대비 ${z >= 0 ? '+' : ''}${fmt(z, 1)}SD (${grade})`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
-        line(xy(Math.max(0, p133[0] - 140), p133[1]), toPt(p133), '수평 기준선', true),
-        line(toPt(p226), toPt(p133), '눈헤드→눈꼬리'),
-        dot(toPt(p226), '눈헤드'),
-        dot(toPt(p133), '눈꼬리'),
-        text(xy(p226[0], Math.min(p226[1], p133[1]) - 10), `${fmt(slope, 1)}°`, 18),
+        line(toPt(lIn), xy(lOut[0], lIn[1]), '수평 기준선', true),
+        line(toPt(rIn), xy(rOut[0], rIn[1]), '수평 기준선', true),
+        line(toPt(lIn), toPt(lOut), '눈머리→눈꼬리'),
+        line(toPt(rIn), toPt(rOut), '눈머리→눈꼬리'),
+        dot(toPt(lIn), '눈머리'),
+        dot(toPt(lOut), '눈꼬리'),
+        dot(toPt(rIn), '눈머리'),
+        dot(toPt(rOut), '눈꼬리'),
+        text(xy(lOut[0], Math.min(lIn[1], lOut[1]) - 12), `${fmt(slope, 1)}°`, 18),
       ],
     },
   };
