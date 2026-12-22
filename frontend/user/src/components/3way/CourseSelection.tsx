@@ -35,13 +35,13 @@ export function CourseSelection({ onNext }: CourseSelectionProps) {
 
   // 2WAY 옵션 — 기능 설정에서 켜진 것만 (꺼진 골격 진단이 보이지 않게, 2026-12-08)
   const twoWayOptions: { id: TwoWayOption; label: string; items: string }[] = [
-    ...(features.courses['2way-personal'] ? [{ id: 'personal' as const, label: '옵션 A', items: '얼굴 정밀 분석 + 퍼스널 컬러' }] : []),
-    ...(features.courses['2way-skeleton'] ? [{ id: 'skeleton' as const, label: '옵션 B', items: '얼굴 정밀 분석 + 골격 이미지 진단' }] : []),
+    ...(features.courses['2way-personal'] ? [{ id: 'personal' as const, label: '옵션 A', items: '퍼스널 컬러 + 얼굴 정밀 분석' }] : []),
+    ...(features.courses['2way-skeleton'] ? [{ id: 'skeleton' as const, label: '옵션 B', items: '골격 이미지 진단 + 얼굴 정밀 분석' }] : []),
   ];
 
   const threeWayCourses: CourseItem[] = [
     ...(features.courses['3way']
-      ? [{ id: 'new3', title: '3WAY 헤어컨설팅', cta: '3WAY로 시작하기', recommended: true, description: '얼굴 정밀 분석 + 퍼스널 컬러 + 골격 이미지 진단', services: '헤어컨설팅 + CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공' }]
+      ? [{ id: 'new3', title: '3WAY 헤어컨설팅', cta: '3WAY로 시작하기', recommended: true, description: '퍼스널 컬러 + 골격 이미지 진단 + 얼굴 정밀 분석', services: '헤어컨설팅 + CUT + 스타일 코칭 + 3WAY HAIR REPORT 제공' }]
       : []),
     ...(twoWayOptions.length > 0
       ? [{ id: 'new2', title: '2WAY 헤어컨설팅', cta: '2WAY로 시작하기', description: '', services: '헤어컨설팅 + CUT + 스타일 코칭 + 2WAY HAIR REPORT 제공' }]
