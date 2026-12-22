@@ -11,6 +11,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { MEASURE_ROWS, averageFor, measureBody, measureValue, toCanvas, type BodyMeasure } from '@/lib/body-measure/poseMeasure';
 import { drawBodyMeasure } from '@/lib/body-measure/drawMeasure';
+import { BALANCE_ITEMS, BODY_TYPE_INFO, type BalanceKey, type BodyType } from '@/components/new/bodyTypeData';
+
+/**
+ * 사진으로 본 '가까운 쪽' — 여자만, 확실히 높을 때만.
+ * AI Hub 실측 남녀 8명(정면 사진 64장)에서 사람끼리 실제 차이는 같은 키 평균 ±4cm 안이었는데
+ * 사진 값은 -7~+10cm 로 흔들렸다. 평균보다 6cm 이상 높게 나온 사진은 실제로도 높은 사람이었고,
+ * '낮은 편'은 높은 카메라에서 자주 틀려 쓰지 않는다. 남자 밸런스 항목(허리 높이·무릎뼈 등)은 사진 길이로 볼 수 없다.
+ */
+const HIGH_CM = 6;
+interface PhotoHint { key: BalanceKey; type: BodyType; reason: string }
+function photoHints(m: BodyMeasure, avg: (k: 'hipHeight' | 'crotchHeight') => number): PhotoHint[] {
+  const out: PhotoHint[] = [];
+  const hipUp = Math.round(m.cm.hipHeight - avg('hipHeight'));
+  if (hipUp >= HIGH_CM) out.push({ key: 'pelvis', type: 'straight', reason: `엉덩이 위치 ${m.cm.hipHeight}cm — 같은 키 평균보다 ${hipUp}cm 높아요` });
+  const legUp = Math.round(m.cm.crotchHeight - avg('crotchHeight'));
+  if (legUp >= HIGH_CM) out.push({ key: 'leg', type: 'natural', reason: `다리 길이 ${m.cm.crotchHeight}cm — 같은 키 평균보다 ${legUp}cm 길어요` });
+  return out;
+}
 
 export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
   const sex = male ? 'M' : 'F';
@@ -62,6 +80,8 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
   useEffect(() => {
     if (viewRef.current && photoRef.current && result) drawBodyMeasure(viewRef.current, photoRef.current, result, { widths: false });
   }, [result]);
+
+  const hints = result && !male ? photoHints(result, (k) => averageFor(sex, k, usedHeight)) : [];
 
   const pill = 'inline-flex items-center justify-center min-h-[38px] px-4 rounded-full text-[13px] transition-colors';
 
@@ -115,6 +135,19 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
             <div className="mt-3.5 flex gap-3.5">
               <canvas ref={viewRef} className="shrink-0 border border-[#E5E5E5]" style={{ width: 120, height: 'auto' }} />
               <div className="flex-1 min-w-0">
+                {hints.length > 0 && (
+                  <ul className="mb-3 space-y-2">
+                    {hints.map((h) => (
+                      <li key={h.key} className="break-keep">
+                        <p className="text-[14px] text-[#111111]">
+                          <span className="font-semibold">{BALANCE_ITEMS.find((b) => b.key === h.key)?.label}</span>
+                          {` · ${BODY_TYPE_INFO[h.type].ko} '${BALANCE_ITEMS.find((b) => b.key === h.key)?.options[h.type]}'`}
+                        </p>
+                        <p className="text-[12px] text-[#999999]">{h.reason}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <ul className="divide-y divide-[#F0F0F0]">
                   {MEASURE_ROWS.map((row) => {
                     const v = measureValue(result, row.key);
@@ -135,7 +168,9 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
                   <p key={w} className="mt-2 text-[12px] text-[#555555] break-keep">· {w}</p>
                 ))}
                 <p className="mt-3 text-[11px] text-[#999999] break-keep">
-                  사진 오차가 사람끼리 차이만큼 커서 밸런스는 자동으로 고르지 않아요. 아래에서 직접 보고 골라 주세요.
+                  {hints.length > 0
+                    ? '사진상 확실히 높을 때만 가까운 타입을 적어 줘요. 체크는 아래에서 직접 해 주세요.'
+                    : '사진 오차가 사람끼리 차이만큼 커서 밸런스는 자동으로 고르지 않아요. 아래에서 직접 보고 골라 주세요.'}
                 </p>
               </div>
             </div>
