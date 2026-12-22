@@ -22,7 +22,7 @@ const INK = '#111111';
 const ROWS: { key: CompareKey; label: string; hint: string; big: string; small: string }[] = [
   { key: 'shoulderWidth', label: '어깨너비', hint: '양쪽 어깨 끝 사이', big: '넓은 편', small: '좁은 편' },
   { key: 'waistHeight', label: '허리 위치', hint: '바닥 ~ 가장 잘록한 곳', big: '높은 편', small: '낮은 편' },
-  { key: 'hipHeight', label: '엉덩이 위치', hint: '바닥 ~ 가장 넓은 곳', big: '높은 편', small: '낮은 편' },
+  { key: 'hipHeight', label: '엉덩이 위치', hint: '바닥 ~ 엉덩이가 가장 나온 곳', big: '높은 편', small: '낮은 편' },
   { key: 'crotchHeight', label: '다리 길이', hint: '바닥 ~ 가랑이', big: '긴 편', small: '짧은 편' },
   { key: 'kneeHeight', label: '무릎 높이', hint: '바닥 ~ 무릎', big: '높은 편', small: '낮은 편' },
 ];
@@ -150,7 +150,7 @@ function Tool() {
     const spans: [[number, number] | null, number | null][] = [
       [result.spans.shoulderOuter, result.spanY.shoulderOuter],
       [result.spans.waist, L.waist],
-      [result.spans.hip, L.hip],
+      [result.spans.hip, result.spanY.hip],
     ];
     for (const [s, y] of spans) {
       if (!s || y === null) continue;
@@ -168,7 +168,7 @@ function Tool() {
         <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.24em', color: '#999999' }}>BODY MEASURE · 시험용</p>
         <h1 style={{ fontSize: 24, fontWeight: 600, marginTop: 8 }}>사진으로 몸 비율 재기</h1>
         <p style={{ fontSize: 13, color: '#555555', marginTop: 6, lineHeight: 1.7 }}>
-          정면 전신 사진 · 몸에 붙는 옷 · 팔은 몸에서 살짝 떼고 · 다리는 살짝 벌리고 · 머리와 발 위아래로 여백.
+          정면 전신 사진 · 휴대폰은 배꼽 높이에 세로로 · 몸에 붙는 옷 · 팔은 몸에서 살짝 떼고 · 머리와 발 위아래로 여백.
           사진은 이 컴퓨터 안에서만 분석하고 어디에도 보내지 않아요.
         </p>
 

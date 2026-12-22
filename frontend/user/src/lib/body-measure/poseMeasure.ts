@@ -8,7 +8,8 @@
  * - 한국인 1,000명과 비교할 때는 '키 대비 비율'을 쓴다. 비율은 입력한 키와 무관하다.
  *
  * 정면 · 몸에 붙는 옷 · 팔을 몸에서 살짝 뗀 A자 자세 · 다리를 살짝 벌린 사진을 전제로 한다.
- * 정확도는 아직 실측과 맞춰 보지 않았다(AI Hub 검증 사진으로 확인할 예정).
+ * 정확도: AI Hub 검증 사진(실측이 있는 여성 4명 × 카메라 4대 × 자세 2개 × 옷 2벌 = 64장)으로 맞췄다.
+ *   카메라 높이에 따라 다리 쪽 값이 ±5cm 까지 흔들린다 — 휴대폰을 배꼽 높이에 두고 찍는 것을 전제로 한다.
  */
 
 import type { PoseLandmarker } from '@mediapipe/tasks-vision';
@@ -21,6 +22,14 @@ const MODEL_URL =
 
 /** 너무 큰 사진은 줄여서 돌린다 — 마스크가 사진 크기만큼 커져 느려진다 */
 const MAX_SIDE = 1280;
+
+/**
+ * 골반 점(엉덩관절) 높이 대비 실측 비율 — AI Hub 검증 사진 64장으로 구함(2026-12-23).
+ * 허벅지 안쪽이 붙으면 윤곽으로는 가랑이를 못 찾아(평균 10cm 낮게 나옴) 골반 점에서 비율로 잡는다.
+ * 엉덩이높이도 윤곽의 가장 넓은 줄은 흔들림이 커서(±7cm) 같은 방식으로 바꿨다. 오차 약 ±3cm.
+ */
+const CROTCH_PER_HIP_JOINT = 0.976;
+const HIP_PER_HIP_JOINT = 1.072;
 
 // MediaPipe 포즈 점 번호
 export const LM = {
@@ -63,7 +72,7 @@ export interface BodyMeasure {
     shoulder: number;
     waist: number | null;
     hip: number | null;
-    crotch: number | null;
+    crotch: number;
     knee: number;
   };
   /** 너비 선분 [왼쪽 x, 오른쪽 x] */
@@ -72,8 +81,8 @@ export interface BodyMeasure {
     waist: [number, number] | null;
     hip: [number, number] | null;
   };
-  /** 어깨 바깥 너비를 잰 줄의 y (허리·엉덩이는 lines 와 같다) */
-  spanY: { shoulderOuter: number };
+  /** 어깨 바깥·엉덩이 너비를 잰 줄의 y (허리는 lines.waist 와 같다) */
+  spanY: { shoulderOuter: number; hip: number | null };
   /** cm */
   cm: {
     shoulderWidth: number;
@@ -81,8 +90,8 @@ export interface BodyMeasure {
     waistWidth: number | null;
     hipWidth: number | null;
     waistHeight: number | null;
-    hipHeight: number | null;
-    crotchHeight: number | null;
+    hipHeight: number;
+    crotchHeight: number;
     kneeHeight: number;
   };
   warnings: string[];
@@ -113,8 +122,10 @@ async function loadPose() {
 export function toCanvas(img: HTMLImageElement): HTMLCanvasElement {
   const s = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
   const c = document.createElement('canvas');
-  c.width = Math.round(img.naturalWidth * s);
-  c.height = Math.round(img.naturalHeight * s);
+  // 가로·세로를 4의 배수로 — 홀수 폭(예: 853px)이면 MediaPipe 가 마스크를 꺼내다 멈춘다
+  // ("Check failed: 1 == ChannelSize()"). AI Hub 검증 사진에서 실제로 났다.
+  c.width = Math.max(4, Math.floor((img.naturalWidth * s) / 4) * 4);
+  c.height = Math.max(4, Math.floor((img.naturalHeight * s) / 4) * 4);
   c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
   return c;
 }
@@ -207,18 +218,15 @@ function analyze(
     if (r && (!waist || r[1] - r[0] < waist[1] - waist[0])) { waist = r; waistY = y; }
   }
 
-  // 샅(가랑이): 무릎 높이에서 위로 올라가며 다리 사이가 처음 막히는 줄
-  let crotchY: number | null = null;
-  if (on(cx, kneeY)) {
-    warnings.push('무릎이 붙어 있어 다리 길이를 못 쟀어요. 다리를 어깨너비 정도로 살짝 벌려 주세요');
-  } else {
-    for (let y = kneeY; y > hipLmY - torso * 0.2; y--) if (on(cx, y)) { crotchY = y; break; }
-  }
+  // 샅(가랑이)·엉덩이 높이: 골반 점 높이 × 실측 비율 (위 상수 설명)
+  const hipJointPx = floor - hipLmY;
+  const crotchY = floor - hipJointPx * CROTCH_PER_HIP_JOINT;
+  const hipLineY = floor - hipJointPx * HIP_PER_HIP_JOINT;
 
-  // 엉덩이: 골반 점 조금 위 ~ 샅 사이에서 가장 넓은 줄
+  // 엉덩이 너비: 골반 점 조금 위 ~ 허벅지 위쪽 사이에서 가장 넓은 줄
   let hip: [number, number] | null = null;
   let hipY: number | null = null;
-  const hipEnd = crotchY ?? hipLmY + (kneeY - hipLmY) * 0.3;
+  const hipEnd = hipLmY + (kneeY - hipLmY) * 0.3;
   for (let y = hipLmY - torso * 0.1; y < hipEnd; y++) {
     const r = runAt(y, cx);
     if (r && (!hip || r[1] - r[0] > hip[1] - hip[0])) { hip = r; hipY = y; }
@@ -242,17 +250,17 @@ function analyze(
     height: h,
     points,
     mask,
-    lines: { headTop, floor, shoulder: shoulderY, waist: waistY, hip: hipY, crotch: crotchY, knee: kneeY },
+    lines: { headTop, floor, shoulder: shoulderY, waist: waistY, hip: hipLineY, crotch: crotchY, knee: kneeY },
     spans: { shoulderOuter, waist, hip },
-    spanY: { shoulderOuter: shoulderOuterY },
+    spanY: { shoulderOuter: shoulderOuterY, hip: hipY },
     cm: {
       shoulderWidth: toCm(shoulderPx),
       shoulderOuter: width(shoulderOuter),
       waistWidth: width(waist),
       hipWidth: width(hip),
       waistHeight: above(waistY),
-      hipHeight: above(hipY),
-      crotchHeight: above(crotchY),
+      hipHeight: toCm(floor - hipLineY),
+      crotchHeight: toCm(floor - crotchY),
       kneeHeight: toCm(floor - kneeY),
     },
     warnings,
