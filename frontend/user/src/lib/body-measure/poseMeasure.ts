@@ -286,7 +286,7 @@ export const MEASURE_ROWS: { key: CompareKey; label: string; hint: string; error
   { key: 'hipHeight', label: '엉덩이 위치', hint: '바닥 ~ 엉덩이가 가장 나온 곳', error: () => '±3.5cm' },
   { key: 'kneeHeight', label: '무릎 높이', hint: '바닥 ~ 무릎', error: () => '±2.5cm' },
   { key: 'shoulderWidth', label: '어깨너비', hint: '양쪽 어깨 끝 사이', error: (sex) => (sex === 'M' ? '실제보다 3~4cm 작게 나옴' : '±2cm') },
-  { key: 'waistHeight', label: '허리 위치', hint: '바닥 ~ 가장 잘록한 곳', error: () => '±5cm · 팔이 몸에 붙으면 ±10cm 넘게 틀려요' },
+  { key: 'waistHeight', label: '허리 위치', hint: '바닥 ~ 가장 잘록한 곳', error: (sex) => (sex === 'M' ? '±10cm 안팎이라 참고만 해 주세요' : '±5cm · 팔이 몸에 붙으면 ±10cm 넘게 틀려요') },
 ];
 
 export const measureValue = (m: BodyMeasure, key: CompareKey): number | null => m.cm[key];
