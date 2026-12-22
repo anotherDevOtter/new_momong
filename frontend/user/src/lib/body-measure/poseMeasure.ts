@@ -5,10 +5,11 @@
  *
  * - 점과 윤곽은 얼굴 분석과 같은 MediaPipe(브라우저 실행)로 찾는다. 사진은 서버로 가지 않는다.
  * - 사진에는 cm 가 없으므로 고객이 입력한 키를 '머리 꼭대기 ~ 발바닥' 픽셀 길이에 맞춰 cm 로 바꾼다.
- * - 한국인 1,000명과 비교할 때는 '키 대비 비율'을 쓴다. 비율은 입력한 키와 무관하다.
+ * - '같은 키 평균'은 한국인 1,000명의 키 대비 비율 평균 × 입력한 키로 구한다. 순위는 보여 주지 않는다(MEASURE_ROWS 설명).
  *
  * 정면 · 몸에 붙는 옷 · 팔을 몸에서 살짝 뗀 A자 자세 · 다리를 살짝 벌린 사진을 전제로 한다.
- * 정확도: AI Hub 검증 사진(실측이 있는 여성 4명 × 카메라 4대 × 자세 2개 × 옷 2벌 = 64장)으로 맞췄다.
+ * 정확도: AI Hub 검증 사진(실측이 있는 여성 4명 × 카메라 4대 × 자세 2개 × 옷 2벌 = 64장)으로 맞추고,
+ *   남성 4명(64장)으로 같은 보정이 맞는지 확인했다.
  *   카메라 높이에 따라 다리 쪽 값이 ±5cm 까지 흔들린다 — 휴대폰을 배꼽 높이에 두고 찍는 것을 전제로 한다.
  */
 
@@ -267,24 +268,28 @@ function analyze(
   };
 }
 
-/** 키 대비 비율이 같은 성별 1,000명 중 몇 % 위치인지 (0~100, 클수록 값이 큼) */
-export function percentile(sex: Sex, key: CompareKey, valueCm: number, heightCm: number): number {
-  const q = stats.sexes[sex].ratio[key].q;
-  const r = valueCm / heightCm;
-  if (r <= q[0]) return 0;
-  if (r >= q[q.length - 1]) return 100;
-  for (let i = 1; i < q.length; i++) {
-    if (r <= q[i]) return Math.round(((i - 1) + (r - q[i - 1]) / (q[i] - q[i - 1] || 1)) * 5);
-  }
-  return 100;
-}
-
 /** 같은 성별 평균(키 대비 비율 × 입력한 키) — "같은 키라면 평균은 몇 cm" */
 export function averageFor(sex: Sex, key: CompareKey, heightCm: number): number {
   return Math.round(stats.sexes[sex].ratio[key].mean * heightCm * 10) / 10;
 }
 
 export const STATS_COUNT = (sex: Sex) => stats.sexes[sex].count;
+
+/**
+ * 화면에 보여 줄 항목과 사진 오차. (2026-12-23, AI Hub 실측 남녀 각 4명 × 사진 64장, 정면 가슴~배꼽 높이 카메라)
+ *
+ * '1,000명 중 몇 번째' 같은 순위는 보여 주지 않는다. 사진 오차(±3~4cm)가 사람끼리 차이만큼 커서
+ * 순위가 50~80 까지 틀렸다(실제로 보통인 남자도 '높은 편'으로 나옴). cm 와 같은 키 평균만 참고로 보여 준다.
+ */
+export const MEASURE_ROWS: { key: CompareKey; label: string; hint: string; error: (sex: Sex) => string }[] = [
+  { key: 'crotchHeight', label: '다리 길이', hint: '바닥 ~ 가랑이', error: () => '±3.5cm' },
+  { key: 'hipHeight', label: '엉덩이 위치', hint: '바닥 ~ 엉덩이가 가장 나온 곳', error: () => '±3.5cm' },
+  { key: 'kneeHeight', label: '무릎 높이', hint: '바닥 ~ 무릎', error: () => '±2.5cm' },
+  { key: 'shoulderWidth', label: '어깨너비', hint: '양쪽 어깨 끝 사이', error: (sex) => (sex === 'M' ? '실제보다 3~4cm 작게 나옴' : '±2cm') },
+  { key: 'waistHeight', label: '허리 위치', hint: '바닥 ~ 가장 잘록한 곳', error: () => '±5cm · 팔이 몸에 붙으면 ±10cm 넘게 틀려요' },
+];
+
+export const measureValue = (m: BodyMeasure, key: CompareKey): number | null => m.cm[key];
 
 export interface ShapeHint {
   id: 'T' | 'A' | 'S' | 'H' | 'O';
