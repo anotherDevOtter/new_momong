@@ -346,29 +346,46 @@ function DrapeCard({ photo, samples, toneKey, tag }: { photo: HTMLCanvasElement 
     const c = ref.current;
     if (!c || !photo) return;
     const tone = TONE_BY_KEY[toneKey];
-    const W = 240, H = 300;
+    const W = 240, H = 360;
     c.width = W; c.height = H;
     const ctx = c.getContext('2d')!;
-    ctx.fillStyle = '#F4F4F4';
+    // 사진 밖으로 나가는 부분은 사진 왼쪽 위 배경색으로 채운다
+    const bg = photo.getContext('2d')?.getImageData(4, 4, 1, 1).data;
+    ctx.fillStyle = bg ? `rgb(${bg[0]},${bg[1]},${bg[2]})` : '#EFEFEF';
     ctx.fillRect(0, 0, W, H);
     const { x, y, w, h } = samples.faceBox;
-    // 얼굴 상자를 카드 너비에 꽉 맞춰 그린다. 턱은 상자 높이의 80% 지점 (collectSamples 의 faceBox 참고)
-    const s = W / w;
-    const dh = h * s;
-    ctx.drawImage(photo, x, y, w, h, 0, 0, W, dh);
-    // 턱 바로 아래부터 어깨를 덮는 천 — 팔레트 줄마다 가운데 색 하나씩, 4줄
+    // 상반신이 보이게 얼굴 상자를 카드 너비의 72%로 줄여 가운데·위쪽에 둔다 (턱은 상자 높이의 80% 지점)
+    const s = (W * 0.72) / w;
+    const top0 = 6;
+    const sx = x + w / 2 - W / 2 / s;
+    const sy = y - top0 / s;
+    ctx.drawImage(photo, sx, sy, W / s, H / s, 0, 0, W, H);
+    const cx = W / 2;
+    const fw = (w / 1.6) * s; // 얼굴 너비 (카드 위)
+    const chinY = top0 + h * 0.8 * s;
+    const neckW = fw * 0.5;
+    const collarY = chinY + fw * 0.18;
+    const shoulderY = collarY + fw * 0.28;
+    // 목을 감싸고 어깨·가슴을 덮는 천 — 팔레트 줄마다 가운데 색 하나씩, 4줄
     const colors = tone.palette.map((r) => r.colors[Math.min(2, r.colors.length - 1)]).slice(0, 4);
-    const top = dh * 0.8 + 10;
-    const bw = W / colors.length;
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(0, top + 24);
-    ctx.quadraticCurveTo(W / 2, top - 18, W, top + 24);
+    ctx.moveTo(0, shoulderY + fw * 0.12);
+    ctx.quadraticCurveTo(cx - neckW * 1.3, shoulderY - fw * 0.06, cx - neckW / 2, collarY);
+    ctx.quadraticCurveTo(cx, collarY + neckW * 0.45, cx + neckW / 2, collarY);
+    ctx.quadraticCurveTo(cx + neckW * 1.3, shoulderY - fw * 0.06, W, shoulderY + fw * 0.12);
     ctx.lineTo(W, H);
     ctx.lineTo(0, H);
     ctx.closePath();
     ctx.clip();
-    colors.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(i * bw, top - 20, bw + 1, H); });
+    const bw = W / colors.length;
+    colors.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(i * bw, collarY - 4, bw + 1, H); });
+    // 천의 입체감 — 어깨 쪽은 살짝 밝게, 아래로 갈수록 살짝 어둡게
+    const g = ctx.createLinearGradient(0, collarY, 0, H);
+    g.addColorStop(0, 'rgba(255,255,255,0.10)');
+    g.addColorStop(1, 'rgba(0,0,0,0.12)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, collarY - 4, W, H);
     ctx.restore();
   }, [photo, samples, toneKey]);
   return (
