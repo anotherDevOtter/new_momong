@@ -897,7 +897,7 @@ function Inner() {
     }
     // 2WAY(신규) 의 두 번째 진단 축 — 기존 화면을 그대로 쓴다
     if (currentPage === 'personalColor') {
-      return <PersonalColorAnalysis initial={personalColorData} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} showToneTable isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
+      return <PersonalColorAnalysis initial={personalColorData} facePhotoUrl={displayFaceUrl} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} showToneTable isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     }
     if (currentPage === 'skeletonImage') {
       return <SkeletonImageAnalysis initial={skeletonData} onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} showChart isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
@@ -1066,7 +1066,7 @@ function Inner() {
     if (currentPage === 'faceAnalysis') return <FaceAnalysisCapture onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />;
     if (currentPage === 'faceProcessing') return <FaceAnalysisProcessing onComplete={handleFaceProcessingComplete} />;
     if (currentPage === 'faceResult') return <FaceAnalysisResult analysisResult={faceAnalysisResult} onBack={handleFaceResultBack} onNext={handleFaceResultNext} />;
-    if (currentPage === 'personalColor') return <PersonalColorAnalysis initial={personalColorData} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
+    if (currentPage === 'personalColor') return <PersonalColorAnalysis initial={personalColorData} facePhotoUrl={displayFaceUrl} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     if (currentPage === 'skeletonImage') return <SkeletonImageAnalysis initial={skeletonData} onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     if (currentPage === 'imageDirection') return <ImageDirectionSetting onBack={handleImageDirectionBack} onNext={handleImageDirectionNext} currentType={currentImageType} onChange={setImageDirectionData} />;
     if (currentPage === 'hairDesign') return <HairDesignProposal onBack={handleHairDesignBack} onNext={handleHairDesignNext} imageTypeLabel={imageTypeLabel} onChange={setHairDesignData} />;

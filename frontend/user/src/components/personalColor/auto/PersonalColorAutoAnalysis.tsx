@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, type Variants } from 'motion/react';
-import { AlertCircle, Check, ChevronDown, ImagePlus, Lock, RotateCcw, ScanFace, Sun, Sparkles, UserRound } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, ChevronDown, ImagePlus, Lock, RotateCcw, ScanFace, Sun, Sparkles, UserRound, X } from 'lucide-react';
 import { detectLandmarks, type LandmarkPoint } from '@/components/new/useFaceLandmarks';
 import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { btnPrimary, btnSecondarySm } from '@/components/ui/buttonTone';
@@ -57,9 +57,15 @@ const item: Variants = { hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0
 
 type Phase = 'idle' | 'analyzing' | 'done' | 'fail';
 
-export function PersonalColorAutoAnalysis({ onResult }: {
+export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, onClose }: {
   /** 분석이 끝나거나 보정 방식을 바꿀 때마다 결과를 알려 준다 (앱 상담 화면에서 저장용) */
   onResult?: (result: Analysis) => void;
+  /** 상담에서 이미 찍은 얼굴 사진 — 주면 열자마자 그 사진으로 분석한다 */
+  initialPhotoUrl?: string | null;
+  /** 결과 화면 아래 '상담에 적용' 버튼 — 누르면 결과를 넘긴다 */
+  onApply?: (result: Analysis) => void;
+  /** 오른쪽 위 닫기 버튼 */
+  onClose?: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [failMsg, setFailMsg] = useState('');
@@ -124,6 +130,18 @@ export function PersonalColorAutoAnalysis({ onResult }: {
     }
   };
   const pickFile = () => fileRef.current?.click();
+
+  // 상담에서 찍은 사진이 있으면 바로 분석
+  const started = useRef(false);
+  useEffect(() => {
+    if (!initialPhotoUrl || started.current) return;
+    started.current = true;
+    fetch(initialPhotoUrl)
+      .then((r) => r.blob())
+      .then((b) => onFile(new File([b], 'face.jpg', { type: b.type || 'image/jpeg' })))
+      .catch((e) => console.error('촬영 사진을 불러오지 못했어요', e));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPhotoUrl]);
   const onFinish = useCallback(() => setPhase('done'), []);
 
   // 결과 화면 사진 + 잰 부위
@@ -193,6 +211,12 @@ export function PersonalColorAutoAnalysis({ onResult }: {
   return (
     <div className="min-h-screen bg-white text-[#111111]">
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+      {onClose && (
+        <button type="button" aria-label="닫기" onClick={onClose}
+          className="fixed top-5 right-5 z-20 w-10 h-10 bg-white inline-flex items-center justify-center border border-[#E5E5E5] text-[#777777] hover:border-[#111111] hover:text-[#111111] transition-colors">
+          <X className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+      )}
       <div className="max-w-6xl mx-auto px-6 md:px-10 pt-20 pb-32">
         {/* 머리말 */}
         <motion.header initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-center mb-12">
@@ -289,6 +313,26 @@ export function PersonalColorAutoAnalysis({ onResult }: {
           </div>
         )}
       </div>
+
+      {/* 상담에 적용 — 결과 화면 아래에 붙는 막대 */}
+      {phase === 'done' && result && onApply && (
+        <motion.div initial={{ y: 80 }} animate={{ y: 0 }} transition={{ duration: 0.4, delay: 0.6 }}
+          className="fixed left-0 right-0 bottom-0 z-20 bg-white/95 backdrop-blur border-t border-[#111111]">
+          <div className="max-w-6xl mx-auto px-6 md:px-10 py-4 flex items-center gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] tracking-[0.2em] text-[#999999]">AI RESULT</p>
+              <p className="text-[14px] font-semibold truncate">
+                {toneShort(result.tones[0].key)} {Math.round(result.tones[0].pct)}%
+                {!result.confident && <span className="text-[#999999] font-normal"> · 2등 {result.tones[1].name} 같이 선택</span>}
+                <span className="text-[#999999] font-normal"> · {result.axes.cool < 0.5 ? '골드' : '실버'}</span>
+              </p>
+            </div>
+            <button type="button" onClick={() => onApply(result)} className={`px-8 ${btnPrimary}`}>
+              상담에 적용<ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+          </div>
+        </motion.div>
+      )}
     </div>
   );
 }
