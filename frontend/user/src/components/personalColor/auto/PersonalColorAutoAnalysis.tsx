@@ -144,61 +144,92 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, 
   }, [initialPhotoUrl]);
   const onFinish = useCallback(() => setPhase('done'), []);
 
-  // 결과 화면 사진 + 잰 부위
+  // 결과 화면 사진 + 잰 부위 — 점선 네모 → 동그라미 → 지시선 순서로 그려지며 나타남 (같은 사진은 한 번만)
+  const marksAnim = useRef<{ samples: Samples; start: number } | null>(null);
   useEffect(() => {
     const view = viewRef.current, photo = photoRef.current;
     if (phase !== 'done' || !view || !photo || !samples) return;
     view.width = photo.width;
     view.height = photo.height;
     const ctx = view.getContext('2d')!;
-    ctx.drawImage(photo, 0, 0);
     const u = Math.max(1, photo.width / 500);
+    const ease = (t: number) => 1 - (1 - t) ** 3;
+    const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+
+    // 이름표 — 반투명 흰 박스 + 검정 글씨 (읽은 색 칩은 있을 때만)
+    const font = `600 ${10.5 * u}px -apple-system, 'Noto Sans KR', sans-serif`;
+    ctx.font = font;
+    const tag = (text: string, x: number, y: number, align: 'left' | 'right', swatch: string | undefined, a: number) => {
+      ctx.save();
+      ctx.globalAlpha = a; ctx.font = font; ctx.textBaseline = 'middle';
+      const pad = 5 * u, sw = swatch ? 12 * u : 0;
+      const w = ctx.measureText(text).width + pad * 2 + sw, h = 17 * u;
+      const x0 = (align === 'left' ? x : x - w) + (align === 'left' ? -1 : 1) * (1 - a) * 6 * u;
+      ctx.fillStyle = 'rgba(255,255,255,0.82)'; ctx.fillRect(x0, y - h / 2, w, h);
+      if (swatch) {
+        ctx.fillStyle = swatch; ctx.fillRect(x0 + pad, y - 4 * u, 8 * u, 8 * u);
+        ctx.strokeStyle = 'rgba(17,17,17,0.25)'; ctx.lineWidth = 0.8 * u; ctx.strokeRect(x0 + pad, y - 4 * u, 8 * u, 8 * u);
+      }
+      ctx.fillStyle = '#111111'; ctx.fillText(text, x0 + pad + sw, y + 0.5 * u);
+      ctx.restore();
+    };
+    // 네모 테두리를 왼쪽 위부터 시계 방향으로 t 만큼만 그림
+    const rectPart = (x: number, y: number, w: number, h: number, t: number) => {
+      const pts = [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]];
+      let left = 2 * (w + h) * t;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let i = 1; i < 5 && left > 0; i++) {
+        const seg = i % 2 ? w : h, k = Math.min(1, left / seg);
+        ctx.lineTo(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k);
+        left -= seg;
+      }
+      ctx.stroke();
+    };
+
+    // 그릴 순서표 — 각 항목은 시작 시각(ms)·길이(ms)·그리기(0~1)
+    const steps: { t0: number; dur: number; draw: (t: number) => void }[] = [];
     if (showMarks) {
-      // 이름표 — 반투명 흰 박스 + 검정 글씨 (읽은 색 칩은 있을 때만)
-      ctx.font = `600 ${10.5 * u}px -apple-system, 'Noto Sans KR', sans-serif`;
-      ctx.textBaseline = 'middle';
-      const tag = (text: string, x: number, y: number, align: 'left' | 'right', swatch?: string) => {
-        const pad = 5 * u, sw = swatch ? 12 * u : 0;
-        const w = ctx.measureText(text).width + pad * 2 + sw, h = 17 * u;
-        const x0 = align === 'left' ? x : x - w;
-        ctx.fillStyle = 'rgba(255,255,255,0.82)'; ctx.fillRect(x0, y - h / 2, w, h);
-        if (swatch) {
-          ctx.fillStyle = swatch; ctx.fillRect(x0 + pad, y - 4 * u, 8 * u, 8 * u);
-          ctx.strokeStyle = 'rgba(17,17,17,0.25)'; ctx.lineWidth = 0.8 * u; ctx.strokeRect(x0 + pad, y - 4 * u, 8 * u, 8 * u);
-        }
-        ctx.fillStyle = '#111111'; ctx.fillText(text, x0 + pad + sw, y + 0.5 * u);
-      };
-
-      // 1) 큰 부위(이마·볼·입술·머리카락)는 그대로 동그라미·점선 네모
-      ctx.lineWidth = 1.4 * u;
-      ctx.strokeStyle = '#FFFFFF';
       const POINTED: RegionKey[] = ['brow', 'iris', 'sclera'];
-      for (const m of samples.markers) {
-        if (POINTED.includes(m.key)) continue;
-        ctx.setLineDash(m.key === 'hair' ? [5 * u, 4 * u] : []);
-        ctx.beginPath();
-        if (m.r !== undefined) ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-        else ctx.rect(m.x, m.y, m.w ?? 0, m.h ?? 0);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
+      const rects = samples.markers.filter((m) => !POINTED.includes(m.key) && m.r === undefined);
+      const ORDER: RegionKey[] = ['forehead', 'cheekL', 'cheekR', 'lip'];
+      const rank = (k: RegionKey) => (ORDER.includes(k) ? ORDER.indexOf(k) : ORDER.length);
+      const circles = samples.markers.filter((m) => !POINTED.includes(m.key) && m.r !== undefined)
+        .sort((p, q) => rank(p.key) - rank(q.key));
       const named = new Set<RegionKey>();
-      for (const m of samples.markers) {
-        if (!['cheekL', 'cheekR', 'forehead', 'hair'].includes(m.key) || named.has(m.key)) continue;
-        named.add(m.key);
-        const tx = m.r !== undefined ? m.x + m.r + 4 * u : m.x;
-        const ty = m.r !== undefined ? m.y : m.y - 11 * u;
-        tag(REGION_LABEL[m.key], tx, ty, 'left');
-      }
+      const NAMED: RegionKey[] = ['cheekL', 'cheekR', 'forehead', 'hair'];
 
-      // 2) 눈썹·눈동자·흰자 — 작은 동그라미 여러 개 대신 점 하나 + 지시선 + 이름표 (물고기 비늘처럼 보여서)
+      // 1) 점선 네모 (머리카락)
+      rects.forEach((m, i) => {
+        const t0 = i * 120, needName = NAMED.includes(m.key) && !named.has(m.key);
+        if (needName) named.add(m.key);
+        steps.push({ t0, dur: 500, draw: (t) => {
+          ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4 * u;
+          ctx.setLineDash(m.key === 'hair' ? [5 * u, 4 * u] : []);
+          rectPart(m.x, m.y, m.w ?? 0, m.h ?? 0, ease(t));
+          ctx.setLineDash([]);
+        } });
+        if (needName) steps.push({ t0: t0 + 420, dur: 260, draw: (t) => tag(REGION_LABEL[m.key], m.x, m.y - 11 * u, 'left', undefined, ease(t)) });
+      });
+      // 2) 동그라미 (이마·볼·입술)
+      const c0 = rects.length ? 450 + rects.length * 120 : 0;
+      circles.forEach((m, i) => {
+        const t0 = c0 + i * 150, needName = NAMED.includes(m.key) && !named.has(m.key);
+        if (needName) named.add(m.key);
+        steps.push({ t0, dur: 520, draw: (t) => {
+          ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4 * u;
+          ctx.beginPath(); ctx.arc(m.x, m.y, m.r ?? 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ease(t)); ctx.stroke();
+        } });
+        if (needName) steps.push({ t0: t0 + 420, dur: 260, draw: (t) => tag(REGION_LABEL[m.key], m.x + (m.r ?? 0) + 4 * u, m.y, 'left', undefined, ease(t)) });
+      });
+
+      // 3) 눈썹·눈동자·흰자 — 점이 찍히고 → 선이 비스듬히 뻗고 → 이름표 (작은 원 여러 개는 물고기처럼 보여서 안 씀)
       const faceMidX = photo.width / 2;
       const centerOf = (key: RegionKey, side: 'L' | 'R') => {
         const ms = samples.markers.filter((m) => m.key === key && (side === 'L' ? m.x < faceMidX : m.x >= faceMidX));
         if (!ms.length) return null;
         return { x: ms.reduce((a, m) => a + m.x, 0) / ms.length, y: ms.reduce((a, m) => a + m.y, 0) / ms.length };
       };
-      // 선 방향 — 얼굴 폭(두 볼 사이) 기준으로 비스듬히 얼굴 바깥으로 뺀다 (눈썹: 왼쪽 위, 눈동자: 왼쪽 아래, 흰자: 오른쪽 위)
+      // 선 방향 — 얼굴 폭(두 볼 사이) 기준으로 비스듬히 얼굴 바깥으로 (눈썹: 왼쪽 위, 눈동자: 왼쪽 아래, 흰자: 오른쪽 위)
       const cheekL = centerOf('cheekL', 'L'), cheekR = centerOf('cheekR', 'R');
       const fw = cheekL && cheekR ? Math.abs(cheekR.x - cheekL.x) : photo.width * 0.42;
       const leaders: { key: RegionKey; side: 'L' | 'R'; dx: number; dy: number }[] = [
@@ -206,9 +237,10 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, 
         { key: 'iris', side: 'L', dx: -0.6, dy: 0.21 },
         { key: 'sclera', side: 'R', dx: 0.35, dy: -0.5 },
       ];
-      for (const { key, side, dx, dy } of leaders) {
+      const l0 = c0 + Math.max(0, circles.length - 1) * 150 + 450;
+      leaders.forEach(({ key, side, dx, dy }, i) => {
         const c = centerOf(key, side) ?? centerOf(key, side === 'L' ? 'R' : 'L');
-        if (!c) continue;
+        if (!c) return;
         const label = REGION_LABEL[key], swatch = result?.regions[key]?.hex;
         const tagW = ctx.measureText(label).width + 10 * u + (swatch ? 12 * u : 0);
         // 선 끝 — 이름표가 사진 밖으로 나가지 않게 가둔다
@@ -216,18 +248,48 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, 
           ? Math.max(tagW + 8 * u, c.x + dx * fw)
           : Math.min(photo.width - tagW - 8 * u, c.x + dx * fw);
         const ey = Math.min(photo.height - 14 * u, Math.max(14 * u, c.y + dy * fw));
-        ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1 * u;
-        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(ex, ey); ctx.stroke();
-        ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(c.x, c.y, 3 * u, 0, Math.PI * 2); ctx.fill();
-        tag(label, side === 'L' ? ex - 2 * u : ex + 2 * u, ey, side === 'L' ? 'right' : 'left', swatch);
+        const t0 = l0 + i * 260;
+        steps.push({ t0, dur: 220, draw: (t) => {
+          ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(c.x, c.y, 3 * u * (t < 1 ? 1 + 0.6 * Math.sin(Math.PI * t) : 1) * Math.min(1, t * 2), 0, Math.PI * 2); ctx.fill();
+        } });
+        steps.push({ t0: t0 + 150, dur: 420, draw: (t) => {
+          const k = ease(t);
+          ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1 * u;
+          ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x + (ex - c.x) * k, c.y + (ey - c.y) * k); ctx.stroke();
+        } });
+        steps.push({ t0: t0 + 520, dur: 260, draw: (t) => tag(label, side === 'L' ? ex - 2 * u : ex + 2 * u, ey, side === 'L' ? 'right' : 'left', swatch, ease(t)) });
+      });
+    }
+    const total = steps.reduce((a, st) => Math.max(a, st.t0 + st.dur), 0);
+
+    const render = (ms: number) => {
+      ctx.clearRect(0, 0, view.width, view.height);
+      ctx.drawImage(photo, 0, 0);
+      for (const st of steps) {
+        const t = clamp01((ms - st.t0) / st.dur);
+        if (t > 0) st.draw(t);
       }
-    }
-    if (manualWhite && mode === 'manual') {
-      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5 * u;
-      ctx.beginPath(); ctx.arc(manualWhite.x, manualWhite.y, 12 * u, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#111111'; ctx.lineWidth = 1 * u;
-      ctx.beginPath(); ctx.arc(manualWhite.x, manualWhite.y, 14 * u, 0, Math.PI * 2); ctx.stroke();
-    }
+      if (manualWhite && mode === 'manual') {
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5 * u;
+        ctx.beginPath(); ctx.arc(manualWhite.x, manualWhite.y, 12 * u, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#111111'; ctx.lineWidth = 1 * u;
+        ctx.beginPath(); ctx.arc(manualWhite.x, manualWhite.y, 14 * u, 0, Math.PI * 2); ctx.stroke();
+      }
+    };
+
+    // 같은 사진이면 이어서(또는 완성된 채로), 새 사진이면 처음부터
+    if (marksAnim.current?.samples !== samples) marksAnim.current = { samples, start: performance.now() };
+    const start = marksAnim.current.start;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || performance.now() - start >= total) { render(Infinity); return; }
+    let raf = 0;
+    const loop = (now: number) => {
+      const ms = now - start;
+      render(ms);
+      if (ms < total) raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
   }, [phase, samples, showMarks, manualWhite, mode, result]);
 
   const onPhotoClick = (e: React.MouseEvent<HTMLCanvasElement>) => {

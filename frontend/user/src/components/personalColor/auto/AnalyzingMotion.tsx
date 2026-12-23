@@ -98,7 +98,7 @@ export function AnalyzingMotion({ photoUrl, size, points, samples, result, onFin
             <>
               <motion.path
                 d={faceOutlinePath(points, w, h)}
-                fill="none" stroke="rgba(255,255,255,.75)" strokeWidth={1.2} vectorEffect="non-scaling-stroke"
+                fill="none" stroke="rgba(255,255,255,.4)" strokeWidth={1.2} vectorEffect="non-scaling-stroke"
                 initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, ease: 'easeInOut' }}
               />
               {MESH.map((i, k) => {
