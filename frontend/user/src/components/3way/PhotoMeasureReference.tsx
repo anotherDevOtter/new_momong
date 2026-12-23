@@ -16,6 +16,8 @@ import { drawBodyMeasure } from '@/lib/body-measure/drawMeasure';
 import { GIRTH_ROWS, THICKNESS_ROWS, averageGirths, girthWord, girthsFrom, scanSide, thicknessPer100, type Girths } from '@/lib/body-measure/sideMeasure';
 import { BALANCE_ITEMS, BODY_TYPE_INFO, type BalanceKey, type BodyType } from '@/components/new/bodyTypeData';
 import type { PhotoMemory } from './photoMemory';
+import { BodyCamera, askMotionPermission } from './BodyCamera';
+import { BodyShootingGuide } from './BodyShootingGuide';
 
 /**
  * 사진으로 본 '가까운 쪽' — 여자만. 엉덩이·다리는 확실히 높을 때만, 몸 중심은 정면 너비 비율(임시 기준).
@@ -89,6 +91,8 @@ export function PhotoMeasureReference({ male = false, memory }: {
   const setSideStatus = memory.setter('sideStatus');
   const setSides = memory.setter('sides');
   const [error, setError] = useState('');
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const viewRef = useRef<HTMLCanvasElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const sideFileRef = useRef<HTMLInputElement | null>(null);
@@ -103,30 +107,32 @@ export function PhotoMeasureReference({ male = false, memory }: {
     return h;
   };
 
+  const measureFront = async (canvas: HTMLCanvasElement, h: number) => {
+    setPhoto(canvas);
+    setStatus('loading');
+    try {
+      const m = await measureBody(canvas, h);
+      setSides({});
+      setSideStatus('idle');
+      setResult(m);
+      setUsedHeight(h);
+      setStatus(m ? 'done' : 'fail');
+      return m;
+    } catch (e) {
+      console.error(e);
+      setResult(null);
+      setStatus('fail');
+      return null;
+    }
+  };
+
   const onFile = (file: File | undefined) => {
     if (!file) return;
     const h = readHeight();
     if (h === null) return;
     const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = async () => {
-      URL.revokeObjectURL(url);
-      const canvas = toCanvas(img);
-      setPhoto(canvas);
-      setStatus('loading');
-      try {
-        const m = await measureBody(canvas, h);
-        setSides({});
-        setSideStatus('idle');
-        setResult(m);
-        setUsedHeight(h);
-        setStatus(m ? 'done' : 'fail');
-      } catch (e) {
-        console.error(e);
-        setResult(null);
-        setStatus('fail');
-      }
-    };
+    img.onload = () => { URL.revokeObjectURL(url); void measureFront(toCanvas(img), h); };
     img.onerror = () => { URL.revokeObjectURL(url); setStatus('fail'); };
     img.src = url;
   };
@@ -136,27 +142,35 @@ export function PhotoMeasureReference({ male = false, memory }: {
   }, [photo, result]);
 
   // 옆모습 — 정면을 잰 키·사진과 함께 둘레를 계산한다
+  const measureSide = async (canvas: HTMLCanvasElement, front: BodyMeasure, h: number) => {
+    setSideStatus('loading');
+    try {
+      const s = await scanSide(canvas);
+      const g = s && girthsFrom(front, s, h);
+      // 같은 쪽을 다시 고르면 바꾸고, 반대쪽이면 더한다
+      if (s && g) setSides((prev) => ({ ...prev, [s.facing]: { photo: canvas, girths: g } }));
+      setSideStatus(g ? 'done' : 'fail');
+    } catch (e) {
+      console.error(e);
+      setSideStatus('fail');
+    }
+  };
+
   const onSideFile = (file: File | undefined) => {
     if (!file || !result) return;
     const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = async () => {
-      URL.revokeObjectURL(url);
-      const canvas = toCanvas(img);
-      setSideStatus('loading');
-      try {
-        const s = await scanSide(canvas);
-        const g = s && girthsFrom(result, s, usedHeight);
-        // 같은 쪽을 다시 고르면 바꾸고, 반대쪽이면 더한다
-        if (s && g) setSides((prev) => ({ ...prev, [s.facing]: { photo: canvas, girths: g } }));
-        setSideStatus(g ? 'done' : 'fail');
-      } catch (e) {
-        console.error(e);
-        setSideStatus('fail');
-      }
-    };
+    img.onload = () => { URL.revokeObjectURL(url); void measureSide(toCanvas(img), result, usedHeight); };
     img.onerror = () => { URL.revokeObjectURL(url); setSideStatus('fail'); };
     img.src = url;
+  };
+
+  // 카메라로 찍은 정면 · 옆모습을 차례로 분석한다
+  const onCameraDone = async (front: HTMLCanvasElement, sideShots: HTMLCanvasElement[]) => {
+    setCameraOpen(false);
+    const h = Number(heightText);
+    const m = await measureFront(front, h);
+    if (m) for (const shot of sideShots) await measureSide(shot, m, h);
   };
 
   const sideList = (['left', 'right'] as const).flatMap((k) => (sides[k] ? [{ facing: k, ...sides[k] }] : []));
@@ -199,10 +213,17 @@ export function PhotoMeasureReference({ male = false, memory }: {
             </label>
             <button
               type="button"
-              onClick={() => { if (readHeight() !== null) fileRef.current?.click(); }}
+              onClick={() => { if (readHeight() !== null) { askMotionPermission(); setCameraOpen(true); } }}
               className={`${pill} bg-[#111111] text-white`}
             >
-              {result ? '다른 사진 고르기' : '전신 사진 고르기'}
+              카메라로 찍기
+            </button>
+            <button
+              type="button"
+              onClick={() => { if (readHeight() !== null) fileRef.current?.click(); }}
+              className={`${pill} border border-[#111111] text-[#111111]`}
+            >
+              {result ? '다른 사진 고르기' : '사진 고르기'}
             </button>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
           </div>
@@ -210,6 +231,11 @@ export function PhotoMeasureReference({ male = false, memory }: {
           <p className="mt-2 text-[11px] text-[#999999] break-keep">
             정면 · 휴대폰은 배꼽 높이에 세로로 · 몸에 붙는 옷 · 팔은 몸에서 살짝 떼고. 사진은 이 기기 안에서만 분석하고 저장하지 않아요.
           </p>
+          <button type="button" onClick={() => setGuideOpen(true)} className="min-h-[38px] text-[13px] text-[#111111] underline underline-offset-4">
+            촬영 가이드 보기
+          </button>
+          {cameraOpen && <BodyCamera heightCm={Number(heightText)} onClose={() => setCameraOpen(false)} onDone={onCameraDone} />}
+          {guideOpen && <BodyShootingGuide onClose={() => setGuideOpen(false)} />}
 
           {status === 'loading' && <p className="mt-3 text-[13px] text-[#555555]">사진을 분석하고 있어요…</p>}
           {status === 'fail' && <p className="mt-3 text-[13px] text-[#D93025]">사람을 찾지 못했어요. 머리부터 발끝까지 나온 정면 사진으로 다시 해 주세요.</p>}
