@@ -6,12 +6,12 @@
  *  01 얼굴 찾기   — 스캔선 + 얼굴 윤곽·점
  *  02 피부색 읽기 — 볼·이마에 측정 원, 읽은 색 꼬리표
  *  03 조명 보정   — 눈 흰자(흰 기준) 맥박 + 보정값
- *  04 12톤 매칭   — 흰 화면에 얼굴 원 + 12톤 컬러휠이 돌다가 결과 톤에서 멈춤 (시안 A 스캔 + C 컬러휠)
+ *  04 12톤 매칭   — 12톤 색칸이 돌다가 결과 톤에 멈춤
  * 실제 분석은 금방 끝나도 최소 시간(MIN_MS)은 보여 주고, 늦으면 마지막 단계에서 기다린다.
  */
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { Check } from 'lucide-react';
 import { TONES, TONE_BY_KEY } from '@/components/personalColor/tones';
 import type { LandmarkPoint } from '@/components/new/useFaceLandmarks';
@@ -63,18 +63,11 @@ export function AnalyzingMotion({ photoUrl, size, points, samples, result, onFin
   const u = Math.max(w, h) / 100; // 사진 크기와 상관없이 같은 굵기로 보이게
   const at = (i: number) => ({ x: points![i].x * w, y: points![i].y * h });
 
-  // 12톤 매칭 — 컬러휠이 빠르게 돌다 천천히 멈춰 결과 톤이 바늘(위)에 온다
-  const topIdx = result ? Math.max(0, TONES.findIndex((t) => t.key === result.tones[0].key)) : 0;
-  const matchT = Math.max(0, elapsed - STEP_MS * 3);
-  const SPIN_MS = STEP_MS * 0.9;
-  const finalAngle = 360 * 3 - (topIdx * 30 + 15);
-  const angle = ready
-    ? finalAngle * (1 - (1 - Math.min(1, matchT / SPIN_MS)) ** 3)
-    : matchT * 0.9; // 결과가 늦으면 계속 돈다
-  const locked = ready && matchT >= SPIN_MS;
-  const pointing = ((Math.floor(((((360 - (angle % 360)) % 360) + 360) % 360) / 30)) % 12 + 12) % 12;
-  const hot = step < 3 ? -1 : locked ? topIdx : pointing;
-  const faceCrop = points ? faceCircle(points, w, h) : null;
+  // 12톤 매칭 — 마지막 단계 동안 색칸이 돌다가 결과 톤에 멈춘다
+  const topIdx = result ? TONES.findIndex((t) => t.key === result.tones[0].key) : 0;
+  const matchT = shown - STEP_MS * 3;
+  const spinning = step === 3 && !(done || (ready && matchT > STEP_MS * 0.7));
+  const hot = step < 3 ? -1 : spinning ? Math.floor(matchT / 85) % TONES.length : topIdx;
 
   const skinTags = samples && result
     ? samples.markers.filter((m, i, all) => ['cheekL', 'cheekR', 'forehead'].includes(m.key) && all.findIndex((x) => x.key === m.key) === i)
@@ -180,69 +173,29 @@ export function AnalyzingMotion({ photoUrl, size, points, samples, result, onFin
 
         <span className="absolute left-3 top-3 w-5 h-5 border-l-2 border-t-2 border-white pointer-events-none" />
 
-        {/* 진행 — 사진 아래쪽 (01~03) */}
+        {/* 진행 — 사진 아래쪽 */}
         <div className="absolute left-0 right-0 bottom-0 px-6 pt-16 pb-5 text-white pointer-events-none" style={{ background: 'linear-gradient(transparent, rgba(10,10,10,.65))' }}>
+          {/* 04 12톤 색칸 */}
+          <div className="grid grid-cols-12 gap-[3px] mb-4" style={{ opacity: step >= 3 ? 1 : 0.25, transition: 'opacity .4s' }}>
+            {TONES.map((t, i) => (
+              <motion.span key={t.key} className="h-5 block"
+                style={{ background: toneColors(t.key)[0] }}
+                animate={{ scaleY: i === hot ? 1.5 : 1, opacity: hot < 0 || i === hot ? 1 : 0.35 }}
+                transition={{ duration: 0.12 }} />
+            ))}
+          </div>
           <div className="flex items-end justify-between gap-4">
             <p className="text-[44px] leading-none tracking-[-0.04em] tabular-nums" style={{ fontWeight: 200 }}>
               {percent}<span className="text-[16px] ml-1">%</span>
             </p>
-            <p className="text-[13px] tracking-[0.02em] pb-1 text-right">{STEPS[step]}</p>
+            <p className="text-[13px] tracking-[0.02em] pb-1 text-right">
+              {step === 3 && hot >= 0 ? TONE_BY_KEY[TONES[hot].key].subtitle.split(' · ')[0] : STEPS[step]}
+            </p>
           </div>
           <div className="relative h-px bg-white/30 mt-3">
             <div className="absolute left-0 top-0 h-px bg-white" style={{ width: `${percent}%` }} />
           </div>
         </div>
-
-        {/* 04 12톤 매칭 — 컬러휠 (시안 C) */}
-        <AnimatePresence>
-          {step === 3 && (
-            <motion.div key="wheel" className="absolute inset-0 bg-white flex flex-col items-center pointer-events-none"
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45 }}>
-              <p className="mt-[9%] text-[10px] tracking-[0.24em] text-[#999999]">MATCHING 12 TONES</p>
-              <span className="w-8 h-px bg-[#111111] mt-2.5" />
-              <motion.div className="relative w-[74%] aspect-square mt-[6%]"
-                initial={{ scale: 0.86 }} animate={{ scale: 1 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-                {/* 돌아가는 색 고리 — 12톤 × 3칸 */}
-                <div className="absolute inset-0" style={{ transform: `rotate(${angle}deg)` }}>
-                  {TONES.flatMap((t, i) => toneColors(t.key).slice(0, 3).map((c, k) => (
-                    <span key={`${t.key}-${k}`} className="absolute left-1/2 top-1/2 block"
-                      style={{
-                        width: '9%', height: '3.6%', margin: '-1.8% 0 0 -4.5%', background: c,
-                        transform: `rotate(${(i * 3 + k) * 10 + 5}deg) translateY(-1220%) rotate(90deg)`,
-                        opacity: !locked || i === topIdx ? 1 : 0.15, transition: 'opacity .4s',
-                      }} />
-                  )))}
-                </div>
-                {/* 바늘 */}
-                <span className="absolute left-1/2 -top-[3%] w-px h-[11%] bg-[#111111] z-10" />
-                {/* 얼굴 원 */}
-                <div className="absolute inset-[17%] rounded-full overflow-hidden bg-[#F5F5F5]"
-                  style={{ boxShadow: locked ? '0 0 0 6px #fff, 0 0 0 7px #111' : 'none', transition: 'box-shadow .4s' }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photoUrl} alt="" className="absolute max-w-none"
-                    style={faceCrop ?? { inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-                </div>
-              </motion.div>
-              <p className="mt-[6%] text-[30px] tracking-[-0.01em] h-[38px]" style={{ fontWeight: 300, color: locked ? '#111111' : '#AAAAAA' }}>
-                {hot >= 0 ? TONE_BY_KEY[TONES[hot].key].name : ''}
-              </p>
-              <p className="text-[12px] text-[#777777] mt-1 h-4">
-                {locked && result ? `${TONE_BY_KEY[TONES[topIdx].key].subtitle} · ${Math.round(result.tones[0].pct)}%` : hot >= 0 ? TONE_BY_KEY[TONES[hot].key].subtitle.split(' · ')[0] : ''}
-              </p>
-              <div className="absolute left-6 right-6 bottom-5">
-                <div className="flex items-end justify-between">
-                  <p className="text-[32px] leading-none tracking-[-0.04em] tabular-nums text-[#111111]" style={{ fontWeight: 200 }}>
-                    {percent}<span className="text-[13px] ml-1">%</span>
-                  </p>
-                  <p className="text-[12px] text-[#999999] pb-0.5">{locked ? '가장 가까운 톤을 찾았어요' : '12톤과 비교하는 중'}</p>
-                </div>
-                <div className="relative h-px bg-[#E5E5E5] mt-3">
-                  <div className="absolute left-0 top-0 h-px bg-[#111111]" style={{ width: `${percent}%` }} />
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
 
       {/* 단계 줄 */}
@@ -268,18 +221,6 @@ export function AnalyzingMotion({ photoUrl, size, points, samples, result, onFin
       </ul>
     </div>
   );
-}
-
-/** 얼굴 원 안에 얼굴이 가운데 꽉 차게 — 사진을 얼마나 키우고 어디로 옮길지 (원 크기 기준 %) */
-function faceCircle(points: LandmarkPoint[], w: number, h: number): CSSProperties {
-  const xs = FACE_OVAL.map((i) => points[i].x), ys = FACE_OVAL.map((i) => points[i].y);
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2 + (maxY - minY) * 0.02;
-  // 얼굴 세로가 원 지름의 88% 가 되게
-  const facePx = Math.max((maxX - minX) * w, (maxY - minY) * h);
-  const imgW = (w / facePx) * 88; // 원 지름 대비 사진 가로(%)
-  const imgH = imgW * (h / w);
-  return { width: `${imgW}%`, height: `${imgH}%`, left: `${50 - cx * imgW}%`, top: `${50 - cy * imgH}%` };
 }
 
 /** 사진 좌표 → 4:5 object-cover 상자 위 위치(%) */
