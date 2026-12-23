@@ -335,7 +335,7 @@ const SEASON_DRAPES: { season: 'spring' | 'summer' | 'autumn' | 'winter'; name: 
 ];
 
 /**
- * 12톤 — 각 톤이 해당하는 PCCS 톤(명도·채도 묶음) 표시. 천 색은 drapeColors 가 톤 팔레트에서 고른 4색.
+ * 12톤 — 각 톤이 해당하는 PCCS 톤(명도·채도 묶음) 표시. 천 색은 pccsColors 가 PCCS 톤 밝기·선명도로 만든 4색.
  */
 const TONE_DRAPES: { key: ToneKey; pccs: string; hex: string; desc: string }[] = [
   { key: 'spring-light', pccs: 'lt', hex: '#F7AE8E', desc: '라이트 피치' },
@@ -379,44 +379,68 @@ function Draping({ photo, samples, result }: { photo: HTMLCanvasElement | null; 
       {sub('3단계 · 12톤 (PCCS 톤 기준)')}
       <div style={grid(6)}>
         {TONE_DRAPES.map((d) => (
-          <DrapeCard key={d.key} photo={photo} samples={samples} fill={{ kind: 'stripes', colors: drapeColors(TONE_BY_KEY[d.key]) }} title={toneShort(d.key)} note={`PCCS ${d.pccs} 톤`} pick={d.key === top} />
+          <DrapeCard key={d.key} photo={photo} samples={samples} fill={{ kind: 'stripes', colors: pccsColors(d.pccs, d.key) }} title={toneShort(d.key)} note={`PCCS ${d.pccs} 톤`} pick={d.key === top} />
         ))}
       </div>
     </div>
   );
 }
 
-/** #RRGGBB → 밝기 L, 선명도 C, 색상각 h */
-function hexLch(hex: string) {
-  const n = parseInt(hex.slice(1), 16);
-  const lin = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-  const r = lin(n >> 16), g = lin((n >> 8) & 255), b = lin(n & 255);
-  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-  const fx = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), fy = f(0.2126 * r + 0.7152 * g + 0.0722 * b), fz = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
-  const a = 500 * (fx - fy), bb = 200 * (fy - fz);
-  return { L: 116 * fy - 16, C: Math.hypot(a, bb), h: ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360 };
-}
-
 /**
- * 드레이핑 천 4색 — 톤 팔레트 전체에서 그 톤의 밝기·선명도·웜쿨에 가장 가까운 색을 고른다.
- * (팔레트 줄의 가운데 색을 그냥 쓰면 '베이지' 줄 때문에 겨울 톤에 노란색이 들어가는 문제가 있었다)
+ * PCCS 톤 색 만들기 — 같은 색상(빨강·노랑…)이라도 톤마다 밝기·선명도가 정해져 있다.
+ * 비비드(v)·브라이트(b)·스트롱(s)처럼 선명한 톤은 색상마다 자연스러운 밝기가 달라서(노랑은 밝고 보라는 어둡다)
+ * 그 밝기를 따라가고, 흐린 톤(p·ltg·sf·dk·dkg…)은 거의 같은 밝기로 맞춘다.
  */
-function drapeColors(tone: (typeof TONE_BY_KEY)[ToneKey]): string[] {
-  const [cool, soft, deep] = tone.axes;
-  const tL = 85 - 55 * deep, tC = 55 - 40 * soft, tWarm = 1 - 2 * cool;
-  const all = [...new Set(tone.palette.flatMap((r) => r.colors))].map((hex) => {
-    const c = hexLch(hex);
-    const warm = c.C < 8 ? 0 : Math.cos(((c.h - 60) * Math.PI) / 180); // 노랑·주황 쪽 +1, 파랑·보라 쪽 -1
-    return { hex, ...c, s: Math.abs(c.L - tL) + 0.7 * Math.abs(c.C - tC) + 30 * Math.abs(warm - tWarm) };
-  }).sort((p, q) => p.s - q.s);
-  const hueGap = (p: number, q: number) => Math.min(Math.abs(p - q), 360 - Math.abs(p - q));
-  const out: typeof all = [];
-  for (const c of all) {
-    if (out.length === 4) break;
-    if (Math.abs(c.L - tL) <= 18 && out.every((o) => hueGap(o.h, c.h) >= 25)) out.push(c);
+const PEAK_L: [number, number][] = [[0, 48], [30, 50], [55, 66], [95, 90], [120, 82], [150, 62], [200, 68], [260, 45], [300, 36], [340, 50], [360, 48]];
+function peakL(h: number) {
+  for (let i = 1; i < PEAK_L.length; i++) {
+    const [a, la] = PEAK_L[i - 1], [b, lb] = PEAK_L[i];
+    if (h <= b) return la + ((lb - la) * (h - a)) / (b - a);
   }
-  for (const c of all) { if (out.length >= 4) break; if (!out.includes(c)) out.push(c); }
-  return out.sort((p, q) => p.h - q.h).map((c) => c.hex);
+  return 48;
+}
+/** PCCS 톤별 밝기(L) 규칙과 선명도(C) */
+const PCCS_TONE: Record<string, { L: (p: number) => number; C: number }> = {
+  v: { L: (p) => p, C: 85 },
+  b: { L: (p) => p + (92 - p) * 0.4, C: 62 },
+  s: { L: (p) => p - 8, C: 62 },
+  dp: { L: (p) => p * 0.6, C: 52 },
+  lt: { L: (p) => 80 + (p - 60) * 0.15, C: 36 },
+  sf: { L: (p) => 68 + (p - 60) * 0.1, C: 24 },
+  d: { L: (p) => 52 + (p - 60) * 0.1, C: 24 },
+  dk: { L: (p) => 30 + (p - 60) * 0.08, C: 26 },
+  p: { L: (p) => 89 + (p - 60) * 0.05, C: 14 },
+  ltg: { L: (p) => 72 + (p - 60) * 0.05, C: 9 },
+  g: { L: () => 50, C: 9 },
+  dkg: { L: () => 24, C: 9 },
+};
+/** 계절별 4가지 색상 (Lab 색상각) — 봄·가을은 따뜻한 쪽, 여름·겨울은 차가운 쪽 */
+const SEASON_HUES: Record<string, number[]> = {
+  spring: [40, 90, 125, 195], // 코랄 · 옐로 · 연두 · 아쿠아
+  summer: [355, 305, 250, 185], // 로즈 · 라벤더 · 스카이블루 · 민트
+  autumn: [55, 85, 110, 200], // 오렌지 · 머스터드 · 올리브 · 틸
+  winter: [345, 280, 160, 25], // 마젠타 · 로열블루 · 에메랄드 · 레드
+};
+function lchHex(L: number, C: number, h: number) {
+  const toRgb = (c: number) => {
+    const a = c * Math.cos((h * Math.PI) / 180), b = c * Math.sin((h * Math.PI) / 180);
+    const fy = (L + 16) / 116, fx = fy + a / 500, fz = fy - b / 200;
+    const inv = (t: number) => (t ** 3 > 0.008856 ? t ** 3 : (t - 16 / 116) / 7.787);
+    const X = inv(fx) * 0.95047, Y = inv(fy), Z = inv(fz) * 1.08883;
+    const lin = [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.204 * Y + 1.057 * Z];
+    return lin.map((v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055));
+  };
+  // 화면에 못 내는 색이면 선명도만 조금씩 낮춘다
+  let lo = 0, hi = C, best = toRgb(0);
+  for (let k = 0; k < 20; k++) {
+    const m = (lo + hi) / 2, c = toRgb(m);
+    if (c.every((v) => v >= -0.001 && v <= 1.001)) { lo = m; best = c; } else hi = m;
+  }
+  return '#' + best.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function pccsColors(pccs: string, key: ToneKey): string[] {
+  const t = PCCS_TONE[pccs];
+  return SEASON_HUES[key.split('-')[0]].map((h) => lchHex(Math.min(95, t.L(peakL(h))), t.C, h));
 }
 
 function DrapeCard({ photo, samples, fill, title, note, pick }: { photo: HTMLCanvasElement | null; samples: Samples; fill: DrapeFill; title: string; note?: string; pick?: boolean }) {
