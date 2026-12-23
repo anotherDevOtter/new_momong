@@ -154,9 +154,27 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, 
     ctx.drawImage(photo, 0, 0);
     const u = Math.max(1, photo.width / 500);
     if (showMarks) {
+      // 이름표 — 반투명 흰 박스 + 검정 글씨 (읽은 색 칩은 있을 때만)
+      ctx.font = `600 ${10.5 * u}px -apple-system, 'Noto Sans KR', sans-serif`;
+      ctx.textBaseline = 'middle';
+      const tag = (text: string, x: number, y: number, align: 'left' | 'right', swatch?: string) => {
+        const pad = 5 * u, sw = swatch ? 12 * u : 0;
+        const w = ctx.measureText(text).width + pad * 2 + sw, h = 17 * u;
+        const x0 = align === 'left' ? x : x - w;
+        ctx.fillStyle = 'rgba(255,255,255,0.82)'; ctx.fillRect(x0, y - h / 2, w, h);
+        if (swatch) {
+          ctx.fillStyle = swatch; ctx.fillRect(x0 + pad, y - 4 * u, 8 * u, 8 * u);
+          ctx.strokeStyle = 'rgba(17,17,17,0.25)'; ctx.lineWidth = 0.8 * u; ctx.strokeRect(x0 + pad, y - 4 * u, 8 * u, 8 * u);
+        }
+        ctx.fillStyle = '#111111'; ctx.fillText(text, x0 + pad + sw, y + 0.5 * u);
+      };
+
+      // 1) 큰 부위(이마·볼·입술·머리카락)는 그대로 동그라미·점선 네모
       ctx.lineWidth = 1.4 * u;
       ctx.strokeStyle = '#FFFFFF';
+      const POINTED: RegionKey[] = ['brow', 'iris', 'sclera'];
       for (const m of samples.markers) {
+        if (POINTED.includes(m.key)) continue;
         ctx.setLineDash(m.key === 'hair' ? [5 * u, 4 * u] : []);
         ctx.beginPath();
         if (m.r !== undefined) ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
@@ -164,18 +182,34 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, 
         ctx.stroke();
       }
       ctx.setLineDash([]);
-      ctx.font = `500 ${10.5 * u}px -apple-system, 'Noto Sans KR', sans-serif`;
-      ctx.textBaseline = 'middle';
       const named = new Set<RegionKey>();
       for (const m of samples.markers) {
         if (!['cheekL', 'cheekR', 'forehead', 'hair'].includes(m.key) || named.has(m.key)) continue;
         named.add(m.key);
-        const label = REGION_LABEL[m.key];
         const tx = m.r !== undefined ? m.x + m.r + 4 * u : m.x;
-        const ty = m.r !== undefined ? m.y : m.y - 9 * u;
-        const tw = ctx.measureText(label).width + 10 * u;
-        ctx.fillStyle = '#111111'; ctx.fillRect(tx, ty - 8 * u, tw, 16 * u);
-        ctx.fillStyle = '#FFFFFF'; ctx.fillText(label, tx + 5 * u, ty);
+        const ty = m.r !== undefined ? m.y : m.y - 11 * u;
+        tag(REGION_LABEL[m.key], tx, ty, 'left');
+      }
+
+      // 2) 눈썹·눈동자·흰자 — 작은 동그라미 여러 개 대신 점 하나 + 지시선 + 이름표 (물고기 비늘처럼 보여서)
+      const faceMidX = photo.width / 2;
+      const centerOf = (key: RegionKey, side: 'L' | 'R') => {
+        const ms = samples.markers.filter((m) => m.key === key && (side === 'L' ? m.x < faceMidX : m.x >= faceMidX));
+        if (!ms.length) return null;
+        return { x: ms.reduce((a, m) => a + m.x, 0) / ms.length, y: ms.reduce((a, m) => a + m.y, 0) / ms.length };
+      };
+      const leaders: { key: RegionKey; side: 'L' | 'R' }[] = [
+        { key: 'brow', side: 'L' }, { key: 'iris', side: 'L' }, { key: 'sclera', side: 'R' },
+      ];
+      for (const { key, side } of leaders) {
+        const c = centerOf(key, side) ?? centerOf(key, side === 'L' ? 'R' : 'L');
+        if (!c) continue;
+        const edge = side === 'L' ? 12 * u : photo.width - 12 * u;
+        const lineEnd = side === 'L' ? edge + 70 * u : edge - 70 * u;
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1 * u;
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(lineEnd, c.y); ctx.stroke();
+        ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(c.x, c.y, 3 * u, 0, Math.PI * 2); ctx.fill();
+        tag(REGION_LABEL[key], edge, c.y, side === 'L' ? 'left' : 'right', result?.regions[key]?.hex);
       }
     }
     if (manualWhite && mode === 'manual') {
@@ -184,7 +218,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, 
       ctx.strokeStyle = '#111111'; ctx.lineWidth = 1 * u;
       ctx.beginPath(); ctx.arc(manualWhite.x, manualWhite.y, 14 * u, 0, Math.PI * 2); ctx.stroke();
     }
-  }, [phase, samples, showMarks, manualWhite, mode]);
+  }, [phase, samples, showMarks, manualWhite, mode, result]);
 
   const onPhotoClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (mode !== 'manual' || !imgRef.current || !viewRef.current) return;
