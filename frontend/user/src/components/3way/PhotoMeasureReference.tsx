@@ -81,10 +81,13 @@ const ODD_CM = 12;
 const isOddLength = (m: BodyMeasure, avg: (k: 'hipHeight' | 'crotchHeight') => number) =>
   (['hipHeight', 'crotchHeight'] as const).some((k) => Math.abs(m.cm[k] - avg(k)) >= ODD_CM);
 
-export function PhotoMeasureReference({ male = false, bodyType = null, memory }: {
+export function PhotoMeasureReference({ male = false, bodyType = null, silhouette = null, onSilhouette, memory }: {
   male?: boolean;
   /** 밸런스 체크로 정해진 골격 타입 — 체형코드 끝 글자 */
   bodyType?: BodyType | null;
+  /** 실루엣 타입 탭에서 고른 값과 고르기 */
+  silhouette?: string | null;
+  onSilhouette: (id: string) => void;
   /** 사진과 결과 — 단계를 옮겨도 남도록 상담 화면이 들고 있다 */
   memory: PhotoMemory;
 }) {
@@ -363,7 +366,7 @@ export function PhotoMeasureReference({ male = false, bodyType = null, memory }:
 
               <BodyCodeReport
                 sex={sex} height={usedHeight} front={result} photo={photo} head={head} girths={girths?.cm ?? null} odd={odd}
-                bodyType={bodyType} tape={tape} onTape={(key, text) => setTape((prev) => ({ ...prev, [key]: text }))}
+                bodyType={bodyType} silhouette={silhouette} onSilhouette={onSilhouette} tape={tape} onTape={(key, text) => setTape((prev) => ({ ...prev, [key]: text }))}
               />
 
               <div ref={sideRef} className="mt-10 scroll-mt-20">
@@ -416,7 +419,7 @@ export function PhotoMeasureReference({ male = false, bodyType = null, memory }:
                     <li>{male ? '어깨너비는 실제보다 3~4cm 작게 나오고, 허리 위치는 ±10cm까지 달라질 수 있어요.' : '팔이 몸에 붙으면 허리 위치는 ±10cm까지 달라질 수 있어요.'}</li>
                     <li>둘레 오차는 가슴 ±3cm, 허리·엉덩이 ±4~5cm예요.</li>
                     <li>헐렁한 옷은 둘레가 10cm 넘게, 입체감도 10 넘게 크게 나와요.</li>
-                    <li>2D 타입은 사진만으로 자주 달라져요. 실측 자료로 따져 보니 첫 번째 타입이 맞은 경우가 절반쯤이고, 두 번째 후보까지 넣으면 넷 중 셋이었어요(여자 기준).</li>
+                    <li>실루엣은 사진만으로 틀릴 수 있어요. 실측 자료로 따져 보니 줄자로 쟀을 때와 같게 나온 경우가 {male ? '열 번 중 여덟 번쯤' : '열 번 중 여섯 번쯤'}이었어요.</li>
                     <li>표준은 한국인 {male ? '남자' : '여자'} 약 500명의 평균이에요. 타입을 나누는 경계는 저희가 정한 참고 기준이에요.</li>
                     <li>입체감은 골격진단 연구에서 보는 항목이지만, 타입을 나누는 공인된 숫자는 없어요.</li>
                   </ul>

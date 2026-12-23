@@ -1,20 +1,25 @@
 'use client';
 
 /**
- * 신체치수 5가지(키·얼굴·가슴·허리·엉덩이) → 표준체형과 비교 → 2D 실루엣 타입 → 체형코드. (2026-12-23)
+ * 신체치수 5가지(키·얼굴·가슴·허리·엉덩이) → 표준체형과 비교 → 앱 실루엣 타입 → 체형코드. (2026-12-23)
  * 사진으로 잰 값이 먼저 들어가고, 줄자로 잰 값이 있으면 고쳐 적는다. 적은 값이 우선이다.
- * 체형코드(교재): 두신지수 · 2D 체형 · 3D 체형 순서. 74XW = 7.4등신 · X형 실루엣 · 웨이브.
+ * 체형코드(교재): 두신지수 · 2D 체형 · 3D 체형 순서. 2D 자리는 앱 실루엣 글자를 쓴다. 74AW = 7.4등신 · A형 실루엣 · 웨이브.
  */
 
 import { useEffect, useRef } from 'react';
 import type { BodyMeasure, Sex } from '@/lib/body-measure/poseMeasure';
 import { averageGirth, type GirthKey } from '@/lib/body-measure/sideMeasure';
-import { AVERAGE_HEAD, AVERAGE_HEADS, SHAPE_INFO, shape2d } from '@/lib/body-measure/shape2d';
+import { AVERAGE_HEAD, AVERAGE_HEADS, shoulderFromPhoto, silhouetteFrom } from '@/lib/body-measure/shape2d';
 import type { HeadLength } from '@/lib/body-measure/headLength';
+import { btnPrimarySm, btnSecondarySm } from '@/components/ui/buttonTone';
 import { BODY_TYPE_INFO, type BodyType } from '@/components/new/bodyTypeData';
+import { silhouetteOf } from '@/components/new/bodyTypeGuide';
+import { maleSilhouetteOf } from '@/components/new/bodyTypeGuideMale';
+import { SilhouetteShape } from '@/components/new/bodyTypeVisuals';
 import type { TapeKey, TapeText } from './photoMemory';
 
 const LETTER: Record<BodyType, string> = { straight: 'S', wave: 'W', natural: 'N' };
+const TYPES: BodyType[] = ['straight', 'wave', 'natural'];
 const GIRTHS: { key: GirthKey; label: string }[] = [
   { key: 'chestGirth', label: '가슴둘레' },
   { key: 'waistGirth', label: '허리둘레' },
@@ -28,7 +33,7 @@ const parse = (key: TapeKey, text: string | undefined) => {
 };
 const signed = (d: number) => (Math.abs(d) < 0.05 ? '같음' : `${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}`);
 
-export function BodyCodeReport({ sex, height, front, photo, head, girths, odd, bodyType, tape, onTape }: {
+export function BodyCodeReport({ sex, height, front, photo, head, girths, odd, bodyType, silhouette, onSilhouette, tape, onTape }: {
   sex: Sex;
   height: number;
   front: BodyMeasure;
@@ -40,9 +45,14 @@ export function BodyCodeReport({ sex, height, front, photo, head, girths, odd, b
   odd: boolean;
   /** 고객의 골격 타입(3D). 아직 정하지 않았으면 null */
   bodyType: BodyType | null;
+  /** 실루엣 타입 탭에서 고른 실루엣 */
+  silhouette: string | null;
+  onSilhouette: (id: string) => void;
   tape: TapeText;
   onTape: (key: TapeKey, text: string) => void;
 }) {
+  const male = sex === 'M';
+  const guide = male ? maleSilhouetteOf : silhouetteOf;
   const typed = (key: TapeKey) => parse(key, tape[key]);
   const headCm = typed('head') ?? head?.cm ?? null;
   const heads = headCm ? height / headCm : null;
@@ -51,16 +61,19 @@ export function BodyCodeReport({ sex, height, front, photo, head, girths, odd, b
   const values = { chestGirth: value('chestGirth'), waistGirth: value('waistGirth'), hipGirth: value('hipGirth') };
   const allTyped = GIRTHS.every((g) => typed(g.key) !== null);
   const { chestGirth, waistGirth, hipGirth } = values;
-  const full = chestGirth !== null && waistGirth !== null && hipGirth !== null ? { chestGirth, waistGirth, hipGirth } : null;
-  const found = full && (!odd || allTyped) ? shape2d(full, sex, !allTyped) : null;
+  const full = chestGirth !== null && waistGirth !== null && hipGirth !== null ? { chestGirth, waistGirth, hipGirth, shoulder: shoulderFromPhoto(front.cm.shoulderWidth, sex) } : null;
+  const typeOk = !odd || allTyped;
+  const found = full && typeOk && bodyType ? silhouetteFrom(full, sex, bodyType, !allTyped) : null;
+  // 상담자가 직접 고른 실루엣이 있으면 코드에는 그것을 쓴다
+  const shown = bodyType && silhouette ? guide(bodyType, silhouette) : found && bodyType ? guide(bodyType, found.id) : null;
   const average = {
     chestGirth: averageGirth(sex, 'chestGirth'), waistGirth: averageGirth(sex, 'waistGirth'), hipGirth: averageGirth(sex, 'hipGirth'),
   };
 
   const code: { text: string | null; label: string; sub: string }[] = [
     { text: headsOk ? String(Math.round(heads * 10)) : null, label: '두신지수', sub: headsOk ? `${heads.toFixed(1)}등신` : heads ? '사진 확인 필요' : '얼굴 길이 필요' },
-    { text: found ? SHAPE_INFO[found.shape].code : null, label: '2D 체형', sub: found ? SHAPE_INFO[found.shape].ko : full ? '사진 확인 필요' : '둘레 필요' },
-    { text: bodyType ? LETTER[bodyType] : null, label: '3D 체형', sub: bodyType ? BODY_TYPE_INFO[bodyType].ko : '밸런스 체크 후' },
+    { text: shown?.id ?? null, label: '2D 실루엣', sub: shown ? shown.shape.replace(' 실루엣', '') : !full ? '둘레 필요' : typeOk ? '밸런스 체크 후' : '사진 확인 필요' },
+    { text: bodyType ? LETTER[bodyType] : null, label: '3D 골격', sub: bodyType ? BODY_TYPE_INFO[bodyType].ko : '밸런스 체크 후' },
   ];
 
   return (
@@ -70,7 +83,7 @@ export function BodyCodeReport({ sex, height, front, photo, head, girths, odd, b
         {code.map((c) => (
           <div key={c.label} className="flex flex-col border-r border-[#E5E5E5] px-1 py-4 text-center last:border-r-0">
             <dt className="text-[13px] text-[#777777]">{c.label}</dt>
-            <dd className={`mt-2 flex h-11 items-center justify-center tracking-[-0.03em] ${c.text ? 'text-[#111111]' : 'text-[#CCCCCC]'} ${c.text && c.text.length > 1 && !/\d/.test(c.text) ? 'text-[26px]' : 'text-[42px]'}`} style={{ fontWeight: 300 }}>
+            <dd className={`mt-2 flex h-11 items-center justify-center tracking-[-0.03em] ${c.text ? 'text-[#111111]' : 'text-[#CCCCCC]'} text-[42px]`} style={{ fontWeight: 300 }}>
               {c.text ?? '–'}
             </dd>
             <dd className="mt-1.5 text-[13px] text-[#111111]">{c.sub}</dd>
@@ -78,26 +91,50 @@ export function BodyCodeReport({ sex, height, front, photo, head, girths, odd, b
         ))}
       </dl>
 
-      {found && full && (
-        <div className="mt-6 flex items-center gap-6">
-          <Silhouette mine={full} average={average} />
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] text-[#777777]">2D 실루엣</p>
-            <p className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[#111111]">{SHAPE_INFO[found.shape].ko}</p>
-            <p className="mt-1.5 text-[13px] leading-[1.7] text-[#555555]">{SHAPE_INFO[found.shape].desc}</p>
-            {found.maybe && (
-              <p className="mt-2 text-[13px] leading-[1.7] text-[#555555]">사진 오차 때문에 <b className="font-semibold text-[#111111]">{SHAPE_INFO[found.maybe].ko}</b>일 수도 있어요.</p>
-            )}
-            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#777777]">
-              <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-[#111111]" />고객</span>
-              <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-[#AAAAAA]" />표준체형</span>
-            </p>
+      {full && typeOk && (
+        <div className="mt-8">
+          <div className="flex items-baseline justify-between gap-3">
+            <h4 className="text-[15px] font-semibold text-[#111111]">{bodyType ? '사진으로 본 실루엣' : '골격 타입별 실루엣'}</h4>
+            {bodyType && <p className="text-[13px] text-[#777777]">{BODY_TYPE_INFO[bodyType].ko}</p>}
           </div>
+          {bodyType && found ? (
+            <div className="mt-3 flex items-center gap-5 border-t-2 border-[#111111] pt-4">
+              <div className="w-[128px] shrink-0"><SilhouetteShape id={found.id} size={256} male={male} /></div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[24px] font-semibold tracking-[-0.02em] text-[#111111]">{guide(bodyType, found.id)?.label}</p>
+                <p className="mt-0.5 text-[14px] text-[#111111]">{guide(bodyType, found.id)?.shape}</p>
+                <p className="mt-2 text-[13px] leading-[1.7] text-[#555555]">{guide(bodyType, found.id)?.desc}</p>
+                {found.maybe && (
+                  <p className="mt-2 text-[13px] leading-[1.7] text-[#555555]">사진 오차 때문에 <b className="font-semibold text-[#111111]">{guide(bodyType, found.maybe)?.label}</b>일 수도 있어요.</p>
+                )}
+                <button type="button" disabled={silhouette === found.id} onClick={() => onSilhouette(found.id)} className={`${silhouette === found.id ? btnSecondarySm : btnPrimarySm} mt-4 !px-4 disabled:opacity-60`}>
+                  {silhouette === found.id ? `${found.id}형 선택됨` : `${found.id}형으로 선택`}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <ul className="mt-3 grid grid-cols-3 gap-1.5 border-t-2 border-[#111111] pt-4">
+                {TYPES.map((t) => {
+                  const f = silhouetteFrom(full, sex, t, !allTyped);
+                  return (
+                    <li key={t} className="text-center">
+                      <p className="text-[13px] text-[#777777]">{BODY_TYPE_INFO[t].ko}</p>
+                      <div className="mx-auto mt-2 flex justify-center"><SilhouetteShape id={f.id} size={200} male={male} /></div>
+                      <p className="mt-2 text-[17px] font-semibold text-[#111111]">{guide(t, f.id)?.label}</p>
+                      <p className="mt-0.5 text-[12px] text-[#777777]">{guide(t, f.id)?.shape}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-3 text-[13px] leading-[1.7] text-[#555555]">밸런스 체크에서 골격 타입이 정해지면 하나로 좁혀져요.</p>
+            </>
+          )}
         </div>
       )}
 
       <div className="mt-8 flex items-baseline justify-between gap-3">
-        <h4 className="text-[15px] font-semibold text-[#111111]">신체치수</h4>
+        <h4 className="text-[15px] font-semibold text-[#111111]">신체치수 · 표준체형 비교</h4>
         <p className="text-[12px] text-[#777777]">단위 cm</p>
       </div>
       <table className="mt-3 w-full border-t-2 border-[#111111] text-left">
@@ -117,8 +154,17 @@ export function BodyCodeReport({ sex, height, front, photo, head, girths, odd, b
           ))}
         </tbody>
       </table>
+      {full && (
+        <div className="mt-4 flex items-center gap-5">
+          <Silhouette mine={full} average={average} />
+          <p className="flex flex-col gap-2 text-[13px] text-[#777777]">
+            <span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-[#111111]" />고객</span>
+            <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-[#AAAAAA]" />표준체형 (한국인 평균)</span>
+          </p>
+        </div>
+      )}
       <p className="mt-3 text-[13px] leading-[1.7] text-[#555555]">
-        {full ? '줄자로 잰 값이 있으면 숫자를 눌러 고쳐 주세요. 타입이 더 정확해져요.' : '아래에서 옆모습 사진을 더하거나, 줄자로 잰 둘레를 적으면 2D 타입이 나와요.'}
+        {full ? '줄자로 잰 값이 있으면 숫자를 눌러 고쳐 주세요. 타입이 더 정확해져요.' : '아래에서 옆모습 사진을 더하거나, 줄자로 잰 둘레를 적으면 실루엣 타입이 나와요.'}
       </p>
 
       <div className="mt-5 flex items-center gap-4 bg-[#FAFAFA] p-4">
@@ -129,7 +175,7 @@ export function BodyCodeReport({ sex, height, front, photo, head, girths, odd, b
               <p className="font-semibold text-[#111111]">선이 머리끝과 턱 끝에 맞나요?</p>
               <p>다르면 얼굴 길이를 고쳐 주세요. 머리카락이 부풀면 길게 나와요.</p>
             </>
-          ) : (
+          ) : typed('head') === null && (
             <>
               <p className="font-semibold text-[#111111]">얼굴 길이를 찾지 못했어요</p>
               <p>마스크를 벗고 얼굴이 보이게 찍거나, 머리끝에서 턱 끝까지 재서 적어 주세요.</p>
