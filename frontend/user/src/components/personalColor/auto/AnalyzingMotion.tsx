@@ -96,8 +96,8 @@ export function AnalyzingMotion({ photoUrl, size, points, samples, result, onFin
           {/* 01 얼굴 윤곽·점 */}
           {points && (
             <>
-              <motion.polyline
-                points={FACE_OVAL.map((i) => { const p = at(i); return `${p.x},${p.y}`; }).join(' ')}
+              <motion.path
+                d={faceOutlinePath(points, w, h)}
                 fill="none" stroke="rgba(255,255,255,.75)" strokeWidth={1.2} vectorEffect="non-scaling-stroke"
                 initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, ease: 'easeInOut' }}
               />
@@ -221,6 +221,32 @@ export function AnalyzingMotion({ photoUrl, size, points, samples, result, onFin
       </ul>
     </div>
   );
+}
+
+/**
+ * 얼굴선 — MediaPipe 윤곽은 이마 위쪽이 낮고 각지게 잘려서(머리선까지 안 감), 눈썹 위 점들을
+ * 높이에 비례해 조금 끌어올리고 부드러운 곡선으로 잇는다.
+ */
+function faceOutlinePath(points: LandmarkPoint[], w: number, h: number) {
+  const pts = FACE_OVAL.slice(0, -1).map((i) => ({ x: points[i].x * w, y: points[i].y * h }));
+  const browY = ((points[105].y + points[334].y) / 2) * h;
+  const topY = points[10].y * h, chinY = points[152].y * h;
+  const lift = (chinY - topY) * 0.07;
+  const lifted = pts.map((p) => {
+    if (p.y >= browY) return p;
+    const k = (browY - p.y) / Math.max(1, browY - topY); // 0(눈썹) ~ 1(이마 꼭대기)
+    return { x: p.x, y: p.y - lift * Math.sqrt(k) };
+  });
+  // 닫힌 Catmull-Rom → 베지어
+  const n = lifted.length, P = (i: number) => lifted[(i + n) % n];
+  let d = `M${P(0).x.toFixed(1)},${P(0).y.toFixed(1)}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
+    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
+    d += `C${c1.x.toFixed(1)},${c1.y.toFixed(1)} ${c2.x.toFixed(1)},${c2.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+  }
+  return d + 'Z';
 }
 
 /** 사진 좌표 → 4:5 object-cover 상자 위 위치(%) */
