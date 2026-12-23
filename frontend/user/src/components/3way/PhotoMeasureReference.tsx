@@ -16,6 +16,7 @@ import { Lock } from 'lucide-react';
 import { btnPrimary, btnPrimarySm, btnSecondary, btnSecondarySm } from '@/components/ui/buttonTone';
 import { MEASURE_ROWS, averageFor, measureBody, measureValue, toCanvas, type BodyMeasure, type CompareKey } from '@/lib/body-measure/poseMeasure';
 import { GIRTH_ROWS, THICKNESS_ROWS, averageGirths, girthWord, girthsFrom, scanSide, thicknessPer100 } from '@/lib/body-measure/sideMeasure';
+import { ageBandLabel, ageBandOf } from '@/lib/body-measure/ageAverage';
 import { measureHead } from '@/lib/body-measure/headLength';
 import { BALANCE_ITEMS, BODY_TYPE_INFO, type BalanceKey, type BodyType } from '@/components/new/bodyTypeData';
 import type { PhotoMemory } from './photoMemory';
@@ -81,8 +82,10 @@ const ODD_CM = 12;
 const isOddLength = (m: BodyMeasure, avg: (k: 'hipHeight' | 'crotchHeight') => number) =>
   (['hipHeight', 'crotchHeight'] as const).some((k) => Math.abs(m.cm[k] - avg(k)) >= ODD_CM);
 
-export function PhotoMeasureReference({ male = false, bodyType = null, silhouette = null, onSilhouette, memory }: {
+export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null, silhouette = null, onSilhouette, memory }: {
   male?: boolean;
+  /** 고객 연령대(고객 정보). 없으면 전체 평균과 비교 */
+  ageGroup?: string;
   /** 밸런스 체크로 정해진 골격 타입 — 체형코드 끝 글자 */
   bodyType?: BodyType | null;
   /** 실루엣 타입 탭에서 고른 값과 고르기 */
@@ -92,6 +95,7 @@ export function PhotoMeasureReference({ male = false, bodyType = null, silhouett
   memory: PhotoMemory;
 }) {
   const sex = male ? 'M' : 'F';
+  const band = ageBandOf(ageGroup);
   const { open, heightText, status, photo, result, usedHeight, head, tape, sideStatus, sides } = memory.values;
   const setOpen = memory.setter('open');
   const setHeightText = memory.setter('heightText');
@@ -365,7 +369,7 @@ export function PhotoMeasureReference({ male = false, bodyType = null, silhouett
               )}
 
               <BodyCodeReport
-                sex={sex} height={usedHeight} front={result} photo={photo} head={head} girths={girths?.cm ?? null} odd={odd}
+                sex={sex} band={band} height={usedHeight} front={result} photo={photo} head={head} girths={girths?.cm ?? null} odd={odd}
                 bodyType={bodyType} silhouette={silhouette} onSilhouette={onSilhouette} tape={tape} onTape={(key, text) => setTape((prev) => ({ ...prev, [key]: text }))}
               />
 
@@ -392,7 +396,7 @@ export function PhotoMeasureReference({ male = false, bodyType = null, silhouett
                     <div className="min-w-0 flex-1">
                       <ul className="-mt-3.5">
                         {GIRTH_ROWS.map((row) => (
-                          <MeasureRow key={row.key} label={row.label} word={odd ? '' : girthWord(row, girths.cm[row.key], sex)} value={girths.cm[row.key]} />
+                          <MeasureRow key={row.key} label={row.label} word={odd ? '' : girthWord(row, girths.cm[row.key], sex, band)} value={girths.cm[row.key]} />
                         ))}
                       </ul>
                       <p className="mt-6 text-[14px] font-semibold text-[#111111]">몸통 입체감</p>
@@ -420,7 +424,7 @@ export function PhotoMeasureReference({ male = false, bodyType = null, silhouett
                     <li>둘레 오차는 가슴 ±3cm, 허리·엉덩이 ±4~5cm예요.</li>
                     <li>헐렁한 옷은 둘레가 10cm 넘게, 입체감도 10 넘게 크게 나와요.</li>
                     <li>실루엣은 사진만으로 틀릴 수 있어요. 실측 자료로 따져 보니 줄자로 쟀을 때와 같게 나온 경우가 {male ? '열 번 중 여덟 번쯤' : '열 번 중 여섯 번쯤'}이었어요.</li>
-                    <li>표준은 한국인 {male ? '남자' : '여자'} 약 500명의 평균이에요. 타입을 나누는 경계는 저희가 정한 참고 기준이에요.</li>
+                    <li>표준은 사이즈코리아 8차 조사의 한국인 {ageBandLabel[band]} {male ? '남자' : '여자'} 평균이에요. 타입을 나누는 경계는 저희가 정한 참고 기준이에요.</li>
                     <li>입체감은 골격진단 연구에서 보는 항목이지만, 타입을 나누는 공인된 숫자는 없어요.</li>
                   </ul>
                 </details>

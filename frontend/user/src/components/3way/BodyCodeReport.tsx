@@ -8,8 +8,9 @@
 
 import { useEffect, useRef } from 'react';
 import type { BodyMeasure, Sex } from '@/lib/body-measure/poseMeasure';
-import { averageGirth, type GirthKey } from '@/lib/body-measure/sideMeasure';
-import { AVERAGE_HEAD, AVERAGE_HEADS, shoulderFromPhoto, silhouetteFrom } from '@/lib/body-measure/shape2d';
+import { ageBandLabel, averageBody, type AgeBand } from '@/lib/body-measure/ageAverage';
+import type { GirthKey } from '@/lib/body-measure/sideMeasure';
+import { shoulderFromPhoto, silhouetteFrom } from '@/lib/body-measure/shape2d';
 import type { HeadLength } from '@/lib/body-measure/headLength';
 import { btnPrimarySm, btnSecondarySm } from '@/components/ui/buttonTone';
 import { BODY_TYPE_INFO, type BodyType } from '@/components/new/bodyTypeData';
@@ -33,8 +34,10 @@ const parse = (key: TapeKey, text: string | undefined) => {
 };
 const signed = (d: number) => (Math.abs(d) < 0.05 ? '같음' : `${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}`);
 
-export function BodyCodeReport({ sex, height, front, photo, head, girths, odd, bodyType, silhouette, onSilhouette, tape, onTape }: {
+export function BodyCodeReport({ sex, band, height, front, photo, head, girths, odd, bodyType, silhouette, onSilhouette, tape, onTape }: {
   sex: Sex;
+  /** 고객 나이대. 모르면 all */
+  band: AgeBand;
   height: number;
   front: BodyMeasure;
   photo: HTMLCanvasElement;
@@ -63,12 +66,11 @@ export function BodyCodeReport({ sex, height, front, photo, head, girths, odd, b
   const { chestGirth, waistGirth, hipGirth } = values;
   const full = chestGirth !== null && waistGirth !== null && hipGirth !== null ? { chestGirth, waistGirth, hipGirth, shoulder: shoulderFromPhoto(front.cm.shoulderWidth, sex) } : null;
   const typeOk = !odd || allTyped;
-  const found = full && typeOk && bodyType ? silhouetteFrom(full, sex, bodyType, !allTyped) : null;
+  const found = full && typeOk && bodyType ? silhouetteFrom(full, sex, band, bodyType, !allTyped) : null;
   // 상담자가 직접 고른 실루엣이 있으면 코드에는 그것을 쓴다
   const shown = bodyType && silhouette ? guide(bodyType, silhouette) : found && bodyType ? guide(bodyType, found.id) : null;
-  const average = {
-    chestGirth: averageGirth(sex, 'chestGirth'), waistGirth: averageGirth(sex, 'waistGirth'), hipGirth: averageGirth(sex, 'hipGirth'),
-  };
+  const average = averageBody(sex, band);
+  const who = `${ageBandLabel[band]} ${male ? '남자' : '여자'}`;
 
   const code: { text: string | null; label: string; sub: string }[] = [
     { text: headsOk ? String(Math.round(heads * 10)) : null, label: '두신지수', sub: headsOk ? `${heads.toFixed(1)}등신` : heads ? '사진 확인 필요' : '얼굴 길이 필요' },
@@ -116,7 +118,7 @@ export function BodyCodeReport({ sex, height, front, photo, head, girths, odd, b
             <>
               <ul className="mt-3 grid grid-cols-3 gap-1.5 border-t-2 border-[#111111] pt-4">
                 {TYPES.map((t) => {
-                  const f = silhouetteFrom(full, sex, t, !allTyped);
+                  const f = silhouetteFrom(full, sex, band, t, !allTyped);
                   return (
                     <li key={t} className="text-center">
                       <p className="text-[13px] text-[#777777]">{BODY_TYPE_INFO[t].ko}</p>
@@ -147,19 +149,22 @@ export function BodyCodeReport({ sex, height, front, photo, head, girths, odd, b
           </tr>
         </thead>
         <tbody>
-          <Row label="키" value={height} average={sex === 'F' ? 158.2 : 171.4} />
-          <Row label="얼굴 길이" value={headCm} average={AVERAGE_HEAD[sex]} input={{ text: tape.head, photo: head?.cm ?? null, onChange: (t) => onTape('head', t) }} />
+          <Row label="키" value={height} average={average.height} />
+          <Row label="얼굴 길이" value={headCm} average={average.head} input={{ text: tape.head, photo: head?.cm ?? null, onChange: (t) => onTape('head', t) }} />
           {GIRTHS.map((g) => (
             <Row key={g.key} label={g.label} value={values[g.key]} average={average[g.key]} input={{ text: tape[g.key], photo: girths?.[g.key] ?? null, onChange: (t) => onTape(g.key, t) }} />
           ))}
         </tbody>
       </table>
+      <p className="mt-2 text-[12px] leading-[1.7] text-[#777777]">
+        표준은 한국인 {who} 평균이에요. (사이즈코리아 8차 인체치수조사){band === 'all' && ' 고객 정보에 연령대를 넣으면 나이대 평균으로 바뀌어요.'}
+      </p>
       {full && (
         <div className="mt-4 flex items-center gap-5">
           <Silhouette mine={full} average={average} />
           <p className="flex flex-col gap-2 text-[13px] text-[#777777]">
             <span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-[#111111]" />고객</span>
-            <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-[#AAAAAA]" />표준체형 (한국인 평균)</span>
+            <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-[#AAAAAA]" />표준체형 ({who} 평균)</span>
           </p>
         </div>
       )}
@@ -181,7 +186,7 @@ export function BodyCodeReport({ sex, height, front, photo, head, girths, odd, b
               <p>마스크를 벗고 얼굴이 보이게 찍거나, 머리끝에서 턱 끝까지 재서 적어 주세요.</p>
             </>
           )}
-          <p className="text-[#777777]">평균은 {AVERAGE_HEADS[sex].toFixed(1)}등신이에요.</p>
+          <p className="text-[#777777]">{who} 평균은 {(average.height / average.head).toFixed(1)}등신이에요.</p>
         </div>
       </div>
     </div>

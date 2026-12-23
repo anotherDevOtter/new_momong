@@ -16,7 +16,7 @@
  */
 
 import { detectPose, LM, type BodyMeasure, type Sex } from './poseMeasure';
-import stats from './koreanBodyStats.json';
+import { averageBody, type AgeBand } from './ageAverage';
 
 export type GirthKey = 'chestGirth' | 'waistGirth' | 'hipGirth';
 
@@ -184,11 +184,8 @@ export const THICKNESS_ROWS: { key: GirthKey; label: string }[] = [
 export const thicknessPer100 = (g: Pick<Girths, 'depth' | 'width'>, key: GirthKey) =>
   Math.round((g.depth[key] / g.width[key]) * 100);
 
-/** 같은 성별 한국인 평균 둘레 (키와는 거의 상관이 없어 키 비율이 아닌 cm 평균) */
-export const averageGirth = (sex: Sex, key: GirthKey): number => stats.sexes[sex].abs[key].mean;
-
 /**
- * 화면 항목. 같은 성별 평균과 gap 이상 차이 날 때만 '큰 편 · 작은 편'.
+ * 화면 항목. 같은 성별·나이대 평균과 gap 이상 차이 날 때만 '큰 편 · 작은 편'.
  * AI Hub 8명 48칸에서 말이 실제와 다른 칸은 9칸, 모두 '보통 ↔ 큰/작은 편' 한 칸 차이였다(큰 편 ↔ 작은 편으로 뒤집힌 적은 없음).
  */
 export const GIRTH_ROWS: { key: GirthKey; label: string; error: string; gap: number }[] = [
@@ -197,7 +194,7 @@ export const GIRTH_ROWS: { key: GirthKey; label: string; error: string; gap: num
   { key: 'hipGirth', label: '엉덩이둘레', error: '±4~5cm', gap: 5 },
 ];
 
-export function girthWord(row: (typeof GIRTH_ROWS)[number], v: number, sex: Sex) {
-  const d = v - averageGirth(sex, row.key);
+export function girthWord(row: (typeof GIRTH_ROWS)[number], v: number, sex: Sex, band: AgeBand) {
+  const d = v - averageBody(sex, band)[row.key];
   return d >= row.gap ? '큰 편' : d <= -row.gap ? '작은 편' : '보통';
 }
