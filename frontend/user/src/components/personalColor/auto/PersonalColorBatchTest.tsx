@@ -1,0 +1,269 @@
+'use client';
+
+/**
+ * 퍼스널컬러 자동 분석 채점 화면 — 시험용 (/dev/personal-color?step=batch).
+ * 디자이너가 드레이핑으로 정한 12톤을 파일 이름에 붙인 사진(예: 여름뮤트_001.jpg)을 여러 장 넣으면
+ * 한 장씩 자동 분석해서, 디자이너 판정과 몇 % 맞는지 계산한다.
+ * 사진은 브라우저 안에서만 읽고 어디에도 보내지 않는다.
+ * 사진 모으는 법: docs/personal-color-test-data-guide.md
+ */
+
+import { useRef, useState } from 'react';
+import { TONES, type ToneKey } from '@/components/personalColor/tones';
+import type { WhiteMode } from '@/lib/personal-color/analyze';
+import { analyzeFacePhoto } from './analyzeFacePhoto';
+
+type Season = 'spring' | 'summer' | 'autumn' | 'winter';
+const SEASON_KO: Record<Season, string> = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
+const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter'];
+const WARM: Season[] = ['spring', 'autumn'];
+
+const toneKo = (k: ToneKey) => TONES.find((t) => t.key === k)!.subtitle.split(' · ')[0];
+const seasonOf = (k: ToneKey) => k.split('-')[0] as Season;
+
+const norm = (s: string) =>
+  s.normalize('NFC').toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[\s_\-()[\].0-9]/g, '').replace(/[웜쿨]/g, '');
+
+/** 파일 이름에서 정답 읽기 — 12톤이 있으면 12톤, 계절만 있으면 계절만 */
+export function labelFromName(name: string): { tone: ToneKey | null; season: Season | null } {
+  const n = norm(name);
+  const names = TONES.flatMap((t) => [
+    { k: t.key, s: norm(toneKo(t.key)) },
+    { k: t.key, s: norm(t.key) },
+    { k: t.key, s: norm(t.name) },
+  ]).sort((a, b) => b.s.length - a.s.length);
+  const hit = names.find((x) => n.includes(x.s));
+  if (hit) return { tone: hit.k, season: seasonOf(hit.k) };
+  const s = SEASONS.find((x) => n.includes(norm(SEASON_KO[x])) || n.includes(x) || (x === 'autumn' && n.includes('fall')));
+  return { tone: null, season: s ?? null };
+}
+
+interface Row {
+  file: string;
+  thumb: string;
+  label: { tone: ToneKey | null; season: Season | null };
+  status: 'wait' | 'run' | 'ok' | 'fail';
+  top?: { key: ToneKey; pct: number }[];
+  confident?: boolean;
+}
+
+const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+
+export function PersonalColorBatchTest() {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [mode, setMode] = useState<WhiteMode>('sclera');
+  const [running, setRunning] = useState(false);
+  const stop = useRef(false);
+
+  const pick = (files: FileList | null) => {
+    if (!files) return;
+    rows.forEach((r) => URL.revokeObjectURL(r.thumb));
+    const list = [...files].filter((f) => f.type.startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    setRows(list.map((f) => ({ file: f.name, thumb: URL.createObjectURL(f), label: labelFromName(f.name), status: 'wait' })));
+  };
+
+  const run = async () => {
+    setRunning(true);
+    stop.current = false;
+    for (let i = 0; i < rows.length; i++) {
+      if (stop.current) break;
+      setRows((rs) => rs.map((r, j) => (j === i ? { ...r, status: 'run' } : r)));
+      let next: Partial<Row> = { status: 'fail' };
+      try {
+        const a = await analyzeFacePhoto(rows[i].thumb, mode);
+        if (a) next = { status: 'ok', top: a.result.tones.slice(0, 3).map((t) => ({ key: t.key, pct: t.pct })), confident: a.result.confident };
+      } catch {
+        /* 실패로 표시 */
+      }
+      setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...next } : r)));
+    }
+    setRunning(false);
+  };
+
+  const done = rows.filter((r) => r.status === 'ok' && r.top);
+  const withTone = done.filter((r) => r.label.tone);
+  const withSeason = done.filter((r) => r.label.season);
+  const toneHit = withTone.filter((r) => r.top![0].key === r.label.tone).length;
+  const top3Hit = withTone.filter((r) => r.top!.some((t) => t.key === r.label.tone)).length;
+  const seasonHit = withSeason.filter((r) => seasonOf(r.top![0].key) === r.label.season).length;
+  const wcHit = withSeason.filter((r) => WARM.includes(seasonOf(r.top![0].key)) === WARM.includes(r.label.season!)).length;
+  const confRows = withTone.filter((r) => r.confident);
+  const confHit = confRows.filter((r) => r.top![0].key === r.label.tone).length;
+
+  const matrix = SEASONS.map((a) => SEASONS.map((p) => withSeason.filter((r) => r.label.season === a && seasonOf(r.top![0].key) === p).length));
+
+  const csv = () => {
+    const head = ['파일', '정답12톤', '정답계절', '자동1등', '확률', '자동2등', '자동3등', '12톤맞음', '3순위안', '계절맞음', '1등뚜렷'];
+    const body = rows.map((r) => {
+      const t = r.top;
+      return [
+        r.file,
+        r.label.tone ? toneKo(r.label.tone) : '',
+        r.label.season ? SEASON_KO[r.label.season] : '',
+        t ? toneKo(t[0].key) : r.status === 'fail' ? '실패' : '',
+        t ? Math.round(t[0].pct) : '',
+        t?.[1] ? toneKo(t[1].key) : '',
+        t?.[2] ? toneKo(t[2].key) : '',
+        t && r.label.tone ? (t[0].key === r.label.tone ? 'O' : 'X') : '',
+        t && r.label.tone ? (t.some((x) => x.key === r.label.tone) ? 'O' : 'X') : '',
+        t && r.label.season ? (seasonOf(t[0].key) === r.label.season ? 'O' : 'X') : '',
+        t ? (r.confident ? 'O' : 'X') : '',
+      ].join(',');
+    });
+    const blob = new Blob(['\uFEFF' + [head.join(','), ...body].join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `퍼스널컬러-채점-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  };
+
+  const unlabeled = rows.filter((r) => !r.label.season).length;
+  const failed = rows.filter((r) => r.status === 'fail').length;
+
+  return (
+    <div className="mx-auto max-w-[960px] px-5 py-12 text-[#111]">
+      <p className="text-[12px] tracking-[0.2em] text-[#888]">TEST</p>
+      <h1 className="mt-2 text-[28px] font-bold">퍼스널컬러 자동 분석 채점</h1>
+      <p className="mt-3 text-[14px] leading-relaxed text-[#555]">
+        디자이너가 드레이핑으로 정한 톤을 파일 이름 앞에 붙여 주세요. 예: <b>여름뮤트_001.jpg</b>, <b>겨울트루_김OO.jpg</b>.
+        계절만 알면 <b>봄_001.jpg</b>처럼 적어도 돼요. 사진은 이 컴퓨터 밖으로 나가지 않아요.
+      </p>
+
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <label className="cursor-pointer bg-[#111] px-5 py-3 text-[14px] font-semibold text-white">
+          사진 고르기 (여러 장)
+          <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => pick(e.target.files)} disabled={running} />
+        </label>
+        <div className="flex border border-[#ddd] text-[13px]">
+          {(
+            [
+              ['sclera', '눈 흰자 보정'],
+              ['cape', '흰 케이프 보정'],
+              ['none', '보정 안 함'],
+            ] as [WhiteMode, string][]
+          ).map(([m, t]) => (
+            <button key={m} type="button" disabled={running} onClick={() => setMode(m)} className={`px-4 py-3 ${mode === m ? 'bg-[#111] text-white' : 'bg-white text-[#555]'}`}>
+              {t}
+            </button>
+          ))}
+        </div>
+        {rows.length > 0 &&
+          (running ? (
+            <button type="button" onClick={() => (stop.current = true)} className="border border-[#111] px-5 py-3 text-[14px] font-semibold">
+              멈추기
+            </button>
+          ) : (
+            <button type="button" onClick={run} className="border border-[#111] px-5 py-3 text-[14px] font-semibold">
+              {rows.length}장 채점 시작
+            </button>
+          ))}
+        {done.length > 0 && !running && (
+          <button type="button" onClick={csv} className="px-3 py-3 text-[14px] text-[#555] underline">
+            엑셀(CSV) 받기
+          </button>
+        )}
+      </div>
+      {unlabeled > 0 && <p className="mt-3 text-[13px] text-[#b00]">파일 이름에서 톤을 못 읽은 사진 {unlabeled}장은 점수에서 빠져요.</p>}
+
+      {done.length > 0 && (
+        <section className="mt-10">
+          <p className="text-[12px] tracking-[0.2em] text-[#888]">SCORE · {done.length}장 분석{failed ? ` · 얼굴 못 찾음 ${failed}장` : ''}</p>
+          <div className="mt-4 grid grid-cols-2 gap-px bg-[#e5e5e5] sm:grid-cols-4">
+            {[
+              ['12톤 일치', pct(toneHit, withTone.length), `${toneHit} / ${withTone.length}장`],
+              ['3순위 안에 정답', pct(top3Hit, withTone.length), `${top3Hit} / ${withTone.length}장`],
+              ['4계절 일치', pct(seasonHit, withSeason.length), `${seasonHit} / ${withSeason.length}장`],
+              ['웜·쿨 일치', pct(wcHit, withSeason.length), `${wcHit} / ${withSeason.length}장`],
+            ].map(([t, v, s]) => (
+              <div key={t as string} className="bg-white p-5">
+                <p className="text-[13px] text-[#555]">{t}</p>
+                <p className="mt-2 text-[36px] font-light leading-none">
+                  {v}
+                  <span className="text-[16px]">%</span>
+                </p>
+                <p className="mt-2 text-[12px] text-[#888]">{s}</p>
+              </div>
+            ))}
+          </div>
+          {confRows.length > 0 && (
+            <p className="mt-3 text-[13px] text-[#555]">
+              &quot;1등이 뚜렷해요&quot;로 나온 {confRows.length}장만 보면 12톤 일치 {pct(confHit, confRows.length)}%
+            </p>
+          )}
+
+          <p className="mt-8 text-[13px] font-semibold">계절별로 어디로 헷갈렸나 (세로 = 디자이너 판정, 가로 = 자동 결과)</p>
+          <table className="mt-3 w-full max-w-[520px] border-collapse text-center text-[13px]">
+            <thead>
+              <tr>
+                <th className="p-2" />
+                {SEASONS.map((s) => (
+                  <th key={s} className="p-2 font-normal text-[#888]">
+                    {SEASON_KO[s]}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {SEASONS.map((a, i) => (
+                <tr key={a}>
+                  <th className="p-2 font-normal text-[#888]">{SEASON_KO[a]}</th>
+                  {matrix[i].map((n, j) => (
+                    <td key={j} className={`border border-[#eee] p-2 ${i === j ? 'bg-[#111] text-white' : n ? 'bg-[#f3f3f3]' : ''}`}>
+                      {n}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {rows.length > 0 && (
+        <table className="mt-10 w-full border-collapse text-[13px]">
+          <thead>
+            <tr className="border-b border-[#111] text-left text-[12px] text-[#888]">
+              <th className="py-2 pr-2 font-normal">사진</th>
+              <th className="py-2 pr-2 font-normal">디자이너 판정</th>
+              <th className="py-2 pr-2 font-normal">자동 1~3등</th>
+              <th className="py-2 font-normal">결과</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const ok = r.top && r.label.tone ? r.top[0].key === r.label.tone : r.top && r.label.season ? seasonOf(r.top[0].key) === r.label.season : null;
+              return (
+                <tr key={r.file} className="border-b border-[#eee] align-middle">
+                  <td className="py-2 pr-2">
+                    <div className="flex items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={r.thumb} alt="" className="h-12 w-10 object-cover" />
+                      <span className="break-all text-[#555]">{r.file}</span>
+                    </div>
+                  </td>
+                  <td className="py-2 pr-2">{r.label.tone ? toneKo(r.label.tone) : r.label.season ? SEASON_KO[r.label.season] : <span className="text-[#b00]">이름에 톤 없음</span>}</td>
+                  <td className="py-2 pr-2">
+                    {r.status === 'wait' && <span className="text-[#bbb]">대기</span>}
+                    {r.status === 'run' && <span className="text-[#888]">분석 중…</span>}
+                    {r.status === 'fail' && <span className="text-[#b00]">얼굴을 못 찾았어요</span>}
+                    {r.top && (
+                      <span>
+                        {r.top.map((t, i) => (
+                          <span key={t.key} className={i === 0 ? 'font-semibold' : 'text-[#888]'}>
+                            {i > 0 && ' · '}
+                            {toneKo(t.key)} {Math.round(t.pct)}%
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2 text-[16px]">{ok === null ? '' : ok ? '○' : '✕'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}

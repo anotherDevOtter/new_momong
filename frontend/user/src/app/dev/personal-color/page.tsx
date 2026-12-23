@@ -4,6 +4,7 @@
  * 얼굴 사진으로 퍼스널컬러 자동 분석 — 시험용 개발 페이지. (2026-12-23)
  * 화면은 앱에 바로 끼울 수 있게 components/personalColor/auto/PersonalColorAutoAnalysis 로 옮겼다.
  * ?step=consult — 2WAY·3WAY 퍼스널컬러 단계를 '얼굴을 이미 찍은 상태'로 미리 본다 (샘플 얼굴).
+ * ?step=batch — 디자이너 판정을 파일 이름에 붙인 사진 여러 장으로 정확도 채점.
  * 운영 빌드에서는 열리지 않는다.
  */
 
@@ -11,6 +12,7 @@ import { useState } from 'react';
 import { notFound, useSearchParams } from 'next/navigation';
 import { PersonalColorAutoAnalysis } from '@/components/personalColor/auto/PersonalColorAutoAnalysis';
 import { PersonalColorAnalysis } from '@/components/3way/PersonalColorAnalysis';
+import { PersonalColorBatchTest } from '@/components/personalColor/auto/PersonalColorBatchTest';
 
 const SAMPLE_FACE = '/new/face-photo.jpg';
 
@@ -21,5 +23,6 @@ export default function PersonalColorTestPage() {
   if (params.get('step') === 'consult') {
     return <PersonalColorAnalysis facePhotoUrl={SAMPLE_FACE} onBack={() => history.back()} onNext={() => {}} onChange={setPicked} />;
   }
+  if (params.get('step') === 'batch') return <PersonalColorBatchTest />;
   return <PersonalColorAutoAnalysis />;
 }
