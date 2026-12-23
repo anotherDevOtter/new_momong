@@ -403,7 +403,7 @@ function peakL(h: number) {
 const PCCS_TONE: Record<string, { L: (p: number) => number; C: number }> = {
   v: { L: (p) => p, C: 85 },
   b: { L: (p) => p + (92 - p) * 0.4, C: 62 },
-  s: { L: (p) => p - 8, C: 62 },
+  s: { L: (p) => p * 0.78, C: 58 }, // 스트롱은 비비드보다 한 단계 짙다 (노랑·연두가 너무 밝으면 봄처럼 보임)
   dp: { L: (p) => p * 0.6, C: 52 },
   lt: { L: (p) => 80 + (p - 60) * 0.15, C: 36 },
   sf: { L: (p) => 68 + (p - 60) * 0.1, C: 24 },
