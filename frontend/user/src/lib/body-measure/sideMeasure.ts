@@ -20,6 +20,8 @@ import stats from './koreanBodyStats.json';
 
 export type GirthKey = 'chestGirth' | 'waistGirth' | 'hipGirth';
 
+export type Facing = 'left' | 'right';
+
 /** 옆모습 사진에서 찾은 몸 윤곽 */
 export interface SideScan {
   width: number;
@@ -30,12 +32,16 @@ export interface SideScan {
   bottom: number;
   /** 엉덩이 가운데 x — 줄마다 이 x 에 가장 가까운 사람 구간을 몸통으로 본다 */
   cx: number;
+  /** 사진 속 사람이 바라보는 쪽 — 왼쪽·오른쪽 옆모습을 구분한다 */
+  facing: Facing;
 }
 
 export interface Girths {
   cm: Record<GirthKey, number>;
   /** 앞뒤 두께 cm */
   depth: Record<GirthKey, number>;
+  /** 정면 너비 cm (가슴은 팔을 뺀 너비) */
+  width: Record<GirthKey, number>;
   /** 옆모습 사진에서 두께를 잰 줄 [y, 앞 x, 뒤 x] — 그림용 */
   sideSpans: Record<GirthKey, [number, number, number]>;
 }
@@ -51,7 +57,7 @@ export async function scanSide(canvas: HTMLCanvasElement): Promise<SideScan | nu
     if (hit) { if (top < 0) top = y; bottom = y; }
   }
   if (top < 0 || bottom - top < h * 0.3) return null;
-  return { width: w, height: h, mask, top, bottom, cx: ((lm[LM.lHip].x + lm[LM.rHip].x) / 2) * w };
+  return { width: w, height: h, mask, top, bottom, cx: ((lm[LM.lHip].x + lm[LM.rHip].x) / 2) * w, facing: lm[LM.nose].x < (lm[LM.lEar].x + lm[LM.rEar].x) / 2 ? 'left' : 'right' };
 }
 
 /** y 줄에서 cx 를 품은(없으면 가장 가까운) 사람 구간 [왼, 오] */
@@ -127,17 +133,55 @@ export function girthsFrom(front: BodyMeasure, side: SideScan, heightCm: number)
 
   const cm = {} as Record<GirthKey, number>;
   const depth = {} as Record<GirthKey, number>;
+  const width = {} as Record<GirthKey, number>;
   const sideSpans = {} as Record<GirthKey, [number, number, number]>;
   for (const k of Object.keys(rows) as GirthKey[]) {
     const wcm = (k === 'chestGirth' ? FC : F).width(rows[k].front), dcm = S.width(rows[k].side);
     if (!(wcm > 0 && dcm > 0)) return null;
     cm[k] = Math.round(ellipse(wcm, dcm) * 10) / 10;
     depth[k] = Math.round(dcm * 10) / 10;
+    width[k] = Math.round(wcm * 10) / 10;
     const sp = S.span(rows[k].side);
     sideSpans[k] = [S.yAt(rows[k].side), sp ? sp[0] : 0, sp ? sp[1] : 0];
   }
-  return { cm, depth, sideSpans };
+  return { cm, depth, width, sideSpans };
 }
+
+/** 왼쪽·오른쪽 옆모습 값을 평균낸다. 한 장이면 그대로 */
+export function averageGirths(list: Girths[]): Pick<Girths, 'cm' | 'depth' | 'width'> | null {
+  if (!list.length) return null;
+  const avg = (part: 'cm' | 'depth' | 'width') => {
+    const out = {} as Record<GirthKey, number>;
+    for (const k of Object.keys(list[0][part]) as GirthKey[]) {
+      out[k] = Math.round((list.reduce((t, g) => t + g[part][k], 0) / list.length) * 10) / 10;
+    }
+    return out;
+  };
+  return { cm: avg('cm'), depth: avg('depth'), width: avg('width') };
+}
+
+/**
+ * 몸통 입체감 — 정면 너비를 100으로 봤을 때 앞뒤 두께.
+ *
+ * 근거: 골격진단을 숫자로 바꾼 연구들이 두께를 항목으로 쓴다.
+ *   박선미·정은영(2024, KCI ART003098459) 신체 두께 / 開·秋岡(2022, 정보처리학회) 갈비뼈 아래 두께·너비 /
+ *   原井·井村(2023, 인터랙션) 가슴판 두께.
+ * 타입을 나누는 경계값은 어느 연구에도 공개돼 있지 않다 → 숫자만 보여 주고 타입은 말하지 않는다.
+ *
+ * 확인(2026-12-23): AI Hub 남녀 8명이 옷을 갈아입으며 다시 찍은 A자 사진(정면 + 왼쪽·오른쪽 옆, 배꼽 높이 카메라).
+ *   줄자로 잰 두께가 자료에 없어 '맞는 값인지'는 확인하지 못했고, '다시 찍어도 같은지'만 봤다.
+ *   - 붙는 옷 두 번(6명), 양쪽 평균: 차이가 가슴 2 이하 · 허리 4 이하. 사람끼리는 가슴 71~90 · 허리 72~94.
+ *   - 한쪽만: 같은 사람의 왼쪽·오른쪽 가슴 값이 17까지 벌어졌다 → 양쪽 평균을 쓴다.
+ *   - 일반 옷: 가슴이 대개 10 안팎, 맨투맨은 38까지 크게 나왔다 → 붙는 옷 안내.
+ *   - 엉덩이 비율, 목 길이·굵기, 어깨선 기울기는 다시 찍으면 값이 달라져 넣지 않았다.
+ */
+export const THICKNESS_ROWS: { key: GirthKey; label: string }[] = [
+  { key: 'chestGirth', label: '가슴' },
+  { key: 'waistGirth', label: '허리(갈비뼈 아래)' },
+];
+
+export const thicknessPer100 = (g: Pick<Girths, 'depth' | 'width'>, key: GirthKey) =>
+  Math.round((g.depth[key] / g.width[key]) * 100);
 
 /** 같은 성별 한국인 평균 둘레 (키와는 거의 상관이 없어 키 비율이 아닌 cm 평균) */
 export const averageGirth = (sex: Sex, key: GirthKey): number => stats.sexes[sex].abs[key].mean;

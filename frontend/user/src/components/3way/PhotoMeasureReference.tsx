@@ -6,13 +6,14 @@
  * 사진은 이 기기 안에서만 분석하고 저장·전송하지 않는다(MediaPipe, 브라우저 실행).
  * 밸런스 체크는 자동으로 고르지 않는다. AI Hub 실측 남녀 8명으로 확인해 보니 사진 오차(±3~4cm)가
  * 사람끼리 차이만큼 커서 '높은 편 · 낮은 편' 판정이 자주 틀렸다 → cm 와 오차, 같은 키 평균만 보여 준다.
- * 정면을 잰 뒤 옆모습 사진을 더하면 가슴·허리·엉덩이 둘레도 보여 준다(sideMeasure — 오차 ±3~5cm).
+ * 정면을 잰 뒤 옆모습 사진을 더하면 가슴·허리·엉덩이 둘레와 몸통 입체감(두께:너비)도 보여 준다(sideMeasure).
+ * 왼쪽·오른쪽 옆모습을 둘 다 넣으면 평균을 쓴다 — 한 장은 몸이 조금만 돌아가도 두께가 흔들린다.
  */
 
 import { useEffect, useRef, useState } from 'react';
 import { MEASURE_ROWS, averageFor, measureBody, measureValue, toCanvas, type BodyMeasure, type CompareKey } from '@/lib/body-measure/poseMeasure';
 import { drawBodyMeasure } from '@/lib/body-measure/drawMeasure';
-import { GIRTH_ROWS, girthWord, girthsFrom, scanSide, type Girths } from '@/lib/body-measure/sideMeasure';
+import { GIRTH_ROWS, THICKNESS_ROWS, averageGirths, girthWord, girthsFrom, scanSide, thicknessPer100, type Facing, type Girths } from '@/lib/body-measure/sideMeasure';
 import { BALANCE_ITEMS, BODY_TYPE_INFO, type BalanceKey, type BodyType } from '@/components/new/bodyTypeData';
 
 /**
@@ -73,9 +74,7 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
   const viewRef = useRef<HTMLCanvasElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [sideStatus, setSideStatus] = useState<'idle' | 'loading' | 'done' | 'fail'>('idle');
-  const [girths, setGirths] = useState<Girths | null>(null);
-  const sidePhotoRef = useRef<HTMLCanvasElement | null>(null);
-  const sideViewRef = useRef<HTMLCanvasElement | null>(null);
+  const [sides, setSides] = useState<Partial<Record<Facing, { photo: HTMLCanvasElement; girths: Girths }>>>({});
   const sideFileRef = useRef<HTMLInputElement | null>(null);
 
   const readHeight = () => {
@@ -100,7 +99,7 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
       setStatus('loading');
       try {
         const m = await measureBody(photoRef.current, h);
-        setGirths(null);
+        setSides({});
         setSideStatus('idle');
         setResult(m);
         setUsedHeight(h);
@@ -126,16 +125,16 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
     const img = new Image();
     img.onload = async () => {
       URL.revokeObjectURL(url);
-      sidePhotoRef.current = toCanvas(img);
+      const photo = toCanvas(img);
       setSideStatus('loading');
       try {
-        const s = await scanSide(sidePhotoRef.current);
+        const s = await scanSide(photo);
         const g = s && girthsFrom(result, s, usedHeight);
-        setGirths(g);
+        // 같은 쪽을 다시 고르면 바꾸고, 반대쪽이면 더한다
+        if (s && g) setSides((prev) => ({ ...prev, [s.facing]: { photo, girths: g } }));
         setSideStatus(g ? 'done' : 'fail');
       } catch (e) {
         console.error(e);
-        setGirths(null);
         setSideStatus('fail');
       }
     };
@@ -143,23 +142,9 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
     img.src = url;
   };
 
-  useEffect(() => {
-    const c = sideViewRef.current, src = sidePhotoRef.current;
-    if (!c || !src || !girths) return;
-    c.width = src.width;
-    c.height = src.height;
-    const ctx = c.getContext('2d')!;
-    ctx.drawImage(src, 0, 0);
-    ctx.strokeStyle = '#111111';
-    ctx.lineWidth = Math.max(4, src.width / 60);
-    for (const row of GIRTH_ROWS) {
-      const [y, l, r] = girths.sideSpans[row.key];
-      ctx.beginPath();
-      ctx.moveTo(l, y);
-      ctx.lineTo(r, y);
-      ctx.stroke();
-    }
-  }, [girths]);
+  const sideList = (['left', 'right'] as const).flatMap((k) => (sides[k] ? [{ facing: k, ...sides[k] }] : []));
+  const girths = averageGirths(sideList.map((x) => x.girths));
+  const bothSides = sideList.length === 2;
 
   const hints = result && !male ? photoHints(result, (k) => averageFor(sex, k, usedHeight)) : [];
 
@@ -212,9 +197,9 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
           {status === 'fail' && <p className="mt-3 text-[13px] text-[#D93025]">사람을 찾지 못했어요. 머리부터 발끝까지 나온 정면 사진으로 다시 해 주세요.</p>}
 
           {status === 'done' && result && (
-            <div className="mt-3.5 flex gap-3.5">
-              <canvas ref={viewRef} className="shrink-0 border border-[#E5E5E5]" style={{ width: 120, height: 'auto' }} />
-              <div className="flex-1 min-w-0">
+            <div className="mt-3.5 flex flex-col gap-3.5 sm:flex-row">
+              <canvas ref={viewRef} className="shrink-0 self-start border border-[#E5E5E5]" style={{ width: 120, height: 'auto' }} />
+              <div className="w-full flex-1 min-w-0">
                 {hints.length > 0 && (
                   <ul className="mb-3 space-y-2">
                     {hints.map((h) => (
@@ -249,24 +234,26 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
                 ))}
                 <div className="mt-4 border-t border-[#E5E5E5] pt-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[13px] font-semibold text-[#111111]">옆모습으로 둘레 보기</p>
+                    <p className="text-[13px] font-semibold text-[#111111]">옆모습으로 둘레·입체감 보기</p>
                     <button
                       type="button"
                       onClick={() => sideFileRef.current?.click()}
                       className={`${pill} shrink-0 border border-[#111111] text-[#111111]`}
                     >
-                      {girths ? '다른 옆모습' : '옆모습 사진 고르기'}
+                      {bothSides ? '다른 옆모습' : girths ? '반대쪽 더하기' : '옆모습 사진 고르기'}
                     </button>
                     <input ref={sideFileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onSideFile(e.target.files?.[0]); e.target.value = ''; }} />
                   </div>
                   {sideStatus === 'idle' && (
-                    <p className="mt-1.5 text-[11px] text-[#999999] break-keep">옆으로 서서 · 같은 자리·같은 높이에서 · 몸에 붙는 옷 · 팔은 몸 옆으로 살짝 벌려서. 헐렁한 옷은 둘레가 10cm 넘게 크게 나와요.</p>
+                    <p className="mt-1.5 text-[11px] text-[#999999] break-keep">옆으로 서서 · 같은 자리·같은 높이에서 · 몸에 붙는 옷 · 팔은 몸 옆으로 살짝 벌려서. 헐렁한 옷은 둘레가 10cm 넘게 크게 나와요. 왼쪽·오른쪽 둘 다 넣으면 값이 덜 흔들려요.</p>
                   )}
                   {sideStatus === 'loading' && <p className="mt-2 text-[13px] text-[#555555]">옆모습을 분석하고 있어요…</p>}
                   {sideStatus === 'fail' && <p className="mt-2 text-[13px] text-[#D93025]">옆모습에서 사람을 찾지 못했어요. 머리부터 발끝까지 나온 옆모습으로 다시 해 주세요.</p>}
-                  {sideStatus === 'done' && girths && (
+                  {girths && (
                     <div className="mt-2.5 flex gap-3">
-                      <canvas ref={sideViewRef} className="shrink-0 border border-[#E5E5E5]" style={{ width: 64, height: 'auto' }} />
+                      <div className="shrink-0 space-y-2">
+                        {sideList.map((x) => <SideView key={x.facing} photo={x.photo} girths={x.girths} />)}
+                      </div>
                       <ul className="flex-1 min-w-0 divide-y divide-[#F0F0F0]">
                         {GIRTH_ROWS.map((row) => (
                           <li key={row.key} className="py-1.5 first:pt-0 break-keep">
@@ -278,6 +265,24 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
                           </li>
                         ))}
                       </ul>
+                    </div>
+                  )}
+                  {girths && (
+                    <div className="mt-3 border-t border-[#F0F0F0] pt-3">
+                      <p className="text-[13px] font-semibold text-[#111111]">몸통 입체감</p>
+                      <p className="mt-0.5 text-[11px] text-[#999999] break-keep">너비를 100으로 봤을 때 앞뒤 두께예요. 숫자가 클수록 앞뒤로 도톰해요.</p>
+                      <ul className="mt-1.5 divide-y divide-[#F0F0F0]">
+                        {THICKNESS_ROWS.map((row) => (
+                          <li key={row.key} className="flex items-baseline justify-between gap-2 py-1.5 text-[13px] font-semibold text-[#111111] break-keep">
+                            <span>{row.label}</span>
+                            <span className="whitespace-nowrap">{thicknessPer100(girths, row.key)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-1.5 text-[11px] text-[#999999] break-keep">
+                        {bothSides ? '왼쪽·오른쪽 평균이에요. 헐렁한 옷이면 10 넘게 크게 나와요. ' : '한쪽만 재면 값이 많이 흔들려요. 반대쪽 옆모습도 더해 주세요. '}
+                        두께는 골격진단 연구에서 보는 항목이지만, 타입을 나누는 공인된 숫자는 없어요.
+                      </p>
                     </div>
                   )}
                 </div>
@@ -293,4 +298,27 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
       )}
     </div>
   );
+}
+
+/** 옆모습 사진 + 두께를 잰 줄 */
+function SideView({ photo, girths }: { photo: HTMLCanvasElement; girths: Girths }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    c.width = photo.width;
+    c.height = photo.height;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(photo, 0, 0);
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth = Math.max(4, photo.width / 60);
+    for (const row of GIRTH_ROWS) {
+      const [y, l, r] = girths.sideSpans[row.key];
+      ctx.beginPath();
+      ctx.moveTo(l, y);
+      ctx.lineTo(r, y);
+      ctx.stroke();
+    }
+  }, [photo, girths]);
+  return <canvas ref={ref} className="block border border-[#E5E5E5]" style={{ width: 64, height: 'auto' }} />;
 }
