@@ -744,7 +744,8 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                   </span>
                   <div className="flex gap-[2px] h-[3px] mt-4 mb-2 rounded-full overflow-hidden">
                     {axisLabels.map(a => {
-                      const lead = (axisCounts[a] ?? 0) === Math.max(...axisLabels.map(x => axisCounts[x] ?? 0));
+                      // 강조는 이 탭 축의 최종 결과 쪽 (개수가 가장 많은 쪽이 아니다 — W5·N1·C4 면 결과는 Neutral)
+                      const lead = a === (zoneIdx === 0 ? formDominant : propDominant);
                       return axisCounts[a]
                         ? <i key={a} className="block" style={{ flex: axisCounts[a], background: lead ? '#111111' : '#D8D8D4' }} />
                         : null;
