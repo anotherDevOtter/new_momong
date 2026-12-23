@@ -144,29 +144,20 @@ export function FaceAnalysisResult({ onBack, onNext, analysisResult }: FaceAnaly
   const [isEditingRatios, setIsEditingRatios] = useState(false);
   const [isEditingSummary, setIsEditingSummary] = useState(false);
 
-  // 최종 도출 계산 — 가장 많이 선택된 타입을 반환 (동률 시 W > N > C / S > N > H 우선)
+  // 최종 도출 계산 — 중립은 세지 않고 양쪽 끝 개수의 차이로 정한다.
+  // 차이 0~1 → N, 2 이상 → 많은 쪽 (2026-12-23 결정, 새 코스 dominantIdx 와 같은 규칙)
   const calculateFinalWarmCool = (): 'W' | 'N' | 'C' => {
     const counts = { warm: 0, neutral: 0, cool: 0 };
     warmCoolAnalysis.forEach((row) => counts[row.selectedType]++);
-    const entries: { type: 'W' | 'N' | 'C'; count: number }[] = [
-      { type: 'W', count: counts.warm },
-      { type: 'N', count: counts.neutral },
-      { type: 'C', count: counts.cool },
-    ];
-    entries.sort((a, b) => b.count - a.count);
-    return entries[0].type;
+    const d = counts.warm - counts.cool;
+    return d >= 2 ? 'W' : d <= -2 ? 'C' : 'N';
   };
 
   const calculateFinalSoftHard = (): 'S' | 'N' | 'H' => {
     const counts = { soft: 0, neutral: 0, hard: 0 };
     softHardAnalysis.forEach((row) => counts[row.selectedType]++);
-    const entries: { type: 'S' | 'N' | 'H'; count: number }[] = [
-      { type: 'S', count: counts.soft },
-      { type: 'N', count: counts.neutral },
-      { type: 'H', count: counts.hard },
-    ];
-    entries.sort((a, b) => b.count - a.count);
-    return entries[0].type;
+    const d = counts.soft - counts.hard;
+    return d >= 2 ? 'S' : d <= -2 ? 'H' : 'N';
   };
 
   const finalWarmCool = calculateFinalWarmCool();
