@@ -746,9 +746,10 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                     {axisLabels.map(a => {
                       // 강조는 이 탭 축의 최종 결과 쪽 (개수가 가장 많은 쪽이 아니다 — W5·N1·C4 면 결과는 Neutral)
                       const lead = a === (zoneIdx === 0 ? formDominant : propDominant);
-                      return axisCounts[a]
-                        ? <i key={a} className="block" style={{ flex: axisCounts[a], background: lead ? '#111111' : '#D8D8D4' }} />
-                        : null;
+                      const n = axisCounts[a] ?? 0;
+                      // 결과 쪽 막대는 항목이 0~1개여도 보이게 최소 길이를 준다 (W5·C5 → Neutral 처럼 표준 항목이 0개인 경우)
+                      if (!n && !lead) return null;
+                      return <i key={a} className="block" style={{ flex: n ? `${n} 1 0` : '0 0 24px', minWidth: lead ? 24 : undefined, background: lead ? '#111111' : '#D8D8D4' }} />;
                     })}
                   </div>
                   <div className="flex justify-center gap-3 text-[12px] text-[#777777]" style={{ fontFamily: MONO }}>
