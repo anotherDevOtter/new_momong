@@ -198,24 +198,28 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, 
         if (!ms.length) return null;
         return { x: ms.reduce((a, m) => a + m.x, 0) / ms.length, y: ms.reduce((a, m) => a + m.y, 0) / ms.length };
       };
-      const leaders: { key: RegionKey; side: 'L' | 'R' }[] = [
-        { key: 'brow', side: 'L' }, { key: 'iris', side: 'L' }, { key: 'sclera', side: 'R' },
+      // 선 방향 — 얼굴 폭(두 볼 사이) 기준으로 비스듬히 얼굴 바깥으로 뺀다 (눈썹: 왼쪽 위, 눈동자: 왼쪽 아래, 흰자: 오른쪽 위)
+      const cheekL = centerOf('cheekL', 'L'), cheekR = centerOf('cheekR', 'R');
+      const fw = cheekL && cheekR ? Math.abs(cheekR.x - cheekL.x) : photo.width * 0.42;
+      const leaders: { key: RegionKey; side: 'L' | 'R'; dx: number; dy: number }[] = [
+        { key: 'brow', side: 'L', dx: -0.35, dy: -0.37 },
+        { key: 'iris', side: 'L', dx: -0.6, dy: 0.21 },
+        { key: 'sclera', side: 'R', dx: 0.35, dy: -0.5 },
       ];
-      for (const { key, side } of leaders) {
+      for (const { key, side, dx, dy } of leaders) {
         const c = centerOf(key, side) ?? centerOf(key, side === 'L' ? 'R' : 'L');
         if (!c) continue;
-        // 옆머리 점선 네모가 있으면 그 안쪽(얼굴 쪽) 바로 옆에, 없으면 사진 가장자리에 이름표를 붙인다
-        const sideHair = samples.markers.find((m) => m.key === 'hair' && m.w !== undefined && m.h !== undefined
-          && (side === 'L' ? m.x + (m.w ?? 0) < faceMidX * 0.8 : m.x > faceMidX * 1.2));
-        const hairEdge = sideHair ? (side === 'L' ? sideHair.x + (sideHair.w ?? 0) + 6 * u : sideHair.x - 6 * u) : null;
-        const edge = hairEdge ?? (side === 'L' ? 12 * u : photo.width - 12 * u);
         const label = REGION_LABEL[key], swatch = result?.regions[key]?.hex;
         const tagW = ctx.measureText(label).width + 10 * u + (swatch ? 12 * u : 0);
-        const lineEnd = side === 'L' ? edge + tagW : edge - tagW;
+        // 선 끝 — 이름표가 사진 밖으로 나가지 않게 가둔다
+        const ex = side === 'L'
+          ? Math.max(tagW + 8 * u, c.x + dx * fw)
+          : Math.min(photo.width - tagW - 8 * u, c.x + dx * fw);
+        const ey = Math.min(photo.height - 14 * u, Math.max(14 * u, c.y + dy * fw));
         ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1 * u;
-        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(lineEnd, c.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(ex, ey); ctx.stroke();
         ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(c.x, c.y, 3 * u, 0, Math.PI * 2); ctx.fill();
-        tag(label, edge, c.y, side === 'L' ? 'left' : 'right', swatch);
+        tag(label, side === 'L' ? ex - 2 * u : ex + 2 * u, ey, side === 'L' ? 'right' : 'left', swatch);
       }
     }
     if (manualWhite && mode === 'manual') {
