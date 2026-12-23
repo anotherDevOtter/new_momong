@@ -151,7 +151,7 @@ export function AnalyzingMotion({ photoUrl, size, points, samples, result, onFin
           const pos = coverPos(cx, cy, w, h);
           return (
             <motion.div key={m.key}
-              className="absolute flex items-center gap-1.5 bg-white pl-1 pr-2 py-1 shadow-[0_2px_10px_rgba(0,0,0,.12)] pointer-events-none"
+              className="absolute flex items-center gap-1.5 bg-white/70 backdrop-blur-sm pl-1 pr-2 py-1 pointer-events-none"
               style={{ left: `${pos.x}%`, top: `${pos.y}%`, transform: 'translate(-50%, calc(-100% - 18px))' }}
               initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.3 + k * 0.18 }}>
               <span className="w-3.5 h-3.5" style={{ background: c.hex }} />
