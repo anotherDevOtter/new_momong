@@ -16,11 +16,13 @@ import { Lock } from 'lucide-react';
 import { btnPrimary, btnPrimarySm, btnSecondary, btnSecondarySm } from '@/components/ui/buttonTone';
 import { MEASURE_ROWS, averageFor, measureBody, measureValue, toCanvas, type BodyMeasure, type CompareKey } from '@/lib/body-measure/poseMeasure';
 import { GIRTH_ROWS, THICKNESS_ROWS, averageGirths, girthWord, girthsFrom, scanSide, thicknessPer100 } from '@/lib/body-measure/sideMeasure';
+import { measureHead } from '@/lib/body-measure/headLength';
 import { BALANCE_ITEMS, BODY_TYPE_INFO, type BalanceKey, type BodyType } from '@/components/new/bodyTypeData';
 import type { PhotoMemory } from './photoMemory';
 import { BodyCamera, askMotionPermission } from './BodyCamera';
 import { BodyShootingGuide } from './BodyShootingGuide';
 import { FrontResult, SideResult } from './BodyFigure';
+import { BodyCodeReport } from './BodyCodeReport';
 import { BodyScanMotion, type ScanJob } from './BodyScanMotion';
 
 /**
@@ -79,19 +81,23 @@ const ODD_CM = 12;
 const isOddLength = (m: BodyMeasure, avg: (k: 'hipHeight' | 'crotchHeight') => number) =>
   (['hipHeight', 'crotchHeight'] as const).some((k) => Math.abs(m.cm[k] - avg(k)) >= ODD_CM);
 
-export function PhotoMeasureReference({ male = false, memory }: {
+export function PhotoMeasureReference({ male = false, bodyType = null, memory }: {
   male?: boolean;
+  /** 밸런스 체크로 정해진 골격 타입 — 체형코드 끝 글자 */
+  bodyType?: BodyType | null;
   /** 사진과 결과 — 단계를 옮겨도 남도록 상담 화면이 들고 있다 */
   memory: PhotoMemory;
 }) {
   const sex = male ? 'M' : 'F';
-  const { open, heightText, status, photo, result, usedHeight, sideStatus, sides } = memory.values;
+  const { open, heightText, status, photo, result, usedHeight, head, tape, sideStatus, sides } = memory.values;
   const setOpen = memory.setter('open');
   const setHeightText = memory.setter('heightText');
   const setStatus = memory.setter('status');
   const setPhoto = memory.setter('photo');
   const setResult = memory.setter('result');
   const setUsedHeight = memory.setter('usedHeight');
+  const setHead = memory.setter('head');
+  const setTape = memory.setter('tape');
   const setSideStatus = memory.setter('sideStatus');
   const setSides = memory.setter('sides');
   const [error, setError] = useState('');
@@ -141,8 +147,12 @@ export function PhotoMeasureReference({ male = false, memory }: {
     await painted();
     try {
       const m = await measureBody(canvas, h);
+      // 얼굴 길이는 못 찾아도 나머지 결과는 보여 준다
+      const face = m && await measureHead(canvas, m, h).catch((e) => { console.error(e); return null; });
       setSides({});
       setSideStatus('idle');
+      setHead(face);
+      setTape({});
       setResult(m);
       setUsedHeight(h);
       setStatus(m ? 'done' : 'fail');
@@ -351,6 +361,11 @@ export function PhotoMeasureReference({ male = false, memory }: {
                 </ul>
               )}
 
+              <BodyCodeReport
+                sex={sex} height={usedHeight} front={result} photo={photo} head={head} girths={girths?.cm ?? null} odd={odd}
+                bodyType={bodyType} tape={tape} onTape={(key, text) => setTape((prev) => ({ ...prev, [key]: text }))}
+              />
+
               <div ref={sideRef} className="mt-10 scroll-mt-20">
                 <div className="flex items-center justify-between gap-3">
                   <h4 className="text-[15px] font-semibold text-[#111111]">옆모습 · 둘레와 입체감</h4>
@@ -401,6 +416,8 @@ export function PhotoMeasureReference({ male = false, memory }: {
                     <li>{male ? '어깨너비는 실제보다 3~4cm 작게 나오고, 허리 위치는 ±10cm까지 달라질 수 있어요.' : '팔이 몸에 붙으면 허리 위치는 ±10cm까지 달라질 수 있어요.'}</li>
                     <li>둘레 오차는 가슴 ±3cm, 허리·엉덩이 ±4~5cm예요.</li>
                     <li>헐렁한 옷은 둘레가 10cm 넘게, 입체감도 10 넘게 크게 나와요.</li>
+                    <li>2D 타입은 사진만으로 자주 달라져요. 실측 자료로 따져 보니 첫 번째 타입이 맞은 경우가 절반쯤이고, 두 번째 후보까지 넣으면 넷 중 셋이었어요(여자 기준).</li>
+                    <li>표준은 한국인 {male ? '남자' : '여자'} 약 500명의 평균이에요. 타입을 나누는 경계는 저희가 정한 참고 기준이에요.</li>
                     <li>입체감은 골격진단 연구에서 보는 항목이지만, 타입을 나누는 공인된 숫자는 없어요.</li>
                   </ul>
                 </details>

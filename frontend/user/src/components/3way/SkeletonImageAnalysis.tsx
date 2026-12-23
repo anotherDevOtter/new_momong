@@ -187,7 +187,7 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
         {/* 고객 사진 칸 — 탭을 옮겨도 올린 사진과 결과가 남도록, 지우지 않고 숨기기만 한다 */}
         {showChart && photoMemory && (
           <div hidden={tab !== 'type'}>
-            <PhotoMeasureReference male={isMale} memory={photoMemory} />
+            <PhotoMeasureReference male={isMale} bodyType={selectedType ? (selectedType as BodyType) : null} memory={photoMemory} />
           </div>
         )}
 

@@ -1,6 +1,11 @@
 import { useState, type SetStateAction } from 'react';
 import type { BodyMeasure } from '@/lib/body-measure/poseMeasure';
-import type { Facing, Girths } from '@/lib/body-measure/sideMeasure';
+import type { Facing, GirthKey, Girths } from '@/lib/body-measure/sideMeasure';
+import type { HeadLength } from '@/lib/body-measure/headLength';
+
+/** 줄자로 잰 값을 적는 칸 */
+export type TapeKey = 'head' | GirthKey;
+export type TapeText = Partial<Record<TapeKey, string>>;
 
 type Status = 'idle' | 'loading' | 'done' | 'fail';
 
@@ -12,13 +17,17 @@ export interface PhotoValues {
   photo: HTMLCanvasElement | null;
   result: BodyMeasure | null;
   usedHeight: number;
+  /** 얼굴 길이 — 얼굴을 못 찾으면 null */
+  head: HeadLength | null;
+  /** 직접 고쳐 적은 치수. 사진 값보다 먼저 쓴다 */
+  tape: TapeText;
   sideStatus: Status;
   /** 왼쪽·오른쪽 옆모습 — 같은 쪽을 다시 고르면 바뀐다 */
   sides: Partial<Record<Facing, { photo: HTMLCanvasElement; girths: Girths; top: number; bottom: number }>>;
 }
 
 const EMPTY: PhotoValues = {
-  open: false, heightText: '', status: 'idle', photo: null, result: null, usedHeight: 0,
+  open: false, heightText: '', status: 'idle', photo: null, result: null, usedHeight: 0, head: null, tape: {},
   sideStatus: 'idle', sides: {},
 };
 
