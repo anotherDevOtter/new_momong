@@ -213,7 +213,7 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
 
           {status === 'done' && result && (
             <div className="mt-3.5 flex gap-3.5">
-              <canvas ref={viewRef} className="shrink-0 border border-[#E5E5E5]" style={{ width: 120, height: 'auto' }} />
+              <canvas ref={viewRef} className="shrink-0 self-start border border-[#E5E5E5]" style={{ width: 120, height: 'auto' }} />
               <div className="flex-1 min-w-0">
                 {hints.length > 0 && (
                   <ul className="mb-3 space-y-2">
@@ -266,7 +266,7 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
                   {sideStatus === 'fail' && <p className="mt-2 text-[13px] text-[#D93025]">옆모습에서 사람을 찾지 못했어요. 머리부터 발끝까지 나온 옆모습으로 다시 해 주세요.</p>}
                   {sideStatus === 'done' && girths && (
                     <div className="mt-2.5 flex gap-3">
-                      <canvas ref={sideViewRef} className="shrink-0 border border-[#E5E5E5]" style={{ width: 64, height: 'auto' }} />
+                      <canvas ref={sideViewRef} className="shrink-0 self-start border border-[#E5E5E5]" style={{ width: 64, height: 'auto' }} />
                       <ul className="flex-1 min-w-0 divide-y divide-[#F0F0F0]">
                         {GIRTH_ROWS.map((row) => (
                           <li key={row.key} className="py-1.5 first:pt-0 break-keep">
