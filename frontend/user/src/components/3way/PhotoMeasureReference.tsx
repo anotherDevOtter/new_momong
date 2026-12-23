@@ -63,6 +63,16 @@ function photoHints(m: BodyMeasure, avg: (k: 'hipHeight' | 'crotchHeight') => nu
   return out;
 }
 
+/**
+ * 실제 사람에게 나오기 힘든 길이인지 — 엉덩이 위치나 다리 길이가 같은 키 평균과 12cm 이상 다르면 타입을 말하지 않는다.
+ * AI Hub 실측 남녀 8명의 정면 사진 182장(2026-12-23): 가슴~배꼽 높이로 찍은 118장은 평균보다 -7.3~+10.4cm 로 하나도 걸리지 않았다.
+ * 12cm 를 넘은 것은 모두 카메라가 낮은 사진이었다. 비율이 늘어난 화보 사진(+15cm)도 걸린다.
+ * 키를 잘못 적은 것은 못 잡는다 — 잰 값과 평균이 키에 맞춰 같이 커진다.
+ */
+const ODD_CM = 12;
+const isOddLength = (m: BodyMeasure, avg: (k: 'hipHeight' | 'crotchHeight') => number) =>
+  (['hipHeight', 'crotchHeight'] as const).some((k) => Math.abs(m.cm[k] - avg(k)) >= ODD_CM);
+
 export function PhotoMeasureReference({ male = false, memory }: {
   male?: boolean;
   /** 사진과 결과 — 단계를 옮겨도 남도록 상담 화면이 들고 있다 */
@@ -153,7 +163,8 @@ export function PhotoMeasureReference({ male = false, memory }: {
   const girths = averageGirths(sideList.map((x) => x.girths));
   const bothSides = sideList.length === 2;
 
-  const hints = result && !male ? photoHints(result, (k) => averageFor(sex, k, usedHeight)) : [];
+  const odd = !!result && isOddLength(result, (k) => averageFor(sex, k, usedHeight));
+  const hints = result && !male && !odd ? photoHints(result, (k) => averageFor(sex, k, usedHeight)) : [];
 
   const pill = 'inline-flex items-center justify-center min-h-[38px] px-4 rounded-full text-[13px] transition-colors';
 
@@ -207,6 +218,12 @@ export function PhotoMeasureReference({ male = false, memory }: {
             <div className="mt-3.5 flex flex-col gap-3.5 sm:flex-row">
               <canvas ref={viewRef} className="shrink-0 self-start border border-[#E5E5E5]" style={{ width: 120, height: 'auto' }} />
               <div className="w-full flex-1 min-w-0">
+                {odd && (
+                  <div className="mb-3 border border-[#111111] px-3 py-2.5 break-keep">
+                    <p className="text-[14px] font-semibold text-[#111111]">사진을 다시 확인해 주세요</p>
+                    <p className="mt-1 text-[12px] text-[#555555]">실제 사람에게 나오기 힘든 길이라 타입은 보여 주지 않아요. 휴대폰을 배꼽 높이에 두고, 맨발로, 한 사람만 나오게 찍었는지 봐 주세요.</p>
+                  </div>
+                )}
                 {hints.length > 0 && (
                   <ul className="mb-3 space-y-2">
                     {hints.map((h) => (
@@ -229,9 +246,11 @@ export function PhotoMeasureReference({ male = false, memory }: {
                           <span className="font-semibold text-[#111111]">{row.label}</span>
                           <span className="font-semibold text-[#111111] whitespace-nowrap">{v === null ? '—' : `${v}cm`}</span>
                         </div>
-                        <p className="text-[11px] leading-[1.45] text-[#999999]">
-                          {v === null ? '사진에서 찾지 못했어요' : sizeWord(row.key, v, averageFor(sex, row.key, usedHeight), male)}
-                        </p>
+                        {(v === null || !odd) && (
+                          <p className="text-[11px] leading-[1.45] text-[#999999]">
+                            {v === null ? '사진에서 찾지 못했어요' : sizeWord(row.key, v, averageFor(sex, row.key, usedHeight), male)}
+                          </p>
+                        )}
                       </li>
                     );
                   })}
