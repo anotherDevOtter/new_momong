@@ -183,7 +183,7 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
   const outline = step === 0 ? 'front' : step === 1 ? 'left' : shots[1]?.facing === 'left' ? 'right' : 'left';
   const tiltText = !tilt ? '' : tilt.pitch > 4 ? '휴대폰이 앞뒤로 기울었어요. 똑바로 세워 주세요' : tilt.roll > 3 ? '휴대폰이 옆으로 기울었어요' : '똑바로 세웠어요';
   const level = !!tilt && tilt.pitch <= 4 && tilt.roll <= 3;
-  const btn = 'inline-flex items-center justify-center min-h-[48px] px-6 rounded-full text-[15px]';
+  const btn = 'inline-flex h-[52px] items-center justify-center rounded-lg px-6 text-[15px] font-semibold transition-colors duration-200';
 
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="체형 촬영" className="fixed inset-0 z-[100] flex flex-col items-center justify-between bg-[#111111] text-white">
@@ -203,16 +203,20 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
           {!current && !error && <Outline kind={outline} mirrored={mirrored} />}
 
           <div className="absolute inset-x-0 top-0 text-center break-keep">
-            <div className="bg-[#111111]/70 px-12 py-2.5">
-              <p className="text-[16px] font-semibold">{step + 1} / {STEPS.length} · {STEPS[step].title}</p>
-              {!current && <p className="mt-0.5 text-[13px] text-white/80">{STEPS[step].guide}</p>}
+            <div className="bg-[#111111]/75 px-12 pb-3 pt-2.5">
+              <p className="text-[11px] tracking-[0.14em] text-white/80">{String(step + 1).padStart(2, '0')} / {String(STEPS.length).padStart(2, '0')}</p>
+              <p className="mt-0.5 text-[17px] font-semibold tracking-[-0.01em]">{STEPS[step].title}</p>
+              {!current && <p className="mt-0.5 text-[13px] text-white/85">{STEPS[step].guide}</p>}
+            </div>
+            <div aria-hidden="true" className="grid grid-cols-3 gap-px bg-[#111111]/75">
+              {STEPS.map((x, i) => <span key={x.title} className={`h-[3px] ${i <= step ? 'bg-white' : 'bg-white/30'}`} />)}
             </div>
             {!current && !error && tilt && (
-              <p aria-live="polite" className={`mx-auto mt-1.5 w-fit max-w-[94%] rounded-full px-3 py-1 text-[12px] ${level ? 'bg-white text-[#111111]' : 'bg-[#D93025] text-white'}`}>{tiltText}</p>
+              <p aria-live="polite" className={`mx-auto mt-1.5 w-fit max-w-[96%] rounded px-3 py-1 text-[12px] font-medium ${level ? 'bg-white text-[#111111]' : 'bg-[#D93025] text-white'}`}>{tiltText}</p>
             )}
           </div>
 
-          {count !== null && <p aria-live="assertive" className="absolute inset-0 flex items-center justify-center text-[120px] font-bold">{count}</p>}
+          {count !== null && <p aria-live="assertive" className="absolute inset-0 flex items-center justify-center text-[128px] leading-none tracking-[-0.04em]" style={{ fontWeight: 200, textShadow: '0 2px 24px rgba(0,0,0,.5)' }}>{count}</p>}
           {!ready && !error && <p className="absolute inset-x-0 top-1/2 text-center text-[14px] text-white/80">카메라를 켜고 있어요…</p>}
           {error && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-8 text-center break-keep">
@@ -221,7 +225,7 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
             </div>
           )}
           {current && (
-            <div aria-live="polite" className="absolute inset-x-3 bottom-3 rounded-lg bg-white px-4 py-3 text-[#111111] break-keep">
+            <div aria-live="polite" className="absolute inset-x-3 bottom-3 border-l-2 border-[#111111] bg-white px-4 py-3 text-[#111111] break-keep">
               {!check && <p className="text-[14px]">사진을 확인하고 있어요…</p>}
               {check && check.problems.length === 0 && <p className="text-[14px] font-semibold">잘 찍혔어요</p>}
               {check?.problems.map((p) => <p key={p} className="text-[14px] text-[#D93025]">{p}</p>)}
@@ -257,9 +261,9 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
               aria-label={count === null ? `${STEPS[step].title} 찍기` : '타이머 멈추기'}
               disabled={!ready || !!error}
               onClick={() => { if (count !== null) setCount(null); else if (timer) setCount(timer); else void shoot(); }}
-              className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 border-white disabled:opacity-40"
+              className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-2 border-white disabled:opacity-40"
             >
-              <span className={count === null ? 'h-[54px] w-[54px] rounded-full bg-white' : 'h-6 w-6 bg-white'} />
+              <span className={count === null ? 'h-[58px] w-[58px] rounded-full bg-white' : 'h-6 w-6 bg-white'} />
             </button>
             <div className="flex w-[92px] flex-col items-end">
               {canSwitch && count === null && (
@@ -321,11 +325,12 @@ function Outline({ kind, mirrored }: { kind: 'front' | Facing; mirrored: boolean
           <line x1="40" x2="860" y1={y} y2={y} stroke="#ffffff" strokeWidth="4" />
         </g>
       ))}
-      <line x1="0" x2="900" y1="800" y2="800" stroke="#E8362B" strokeWidth="7" />
-      {([['머리끝', head, '#111111'], ['배꼽', 800, '#E8362B'], ['발끝', foot, '#111111']] as const).map(([label, y, color]) => (
+      <line x1="0" x2="900" y1="800" y2="800" stroke="#111111" strokeWidth="15" opacity="0.6" />
+      <line x1="0" x2="900" y1="800" y2="800" stroke="#ffffff" strokeWidth="7" />
+      {([['머리끝', head, '#111111', '#ffffff'], ['배꼽', 800, '#ffffff', '#111111'], ['발끝', foot, '#111111', '#ffffff']] as const).map(([label, y, color, ink]) => (
         <g key={label}>
-          <rect x="24" y={y - 26} width={label.length * 36 + 32} height="52" rx="26" fill={color} />
-          <text x={40 + label.length * 18} y={y + 12} fontSize="34" fontWeight="600" fill="#ffffff" textAnchor="middle">{label}</text>
+          <rect x="24" y={y - 26} width={label.length * 36 + 32} height="52" fill={color} stroke="#111111" strokeWidth="2" />
+          <text x={40 + label.length * 18} y={y + 12} fontSize="34" fontWeight="600" fill={ink} textAnchor="middle">{label}</text>
         </g>
       ))}
     </svg>

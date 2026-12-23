@@ -14,7 +14,7 @@ export interface PhotoValues {
   usedHeight: number;
   sideStatus: Status;
   /** 왼쪽·오른쪽 옆모습 — 같은 쪽을 다시 고르면 바뀐다 */
-  sides: Partial<Record<Facing, { photo: HTMLCanvasElement; girths: Girths }>>;
+  sides: Partial<Record<Facing, { photo: HTMLCanvasElement; girths: Girths; top: number; bottom: number }>>;
 }
 
 const EMPTY: PhotoValues = {
