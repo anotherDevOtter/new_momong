@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { NavigationButtons } from './NavigationButtons';
 import { BalanceCheck, SilhouettePicker, SilhouetteResultPreview } from '@/components/new/BodyTypeReport';
 import { PhotoMeasureReference } from './PhotoMeasureReference';
+import type { PhotoMemory } from './photoMemory';
 import { suggestType, type BalanceSel, type BodyType } from '@/components/new/bodyTypeData';
 import { AssetImage, bodyAsset } from '@/components/new/bodyAssets';
 import { SilhouetteShape } from '@/components/new/bodyTypeVisuals';
@@ -37,9 +38,11 @@ interface SkeletonImageAnalysisProps {
   isMale?: boolean;
   /** 앞서 고른 값 — 뒤 화면에서 돌아오거나 저장된 상담을 다시 열 때 그 값에서 시작한다 */
   initial?: SkeletonData | null;
+  /** 고객 사진과 결과 — 단계를 옮겨도 남도록 상담 화면이 들고 있다. 골격 차트 화면에서만 쓴다 */
+  photoMemory?: PhotoMemory;
 }
 
-export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = false, isMale = false, initial }: SkeletonImageAnalysisProps) {
+export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = false, isMale = false, initial, photoMemory }: SkeletonImageAnalysisProps) {
   // 차트 화면은 타입 여러 개 · 타입마다 포인트 여러 개
   const [typeList, setTypeList] = useState<string[]>(initial?.types ?? (initial?.type ? [initial.type] : []));
   const [points, setPoints] = useState<Record<string, string[]>>(initial?.pointMap ?? {});
@@ -189,9 +192,9 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
         )}
 
         {/* 고객 사진 칸 — 탭을 옮겨도 올린 사진과 결과가 남도록, 지우지 않고 숨기기만 한다 */}
-        {showChart && (
+        {showChart && photoMemory && (
           <div hidden={tab !== 'balance'}>
-            <PhotoMeasureReference male={isMale} />
+            <PhotoMeasureReference male={isMale} memory={photoMemory} />
           </div>
         )}
 
