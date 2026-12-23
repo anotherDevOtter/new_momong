@@ -6,11 +6,13 @@
  * 사진은 이 기기 안에서만 분석하고 저장·전송하지 않는다(MediaPipe, 브라우저 실행).
  * 밸런스 체크는 자동으로 고르지 않는다. AI Hub 실측 남녀 8명으로 확인해 보니 사진 오차(±3~4cm)가
  * 사람끼리 차이만큼 커서 '높은 편 · 낮은 편' 판정이 자주 틀렸다 → cm 와 오차, 같은 키 평균만 보여 준다.
+ * 정면을 잰 뒤 옆모습 사진을 더하면 가슴·허리·엉덩이 둘레도 보여 준다(sideMeasure — 오차 ±3~5cm).
  */
 
 import { useEffect, useRef, useState } from 'react';
 import { MEASURE_ROWS, averageFor, measureBody, measureValue, toCanvas, type BodyMeasure, type CompareKey } from '@/lib/body-measure/poseMeasure';
 import { drawBodyMeasure } from '@/lib/body-measure/drawMeasure';
+import { GIRTH_ROWS, girthWord, girthsFrom, scanSide, type Girths } from '@/lib/body-measure/sideMeasure';
 import { BALANCE_ITEMS, BODY_TYPE_INFO, type BalanceKey, type BodyType } from '@/components/new/bodyTypeData';
 
 /**
@@ -70,6 +72,11 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
   const photoRef = useRef<HTMLCanvasElement | null>(null);
   const viewRef = useRef<HTMLCanvasElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const [sideStatus, setSideStatus] = useState<'idle' | 'loading' | 'done' | 'fail'>('idle');
+  const [girths, setGirths] = useState<Girths | null>(null);
+  const sidePhotoRef = useRef<HTMLCanvasElement | null>(null);
+  const sideViewRef = useRef<HTMLCanvasElement | null>(null);
+  const sideFileRef = useRef<HTMLInputElement | null>(null);
 
   const readHeight = () => {
     const h = Number(heightText);
@@ -93,6 +100,8 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
       setStatus('loading');
       try {
         const m = await measureBody(photoRef.current, h);
+        setGirths(null);
+        setSideStatus('idle');
         setResult(m);
         setUsedHeight(h);
         setStatus(m ? 'done' : 'fail');
@@ -109,6 +118,48 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
   useEffect(() => {
     if (viewRef.current && photoRef.current && result) drawBodyMeasure(viewRef.current, photoRef.current, result, { widths: false });
   }, [result]);
+
+  // 옆모습 — 정면을 잰 키·사진과 함께 둘레를 계산한다
+  const onSideFile = (file: File | undefined) => {
+    if (!file || !result) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async () => {
+      URL.revokeObjectURL(url);
+      sidePhotoRef.current = toCanvas(img);
+      setSideStatus('loading');
+      try {
+        const s = await scanSide(sidePhotoRef.current);
+        const g = s && girthsFrom(result, s, usedHeight);
+        setGirths(g);
+        setSideStatus(g ? 'done' : 'fail');
+      } catch (e) {
+        console.error(e);
+        setGirths(null);
+        setSideStatus('fail');
+      }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); setSideStatus('fail'); };
+    img.src = url;
+  };
+
+  useEffect(() => {
+    const c = sideViewRef.current, src = sidePhotoRef.current;
+    if (!c || !src || !girths) return;
+    c.width = src.width;
+    c.height = src.height;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(src, 0, 0);
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth = Math.max(4, src.width / 60);
+    for (const row of GIRTH_ROWS) {
+      const [y, l, r] = girths.sideSpans[row.key];
+      ctx.beginPath();
+      ctx.moveTo(l, y);
+      ctx.lineTo(r, y);
+      ctx.stroke();
+    }
+  }, [girths]);
 
   const hints = result && !male ? photoHints(result, (k) => averageFor(sex, k, usedHeight)) : [];
 
@@ -196,8 +247,43 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
                 {result.warnings.map((w) => (
                   <p key={w} className="mt-2 text-[12px] text-[#555555] break-keep">· {w}</p>
                 ))}
+                <div className="mt-4 border-t border-[#E5E5E5] pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[13px] font-semibold text-[#111111]">옆모습으로 둘레 보기</p>
+                    <button
+                      type="button"
+                      onClick={() => sideFileRef.current?.click()}
+                      className={`${pill} shrink-0 border border-[#111111] text-[#111111]`}
+                    >
+                      {girths ? '다른 옆모습' : '옆모습 사진 고르기'}
+                    </button>
+                    <input ref={sideFileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onSideFile(e.target.files?.[0]); e.target.value = ''; }} />
+                  </div>
+                  {sideStatus === 'idle' && (
+                    <p className="mt-1.5 text-[11px] text-[#999999] break-keep">옆으로 서서 · 같은 자리·같은 높이에서 · 몸에 붙는 옷 · 팔은 몸 옆으로 살짝 벌려서. 헐렁한 옷은 둘레가 10cm 넘게 크게 나와요.</p>
+                  )}
+                  {sideStatus === 'loading' && <p className="mt-2 text-[13px] text-[#555555]">옆모습을 분석하고 있어요…</p>}
+                  {sideStatus === 'fail' && <p className="mt-2 text-[13px] text-[#D93025]">옆모습에서 사람을 찾지 못했어요. 머리부터 발끝까지 나온 옆모습으로 다시 해 주세요.</p>}
+                  {sideStatus === 'done' && girths && (
+                    <div className="mt-2.5 flex gap-3">
+                      <canvas ref={sideViewRef} className="shrink-0 border border-[#E5E5E5]" style={{ width: 64, height: 'auto' }} />
+                      <ul className="flex-1 min-w-0 divide-y divide-[#F0F0F0]">
+                        {GIRTH_ROWS.map((row) => (
+                          <li key={row.key} className="py-1.5 first:pt-0 break-keep">
+                            <div className="flex items-baseline justify-between gap-2 text-[13px]">
+                              <span className="font-semibold text-[#111111]">{row.label}</span>
+                              <span className="font-semibold text-[#111111] whitespace-nowrap">{girths.cm[row.key]}cm</span>
+                            </div>
+                            <p className="text-[11px] leading-[1.45] text-[#999999]">{girthWord(row, girths.cm[row.key], sex)}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
                 <p className="mt-3 text-[11px] text-[#999999] break-keep">
                   사진 오차는 2~5cm예요{male ? ' (어깨너비는 실제보다 3~4cm 작게, 허리 위치는 ±10cm)' : ' (팔이 몸에 붙으면 허리 위치는 ±10cm)'}.
+                  {girths ? ' 둘레는 가슴 ±3cm, 허리·엉덩이 ±4~5cm.' : ''}
                   {hints.length > 0 ? ' 위 타입은 참고만 하고, 체크는 아래에서 직접 해 주세요.' : ' 밸런스는 아래에서 직접 보고 골라 주세요.'}
                 </p>
               </div>
