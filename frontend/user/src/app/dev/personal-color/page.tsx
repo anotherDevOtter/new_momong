@@ -378,7 +378,14 @@ function Draping({ photo, samples, result }: { photo: HTMLCanvasElement | null; 
     fill: { kind: 'stripes', colors: pccsColors(d.pccs, d.key) }, pick: d.key === top,
   }));
   const byId = new Map([...metal, ...seasons, ...tones].map((d) => [d.id, d]));
-  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  // 같은 단계끼리만 비교 — 다른 단계 카드를 누르면 그 카드부터 새로 고른다
+  const group = (id: string) => id.split(':')[0];
+  const toggle = (id: string) => setPicked((p) => {
+    if (p.includes(id)) return p.filter((x) => x !== id);
+    return p.length && group(p[0]) !== group(id) ? [id] : [...p, id];
+  });
+  const GROUP_NAME: Record<string, string> = { metal: '골드·실버', season: '4계절', tone: '12톤' };
+  const compareAll = (items: DrapeItem[]) => { setPicked(items.map((d) => d.id)); setZoom(true); };
   const chosen = picked.map((id) => byId.get(id)).filter((d): d is DrapeItem => !!d);
   useEffect(() => {
     if (!zoom) return;
@@ -388,7 +395,13 @@ function Draping({ photo, samples, result }: { photo: HTMLCanvasElement | null; 
   }, [zoom]);
 
   const grid = (cols: number) => ({ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 10, marginTop: 10 });
-  const sub = (t: string) => <p style={{ fontSize: 13, fontWeight: 600, marginTop: 22 }}>{t}</p>;
+  const sub = (t: string, all?: DrapeItem[], allLabel?: string) => (
+    <div style={{ display: 'flex', alignItems: 'center', marginTop: 22 }}>
+      <p style={{ fontSize: 13, fontWeight: 600 }}>{t}</p>
+      <span style={{ flex: 1 }} />
+      {all && <button type="button" onClick={() => compareAll(all)} style={{ fontSize: 11, fontWeight: 600, padding: '5px 10px', borderRadius: 6, cursor: 'pointer', border: '1px solid #DDDDDD', background: '#FFFFFF', color: INK }}>{allLabel}</button>}
+    </div>
+  );
   const card = (d: DrapeItem) => (
     <DrapeCard key={d.id} photo={photo} samples={samples} fill={d.fill} title={d.title} note={d.note} pick={d.pick}
       order={picked.indexOf(d.id) + 1} onClick={() => toggle(d.id)} />
@@ -402,20 +415,20 @@ function Draping({ photo, samples, result }: { photo: HTMLCanvasElement | null; 
       <Eyebrow>가상 드레이핑 · 얼굴빛 비교</Eyebrow>
       <p style={{ fontSize: 12, color: '#999999', marginTop: 6 }}>
         얼굴이 화사하고 그림자·붉은기가 줄어 보이는 쪽이 어울리는 색이에요. 검은 테두리는 분석 추천이에요.
-        카드를 눌러 2개 이상 고른 뒤 &lsquo;확대 비교&rsquo;로 크게 나란히 보고 최종 판단해 주세요.
+        같은 단계(골드·실버 / 4계절 / 12톤) 카드를 눌러 고른 뒤 &lsquo;확대 비교&rsquo;로 크게 나란히 보고 최종 판단해 주세요. 다른 단계 카드를 누르면 새로 골라져요.
       </p>
       <div style={{ position: 'sticky', top: 0, zIndex: 5, background: '#FFFFFF', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '10px 0', marginTop: 6, borderBottom: '1px solid #F0F0F0' }}>
         <span style={{ fontSize: 12, color: picked.length ? INK : '#999999', fontWeight: 600 }}>
-          {picked.length ? `${picked.length}개 선택 · ${chosen.map((d) => d.title).join(' · ')}` : '선택한 카드 없음'}
+          {picked.length ? `${GROUP_NAME[group(picked[0])]} ${picked.length}개 선택 · ${chosen.map((d) => d.title).join(' · ')}` : '같은 단계 카드끼리 골라 주세요'}
         </span>
         <span style={{ flex: 1 }} />
         <button type="button" style={btn(false)} onClick={() => setPicked(result.tones.slice(0, 3).map((t) => `tone:${t.key}`))}>추천 3톤 고르기</button>
         {picked.length > 0 && <button type="button" style={btn(false)} onClick={() => setPicked([])}>선택 해제</button>}
         <button type="button" style={{ ...btn(true), opacity: picked.length ? 1 : 0.3 }} disabled={!picked.length} onClick={() => setZoom(true)}>확대 비교</button>
       </div>
-      {sub('1단계 · 골드 vs 실버')}
+      {sub('1단계 · 골드 vs 실버', metal, '골드·실버 바로 비교')}
       <div style={grid(4)}>{metal.map(card)}</div>
-      {sub('2단계 · 4계절 (PCCS 대표 톤)')}
+      {sub('2단계 · 4계절 (PCCS 대표 톤)', seasons, '4계절 모두 비교')}
       <div style={grid(4)}>{seasons.map(card)}</div>
       {sub('3단계 · 12톤 (PCCS 톤 기준)')}
       <div style={grid(6)}>{tones.map(card)}</div>
