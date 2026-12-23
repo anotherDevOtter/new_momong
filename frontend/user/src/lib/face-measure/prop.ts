@@ -389,7 +389,10 @@ export function noselen(input: MeasureInput): MeasureResult | null {
   const root = pt(input.landmarks, 8, w, h);
   const len = Math.abs(tip[1] - root[1]);
   const ratio = len / faceHeight(input);
-  const grade: PropGrade = ratio <= 0.27 ? 'S' : ratio < 0.303 ? 'N' : 'H';
+  // 2026-12-23 표준 범위 넓힘: AI Hub 한국인 얼굴 3D 스캔 424명(여 265 · 남 159) 정면 무표정에서 같은 계산으로 잰
+  // 평균 ± 1 표준편차를 보통(N)으로 둔다 (실제 사람 약 68%). 조금 벗어났다고 바로 W/C 가 되지 않게 하려는 것.
+  // 평균 0.364 ± 0.013 → 0.3509 미만 짧음(S) · 0.3778 이하 보통(N) · 그 위 긺(H) (예전 0.27 / 0.303 은 실제 사람 100% 가 H)
+  const grade: PropGrade = ratio < 0.3509 ? 'S' : ratio <= 0.3778 ? 'N' : 'H';
 
   const hl = Math.trunc(faceWidth(input) * 0.4);
   return {
@@ -543,14 +546,17 @@ export function thirds(input: MeasureInput): MeasureResult | null {
   };
 }
 
-/** 눈 사이 거리 — 눈 사이(133–362) ÷ 눈 가로 평균. 1.329 이상 넓음(S) · 1.309 미만 좁음(H) */
+/** 눈 사이 거리 — 눈 사이(133–362) ÷ 눈 가로 평균. 1.4393 초과 넓음(S) · 1.2675 미만 좁음(H) */
 export function intereye(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const a = fp(input, 133), b = fp(input, 362);
   const eyeW = (dist(fp(input, 33), a) + dist(fp(input, 263), b)) / 2;
   if (eyeW <= 0) return intereyeLegacy(input);
   const ratio = dist(a, b) / eyeW;
-  const grade: PropGrade = ratio >= 1.329 ? 'S' : ratio >= 1.309 ? 'N' : 'H';
+  // 2026-12-23 표준 범위 넓힘: AI Hub 한국인 얼굴 3D 스캔 424명(여 265 · 남 159) 정면 무표정에서 같은 계산으로 잰
+  // 평균 ± 1 표준편차를 보통(N)으로 둔다 (실제 사람 약 68%). 조금 벗어났다고 바로 W/C 가 되지 않게 하려는 것.
+  // 평균 1.353 ± 0.086 (예전 1.329 / 1.309 는 보통이 실제 사람 10% 뿐)
+  const grade: PropGrade = ratio > 1.4393 ? 'S' : ratio >= 1.2675 ? 'N' : 'H';
   return {
     name: '눈 사이 거리',
     grade,
@@ -566,7 +572,7 @@ export function intereye(input: MeasureInput): MeasureResult | null {
   };
 }
 
-/** 입 폭 — 입꼬리 사이(61–291) ÷ 두 눈동자 사이(468–473). 0.723 미만 작음(S) · 0.779 이상 큼(H) */
+/** 입 폭 — 입꼬리 사이(61–291) ÷ 두 눈동자 사이(468–473). 0.7024 미만 작음(S) · 0.8254 이상 큼(H) */
 export function mouthwidth(input: MeasureInput): MeasureResult | null {
   if (input.landmarks.length < 474) return mouthwidthLegacy(input);
   const { w, h } = size(input);
@@ -574,7 +580,10 @@ export function mouthwidth(input: MeasureInput): MeasureResult | null {
   const iris = dist(fp(input, 468), fp(input, 473));
   if (iris <= 0) return mouthwidthLegacy(input);
   const ratio = dist(l, r) / iris;
-  const grade = lowS(ratio, 0.723, 0.779);
+  // 2026-12-23 표준 범위 넓힘: AI Hub 한국인 얼굴 3D 스캔 424명(여 265 · 남 159) 정면 무표정에서 같은 계산으로 잰
+  // 평균 ± 1 표준편차를 보통(N)으로 둔다 (실제 사람 약 68%). 조금 벗어났다고 바로 W/C 가 되지 않게 하려는 것.
+  // 평균 0.764 ± 0.062 (예전 0.723 / 0.779)
+  const grade = lowS(ratio, 0.7024, 0.8254);
   return {
     name: '입 폭',
     grade,

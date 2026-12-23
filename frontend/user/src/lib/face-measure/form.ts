@@ -22,7 +22,10 @@ export function faceline(input: MeasureInput): MeasureResult | null {
   const la = angleAt(leftEar, leftJaw, chin);
   const ra = angleAt(chin, rightJaw, rightEar);
   const a = (la + ra) / 2;
-  const grade: FormGrade = a >= 120 ? 'W' : a >= 100 ? 'N' : 'C';
+  // 2026-12-23 표준 범위 넓힘: AI Hub 한국인 얼굴 3D 스캔 424명(여 265 · 남 159) 정면 무표정에서 같은 계산으로 잰
+  // 평균 ± 1 표준편차를 보통(N)으로 둔다 (실제 사람 약 68%). 조금 벗어났다고 바로 W/C 가 되지 않게 하려는 것.
+  // 평균 132.2° ± 3.9° → 136.07° 초과 W · 128.34° 이상 N · 그 밑 C (예전 120° / 100° 는 실제 사람 100% 가 W)
+  const grade: FormGrade = a > 136.07 ? 'W' : a >= 128.34 ? 'N' : 'C';
 
   return {
     name: '페이스라인',
@@ -176,7 +179,10 @@ export function eyeshape(input: MeasureInput): MeasureResult | null {
   const eyeW = Math.abs(p133[0] - p33[0]);
   if (eyeW <= 0) return null;
   const ratio = eyeH / eyeW;
-  const grade: FormGrade = ratio >= 1 / 3.5 ? 'W' : ratio >= 1 / 4.25 ? 'N' : 'C';
+  // 2026-12-23 표준 범위 넓힘: AI Hub 한국인 얼굴 3D 스캔 424명(여 265 · 남 159) 정면 무표정에서 같은 계산으로 잰
+  // 평균 ± 1 표준편차를 보통(N)으로 둔다 (실제 사람 약 68%). 조금 벗어났다고 바로 W/C 가 되지 않게 하려는 것.
+  // 평균 0.337 ± 0.042 → 0.3786 초과 W · 0.2952 이상 N · 그 밑 C (예전 1/3.5 · 1/4.25 는 실제 사람 89% 가 W)
+  const grade: FormGrade = ratio > 0.3786 ? 'W' : ratio >= 0.2952 ? 'N' : 'C';
 
   const vx = floorDiv(p159[0] + p145[0], 2);
   const hy = floorDiv(p133[1] + p33[1], 2);
@@ -197,12 +203,12 @@ export function eyeshape(input: MeasureInput): MeasureResult | null {
 }
 
 /**
- * 눈꼬리 기울기 판정 기준 — 한국인 정면 사진 계측 (Shin et al., PLoS One 2025, 80명).
- * 눈머리(안쪽 눈꺼풀 만나는 점)~눈꼬리 선이 수평과 이루는 각. 여 9.98±3.07° · 남 7.52±2.89°.
- * 측정 함수에 성별이 들어오지 않아 남녀 40명씩을 합친 평균·표준편차를 쓴다.
- * 평균 ±0.5 표준편차 안은 보통(N), 그보다 내려가면 W, 올라가면 C.
+ * 눈꼬리 기울기 판정 기준 — AI Hub 한국인 얼굴 3D 스캔 424명(여 265 · 남 159) 정면 무표정을 같은 점(133→33 · 362→263)으로 잰 값.
+ * 여 6.9±1.6° · 남 5.7±1.9°. 측정 함수에 성별이 들어오지 않아 남녀를 합친 평균·표준편차를 쓴다.
+ * 평균 ±1 표준편차 안은 보통(N, 실제 사람 약 68%), 그보다 내려가면 W, 올라가면 C.
+ * 논문 값(Shin 2025, 여 9.98° · 남 7.52°)은 미용 비율과 함께 참고 자료로만 둔다 — 판정에 쓰면 실제 사람 62% 가 W 가 된다.
  */
-export const EYETAIL_NORM = { mean: 8.75, sd: 3.21, band: 0.5 } as const;
+export const EYETAIL_NORM = { mean: 6.47, sd: 1.82, band: 1 } as const;
 
 /** 눈꼬리 ← WNC_TYPE_07_eye_tail_angle. 눈머리(133·362)→눈꼬리(33·263) 기울기, 양쪽 눈 평균 */
 export function eyetail(input: MeasureInput): MeasureResult | null {
@@ -303,8 +309,10 @@ export function lips(input: MeasureInput): MeasureResult | null {
   const mouthW = dist(rc, lc);
   const ratio = mouthW > 0 ? (upper + lower) / mouthW : 0;
   // 기준 상향 (사용자 요청 12/12): 예전 0.286 / 0.23 은 얇은 입술(0.25 안팎)도 보통·도톰으로 나왔다.
-  // 남녀 같은 기준. 0.40 이상 도톰(W) · 0.32~0.40 보통(N) · 0.32 미만 얇음(C).
-  const grade: FormGrade = ratio >= 0.40 ? 'W' : ratio >= 0.32 ? 'N' : 'C';
+  // 2026-12-23 표준 범위 넓힘: AI Hub 한국인 얼굴 3D 스캔 424명(여 265 · 남 159) 정면 무표정에서 같은 계산으로 잰
+  // 평균 ± 1 표준편차를 보통(N)으로 둔다 (실제 사람 약 68%). 조금 벗어났다고 바로 W/C 가 되지 않게 하려는 것.
+  // 평균 0.368 ± 0.059 → 0.4266 초과 도톰(W) · 0.3091 이상 보통(N) · 그 밑 얇음(C). 남녀 같은 기준.
+  const grade: FormGrade = ratio > 0.4266 ? 'W' : ratio >= 0.3091 ? 'N' : 'C';
 
   const shapes: MeasurementShape[] = [
     line(xy(ut[0], ut[1]), xy(ut[0], ub[1]), '윗입술 두께', true),

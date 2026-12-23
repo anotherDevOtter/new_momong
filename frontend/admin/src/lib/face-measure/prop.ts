@@ -332,7 +332,10 @@ export function noselen(input: MeasureInput): MeasureResult | null {
   const root = pt(input.landmarks, 8, w, h);
   const len = Math.abs(tip[1] - root[1]);
   const ratio = len / faceHeight(input);
-  const grade: PropGrade = ratio <= 0.27 ? 'S' : ratio < 0.303 ? 'N' : 'H';
+  // 2026-12-23 표준 범위 넓힘: AI Hub 한국인 얼굴 3D 스캔 424명(여 265 · 남 159) 정면 무표정에서 같은 계산으로 잰
+  // 평균 ± 1 표준편차를 보통(N)으로 둔다 (실제 사람 약 68%). 조금 벗어났다고 바로 W/C 가 되지 않게 하려는 것.
+  // 평균 0.364 ± 0.013 → 0.3509 미만 짧음(S) · 0.3778 이하 보통(N) · 그 위 긺(H) (예전 0.27 / 0.303 은 실제 사람 100% 가 H)
+  const grade: PropGrade = ratio < 0.3509 ? 'S' : ratio <= 0.3778 ? 'N' : 'H';
 
   const hl = Math.trunc(faceWidth(input) * 0.4);
   return {
