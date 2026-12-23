@@ -353,35 +353,90 @@ const TONE_DRAPES: { key: ToneKey; pccs: string; hex: string; desc: string }[] =
 ];
 
 /** 가상 드레이핑 — 골드·실버(한 색), 4계절·12톤(PCCS) 팔레트 드레이프를 얼굴 아래에 대 본다 */
+type DrapeItem = { id: string; title: string; note?: string; fill: DrapeFill; pick: boolean };
+
+/**
+ * 가상 드레이핑 — 분석 추천(검은 테두리)을 보여 주고, 디자이너가 카드를 눌러 골라서
+ * '확대 비교'로 크게 나란히 다시 본다. (예: 봄·여름, 봄·가을, 12톤 중 몇 개)
+ */
 function Draping({ photo, samples, result }: { photo: HTMLCanvasElement | null; samples: Samples; result: Analysis }) {
   const top = result.tones[0].key;
   const topSeason = TONE_BY_KEY[top].season;
   const warm = result.axes.cool < 0.5;
+  const [picked, setPicked] = useState<string[]>([]);
+  const [zoom, setZoom] = useState(false);
+  const metal: DrapeItem[] = [
+    { id: 'metal:gold', title: '골드', note: '웜', fill: { kind: 'solid', hex: GOLD }, pick: warm },
+    { id: 'metal:silver', title: '실버', note: '쿨', fill: { kind: 'solid', hex: SILVER }, pick: !warm },
+  ];
+  const seasons: DrapeItem[] = SEASON_DRAPES.map((d) => ({
+    id: `season:${d.season}`, title: d.name, note: `PCCS ${d.pccs} 톤 · ${d.desc}`,
+    fill: { kind: 'stripes', colors: pccsColors(d.pccs, d.season) }, pick: d.season === topSeason,
+  }));
+  const tones: DrapeItem[] = TONE_DRAPES.map((d) => ({
+    id: `tone:${d.key}`, title: toneShort(d.key), note: `PCCS ${d.pccs} 톤`,
+    fill: { kind: 'stripes', colors: pccsColors(d.pccs, d.key) }, pick: d.key === top,
+  }));
+  const byId = new Map([...metal, ...seasons, ...tones].map((d) => [d.id, d]));
+  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const chosen = picked.map((id) => byId.get(id)).filter((d): d is DrapeItem => !!d);
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setZoom(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoom]);
+
   const grid = (cols: number) => ({ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 10, marginTop: 10 });
   const sub = (t: string) => <p style={{ fontSize: 13, fontWeight: 600, marginTop: 22 }}>{t}</p>;
+  const card = (d: DrapeItem) => (
+    <DrapeCard key={d.id} photo={photo} samples={samples} fill={d.fill} title={d.title} note={d.note} pick={d.pick}
+      order={picked.indexOf(d.id) + 1} onClick={() => toggle(d.id)} />
+  );
+  const btn = (primary: boolean) => ({
+    fontSize: 12, fontWeight: 600, padding: '8px 14px', borderRadius: 8, cursor: 'pointer',
+    border: `1px solid ${INK}`, background: primary ? INK : '#FFFFFF', color: primary ? '#FFFFFF' : INK,
+  });
   return (
     <div>
       <Eyebrow>가상 드레이핑 · 얼굴빛 비교</Eyebrow>
       <p style={{ fontSize: 12, color: '#999999', marginTop: 6 }}>
-        얼굴이 화사하고 그림자·붉은기가 줄어 보이는 쪽이 어울리는 색이에요. 검은 테두리는 분석 추천이에요. 최종 판단은 상담사가 해요.
+        얼굴이 화사하고 그림자·붉은기가 줄어 보이는 쪽이 어울리는 색이에요. 검은 테두리는 분석 추천이에요.
+        카드를 눌러 2개 이상 고른 뒤 &lsquo;확대 비교&rsquo;로 크게 나란히 보고 최종 판단해 주세요.
       </p>
+      <div style={{ position: 'sticky', top: 0, zIndex: 5, background: '#FFFFFF', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '10px 0', marginTop: 6, borderBottom: '1px solid #F0F0F0' }}>
+        <span style={{ fontSize: 12, color: picked.length ? INK : '#999999', fontWeight: 600 }}>
+          {picked.length ? `${picked.length}개 선택 · ${chosen.map((d) => d.title).join(' · ')}` : '선택한 카드 없음'}
+        </span>
+        <span style={{ flex: 1 }} />
+        <button type="button" style={btn(false)} onClick={() => setPicked(result.tones.slice(0, 3).map((t) => `tone:${t.key}`))}>추천 3톤 고르기</button>
+        {picked.length > 0 && <button type="button" style={btn(false)} onClick={() => setPicked([])}>선택 해제</button>}
+        <button type="button" style={{ ...btn(true), opacity: picked.length ? 1 : 0.3 }} disabled={!picked.length} onClick={() => setZoom(true)}>확대 비교</button>
+      </div>
       {sub('1단계 · 골드 vs 실버')}
-      <div style={grid(4)}>
-        <DrapeCard photo={photo} samples={samples} fill={{ kind: 'solid', hex: GOLD }} title="골드" note="웜" pick={warm} />
-        <DrapeCard photo={photo} samples={samples} fill={{ kind: 'solid', hex: SILVER }} title="실버" note="쿨" pick={!warm} />
-      </div>
+      <div style={grid(4)}>{metal.map(card)}</div>
       {sub('2단계 · 4계절 (PCCS 대표 톤)')}
-      <div style={grid(4)}>
-        {SEASON_DRAPES.map((d) => (
-          <DrapeCard key={d.season} photo={photo} samples={samples} fill={{ kind: 'stripes', colors: pccsColors(d.pccs, d.season) }} title={d.name} note={`PCCS ${d.pccs} 톤 · ${d.desc}`} pick={d.season === topSeason} />
-        ))}
-      </div>
+      <div style={grid(4)}>{seasons.map(card)}</div>
       {sub('3단계 · 12톤 (PCCS 톤 기준)')}
-      <div style={grid(6)}>
-        {TONE_DRAPES.map((d) => (
-          <DrapeCard key={d.key} photo={photo} samples={samples} fill={{ kind: 'stripes', colors: pccsColors(d.pccs, d.key) }} title={toneShort(d.key)} note={`PCCS ${d.pccs} 톤`} pick={d.key === top} />
-        ))}
-      </div>
+      <div style={grid(6)}>{tones.map(card)}</div>
+      {zoom && chosen.length > 0 && (
+        <div role="dialog" aria-label="확대 비교" onClick={() => setZoom(false)}
+          style={{ position: 'fixed', inset: 0, zIndex: 100, background: '#FFFFFF', display: 'flex', flexDirection: 'column', padding: '20px 24px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <p style={{ fontSize: 15, fontWeight: 700 }}>확대 비교</p>
+            <p style={{ fontSize: 12, color: '#999999' }}>얼굴빛이 더 맑고 화사한 쪽을 골라 주세요 · 바깥을 누르거나 Esc 로 닫기</p>
+            <span style={{ flex: 1 }} />
+            <button type="button" style={btn(false)} onClick={() => setZoom(false)}>닫기</button>
+          </div>
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 16, justifyContent: 'center', alignItems: 'center', marginTop: 14 }}>
+            {chosen.map((d) => (
+              <div key={d.id} onClick={(e) => e.stopPropagation()} style={{ flex: '1 1 0', minWidth: 0, maxWidth: 'calc((100vh - 150px) * 2 / 3)' }}>
+                <DrapeCard photo={photo} samples={samples} fill={d.fill} title={d.title} note={d.note} pick={d.pick} big />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -444,16 +499,21 @@ function pccsColors(pccs: string, key: string): string[] {
   return SEASON_HUES[key.split('-')[0]].map((h) => lchHex(Math.min(95, t.L(peakL(h))), t.C, h));
 }
 
-function DrapeCard({ photo, samples, fill, title, note, pick }: { photo: HTMLCanvasElement | null; samples: Samples; fill: DrapeFill; title: string; note?: string; pick?: boolean }) {
+function DrapeCard({ photo, samples, fill, title, note, pick, order = 0, onClick, big }: {
+  photo: HTMLCanvasElement | null; samples: Samples; fill: DrapeFill; title: string; note?: string; pick?: boolean;
+  /** 고른 순서 (0 = 안 고름) */ order?: number; onClick?: () => void; /** 확대 비교용 큰 그림 */ big?: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const fillKey = JSON.stringify(fill);
   useEffect(() => {
     const c = ref.current;
     if (!c || !photo) return;
     const f = JSON.parse(fillKey) as DrapeFill;
-    const W = 240, H = 360;
+    const k = big ? 3 : 1; // 확대할 때는 3배 크기로 그려서 흐리지 않게
+    const W = 240 * k, H = 360 * k;
     c.width = W; c.height = H;
     const ctx = c.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
     // 사진 밖으로 나가는 부분은 사진 왼쪽 위 배경색으로 채운다
     const bg = photo.getContext('2d')?.getImageData(4, 4, 1, 1).data;
     ctx.fillStyle = bg ? `rgb(${bg[0]},${bg[1]},${bg[2]})` : '#EFEFEF';
@@ -461,7 +521,7 @@ function DrapeCard({ photo, samples, fill, title, note, pick }: { photo: HTMLCan
     const { x, y, w, h } = samples.faceBox;
     // 상반신이 보이게 얼굴 상자를 카드 너비의 72%로 줄여 가운데·위쪽에 둔다 (턱은 상자 높이의 80% 지점)
     const s = (W * 0.72) / w;
-    const top0 = 6;
+    const top0 = 6 * k;
     const sx = x + w / 2 - W / 2 / s;
     const sy = y - top0 / s;
     ctx.drawImage(photo, sx, sy, W / s, H / s, 0, 0, W, H);
@@ -482,12 +542,26 @@ function DrapeCard({ photo, samples, fill, title, note, pick }: { photo: HTMLCan
     v.addColorStop(1, 'rgba(0,0,0,0.12)');
     ctx.fillStyle = v;
     ctx.fillRect(0, top, W, D);
-  }, [photo, samples, fillKey]);
+  }, [photo, samples, fillKey, big]);
+  const on = order > 0;
   return (
-    <div>
-      <canvas ref={ref} style={{ width: '100%', height: 'auto', borderRadius: 10, border: pick ? `2px solid ${INK}` : '1px solid #E5E5E5' }} />
-      <p style={{ fontSize: 12, fontWeight: 600, marginTop: 6 }}>{title}{pick ? ' · 추천' : ''}</p>
-      {note && <p style={{ fontSize: 11, color: '#999999', marginTop: 2 }}>{note}</p>}
+    <div onClick={onClick} role={onClick ? 'button' : undefined} aria-pressed={onClick ? on : undefined}
+      style={{ position: 'relative', cursor: onClick ? 'pointer' : 'default' }}>
+      <canvas ref={ref} style={{
+        display: 'block', width: '100%', height: 'auto', borderRadius: big ? 14 : 10,
+        border: pick ? `2px solid ${INK}` : '1px solid #E5E5E5',
+        outline: on ? `3px solid ${INK}` : 'none', outlineOffset: 2,
+        maxHeight: big ? 'calc(100vh - 150px)' : undefined, objectFit: 'contain',
+      }} />
+      {onClick && (
+        <span style={{
+          position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, fontSize: 12, fontWeight: 700,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: on ? INK : 'rgba(255,255,255,0.85)', color: on ? '#FFFFFF' : '#999999', border: on ? 'none' : '1px solid #DDDDDD',
+        }}>{on ? order : ''}</span>
+      )}
+      <p style={{ fontSize: big ? 16 : 12, fontWeight: 600, marginTop: 6 }}>{title}{pick ? ' · 추천' : ''}</p>
+      {note && <p style={{ fontSize: big ? 13 : 11, color: '#999999', marginTop: 2 }}>{note}</p>}
     </div>
   );
 }
