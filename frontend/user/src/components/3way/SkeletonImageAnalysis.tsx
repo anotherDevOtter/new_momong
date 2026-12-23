@@ -184,18 +184,18 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
           </div>
         )}
 
+        {/* 고객 사진 칸 — 탭을 옮겨도 올린 사진과 결과가 남도록, 지우지 않고 숨기기만 한다 */}
+        {showChart && photoMemory && (
+          <div hidden={tab !== 'type'}>
+            <PhotoMeasureReference male={isMale} memory={photoMemory} />
+          </div>
+        )}
+
         {/* 골격 타입 — 세 타입 사진. 눌러서 내 골격(대표 타입) 하나를 고른다 */}
         {showChart && tab === 'type' && (
           <motion.div key="tab-type" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="mb-12">
             <SkeletonViewer isMale={isMale} />
           </motion.div>
-        )}
-
-        {/* 고객 사진 칸 — 탭을 옮겨도 올린 사진과 결과가 남도록, 지우지 않고 숨기기만 한다 */}
-        {showChart && photoMemory && (
-          <div hidden={tab !== 'balance'}>
-            <PhotoMeasureReference male={isMale} memory={photoMemory} />
-          </div>
         )}
 
         {/* 밸런스 체크 — 부위별 사진을 골라 타입을 확인한다 (Canva 골격 차트의 밸런스 분석) */}
