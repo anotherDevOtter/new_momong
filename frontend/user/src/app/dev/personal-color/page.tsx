@@ -326,12 +326,12 @@ type DrapeFill = { kind: 'solid'; hex: string } | { kind: 'stripes'; colors: str
 const GOLD = '#D4AF4F';
 const SILVER = '#C4C8CD';
 
-/** 4계절 대표 드레이프 */
-const SEASON_DRAPES: { season: 'spring' | 'summer' | 'autumn' | 'winter'; name: string; colors: string[]; desc: string }[] = [
-  { season: 'spring', name: '봄', colors: ['#F7AE8E', '#FFD25E', '#8FCB6B', '#F0533A'], desc: '피치 · 웜옐로 · 연두 · 코랄레드' },
-  { season: 'summer', name: '여름', colors: ['#F1C6D8', '#B7A8DC', '#9EC3E6', '#A98D9D'], desc: '핑크 · 라벤더 · 파우더블루 · 모브' },
-  { season: 'autumn', name: '가을', colors: ['#C9A15A', '#B8612E', '#6E7B3A', '#6B3E22'], desc: '머스터드 · 테라코타 · 올리브 · 브라운' },
-  { season: 'winter', name: '겨울', colors: ['#DE1F86', '#1F3A93', '#0E7C61', '#3A2350'], desc: '푸시아 · 로열블루 · 에메랄드 · 플럼' },
+/** 4계절 대표 드레이프 — 계절마다 대표 PCCS 톤 하나로 4색을 만든다 */
+const SEASON_DRAPES: { season: 'spring' | 'summer' | 'autumn' | 'winter'; name: string; pccs: string; desc: string }[] = [
+  { season: 'spring', name: '봄', pccs: 'b', desc: '코랄 · 옐로 · 연두 · 아쿠아' },
+  { season: 'summer', name: '여름', pccs: 'lt', desc: '로즈 · 라벤더 · 스카이블루 · 민트' },
+  { season: 'autumn', name: '가을', pccs: 's', desc: '오렌지 · 머스터드 · 올리브 · 틸' },
+  { season: 'winter', name: '겨울', pccs: 'v', desc: '마젠타 · 로열블루 · 에메랄드 · 레드' },
 ];
 
 /**
@@ -370,10 +370,10 @@ function Draping({ photo, samples, result }: { photo: HTMLCanvasElement | null; 
         <DrapeCard photo={photo} samples={samples} fill={{ kind: 'solid', hex: GOLD }} title="골드" note="웜" pick={warm} />
         <DrapeCard photo={photo} samples={samples} fill={{ kind: 'solid', hex: SILVER }} title="실버" note="쿨" pick={!warm} />
       </div>
-      {sub('2단계 · 4계절')}
+      {sub('2단계 · 4계절 (PCCS 대표 톤)')}
       <div style={grid(4)}>
         {SEASON_DRAPES.map((d) => (
-          <DrapeCard key={d.season} photo={photo} samples={samples} fill={{ kind: 'stripes', colors: d.colors }} title={d.name} note={d.desc} pick={d.season === topSeason} />
+          <DrapeCard key={d.season} photo={photo} samples={samples} fill={{ kind: 'stripes', colors: pccsColors(d.pccs, d.season) }} title={d.name} note={`PCCS ${d.pccs} 톤 · ${d.desc}`} pick={d.season === topSeason} />
         ))}
       </div>
       {sub('3단계 · 12톤 (PCCS 톤 기준)')}
@@ -438,7 +438,8 @@ function lchHex(L: number, C: number, h: number) {
   }
   return '#' + best.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
 }
-function pccsColors(pccs: string, key: ToneKey): string[] {
+/** key 는 'spring' 같은 계절이나 'spring-light' 같은 12톤 모두 된다 */
+function pccsColors(pccs: string, key: string): string[] {
   const t = PCCS_TONE[pccs];
   return SEASON_HUES[key.split('-')[0]].map((h) => lchHex(Math.min(95, t.L(peakL(h))), t.C, h));
 }
