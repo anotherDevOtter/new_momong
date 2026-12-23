@@ -204,12 +204,18 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, 
       for (const { key, side } of leaders) {
         const c = centerOf(key, side) ?? centerOf(key, side === 'L' ? 'R' : 'L');
         if (!c) continue;
-        const edge = side === 'L' ? 12 * u : photo.width - 12 * u;
-        const lineEnd = side === 'L' ? edge + 70 * u : edge - 70 * u;
+        // 옆머리 점선 네모가 있으면 그 안쪽(얼굴 쪽) 바로 옆에, 없으면 사진 가장자리에 이름표를 붙인다
+        const sideHair = samples.markers.find((m) => m.key === 'hair' && m.w !== undefined && m.h !== undefined
+          && (side === 'L' ? m.x + (m.w ?? 0) < faceMidX * 0.8 : m.x > faceMidX * 1.2));
+        const hairEdge = sideHair ? (side === 'L' ? sideHair.x + (sideHair.w ?? 0) + 6 * u : sideHair.x - 6 * u) : null;
+        const edge = hairEdge ?? (side === 'L' ? 12 * u : photo.width - 12 * u);
+        const label = REGION_LABEL[key], swatch = result?.regions[key]?.hex;
+        const tagW = ctx.measureText(label).width + 10 * u + (swatch ? 12 * u : 0);
+        const lineEnd = side === 'L' ? edge + tagW : edge - tagW;
         ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1 * u;
         ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(lineEnd, c.y); ctx.stroke();
         ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(c.x, c.y, 3 * u, 0, Math.PI * 2); ctx.fill();
-        tag(REGION_LABEL[key], edge, c.y, side === 'L' ? 'left' : 'right', result?.regions[key]?.hex);
+        tag(label, edge, c.y, side === 'L' ? 'left' : 'right', swatch);
       }
     }
     if (manualWhite && mode === 'manual') {
