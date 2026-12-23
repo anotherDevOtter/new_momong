@@ -13,8 +13,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { MEASURE_ROWS, averageFor, measureBody, measureValue, toCanvas, type BodyMeasure, type CompareKey } from '@/lib/body-measure/poseMeasure';
 import { drawBodyMeasure } from '@/lib/body-measure/drawMeasure';
-import { GIRTH_ROWS, THICKNESS_ROWS, averageGirths, girthWord, girthsFrom, scanSide, thicknessPer100, type Facing, type Girths } from '@/lib/body-measure/sideMeasure';
+import { GIRTH_ROWS, THICKNESS_ROWS, averageGirths, girthWord, girthsFrom, scanSide, thicknessPer100, type Girths } from '@/lib/body-measure/sideMeasure';
 import { BALANCE_ITEMS, BODY_TYPE_INFO, type BalanceKey, type BodyType } from '@/components/new/bodyTypeData';
+import type { PhotoMemory } from './photoMemory';
 
 /**
  * 사진으로 본 '가까운 쪽' — 여자만. 엉덩이·다리는 확실히 높을 때만, 몸 중심은 정면 너비 비율(임시 기준).
@@ -62,19 +63,24 @@ function photoHints(m: BodyMeasure, avg: (k: 'hipHeight' | 'crotchHeight') => nu
   return out;
 }
 
-export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
+export function PhotoMeasureReference({ male = false, memory }: {
+  male?: boolean;
+  /** 사진과 결과 — 단계를 옮겨도 남도록 상담 화면이 들고 있다 */
+  memory: PhotoMemory;
+}) {
   const sex = male ? 'M' : 'F';
-  const [open, setOpen] = useState(false);
-  const [heightText, setHeightText] = useState('');
+  const { open, heightText, status, photo, result, usedHeight, sideStatus, sides } = memory.values;
+  const setOpen = memory.setter('open');
+  const setHeightText = memory.setter('heightText');
+  const setStatus = memory.setter('status');
+  const setPhoto = memory.setter('photo');
+  const setResult = memory.setter('result');
+  const setUsedHeight = memory.setter('usedHeight');
+  const setSideStatus = memory.setter('sideStatus');
+  const setSides = memory.setter('sides');
   const [error, setError] = useState('');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'fail'>('idle');
-  const [result, setResult] = useState<BodyMeasure | null>(null);
-  const [usedHeight, setUsedHeight] = useState(0);
-  const photoRef = useRef<HTMLCanvasElement | null>(null);
   const viewRef = useRef<HTMLCanvasElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const [sideStatus, setSideStatus] = useState<'idle' | 'loading' | 'done' | 'fail'>('idle');
-  const [sides, setSides] = useState<Partial<Record<Facing, { photo: HTMLCanvasElement; girths: Girths }>>>({});
   const sideFileRef = useRef<HTMLInputElement | null>(null);
 
   const readHeight = () => {
@@ -95,10 +101,11 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
     const img = new Image();
     img.onload = async () => {
       URL.revokeObjectURL(url);
-      photoRef.current = toCanvas(img);
+      const canvas = toCanvas(img);
+      setPhoto(canvas);
       setStatus('loading');
       try {
-        const m = await measureBody(photoRef.current, h);
+        const m = await measureBody(canvas, h);
         setSides({});
         setSideStatus('idle');
         setResult(m);
@@ -115,8 +122,8 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
   };
 
   useEffect(() => {
-    if (viewRef.current && photoRef.current && result) drawBodyMeasure(viewRef.current, photoRef.current, result, { widths: false });
-  }, [result]);
+    if (viewRef.current && photo && result) drawBodyMeasure(viewRef.current, photo, result, { widths: false });
+  }, [photo, result]);
 
   // 옆모습 — 정면을 잰 키·사진과 함께 둘레를 계산한다
   const onSideFile = (file: File | undefined) => {
@@ -125,13 +132,13 @@ export function PhotoMeasureReference({ male = false }: { male?: boolean }) {
     const img = new Image();
     img.onload = async () => {
       URL.revokeObjectURL(url);
-      const photo = toCanvas(img);
+      const canvas = toCanvas(img);
       setSideStatus('loading');
       try {
-        const s = await scanSide(photo);
+        const s = await scanSide(canvas);
         const g = s && girthsFrom(result, s, usedHeight);
         // 같은 쪽을 다시 고르면 바꾸고, 반대쪽이면 더한다
-        if (s && g) setSides((prev) => ({ ...prev, [s.facing]: { photo, girths: g } }));
+        if (s && g) setSides((prev) => ({ ...prev, [s.facing]: { photo: canvas, girths: g } }));
         setSideStatus(g ? 'done' : 'fail');
       } catch (e) {
         console.error(e);
