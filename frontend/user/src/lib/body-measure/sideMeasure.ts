@@ -4,7 +4,7 @@
  * 옆모습 사진 한 장 + 정면 측정(BodyMeasure)으로 가슴·허리·엉덩이 둘레를 어림한다. (2026-12-23)
  *
  * 정면 사진은 너비, 옆모습 사진은 앞뒤 두께를 준다. 그 높이의 몸 단면을 타원으로 보고 둘레를 구한다
- * (라마누잔 타원 둘레 공식). 따로 맞춘 보정값은 없다 — 그대로 실측과 거의 1:1 로 나왔다.
+ * (라마누잔 타원 둘레 공식). 보정값은 여자 허리 하나뿐이다(WAIST_OVER).
  *
  * 확인: AI Hub 실측 남녀 8명(정면 A자 사진 + 옆모습 A자 사진 한 장, 왼쪽·오른쪽 옆 각각). 사진 둘레와 줄자 둘레 차이는
  *   가슴 ±2.8cm · 허리 ±4.5cm · 엉덩이 ±4.4cm. 같은 성별 사람끼리 차이(±5~8cm)보다 작다.
@@ -113,7 +113,15 @@ function scanRange(from: number, to: number, value: (f: number) => number, pick:
  */
 const CHEST_CLIP = -0.05;
 
-export function girthsFrom(front: BodyMeasure, side: SideScan, heightCm: number): Girths | null {
+/**
+ * 사진 허리둘레가 줄자보다 크게 나오는 만큼(cm) — 둘레에서 뺀다. (2026-12-24)
+ * AI Hub 실제 사진 여자 95명(붙는 옷 A자 정면 + 양쪽 옆): 평균 +4.55cm. 빼면 평균 차이가 4.6 → 2.4cm.
+ * 95명 중 63명이 65세 이상이지만, 50세 미만 18명만 봐도 +4.6cm 로 같았다.
+ * 남자는 같은 시험을 아직 하지 못해 빼지 않는다. 너비·두께(입체감)는 그대로 둔다.
+ */
+const WAIST_OVER: Record<Sex, number> = { F: 4.5, M: 0 };
+
+export function girthsFrom(front: BodyMeasure, side: SideScan, heightCm: number, sex: Sex): Girths | null {
   const fcx = (front.points[LM.lHip].x + front.points[LM.rHip].x) / 2;
   const F = profile(front.mask, front.width, front.height, front.lines.headTop, front.lines.floor, fcx, heightCm);
   const ls = front.points[LM.lShoulder].x, rs = front.points[LM.rShoulder].x;
@@ -138,7 +146,7 @@ export function girthsFrom(front: BodyMeasure, side: SideScan, heightCm: number)
   for (const k of Object.keys(rows) as GirthKey[]) {
     const wcm = (k === 'chestGirth' ? FC : F).width(rows[k].front), dcm = S.width(rows[k].side);
     if (!(wcm > 0 && dcm > 0)) return null;
-    cm[k] = Math.round(ellipse(wcm, dcm) * 10) / 10;
+    cm[k] = Math.round((ellipse(wcm, dcm) - (k === 'waistGirth' ? WAIST_OVER[sex] : 0)) * 10) / 10;
     depth[k] = Math.round(dcm * 10) / 10;
     width[k] = Math.round(wcm * 10) / 10;
     const sp = S.span(rows[k].side);
