@@ -12,7 +12,7 @@
 
 import { useRef, useState } from 'react';
 import { TONES, type ToneKey } from '@/components/personalColor/tones';
-import type { WhiteMode } from '@/lib/personal-color/analyze';
+import { DEFAULT_WHITE_MODE, type WhiteMode } from '@/lib/personal-color/analyze';
 import { analyzeFacePhoto } from './analyzeFacePhoto';
 import { loadTestFaces, TEST_FACE_DIR } from './PersonalColorExpertLabel';
 
@@ -97,7 +97,7 @@ const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
 export function PersonalColorBatchTest() {
   const [rows, setRows] = useState<Row[]>([]);
-  const [mode, setMode] = useState<WhiteMode>('sclera');
+  const [mode, setMode] = useState<WhiteMode>(DEFAULT_WHITE_MODE);
   const [running, setRunning] = useState(false);
   const stop = useRef(false);
   const [experts, setExperts] = useState<Expert[]>([]);
@@ -238,8 +238,8 @@ export function PersonalColorBatchTest() {
         <div className="flex border border-[#ddd] text-[13px]">
           {(
             [
-              ['sclera', '눈 흰자 보정'],
               ['cape', '흰 케이프 보정'],
+              ['sclera', '눈 흰자 보정'],
               ['none', '보정 안 함'],
             ] as [WhiteMode, string][]
           ).map(([m, t]) => (

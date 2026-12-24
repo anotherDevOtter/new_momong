@@ -5,7 +5,7 @@
  */
 
 import { detectLandmarks, type LandmarkPoint } from '@/components/new/useFaceLandmarks';
-import { analyze, collectSamples, type Analysis, type Img, type Samples, type WhiteMode } from '@/lib/personal-color/analyze';
+import { analyze, collectSamples, DEFAULT_WHITE_MODE, type Analysis, type Img, type Samples, type WhiteMode } from '@/lib/personal-color/analyze';
 
 const MAX_SIDE = 1600;
 
@@ -37,7 +37,7 @@ export async function loadPhoto(url: string): Promise<{ photo: HTMLCanvasElement
 }
 
 /** 얼굴을 못 찾거나 피부색을 못 읽으면 null */
-export async function analyzeFacePhoto(url: string, mode: WhiteMode = 'sclera'): Promise<FacePhotoAnalysis | null> {
+export async function analyzeFacePhoto(url: string, mode: WhiteMode = DEFAULT_WHITE_MODE): Promise<FacePhotoAnalysis | null> {
   const { photo, img } = await loadPhoto(url);
   const points = await detectLandmarks(url);
   if (!points) return null;

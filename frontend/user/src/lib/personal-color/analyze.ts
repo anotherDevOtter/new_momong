@@ -4,12 +4,12 @@
  * 순서
  *  1. 얼굴 점(MediaPipe FaceLandmarker 478점)으로 볼·이마·눈썹·눈동자·흰자·입술·머리카락 위치를 잡는다.
  *  2. 각 부위의 픽셀을 모은다 (빛 반사·그림자·잔머리는 걸러 낸다).
- *  3. 조명 색을 보정한다 — 눈 흰자(자동) 또는 사진 속 흰 물체(직접 찍기)를 '흰색'으로 맞춘다.
+ *  3. 조명 색을 보정한다 — 흰 케이프(기본) · 눈 흰자 · 사진 속 흰 물체(직접 찍기)를 '흰색'으로 맞춘다.
  *  4. 피부색을 CIE L*a*b* 로 바꾸고 색온도·명도·채도·대비감 4가지 축을 0~1 로 낸다.
  *  5. 12톤 기준(tones.ts 의 axes + 여기서 정한 대비감)과 거리를 재서 가까운 순서로 확률을 낸다.
  *  6. 4가지 축으로 헤어컬러 명도·색상·채도별 적합도를 낸다.
  *
- * 기준 숫자는 AI-Hub 동북아시아 피부색 실측 사진 316장으로 맞췄다 (BASELINE 참고).
+ * 기준 숫자는 보정 방식마다 따로 있다 (BASELINES 참고). 눈 흰자용은 AI-Hub 실측 사진 316장, 케이프용은 GPT 얼굴 45장(임시).
  * 상담실 촬영 조건은 docs/personal-color-shooting-guide.md 참고. 상담사 확정 결과로 계속 맞춰 갈 예정이다.
  */
 
@@ -209,6 +209,8 @@ export const pixelsAround = (img: Img, x: number, y: number, r: number) => pixel
 // ─────────────────────────── 조명 보정 ───────────────────────────
 
 export type WhiteMode = 'none' | 'sclera' | 'cape' | 'manual';
+/** 기본 보정 — 눈 흰자는 피부색까지 빼 버려 웜·쿨을 잘 못 가른다. 케이프가 안 보이면 analyze 가 알아서 눈 흰자로 바꾼다 */
+export const DEFAULT_WHITE_MODE: WhiteMode = 'cape';
 
 /** 채널별 곱셈값. [1,1,1] 이면 보정 없음 */
 export type Gains = RGB;
@@ -287,18 +289,47 @@ function hairColor(px: RGB[], g: Gains, skinL: number): RegionColor | null {
 
 // ─────────────────────────── 4가지 축 ───────────────────────────
 
+interface Baseline {
+  hue: { warm: number; cool: number };
+  skinL: { light: number; deep: number };
+  hairL: { light: number; deep: number };
+  chroma: { clear: number; soft: number };
+  contrast: { low: number; high: number };
+}
+
 /**
- * 기준값 — AI-Hub 글로벌 다인종 피부색 데이터, 동북아시아 79명 316장(흰피부+중간색, 조명 4가지)을
+ * 눈 흰자 보정용 기준값 — AI-Hub 글로벌 다인종 피부색 데이터, 동북아시아 79명 316장(흰피부+중간색, 조명 4가지)을
  * 이 분석기로 잰 값의 하위 15% ~ 상위 15% 지점 (흰자 보정 후 기준, 2026-12-23).
  * 피부 색상각 52~86°, 피부 L* 57~75, 피부 채도 C* 9~19, 머리 L* 8~25, 피부-이목구비 밝기 차 37~47.
  * 주의: 실측 대비 색상각이 평균 +11° 정도 높게 나온다(흰자 보정의 한계). 기준도 같은 분석기로 잡아 서로 상쇄된다.
  */
-export const BASELINE = {
+const SCLERA_BASELINE: Baseline = {
   hue: { warm: 86, cool: 52 },
   skinL: { light: 75, deep: 57 },
   hairL: { light: 25, deep: 8 },
   chroma: { clear: 19, soft: 9 },
   contrast: { low: 37, high: 47 },
+};
+
+/**
+ * 흰 케이프 보정용 기준값 — 임시. GPT 시험 얼굴 50장 중 케이프 보정이 된 45장의 하위 15% ~ 상위 15% 지점 (2026-12-24).
+ * 눈 흰자용 기준을 같이 쓰면 색상각이 47~60°라 거의 모두 쿨(겨울)로 나온다.
+ * 실제 사람 사진이 아니므로 전문가 판정·매장 사진이 모이면 다시 맞춘다.
+ */
+const CAPE_BASELINE: Baseline = {
+  hue: { warm: 60, cool: 47 },
+  skinL: { light: 76, deep: 67 },
+  hairL: { light: 27, deep: 10 },
+  chroma: { clear: 24, soft: 17 },
+  contrast: { low: 41, high: 52 },
+};
+
+/** 보정 방식마다 색이 다르게 나와 기준도 따로 쓴다. 직접 찍은 흰 물체와 보정 안 함은 케이프 쪽에 가깝다 */
+export const BASELINES: Record<WhiteMode, Baseline> = {
+  sclera: SCLERA_BASELINE,
+  cape: CAPE_BASELINE,
+  manual: CAPE_BASELINE,
+  none: CAPE_BASELINE,
 };
 
 export type Temp = 'Warm' | 'Neutral' | 'Cool';
@@ -492,7 +523,7 @@ export function analyze(s: Samples, mode: WhiteMode, manualWhite: RGB[] | null):
   }
 
   const L = skin.lab.L;
-  const B = BASELINE;
+  const B = BASELINES[whiteUsed]; // 고른 방식이 아니라 실제로 쓴 방식
 
   // 색온도 — 피부 색상각이 클수록(노랑 쪽) 웜. 입술이 푸른 붉은 쪽이면 쿨 쪽으로 조금 민다
   let cool = clamp01((B.hue.warm - hueAngle(skin.lab)) / (B.hue.warm - B.hue.cool));
@@ -525,8 +556,11 @@ export function analyze(s: Samples, mode: WhiteMode, manualWhite: RGB[] | null):
   if (L > 85) warnings.push('사진이 너무 밝아 피부색이 날아갔어요.');
   if (!hair) warnings.push('머리카락을 찾지 못해 명도·대비감을 피부·눈썹·눈동자로만 쟀어요.');
   if (!iris) warnings.push('눈동자를 찾지 못했어요.');
-  const rawSclera = s.pixels.sclera ? midColor(s.pixels.sclera, [1, 1, 1]) : null;
-  if (rawSclera && chroma(rawSclera.lab) > 10) {
+  // 조명 색은 기준으로 쓴 것의 보정 전 색으로 본다 (눈 흰자는 원래 색이 있어 케이프가 있으면 케이프로)
+  const rawWhite = whiteUsed === 'cape'
+    ? brightColor(s.pixels.cape ?? [], [1, 1, 1])
+    : s.pixels.sclera ? midColor(s.pixels.sclera, [1, 1, 1]) : null;
+  if (rawWhite && chroma(rawWhite.lab) > 10) {
     warnings.push('조명 색이 강해요(노란 전구·노을 등). 자연광이나 흰 조명에서 찍으면 더 정확해요.');
   }
   if (hair && hair.lab.L > L - 15) warnings.push('머리가 밝게 염색된 것 같아요. 대비감이 낮게 나올 수 있어요.');

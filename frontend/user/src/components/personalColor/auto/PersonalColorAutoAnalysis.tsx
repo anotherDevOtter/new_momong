@@ -20,7 +20,7 @@ import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { btnPrimary, btnSecondarySm } from '@/components/ui/buttonTone';
 import {
   REGION_LABEL, analyze, chroma, collectSamples, hueAngle, itaClass, pixelsAround,
-  type Analysis, type FitRow, type Img, type RGB, type RegionKey, type Samples, type WhiteMode,
+  DEFAULT_WHITE_MODE, type Analysis, type FitRow, type Img, type RGB, type RegionKey, type Samples, type WhiteMode,
 } from '@/lib/personal-color/analyze';
 import { AnalyzingMotion } from './AnalyzingMotion';
 import { VirtualDraping } from './VirtualDraping';
@@ -35,8 +35,8 @@ const LABEL_KO: Record<string, string> = {
 };
 
 const WHITE_MODES: { key: WhiteMode; label: string }[] = [
-  { key: 'sclera', label: '눈 흰자' },
   { key: 'cape', label: '흰 케이프' },
+  { key: 'sclera', label: '눈 흰자' },
   { key: 'manual', label: '흰 물체 찍기' },
   { key: 'none', label: '보정 안 함' },
 ];
@@ -73,7 +73,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, 
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [points, setPoints] = useState<LandmarkPoint[] | null>(null);
   const [samples, setSamples] = useState<Samples | null>(null);
-  const [mode, setMode] = useState<WhiteMode>('sclera');
+  const [mode, setMode] = useState<WhiteMode>(DEFAULT_WHITE_MODE);
   const [manualWhite, setManualWhite] = useState<{ x: number; y: number; px: RGB[] } | null>(null);
   const [showMarks, setShowMarks] = useState(true);
   const photoRef = useRef<HTMLCanvasElement | null>(null);
@@ -525,7 +525,7 @@ function Metrics({ result }: { result: Analysis }) {
   ];
   return (
     <section>
-      <SectionHead en="Analysis" ko="분석 항목" desc="AI-Hub 한국인 피부 실측값을 기준으로 위치를 매겼어요." />
+      <SectionHead en="Analysis" ko="분석 항목" desc={result.whiteUsed === 'sclera' ? 'AI-Hub 한국인 피부 실측값을 기준으로 위치를 매겼어요.' : '시험 얼굴로 맞춘 임시 기준으로 위치를 매겼어요.'} />
       <div className="grid md:grid-cols-2 gap-3 mt-6">
         {rows.map((r, i) => (
           <div key={r.name} className="border border-[#E5E5E5] px-6 py-5">
