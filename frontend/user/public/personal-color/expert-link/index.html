@@ -31,6 +31,7 @@ button.main{background:var(--ink);color:#fff;border-color:var(--ink);font-weight
 .narrow ul{margin:0;padding-left:20px;color:var(--sub)}
 #name{flex:1 1 220px;border:1px solid var(--line);padding:12px 16px;min-height:50px}
 .warn{color:#a11}
+#demo{grid-template-columns:repeat(4,minmax(0,1fr))}#demo canvas{display:block;width:100%;aspect-ratio:2/3}
 /* 판정 */
 .bar{height:3px;background:#eee;margin-top:10px}.bar i{display:block;height:100%;background:var(--ink)}
 .work{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;margin-top:20px}
@@ -79,6 +80,7 @@ button.main{background:var(--ink);color:#fff;border-color:var(--ink);font-weight
 <main id="start" class="wrap narrow">
   <h1>퍼스널컬러 전문가 판정</h1>
   <p>AI로 만든 얼굴 50장을 가상 드레이핑으로 봐요. 골드·실버, 4계절, 12톤 순서로 얼굴이 맑아 보이는 쪽을 골라 주세요. 50분쯤 걸리고, 중간에 쉬었다 해도 돼요.</p>
+  <div id="demo" class="cards c4" role="img" aria-label="같은 얼굴에 4계절 천을 댄 예시"></div>
   <div>
     <h2>시작하기 전에</h2>
     <ul>
@@ -386,6 +388,11 @@ $('copy').onclick = async () => {
 };
 $('edit').onclick = () => { view = 'work'; goTo(0); };
 $('other').onclick = () => { name = ''; picks = {}; $('name').value = ''; view = 'start'; render(); $('name').focus(); };
+
+// 시작 화면 예시 — 어느 쪽이 맞는지는 알려 주지 않는다
+image(9).then(im => $('demo').append(...SEASON.map(o => {
+  const c = document.createElement('canvas'); drape(c, im, BOX[9], o[2], 360); return c;
+}))).catch(() => {});
 
 // 페이지가 새 버전으로 바뀌어도 하던 곳에서 이어진다
 const hot = window.claude?.hot;
