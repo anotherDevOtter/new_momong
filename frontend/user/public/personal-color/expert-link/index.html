@@ -29,6 +29,12 @@ button.main{background:var(--ink);color:#fff;border-color:var(--ink);font-weight
 .narrow>*+*{margin-top:28px}
 .narrow li{margin:6px 0}
 .narrow ul{margin:0;padding-left:20px;color:var(--sub)}
+details{border:1px solid var(--line);margin-top:16px}
+summary{padding:12px 16px;font-weight:600;cursor:pointer}
+details dl{margin:0 16px 14px;border-top:1px solid var(--line)}
+details dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:10px 0;border-bottom:1px solid #eee}
+dd{margin:0;color:var(--sub);font-size:14px}
+details ul{margin:0 16px 14px;padding-left:18px}
 #name{flex:1 1 220px;border:1px solid var(--line);padding:12px 16px;min-height:50px}
 .warn{color:#a11}
 #demo{grid-template-columns:repeat(4,minmax(0,1fr))}#demo canvas{display:block;width:100%;aspect-ratio:2/3}
@@ -84,11 +90,25 @@ button.main{background:var(--ink);color:#fff;border-color:var(--ink);font-weight
   <div>
     <h2>시작하기 전에</h2>
     <ul>
-      <li>휴대폰보다 아이패드나 컴퓨터로 해 주세요.</li>
-      <li>화면을 노랗게 바꾸는 기능을 꺼 주세요. 아이패드는 True Tone과 Night Shift, 컴퓨터는 야간 모드예요.</li>
-      <li>화면 밝기는 75% 정도로 맞추고, 햇빛이 화면에 바로 닿지 않는 곳에서 해 주세요.</li>
+      <li>화면이 큰 아이패드나 컴퓨터가 가장 좋아요. 아이폰으로도 할 수 있어요.</li>
+      <li>화면을 노랗게 바꾸는 기능을 끄고, 밝기는 75% 정도로 맞춰 주세요.</li>
+      <li>햇빛이나 노란 조명을 피해 흰 조명이 있는 실내에서 해 주세요.</li>
       <li>다른 전문가와 답을 이야기하지 말고 혼자 판정해 주세요.</li>
     </ul>
+    <details id="ios">
+      <summary>아이폰·아이패드 설정 방법</summary>
+      <dl>
+        <div><dt>True Tone, Night Shift <b>끄기</b></dt><dd>설정 → 디스플레이 및 밝기</dd></div>
+        <div><dt>자동 밝기 <b>끄기</b></dt><dd>설정 → 손쉬운 사용 → 디스플레이 및 텍스트 크기</dd></div>
+        <div><dt>저전력 모드 <b>끄기</b></dt><dd>설정 → 배터리</dd></div>
+        <div><dt>자동 잠금 <b>5분</b></dt><dd>설정 → 디스플레이 및 밝기</dd></div>
+      </dl>
+      <ul>
+        <li>카톡에서 바로 하지 말고 사파리로 열어 주세요. 개인정보 보호 탭은 쓰지 마세요. 답이 사라질 수 있어요.</li>
+        <li>아이폰은 가로로 돌리고 "크게 비교"를 누르면 4계절이 한 줄로 보여요.</li>
+        <li>12톤 차이가 잘 안 보이면 계절까지만 골라도 돼요.</li>
+      </ul>
+    </details>
   </div>
   <form id="form" class="row">
     <input id="name" maxlength="20" autocomplete="off" aria-label="이름 또는 별명" placeholder="이름 또는 별명 (예: 전문가A)">
@@ -388,6 +408,9 @@ $('copy').onclick = async () => {
 };
 $('edit').onclick = () => { view = 'work'; goTo(0); };
 $('other').onclick = () => { name = ''; picks = {}; $('name').value = ''; view = 'start'; render(); $('name').focus(); };
+
+// 아이폰·아이패드로 열면 설정 방법을 펼쳐 둔다 (아이패드는 맥으로 보여서 터치로 가린다)
+$('ios').open = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 // 시작 화면 예시 — 어느 쪽이 맞는지는 알려 주지 않는다
 image(9).then(im => $('demo').append(...SEASON.map(o => {
