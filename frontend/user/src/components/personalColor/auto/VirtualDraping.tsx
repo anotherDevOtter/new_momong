@@ -139,10 +139,11 @@ export function VirtualDraping({ photo, samples, result }: { photo: HTMLCanvasEl
   );
 }
 
-/** 얼굴 아래 턱선부터 드레이프 천을 댄 카드 */
-function DrapeCard({ photo, samples, fill, title, note, pick, order = 0, onClick, big }: {
-  photo: HTMLCanvasElement | null; samples: Samples; fill: DrapeFill; title: string; note?: string; pick?: boolean;
+/** 얼굴 아래 턱선부터 드레이프 천을 댄 카드 (전문가 판정 화면도 쓴다) */
+export function DrapeCard({ photo, samples, fill, title, note, pick, order = 0, mark, onClick, big, scale }: {
+  photo: HTMLCanvasElement | null; samples: Pick<Samples, 'faceBox'>; fill: DrapeFill; title: string; note?: string; pick?: boolean;
   /** 고른 순서 (0 = 안 고름) */ order?: number; onClick?: () => void; /** 확대 비교용 큰 그림 */ big?: boolean;
+  /** 고른 카드에 순서 대신 보일 글자 */ mark?: string; /** 그림 선명도 배수 (기본 1, 큰 그림 3) */ scale?: number;
 }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const fillKey = JSON.stringify(fill);
@@ -150,7 +151,7 @@ function DrapeCard({ photo, samples, fill, title, note, pick, order = 0, onClick
     const c = ref.current;
     if (!c || !photo) return;
     const f = JSON.parse(fillKey) as DrapeFill;
-    const k = big ? 3 : 1; // 확대할 때는 3배 크기로 그려서 흐리지 않게
+    const k = scale ?? (big ? 3 : 1); // 확대할 때는 3배 크기로 그려서 흐리지 않게
     const W = 240 * k, H = 360 * k;
     c.width = W; c.height = H;
     const ctx = c.getContext('2d')!;
@@ -180,7 +181,7 @@ function DrapeCard({ photo, samples, fill, title, note, pick, order = 0, onClick
     v.addColorStop(1, 'rgba(0,0,0,0.12)');
     ctx.fillStyle = v;
     ctx.fillRect(0, top, W, D);
-  }, [photo, samples, fillKey, big]);
+  }, [photo, samples, fillKey, big, scale]);
 
   const on = order > 0;
   return (
@@ -190,7 +191,7 @@ function DrapeCard({ photo, samples, fill, title, note, pick, order = 0, onClick
         <canvas ref={ref} className="block w-full h-auto" style={{ maxHeight: big ? 'calc(100vh - 170px)' : undefined, objectFit: 'contain' }} />
         {onClick && (
           <span className={`absolute top-2 right-2 w-6 h-6 inline-flex items-center justify-center text-[12px] font-semibold transition-colors ${on ? 'bg-[#111111] text-white' : 'bg-white/90 text-transparent border border-[#DDDDDD] group-hover:border-[#111111]'}`}>
-            {on ? order : '·'}
+            {on ? (mark ?? order) : '·'}
           </span>
         )}
       </div>

@@ -41,18 +41,20 @@ export function labelFromName(name: string): { tone: ToneKey | null; season: Sea
   return { tone: null, season: s ?? null };
 }
 
-type Label = { tone: ToneKey | null; season: Season | null };
+type Metal = 'gold' | 'silver';
+type Label = { tone: ToneKey | null; season: Season | null; metal?: Metal | null };
 interface Expert {
   name: string;
   labels: Record<string, Label>;
 }
 
-/** 전문가판정_*.csv (파일,전문가,12톤,계절) 읽기 */
+/** 전문가판정_*.csv (파일,전문가,골드실버,계절,12톤) 읽기 — 열 이름으로 찾아서 골드실버가 없어도 된다 */
 function parseExpertCsv(text: string, fallbackName: string): Expert {
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
   const head = lines[0].split(',').map((h) => h.trim());
   const col = (h: string) => head.indexOf(h);
   const [cf, ce, ct, cs] = [col('파일'), col('전문가'), col('12톤'), col('계절')];
+  const cm = col('골드실버');
   const labels: Record<string, Label> = {};
   let name = fallbackName;
   for (const line of lines.slice(1)) {
@@ -62,7 +64,8 @@ function parseExpertCsv(text: string, fallbackName: string): Expert {
     const tone = ct >= 0 && c[ct] ? labelFromName(c[ct]).tone : null;
     const seasonCell = cs >= 0 ? c[cs] : '';
     if (!tone && !seasonCell) continue; // 아직 판정 안 함
-    labels[c[cf]] = { tone, season: tone ? seasonOf(tone) : labelFromName(seasonCell).season };
+    const metal: Metal | null = cm >= 0 && c[cm] === '골드' ? 'gold' : cm >= 0 && c[cm] === '실버' ? 'silver' : null;
+    labels[c[cf]] = { tone, season: tone ? seasonOf(tone) : labelFromName(seasonCell).season, metal };
   }
   return { name, labels };
 }
@@ -89,6 +92,8 @@ interface Row {
   status: 'wait' | 'run' | 'ok' | 'fail';
   top?: { key: ToneKey; pct: number }[];
   confident?: boolean;
+  /** 분석기의 골드·실버 */
+  metal?: Metal;
   votes?: string;
   split?: boolean;
 }
@@ -130,7 +135,7 @@ export function PersonalColorBatchTest() {
       let next: Partial<Row> = { status: 'fail' };
       try {
         const a = await analyzeFacePhoto(rows[i].thumb, mode);
-        if (a) next = { status: 'ok', top: a.result.tones.slice(0, 3).map((t) => ({ key: t.key, pct: t.pct })), confident: a.result.confident };
+        if (a) next = { status: 'ok', top: a.result.tones.slice(0, 3).map((t) => ({ key: t.key, pct: t.pct })), confident: a.result.confident, metal: a.result.axes.cool < 0.5 ? 'gold' : 'silver' };
       } catch {
         /* 실패로 표시 */
       }
@@ -166,21 +171,20 @@ export function PersonalColorBatchTest() {
   const confHit = confRows.filter((r) => r.top![0].key === r.label.tone).length;
 
   // 일치율: 전문가끼리(둘씩 짝지어) vs 분석기와 각 전문가
-  const agree = (pairs: [Label | undefined, Label | ToneKey | undefined][]) => {
-    let t = 0, tn = 0, se = 0, sn = 0;
+  const agree = (pairs: [Label | undefined, Label | undefined][]) => {
+    let t = 0, tn = 0, se = 0, sn = 0, m = 0, mn = 0;
     for (const [a, b] of pairs) {
       if (!a || !b) continue;
-      const bt = typeof b === 'string' ? b : b.tone;
-      const bs = typeof b === 'string' ? seasonOf(b) : b.season;
-      if (a.tone && bt) { tn++; if (a.tone === bt) t++; }
-      if (a.season && bs) { sn++; if (a.season === bs) se++; }
+      if (a.tone && b.tone) { tn++; if (a.tone === b.tone) t++; }
+      if (a.season && b.season) { sn++; if (a.season === b.season) se++; }
+      if (a.metal && b.metal) { mn++; if (a.metal === b.metal) m++; }
     }
-    return { tone: pct(t, tn), toneN: tn, season: pct(se, sn), seasonN: sn };
+    return { tone: pct(t, tn), toneN: tn, season: pct(se, sn), seasonN: sn, metal: pct(m, mn), metalN: mn };
   };
   const files = rows.map((r) => r.file);
   const expertPairs = experts.flatMap((a, i) => experts.slice(i + 1).map((b) => [a, b] as const));
   const eeAgree = agree(expertPairs.flatMap(([a, b]) => files.map((f) => [a.labels[f], b.labels[f]] as [Label, Label])));
-  const aeAgree = agree(experts.flatMap((e) => done.map((r) => [e.labels[r.file], r.top![0].key] as [Label, ToneKey])));
+  const aeAgree = agree(experts.flatMap((e) => done.map((r) => [e.labels[r.file], { tone: r.top![0].key, season: seasonOf(r.top![0].key), metal: r.metal }] as [Label, Label])));
   const splitCount = view.filter((r) => r.split).length;
 
   const matrix = SEASONS.map((a) => SEASONS.map((p) => withSeason.filter((r) => r.label.season === a && seasonOf(r.top![0].key) === p).length));
@@ -308,22 +312,25 @@ export function PersonalColorBatchTest() {
                 <thead>
                   <tr className="border-b border-[#111] text-left text-[12px] text-[#888]">
                     <th className="py-2 font-normal" />
-                    <th className="py-2 font-normal">12톤 같음</th>
+                    <th className="py-2 font-normal">골드·실버 같음</th>
                     <th className="py-2 font-normal">계절 같음</th>
+                    <th className="py-2 font-normal">12톤 같음</th>
                   </tr>
                 </thead>
                 <tbody>
                   {experts.length > 1 && (
                     <tr className="border-b border-[#eee]">
                       <td className="py-2">전문가끼리 (둘씩)</td>
-                      <td className="py-2">{eeAgree.tone}% <span className="text-[#888]">({eeAgree.toneN}쌍)</span></td>
-                      <td className="py-2">{eeAgree.season}% <span className="text-[#888]">({eeAgree.seasonN}쌍)</span></td>
+                      {([[eeAgree.metal, eeAgree.metalN], [eeAgree.season, eeAgree.seasonN], [eeAgree.tone, eeAgree.toneN]] as const).map(([v, n], i) => (
+                        <td key={i} className="py-2">{n ? `${v}% ` : '– '}<span className="text-[#888]">({n}쌍)</span></td>
+                      ))}
                     </tr>
                   )}
                   <tr className="border-b border-[#eee] font-semibold">
                     <td className="py-2">분석기 vs 전문가 한 명</td>
-                    <td className="py-2">{aeAgree.tone}% <span className="font-normal text-[#888]">({aeAgree.toneN}쌍)</span></td>
-                    <td className="py-2">{aeAgree.season}% <span className="font-normal text-[#888]">({aeAgree.seasonN}쌍)</span></td>
+                    {([[aeAgree.metal, aeAgree.metalN], [aeAgree.season, aeAgree.seasonN], [aeAgree.tone, aeAgree.toneN]] as const).map(([v, n], i) => (
+                      <td key={i} className="py-2">{n ? `${v}% ` : '– '}<span className="font-normal text-[#888]">({n}쌍)</span></td>
+                    ))}
                   </tr>
                 </tbody>
               </table>
