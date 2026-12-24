@@ -76,15 +76,26 @@ function parseExpertCsv(text: string, fallbackName: string): Expert {
  * 모양: 퍼컬판정1[이름] + 얼굴마다 2글자 (골드실버 G/S/N, 판정 a~l = 12톤 · P/U/A/W = 계절 · X = 모름, 0 = 안 함)
  */
 export function parseExpertText(text: string): Expert[] {
+  return parseCodes(text, '퍼컬판정1', (i) => i + 1);
+}
+
+/** "10장 다시 판정" 얼굴 번호 — 링크 페이지의 RE 순서와 같아야 한다 */
+const RETEST_FACES = [20, 28, 25, 14, 31, 38, 9, 47, 45, 1];
+export function parseRetestText(text: string): Expert[] {
+  return parseCodes(text, '퍼컬재판정1', (i) => RETEST_FACES[i]);
+}
+
+function parseCodes(text: string, head: string, faceNo: (i: number) => number | undefined): Expert[] {
   const seasons: Record<string, Season> = { P: 'spring', U: 'summer', A: 'autumn', W: 'winter' };
-  return [...text.matchAll(/퍼컬판정1\[([^\]]+)\]((?:\s*[GSN0][a-lPUAWX0])+)/g)].map(([, name, raw]) => {
+  return [...text.matchAll(new RegExp(`${head}\\[([^\\]]+)\\]((?:\\s*[GSN0][a-lPUAWX0])+)`, 'g'))].map(([, name, raw]) => {
     const body = raw.replace(/\s/g, '');
     const labels: Record<string, Label> = {};
     for (let i = 0; i < body.length / 2; i++) {
       const [m, v] = [body[i * 2], body[i * 2 + 1]];
-      if (v === '0') continue; // 아직 판정 안 함
+      const no = faceNo(i);
+      if (v === '0' || !no) continue; // 아직 판정 안 함
       const tone = TONE_DRAPES['abcdefghijkl'.indexOf(v)]?.key ?? null;
-      labels[`face-${String(i + 1).padStart(3, '0')}.jpg`] = { tone, season: tone ? seasonOf(tone) : (seasons[v] ?? null), metal: m === 'G' ? 'gold' : m === 'S' ? 'silver' : null };
+      labels[`face-${String(no).padStart(3, '0')}.jpg`] = { tone, season: tone ? seasonOf(tone) : (seasons[v] ?? null), metal: m === 'G' ? 'gold' : m === 'S' ? 'silver' : null };
     }
     return { name, labels };
   });
@@ -126,16 +137,20 @@ export function PersonalColorBatchTest() {
   const [running, setRunning] = useState(false);
   const stop = useRef(false);
   const [experts, setExperts] = useState<Expert[]>([]);
+  const [retests, setRetests] = useState<Expert[]>([]);
   const [pasted, setPasted] = useState('');
   const [pasteMsg, setPasteMsg] = useState('');
 
   const addPasted = () => {
     const list = parseExpertText(pasted);
-    if (!list.length) return setPasteMsg('판정 결과를 못 찾았어요. "퍼컬판정1"로 시작하는 줄까지 모두 붙여넣어 주세요.');
+    const again = parseRetestText(pasted);
+    if (!list.length && !again.length) return setPasteMsg('판정 결과를 못 찾았어요. "퍼컬판정1"이나 "퍼컬재판정1"로 시작하는 줄까지 모두 붙여넣어 주세요.');
     // 같은 이름은 새것으로 바꾼다
-    setExperts((old) => [...new Map([...old, ...list].map((e) => [e.name, e])).values()]);
+    const merge = (add: Expert[]) => (old: Expert[]) => [...new Map([...old, ...add].map((e) => [e.name, e])).values()];
+    setExperts(merge(list));
+    setRetests(merge(again));
     setPasted('');
-    setPasteMsg(list.map((e) => `${e.name} ${Object.keys(e.labels).length}장`).join(', ') + ' 넣었어요.');
+    setPasteMsg([...list.map((e) => `${e.name} ${Object.keys(e.labels).length}장`), ...again.map((e) => `${e.name} 다시 판정 ${Object.keys(e.labels).length}장`)].join(', ') + ' 넣었어요.');
   };
 
   const loadFaces = async () => {
@@ -314,6 +329,9 @@ export function PersonalColorBatchTest() {
         </button>
         {pasteMsg && <p className="w-full text-[13px] text-[#555]">{pasteMsg}</p>}
       </div>
+      {retests.map((e) => (
+        <RetestCompare key={e.name} again={e} first={experts.find((x) => x.name === e.name)} />
+      ))}
       {experts.length > 0 && (
         <p className="mt-3 text-[13px] text-[#555]">
           정답 = 전문가 {experts.length}명({experts.map((e) => e.name).join(', ')}) 다수결. 과반수가 같은 12톤이면 12톤, 아니면 과반수 계절로 채점해요.
@@ -463,5 +481,35 @@ export function PersonalColorBatchTest() {
         </table>
       )}
     </div>
+  );
+}
+
+/** 같은 전문가의 처음 답과 다시 판정한 답 비교 */
+function RetestCompare({ again, first }: { again: Expert; first?: Expert }) {
+  const metalKo = (l?: Label) => (l?.metal === 'gold' ? '골드' : l?.metal === 'silver' ? '실버' : '모름');
+  const answer = (l?: Label) => (!l ? '–' : l.tone ? toneKo(l.tone) : l.season ? SEASON_KO[l.season] : '모름');
+  const list = Object.entries(again.labels).map(([file, b]) => ({ file, a: first?.labels[file], b }));
+  const both = list.filter((x) => x.a);
+  const same = (key: 'metal' | 'season' | 'tone') => both.filter((x) => x.a![key] && x.a![key] === x.b[key]).length;
+  return (
+    <section className="mt-6 border border-[#ddd] p-5">
+      <h2 className="text-[17px] font-bold">{again.name} 다시 판정</h2>
+      <p className="mt-1 text-[14px] text-[#555]">
+        {first
+          ? `${both.length}장 중 처음과 같은 답: 골드·실버 ${same('metal')}장, 4계절 ${same('season')}장, 12톤 ${same('tone')}장`
+          : `처음 판정이 없어서 아직 비교할 수 없어요. ${again.name} 이름으로 받은 50장 결과를 붙여넣어 주세요.`}
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {list.map(({ file, a, b }) => (
+          <div key={file} className="text-[13px] leading-relaxed text-[#555]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={TEST_FACE_DIR + file} alt="" className="aspect-[3/4] w-full object-cover" />
+            {first && <p className="mt-1">처음 {metalKo(a)} · {answer(a)}</p>}
+            <p className="font-semibold text-[#111]">다시 {metalKo(b)} · {answer(b)}</p>
+            {a && <p>{a.season && a.season === b.season ? '계절 같음' : '계절 다름'}</p>}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
