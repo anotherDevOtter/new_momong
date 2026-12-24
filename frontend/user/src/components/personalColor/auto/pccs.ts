@@ -9,12 +9,12 @@ export type DrapeFill = { kind: 'solid'; hex: string } | { kind: 'stripes'; colo
 export const GOLD = '#D4AF4F';
 export const SILVER = '#C4C8CD';
 
-/** 4계절 대표 드레이프 — 계절마다 대표 PCCS 톤 하나로 4색을 만든다 */
+/** 4계절 대표 드레이프 — 모두 그 계절의 트루 톤으로 4색을 만든다 */
 export const SEASON_DRAPES: { season: 'spring' | 'summer' | 'autumn' | 'winter'; name: string; pccs: string; desc: string }[] = [
   { season: 'spring', name: '봄', pccs: 'b', desc: '코랄 · 옐로 · 연두 · 아쿠아' },
   { season: 'summer', name: '여름', pccs: 'lt', desc: '로즈 · 라벤더 · 스카이블루 · 민트' },
   { season: 'autumn', name: '가을', pccs: 's', desc: '오렌지 · 머스터드 · 올리브 · 틸' },
-  { season: 'winter', name: '겨울', pccs: 'v', desc: '마젠타 · 로열블루 · 에메랄드 · 레드' },
+  { season: 'winter', name: '겨울', pccs: 'dp', desc: '마젠타 · 로열블루 · 에메랄드 · 레드' },
 ];
 
 /**
