@@ -410,13 +410,23 @@ export function noselen(input: MeasureInput): MeasureResult | null {
   };
 }
 
+/** 눈동자 지름(약 1.17cm)으로 구한 1cm 당 픽셀 수. 눈동자 점(468~477)이 없으면 원본처럼 35px 로 둔다. */
+const IRIS_CM = 1.17;
+function pxPerCm(input: MeasureInput, w: number, h: number): number {
+  if (input.landmarks.length < 478) return 35;
+  const d = (a: number, b: number) => dist(pt(input.landmarks, a, w, h), pt(input.landmarks, b, w, h));
+  const iris = (d(469, 471) + d(474, 476)) / 2;
+  return iris > 0 ? iris / IRIS_CM : 35;
+}
+
 /** 인중 길이 ← SNH_TYPE_12_philtrum_length */
 export function philtrum(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const tip = pt(input.landmarks, 2, w, h);
   const lip = pt(input.landmarks, 0, w, h);
-  // ⚠ 원본이 35px = 1cm 로 고정한다 — 사진 해상도에 따라 결과가 달라진다
-  const cm = dist(lip, tip) / 35;
+  // 원본은 35px = 1cm 로 고정해서, 같은 얼굴도 사진이 크면 길게·작으면 짧게 나왔다.
+  // 눈동자(검은자) 지름은 어른이면 약 1.17cm 로 거의 같으므로 이걸 자로 쓴다 → 사진 크기와 무관.
+  const cm = dist(lip, tip) / pxPerCm(input, w, h);
   const grade: PropGrade = cm <= 1.4 ? 'S' : cm <= 1.8 ? 'N' : 'H';
 
   return {
