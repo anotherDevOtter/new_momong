@@ -6,12 +6,15 @@
  * 한 장씩 자동 분석해서, 디자이너 판정과 몇 % 맞는지 계산한다.
  * 사진은 브라우저 안에서만 읽고 어디에도 보내지 않는다.
  * 사진 모으는 법: docs/personal-color-test-data-guide.md
+ * 전문가 여러 명 판정(?step=expert에서 받은 CSV)을 넣으면 파일 이름 대신 다수결을 정답으로 쓰고,
+ * 전문가끼리 일치율과 '분석기 vs 전문가' 일치율을 나란히 보여 준다.
  */
 
 import { useRef, useState } from 'react';
 import { TONES, type ToneKey } from '@/components/personalColor/tones';
 import type { WhiteMode } from '@/lib/personal-color/analyze';
 import { analyzeFacePhoto } from './analyzeFacePhoto';
+import { loadTestFaces, TEST_FACE_DIR } from './PersonalColorExpertLabel';
 
 type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 const SEASON_KO: Record<Season, string> = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
@@ -38,6 +41,47 @@ export function labelFromName(name: string): { tone: ToneKey | null; season: Sea
   return { tone: null, season: s ?? null };
 }
 
+type Label = { tone: ToneKey | null; season: Season | null };
+interface Expert {
+  name: string;
+  labels: Record<string, Label>;
+}
+
+/** 전문가판정_*.csv (파일,전문가,12톤,계절) 읽기 */
+function parseExpertCsv(text: string, fallbackName: string): Expert {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  const head = lines[0].split(',').map((h) => h.trim());
+  const col = (h: string) => head.indexOf(h);
+  const [cf, ce, ct, cs] = [col('파일'), col('전문가'), col('12톤'), col('계절')];
+  const labels: Record<string, Label> = {};
+  let name = fallbackName;
+  for (const line of lines.slice(1)) {
+    const c = line.split(',').map((x) => x.trim());
+    if (!c[cf]) continue;
+    if (ce >= 0 && c[ce]) name = c[ce];
+    const tone = ct >= 0 && c[ct] ? labelFromName(c[ct]).tone : null;
+    const seasonCell = cs >= 0 ? c[cs] : '';
+    if (!tone && !seasonCell) continue; // 아직 판정 안 함
+    labels[c[cf]] = { tone, season: tone ? seasonOf(tone) : labelFromName(seasonCell).season };
+  }
+  return { name, labels };
+}
+
+/** 과반수가 같은 12톤이면 12톤, 아니면 과반수 계절, 그것도 없으면 의견 갈림 */
+function majority(votes: Label[]): { label: Label; split: boolean } {
+  const n = votes.length;
+  const top = <T,>(xs: (T | null)[]) => {
+    const m = new Map<T, number>();
+    xs.forEach((x) => x && m.set(x, (m.get(x) ?? 0) + 1));
+    return [...m].sort((a, b) => b[1] - a[1])[0];
+  };
+  const t = top(votes.map((v) => v.tone));
+  const s = top(votes.map((v) => v.season));
+  const tone = t && t[1] > n / 2 ? t[0] : null;
+  const season = tone ? seasonOf(tone) : s && s[1] > n / 2 ? s[0] : null;
+  return { label: { tone, season }, split: n > 0 && !season };
+}
+
 interface Row {
   file: string;
   thumb: string;
@@ -45,6 +89,8 @@ interface Row {
   status: 'wait' | 'run' | 'ok' | 'fail';
   top?: { key: ToneKey; pct: number }[];
   confident?: boolean;
+  votes?: string;
+  split?: boolean;
 }
 
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
@@ -54,10 +100,23 @@ export function PersonalColorBatchTest() {
   const [mode, setMode] = useState<WhiteMode>('sclera');
   const [running, setRunning] = useState(false);
   const stop = useRef(false);
+  const [experts, setExperts] = useState<Expert[]>([]);
+
+  const loadFaces = async () => {
+    const faces = await loadTestFaces();
+    rows.forEach((r) => r.thumb.startsWith('blob:') && URL.revokeObjectURL(r.thumb));
+    setRows(faces.map((f) => ({ file: f, thumb: TEST_FACE_DIR + f, label: labelFromName(f), status: 'wait' })));
+  };
+
+  const pickExperts = async (files: FileList | null) => {
+    if (!files) return;
+    const list = await Promise.all([...files].map(async (f) => parseExpertCsv(await f.text(), f.name.replace(/\.csv$/i, ''))));
+    setExperts(list);
+  };
 
   const pick = (files: FileList | null) => {
     if (!files) return;
-    rows.forEach((r) => URL.revokeObjectURL(r.thumb));
+    rows.forEach((r) => r.thumb.startsWith('blob:') && URL.revokeObjectURL(r.thumb));
     const list = [...files].filter((f) => f.type.startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     setRows(list.map((f) => ({ file: f.name, thumb: URL.createObjectURL(f), label: labelFromName(f.name), status: 'wait' })));
   };
@@ -80,7 +139,23 @@ export function PersonalColorBatchTest() {
     setRunning(false);
   };
 
-  const done = rows.filter((r) => r.status === 'ok' && r.top);
+  // 전문가 판정이 있으면 다수결을 정답으로
+  const view: Row[] = experts.length
+    ? rows.map((r) => {
+        const votes = experts.map((e) => e.labels[r.file]).filter(Boolean) as Label[];
+        const m = majority(votes);
+        const vtxt = experts
+          .filter((e) => e.labels[r.file])
+          .map((e) => {
+            const l = e.labels[r.file];
+            return l.tone ? toneKo(l.tone) : l.season ? SEASON_KO[l.season] : '모름';
+          })
+          .join(' / ');
+        return { ...r, label: m.label, votes: vtxt, split: m.split };
+      })
+    : rows;
+
+  const done = view.filter((r) => r.status === 'ok' && r.top);
   const withTone = done.filter((r) => r.label.tone);
   const withSeason = done.filter((r) => r.label.season);
   const toneHit = withTone.filter((r) => r.top![0].key === r.label.tone).length;
@@ -90,16 +165,35 @@ export function PersonalColorBatchTest() {
   const confRows = withTone.filter((r) => r.confident);
   const confHit = confRows.filter((r) => r.top![0].key === r.label.tone).length;
 
+  // 일치율: 전문가끼리(둘씩 짝지어) vs 분석기와 각 전문가
+  const agree = (pairs: [Label | undefined, Label | ToneKey | undefined][]) => {
+    let t = 0, tn = 0, se = 0, sn = 0;
+    for (const [a, b] of pairs) {
+      if (!a || !b) continue;
+      const bt = typeof b === 'string' ? b : b.tone;
+      const bs = typeof b === 'string' ? seasonOf(b) : b.season;
+      if (a.tone && bt) { tn++; if (a.tone === bt) t++; }
+      if (a.season && bs) { sn++; if (a.season === bs) se++; }
+    }
+    return { tone: pct(t, tn), toneN: tn, season: pct(se, sn), seasonN: sn };
+  };
+  const files = rows.map((r) => r.file);
+  const expertPairs = experts.flatMap((a, i) => experts.slice(i + 1).map((b) => [a, b] as const));
+  const eeAgree = agree(expertPairs.flatMap(([a, b]) => files.map((f) => [a.labels[f], b.labels[f]] as [Label, Label])));
+  const aeAgree = agree(experts.flatMap((e) => done.map((r) => [e.labels[r.file], r.top![0].key] as [Label, ToneKey])));
+  const splitCount = view.filter((r) => r.split).length;
+
   const matrix = SEASONS.map((a) => SEASONS.map((p) => withSeason.filter((r) => r.label.season === a && seasonOf(r.top![0].key) === p).length));
 
   const csv = () => {
-    const head = ['파일', '정답12톤', '정답계절', '자동1등', '확률', '자동2등', '자동3등', '12톤맞음', '3순위안', '계절맞음', '1등뚜렷'];
-    const body = rows.map((r) => {
+    const head = ['파일', '정답12톤', '정답계절', '전문가표', '자동1등', '확률', '자동2등', '자동3등', '12톤맞음', '3순위안', '계절맞음', '1등뚜렷'];
+    const body = view.map((r) => {
       const t = r.top;
       return [
         r.file,
         r.label.tone ? toneKo(r.label.tone) : '',
         r.label.season ? SEASON_KO[r.label.season] : '',
+        r.votes ?? '',
         t ? toneKo(t[0].key) : r.status === 'fail' ? '실패' : '',
         t ? Math.round(t[0].pct) : '',
         t?.[1] ? toneKo(t[1].key) : '',
@@ -117,7 +211,7 @@ export function PersonalColorBatchTest() {
     a.click();
   };
 
-  const unlabeled = rows.filter((r) => !r.label.season).length;
+  const unlabeled = view.filter((r) => !r.label.season).length;
   const failed = rows.filter((r) => r.status === 'fail').length;
 
   return (
@@ -125,7 +219,7 @@ export function PersonalColorBatchTest() {
       <p className="text-[12px] tracking-[0.2em] text-[#888]">TEST</p>
       <h1 className="mt-2 text-[28px] font-bold">퍼스널컬러 자동 분석 채점</h1>
       <p className="mt-3 text-[14px] leading-relaxed text-[#555]">
-        디자이너가 드레이핑으로 정한 톤을 파일 이름 앞에 붙여 주세요. 예: <b>여름뮤트_001.jpg</b>, <b>겨울트루_김OO.jpg</b>.
+        디자이너가 드레이핑으로 정한 톤을 파일 이름 앞에 붙여 주세요. 예: <b>여름뮤트_001.jpg</b>, <b>겨울트루_002.jpg</b>.
         계절만 알면 <b>봄_001.jpg</b>처럼 적어도 돼요. 사진은 이 컴퓨터 밖으로 나가지 않아요.
       </p>
 
@@ -133,6 +227,13 @@ export function PersonalColorBatchTest() {
         <label className="cursor-pointer bg-[#111] px-5 py-3 text-[14px] font-semibold text-white">
           사진 고르기 (여러 장)
           <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => pick(e.target.files)} disabled={running} />
+        </label>
+        <button type="button" onClick={loadFaces} disabled={running} className="border border-[#111] px-5 py-3 text-[14px] font-semibold">
+          시험 얼굴 불러오기
+        </button>
+        <label className="cursor-pointer border border-[#111] px-5 py-3 text-[14px] font-semibold">
+          전문가 판정 파일 넣기{experts.length ? ` (${experts.length}명)` : ''}
+          <input type="file" accept=".csv,text/csv" multiple className="hidden" onChange={(e) => pickExperts(e.target.files)} disabled={running} />
         </label>
         <div className="flex border border-[#ddd] text-[13px]">
           {(
@@ -163,7 +264,16 @@ export function PersonalColorBatchTest() {
           </button>
         )}
       </div>
-      {unlabeled > 0 && <p className="mt-3 text-[13px] text-[#b00]">파일 이름에서 톤을 못 읽은 사진 {unlabeled}장은 점수에서 빠져요.</p>}
+      {experts.length > 0 && (
+        <p className="mt-3 text-[13px] text-[#555]">
+          정답 = 전문가 {experts.length}명({experts.map((e) => e.name).join(', ')}) 다수결. 과반수가 같은 12톤이면 12톤, 아니면 과반수 계절로 채점해요.
+        </p>
+      )}
+      {unlabeled > 0 && (
+        <p className="mt-3 text-[13px] text-[#b00]">
+          {experts.length ? `전문가 의견이 갈렸거나 판정이 없는 얼굴 ${unlabeled}장은 점수에서 빠져요.` : `파일 이름에서 톤을 못 읽은 사진 ${unlabeled}장은 점수에서 빠져요.`}
+        </p>
+      )}
 
       {done.length > 0 && (
         <section className="mt-10">
@@ -191,7 +301,39 @@ export function PersonalColorBatchTest() {
             </p>
           )}
 
-          <p className="mt-8 text-[13px] font-semibold">계절별로 어디로 헷갈렸나 (세로 = 디자이너 판정, 가로 = 자동 결과)</p>
+          {experts.length > 0 && (
+            <div className="mt-8">
+              <p className="text-[13px] font-semibold">사람끼리는 얼마나 같을까 — 분석기 점수를 이것과 비교해요</p>
+              <table className="mt-3 w-full max-w-[520px] border-collapse text-[13px]">
+                <thead>
+                  <tr className="border-b border-[#111] text-left text-[12px] text-[#888]">
+                    <th className="py-2 font-normal" />
+                    <th className="py-2 font-normal">12톤 같음</th>
+                    <th className="py-2 font-normal">계절 같음</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {experts.length > 1 && (
+                    <tr className="border-b border-[#eee]">
+                      <td className="py-2">전문가끼리 (둘씩)</td>
+                      <td className="py-2">{eeAgree.tone}% <span className="text-[#888]">({eeAgree.toneN}쌍)</span></td>
+                      <td className="py-2">{eeAgree.season}% <span className="text-[#888]">({eeAgree.seasonN}쌍)</span></td>
+                    </tr>
+                  )}
+                  <tr className="border-b border-[#eee] font-semibold">
+                    <td className="py-2">분석기 vs 전문가 한 명</td>
+                    <td className="py-2">{aeAgree.tone}% <span className="font-normal text-[#888]">({aeAgree.toneN}쌍)</span></td>
+                    <td className="py-2">{aeAgree.season}% <span className="font-normal text-[#888]">({aeAgree.seasonN}쌍)</span></td>
+                  </tr>
+                </tbody>
+              </table>
+              <p className="mt-2 text-[12px] text-[#888]">
+                분석기 줄이 전문가끼리 줄과 비슷하면 사람만큼 하는 거예요.{splitCount ? ` 의견이 갈린 얼굴 ${splitCount}장.` : ''}
+              </p>
+            </div>
+          )}
+
+          <p className="mt-8 text-[13px] font-semibold">계절별로 어디로 헷갈렸나 (세로 = {experts.length ? '전문가 다수결' : '디자이너 판정'}, 가로 = 자동 결과)</p>
           <table className="mt-3 w-full max-w-[520px] border-collapse text-center text-[13px]">
             <thead>
               <tr>
@@ -224,13 +366,13 @@ export function PersonalColorBatchTest() {
           <thead>
             <tr className="border-b border-[#111] text-left text-[12px] text-[#888]">
               <th className="py-2 pr-2 font-normal">사진</th>
-              <th className="py-2 pr-2 font-normal">디자이너 판정</th>
+              <th className="py-2 pr-2 font-normal">{experts.length ? '정답 (전문가 표)' : '디자이너 판정'}</th>
               <th className="py-2 pr-2 font-normal">자동 1~3등</th>
               <th className="py-2 font-normal">결과</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => {
+            {view.map((r) => {
               const ok = r.top && r.label.tone ? r.top[0].key === r.label.tone : r.top && r.label.season ? seasonOf(r.top[0].key) === r.label.season : null;
               return (
                 <tr key={r.file} className="border-b border-[#eee] align-middle">
@@ -241,7 +383,10 @@ export function PersonalColorBatchTest() {
                       <span className="break-all text-[#555]">{r.file}</span>
                     </div>
                   </td>
-                  <td className="py-2 pr-2">{r.label.tone ? toneKo(r.label.tone) : r.label.season ? SEASON_KO[r.label.season] : <span className="text-[#b00]">이름에 톤 없음</span>}</td>
+                  <td className="py-2 pr-2">
+                    {r.label.tone ? toneKo(r.label.tone) : r.label.season ? SEASON_KO[r.label.season] : <span className="text-[#b00]">{r.split ? '의견 갈림' : experts.length ? '판정 없음' : '이름에 톤 없음'}</span>}
+                    {r.votes && <span className="block text-[11px] text-[#888]">{r.votes}</span>}
+                  </td>
                   <td className="py-2 pr-2">
                     {r.status === 'wait' && <span className="text-[#bbb]">대기</span>}
                     {r.status === 'run' && <span className="text-[#888]">분석 중…</span>}
