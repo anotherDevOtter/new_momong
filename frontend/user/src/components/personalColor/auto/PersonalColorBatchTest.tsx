@@ -15,6 +15,7 @@ import { TONES, type ToneKey } from '@/components/personalColor/tones';
 import { DEFAULT_WHITE_MODE, type WhiteMode } from '@/lib/personal-color/analyze';
 import { analyzeFacePhoto } from './analyzeFacePhoto';
 import { loadTestFaces, TEST_FACE_DIR } from './PersonalColorExpertLabel';
+import { TONE_DRAPES } from './pccs';
 
 type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 const SEASON_KO: Record<Season, string> = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
@@ -70,6 +71,25 @@ function parseExpertCsv(text: string, fallbackName: string): Expert {
   return { name, labels };
 }
 
+/**
+ * 링크 판정 페이지(public/personal-color/expert-link)에서 복사해 온 결과 읽기 — 여러 명 것을 한꺼번에 붙여도 된다.
+ * 모양: 퍼컬판정1[이름] + 얼굴마다 2글자 (골드실버 G/S/N, 판정 a~l = 12톤 · P/U/A/W = 계절 · X = 모름, 0 = 안 함)
+ */
+export function parseExpertText(text: string): Expert[] {
+  const seasons: Record<string, Season> = { P: 'spring', U: 'summer', A: 'autumn', W: 'winter' };
+  return [...text.matchAll(/퍼컬판정1\[([^\]]+)\]((?:\s*[GSN0][a-lPUAWX0])+)/g)].map(([, name, raw]) => {
+    const body = raw.replace(/\s/g, '');
+    const labels: Record<string, Label> = {};
+    for (let i = 0; i < body.length / 2; i++) {
+      const [m, v] = [body[i * 2], body[i * 2 + 1]];
+      if (v === '0') continue; // 아직 판정 안 함
+      const tone = TONE_DRAPES['abcdefghijkl'.indexOf(v)]?.key ?? null;
+      labels[`face-${String(i + 1).padStart(3, '0')}.jpg`] = { tone, season: tone ? seasonOf(tone) : (seasons[v] ?? null), metal: m === 'G' ? 'gold' : m === 'S' ? 'silver' : null };
+    }
+    return { name, labels };
+  });
+}
+
 /** 과반수가 같은 12톤이면 12톤, 아니면 과반수 계절, 그것도 없으면 의견 갈림 */
 function majority(votes: Label[]): { label: Label; split: boolean } {
   const n = votes.length;
@@ -106,6 +126,17 @@ export function PersonalColorBatchTest() {
   const [running, setRunning] = useState(false);
   const stop = useRef(false);
   const [experts, setExperts] = useState<Expert[]>([]);
+  const [pasted, setPasted] = useState('');
+  const [pasteMsg, setPasteMsg] = useState('');
+
+  const addPasted = () => {
+    const list = parseExpertText(pasted);
+    if (!list.length) return setPasteMsg('판정 결과를 못 찾았어요. "퍼컬판정1"로 시작하는 줄까지 모두 붙여넣어 주세요.');
+    // 같은 이름은 새것으로 바꾼다
+    setExperts((old) => [...new Map([...old, ...list].map((e) => [e.name, e])).values()]);
+    setPasted('');
+    setPasteMsg(list.map((e) => `${e.name} ${Object.keys(e.labels).length}장`).join(', ') + ' 넣었어요.');
+  };
 
   const loadFaces = async () => {
     const faces = await loadTestFaces();
@@ -267,6 +298,21 @@ export function PersonalColorBatchTest() {
             엑셀(CSV) 받기
           </button>
         )}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-start gap-3">
+        <textarea
+          value={pasted}
+          onChange={(e) => setPasted(e.target.value)}
+          disabled={running}
+          rows={2}
+          placeholder="카톡으로 받은 판정 결과를 여기에 붙여넣기 (여러 명 것을 이어서 붙여도 돼요)"
+          className="min-w-[260px] flex-1 border border-[#ddd] px-4 py-3 text-[13px] outline-none focus:border-[#111]"
+        />
+        <button type="button" onClick={addPasted} disabled={running || !pasted.trim()} className="border border-[#111] px-5 py-3 text-[14px] font-semibold disabled:opacity-30">
+          판정 결과 넣기
+        </button>
+        {pasteMsg && <p className="w-full text-[13px] text-[#555]">{pasteMsg}</p>}
       </div>
       {experts.length > 0 && (
         <p className="mt-3 text-[13px] text-[#555]">

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>퍼스널컬러 전문가 판정</title>
+<meta name="claude:search" content="퍼스널컬러 전문가가 AI로 만든 얼굴 50장을 가상 드레이핑으로 판정하는 페이지. 얼굴마다 골드·실버, 4계절, 12톤 순서로 고르고, 끝나면 결과를 복사해 담당자에게 보낸다. 흰 바탕에 얼굴과 색 천이 나란히 놓인 화면. 퍼스널컬러 진단, 드레이핑 테스트, 설문.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<style>
+/* 색을 보는 화면이라 어두운 테마에서도 늘 흰 바탕으로 둔다 */
+:root{color-scheme:light;--ink:#111;--sub:#555;--mute:#6f6f6f;--line:#ddd}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+[hidden]{display:none!important}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.15;margin:0;font-weight:700;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 12px}
+p{margin:0}
+button,input,textarea{font:inherit;color:inherit;border-radius:0}
+button{cursor:pointer;background:#fff;border:1px solid var(--line);min-height:44px;padding:8px 16px}
+button:hover{border-color:var(--ink)}
+button:disabled{opacity:.3;cursor:default}
+button.main{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600;padding:12px 24px}
+:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 20px 64px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sp{flex:1}
+/* 시작 */
+.narrow{max-width:640px;padding-top:56px}
+.narrow>*+*{margin-top:28px}
+.narrow li{margin:6px 0}
+.narrow ul{margin:0;padding-left:20px;color:var(--sub)}
+#name{flex:1 1 220px;border:1px solid var(--line);padding:12px 16px;min-height:50px}
+.warn{color:#a11}
+/* 판정 */
+.bar{height:3px;background:#eee;margin-top:10px}.bar i{display:block;height:100%;background:var(--ink)}
+.work{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;margin-top:20px}
+.side img{width:100%;display:block;background:#f5f5f5}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:6px;color:var(--mute);font-size:14px}
+.nav button{border:0;padding:8px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line)}
+.steps button{border:0;text-align:left;padding:10px 14px}
+.steps small{display:block;font-size:13px;color:var(--mute)}
+.steps b{font-size:17px}
+.steps [aria-pressed=true]{background:var(--ink);color:#fff}.steps [aria-pressed=true] small{color:#bbb}
+.tools{margin:14px 0}
+.cards{display:grid;gap:14px}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:620px}
+.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.c12{grid-template-columns:repeat(6,minmax(0,1fr))}
+.card{padding:0;border:0;text-align:left;font-weight:600;background:none}
+.card span{position:relative;display:block;outline:1px solid #e5e5e5}
+.card:hover span{outline-color:var(--ink)}
+.card[aria-pressed=true] span{outline:3px solid var(--ink)}
+.card[aria-pressed=true] span::after{content:"✓";position:absolute;top:8px;right:8px;width:28px;height:28px;background:var(--ink);color:#fff;display:grid;place-items:center}
+.card canvas{display:block;width:100%;aspect-ratio:2/3}
+.card em{display:block;font-style:normal;padding:8px 0}
+.foot{border-top:1px solid #eee;margin-top:20px;padding-top:16px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px;margin-top:36px}
+.thumbs button{padding:0;border:0;position:relative;aspect-ratio:3/4;overflow:hidden}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs .ok img{opacity:.35}
+.thumbs .on{outline:3px solid var(--ink)}
+.thumbs b{position:absolute;inset:auto 0 0;background:#ffffffd9;font-size:13px;line-height:1.3;padding:2px 0;font-weight:500}
+/* 크게 비교 */
+#zoom{position:fixed;inset:0;background:#fff;z-index:9;overflow:auto;padding:16px 24px}
+#zoomCards{justify-content:center;margin:16px auto 0;max-width:calc((100vh - 150px)*2/3*var(--n) + 14px*var(--n))}
+/* 완료 */
+.sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-block:1px solid var(--ink)}
+.sum div{padding:14px 4px;text-align:center;font-size:14px;color:var(--sub)}
+.sum b{display:block;font-size:28px;line-height:1.2;color:var(--ink)}
+#code{width:100%;height:120px;border:1px solid var(--line);padding:12px;font-size:16px;word-break:break-all}
+@media(max-width:899px){.work{grid-template-columns:minmax(0,1fr)}.side{display:flex;gap:12px;align-items:center}.side img{width:64px}.nav{flex:1;margin:0}}
+@media(max-width:640px){.wrap{padding-inline:14px}.narrow{padding-top:32px}.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.c12{grid-template-columns:repeat(3,minmax(0,1fr))}.steps button{padding:8px 10px}.steps b{font-size:15px}.cards{gap:10px}.tools .sp{flex:1 0 100%}.foot .main{width:100%}}
+</style>
+</head>
+<body>
+
+<main id="start" class="wrap narrow">
+  <h1>퍼스널컬러 전문가 판정</h1>
+  <p>AI로 만든 얼굴 50장을 가상 드레이핑으로 봐요. 골드·실버, 4계절, 12톤 순서로 얼굴이 맑아 보이는 쪽을 골라 주세요. 50분쯤 걸리고, 중간에 쉬었다 해도 돼요.</p>
+  <div>
+    <h2>시작하기 전에</h2>
+    <ul>
+      <li>휴대폰보다 아이패드나 컴퓨터로 해 주세요.</li>
+      <li>화면을 노랗게 바꾸는 기능을 꺼 주세요. 아이패드는 True Tone과 Night Shift, 컴퓨터는 야간 모드예요.</li>
+      <li>화면 밝기는 75% 정도로 맞추고, 햇빛이 화면에 바로 닿지 않는 곳에서 해 주세요.</li>
+      <li>다른 전문가와 답을 이야기하지 말고 혼자 판정해 주세요.</li>
+    </ul>
+  </div>
+  <form id="form" class="row">
+    <input id="name" maxlength="20" autocomplete="off" aria-label="이름 또는 별명" placeholder="이름 또는 별명 (예: 전문가A)">
+    <button class="main">시작</button>
+  </form>
+  <p id="noSave" class="warn" hidden>이 브라우저에는 저장이 안 돼요. 창을 닫으면 답이 사라지니 한 번에 끝내 주세요.</p>
+  <p style="color:var(--mute);font-size:14px">답은 이 기기에만 저장돼요. 같은 기기에서 같은 이름을 넣으면 이어서 할 수 있어요.</p>
+</main>
+
+<main id="work" class="wrap" hidden>
+  <div class="row"><b id="who"></b><span id="count"></span></div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="work">
+    <div class="side">
+      <img id="face" alt="판정할 얼굴">
+      <div class="nav"><button id="prev" type="button">← 이전</button><span id="pos"></span><button id="next" type="button">다음 →</button></div>
+    </div>
+    <div>
+      <div class="steps" id="steps"></div>
+      <div class="row tools">
+        <p class="sp">얼굴이 더 맑고 화사해 보이는 쪽을 눌러 주세요</p>
+        <button id="all" type="button"></button>
+        <button id="big" type="button">크게 비교</button>
+      </div>
+      <div id="cards"></div>
+      <div class="row foot">
+        <button id="skipMetal" type="button">골드·실버 차이를 모르겠어요</button>
+        <button id="unsure" type="button">이 얼굴은 잘 모르겠어요</button>
+        <span class="sp"></span>
+        <button id="go" type="button" class="main"></button>
+      </div>
+    </div>
+  </div>
+  <div class="thumbs" id="thumbs"></div>
+</main>
+
+<div id="zoom" role="dialog" aria-modal="true" aria-label="크게 비교" hidden>
+  <div class="row"><b class="sp">얼굴이 더 맑고 화사해 보이는 쪽을 눌러 주세요</b><button id="close" type="button">닫기</button></div>
+  <div id="zoomCards"></div>
+</div>
+
+<main id="done" class="wrap narrow" hidden>
+  <h1>수고하셨어요,<br>50장 모두 끝났어요</h1>
+  <p><b>한 가지만 더 해 주세요.</b> 아래 버튼을 누르고, 이 링크를 보낸 분께 카톡이나 문자로 붙여넣어 보내 주세요. 보내지 않으면 결과가 전달되지 않아요.</p>
+  <div class="row"><button id="copy" type="button" class="main">결과 복사</button><span id="copied" role="status"></span></div>
+  <textarea id="code" readonly aria-label="판정 결과"></textarea>
+  <div><h2>내가 고른 것</h2><div class="sum" id="sum"></div></div>
+  <div class="row"><button id="edit" type="button">다시 보고 고치기</button><button id="other" type="button">이 기기로 다음 전문가 시작</button></div>
+</main>
+
+<script>
+{
+const DIR = location.pathname.includes('/expert-link/') ? '../test-faces/' : 'faces/';
+// 얼굴마다 [얼굴 상자 x, y, 너비, 높이 (사진 크기에 대한 비율), 배경색] — 앱의 자동 분석(collectSamples)으로 미리 잰 값
+const BOX = [
+  [0.0972, 0.0572, 0.8438, 0.8526, "#d2d2d2"],
+  [0.1082, 0.0342, 0.807, 0.8537, "#c7c7c9"],
+  [0.082, 0.0568, 0.8433, 0.8729, "#cac9ce"],
+  [0.082, 0.0442, 0.8548, 0.8683, "#c8c8c8"],
+  [0.0889, 0.0634, 0.8608, 0.8687, "#bdc0c7"],
+  [0.1082, 0.0561, 0.8203, 0.8597, "#c5c5c5"],
+  [0.0991, 0.0731, 0.8305, 0.8285, "#bfbfbf"],
+  [0.0966, 0.0611, 0.8366, 0.8184, "#c6c6c8"],
+  [0.089, 0.0457, 0.8715, 0.9046, "#bcbcbc"],
+  [0.0611, 0.0655, 0.9051, 0.8939, "#cacacc"],
+  [0.1083, 0.0634, 0.8209, 0.8378, "#d9dadc"],
+  [0.1378, 0.108, 0.7438, 0.7298, "#bdbfbe"],
+  [0.1399, 0.1415, 0.7277, 0.7309, "#c6c6c8"],
+  [0.1117, 0.1011, 0.7995, 0.8151, "#c5c5c5"],
+  [0.0894, 0.0645, 0.857, 0.8402, "#c2c1bd"],
+  [0.0503, 0.0339, 0.9131, 0.9268, "#c5c9cc"],
+  [0.1121, 0.0638, 0.8448, 0.8366, "#c9cacf"],
+  [0.088, 0.0662, 0.8667, 0.8773, "#cbcbcb"],
+  [0.0808, 0.0501, 0.8621, 0.8593, "#d6d6d4"],
+  [0.0542, 0.02, 0.9208, 0.9367, "#c4c4c6"],
+  [0.0737, 0.0561, 0.8831, 0.8856, "#d0cfd4"],
+  [0.0573, 0.0376, 0.9213, 0.942, "#bab9be"],
+  [0.1063, 0.0775, 0.8112, 0.8009, "#d3d2d0"],
+  [0.0908, 0.0932, 0.8472, 0.855, "#c6c5cb"],
+  [0.1082, 0.0466, 0.8237, 0.8195, "#b9b9b9"],
+  [0.1214, 0.0641, 0.7747, 0.7664, "#bebec0"],
+  [0.1036, 0.0576, 0.8193, 0.8466, "#d3d4d9"],
+  [0.0521, 0.0389, 0.9154, 0.929, "#d1d1d1"],
+  [0.0694, 0.0478, 0.8795, 0.8801, "#c6c6c6"],
+  [0.0443, 0.0279, 0.95, 0.9611, "#c2c2c2"],
+  [0.0838, 0.049, 0.8585, 0.8694, "#c5c5c5"],
+  [0.0873, 0.0561, 0.8343, 0.8081, "#c5c4c9"],
+  [0.1756, 0.1371, 0.6682, 0.6961, "#c1c1c3"],
+  [0.0984, 0.053, 0.8061, 0.8353, "#c8c8ca"],
+  [0.1026, 0.0457, 0.8091, 0.8525, "#c0c0c2"],
+  [0.0927, 0.0656, 0.8399, 0.8707, "#c7c6cb"],
+  [0.076, 0.0482, 0.854, 0.8304, "#cbcbcd"],
+  [0.1342, 0.0341, 0.7633, 0.8029, "#c5c5c7"],
+  [0.1037, 0.063, 0.8114, 0.7773, "#c6c5ca"],
+  [0.1246, 0.1073, 0.7709, 0.7427, "#cccccc"],
+  [0.1413, 0.0442, 0.7569, 0.7787, "#c6c6c8"],
+  [0.0647, 0.0408, 0.8944, 0.9004, "#cacaca"],
+  [0.0569, 0.0297, 0.9165, 0.9005, "#c4c3c9"],
+  [0.0596, 0.0467, 0.9142, 0.8899, "#c9c9c9"],
+  [0.0616, 0.0501, 0.8941, 0.8973, "#b8b7bc"],
+  [0.1272, 0.0497, 0.7756, 0.7617, "#c1c1c1"],
+  [0.052, 0.0467, 0.9179, 0.9307, "#cbcbcb"],
+  [0.0615, 0.0797, 0.9016, 0.8932, "#bcbfc4"],
+  [0.0679, 0.037, 0.8867, 0.9099, "#c9c9c9"],
+  [0.1405, 0.0678, 0.7295, 0.7426, "#c1c4cb"],
+];
+const N = BOX.length;
+const file = i => DIR + 'face-' + String(i + 1).padStart(3, '0') + '.jpg';
+// 천 색 — 앱의 pccs.ts 와 같은 값. 12톤 순서는 결과 글자(a~l)와 이어지니 바꾸지 않는다
+const METAL = [['G', '골드', ['#D4AF4F']], ['S', '실버', ['#C4C8CD']]];
+const SEASON = [
+  ['P', '봄', ['#FE7B5D', '#FFD962', '#A7DC68', '#00CBC9']],
+  ['U', '여름', ['#FFBBD3', '#D6C0FF', '#96D5FF', '#74E6D8']],
+  ['A', '가을', ['#BE6128', '#C39930', '#9CA938', '#008D90']],
+  ['W', '겨울', ['#DE009C', '#0060B2', '#00AF76', '#EC003F']],
+];
+const TONE = [
+  ['a', '봄 라이트', ['#FFC2B2', '#F3D896', '#C5E19F', '#6CE7E4']],
+  ['b', '봄 트루', ['#FE7B5D', '#FFD962', '#A7DC68', '#00CBC9']],
+  ['c', '봄 브라이트', ['#F6472A', '#FFD645', '#89D72D', '#00B7B5']],
+  ['d', '여름 라이트', ['#F8D5E1', '#E2D8F2', '#C6E2F7', '#C1E8E2']],
+  ['e', '여름 트루', ['#FFBBD3', '#D6C0FF', '#96D5FF', '#74E6D8']],
+  ['f', '여름 뮤트', ['#CCA4B2', '#B4A9C7', '#92B3CC', '#8CBAB3']],
+  ['g', '가을 뮤트', ['#D69A79', '#C5A972', '#ADB175', '#49B8BB']],
+  ['h', '가을 트루', ['#BE6128', '#C39930', '#9CA938', '#008D90']],
+  ['i', '가을 다크', ['#733D1D', '#675016', '#515819', '#005658']],
+  ['j', '겨울 브라이트', ['#DE009C', '#0060B2', '#00AF76', '#EC003F']],
+  ['k', '겨울 트루', ['#9E1C70', '#004787', '#007F55', '#A71E31']],
+  ['l', '겨울 다크', ['#513343', '#2F3A53', '#254435', '#553231']],
+];
+const seasonOfTone = t => 'PUAW'[Math.floor('abcdefghijkl'.indexOf(t) / 3)];
+const label = (list, k) => (list.find(x => x[0] === k) || [])[1];
+
+const $ = id => document.getElementById(id);
+let view = 'start', name = '', i = 0, step = 'metal', all = false, zoom = false;
+let picks = {}; // 얼굴 번호 → {m: G/S/N, s: 계절, t: 12톤, x: 모름}
+
+// 저장 (이 기기에만)
+const KEY = () => 'pc-expert-link:' + name;
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY()) || '{}') || {}; } catch { return {}; } };
+const store = () => { try { localStorage.setItem(KEY(), JSON.stringify(picks)); } catch { $('noSave').hidden = false; } };
+try { localStorage.setItem('pc-expert-link-test', '1'); localStorage.removeItem('pc-expert-link-test'); } catch { $('noSave').hidden = false; }
+
+const cur = () => picks[i] || {};
+const isDone = p => !!p && !!(p.s || p.x);
+const doneCount = () => BOX.filter((_, j) => isDone(picks[j])).length;
+const short = p => p.t ? label(TONE, p.t) : p.s ? label(SEASON, p.s) : '모름';
+
+const imgs = {};
+const image = n => imgs[n] ||= new Promise((ok, no) => {
+  const im = new Image();
+  im.onload = () => ok(im);
+  im.onerror = () => { delete imgs[n]; no(); };
+  im.src = file(n);
+});
+
+/** 턱 아래부터 천을 댄 그림 — 앱의 DrapeCard 와 같은 계산 */
+function drape(canvas, im, box, colors, W) {
+  const H = W * 1.5, k = W / 240, x = canvas.getContext('2d');
+  canvas.width = W; canvas.height = H;
+  x.imageSmoothingQuality = 'high';
+  x.fillStyle = box[4]; x.fillRect(0, 0, W, H);
+  const iw = im.naturalWidth, ih = im.naturalHeight;
+  const bx = box[0] * iw, by = box[1] * ih, bw = box[2] * iw, bh = box[3] * ih;
+  const s = W * .72 / bw, top0 = 6 * k;
+  x.drawImage(im, W / 2 - (bx + bw / 2) * s, top0 - by * s, iw * s, ih * s);
+  const top = top0 + bh * .8 * s + bw / 1.6 * s * .04;
+  const w = W / colors.length;
+  colors.forEach((c, n) => { x.fillStyle = c; x.fillRect(n * w, top, w + 1, H - top); });
+  const g = x.createLinearGradient(0, top, 0, H);
+  g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(0,0,0,.12)');
+  x.fillStyle = g; x.fillRect(0, top, W, H - top);
+}
+
+function options() {
+  const p = cur();
+  if (step === 'metal') return METAL.map(o => [...o, p.m === o[0]]);
+  if (step === 'season') return SEASON.map(o => [...o, p.s === o[0]]);
+  return TONE.filter(o => all || !p.s || seasonOfTone(o[0]) === p.s).map(o => [...o, p.t === o[0]]);
+}
+function choose(k) {
+  const p = cur();
+  if (step === 'metal') { picks[i] = { ...p, m: k, x: 0 }; step = 'season'; }
+  else if (step === 'season') { picks[i] = { m: p.m, s: k, t: p.t && seasonOfTone(p.t) === k ? p.t : '' }; step = 'tone'; all = false; }
+  else picks[i] = { m: p.m, s: seasonOfTone(k), t: k };
+  zoom = false; store(); render();
+}
+function drawCards(host, big) {
+  const list = options(), at = i;
+  host.className = 'cards c' + (list.length > 4 ? 12 : list.length);
+  host.style.setProperty('--n', Math.min(list.length, 6));
+  host.replaceChildren(...list.map(([k, title, , on]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'card'; b.setAttribute('aria-pressed', on);
+    const s = document.createElement('span'), c = document.createElement('canvas'), e = document.createElement('em');
+    e.textContent = title; s.append(c); b.append(s, e);
+    b.onclick = () => choose(k);
+    return b;
+  }));
+  image(at).then(im => {
+    if (at !== i) return;
+    host.querySelectorAll('canvas').forEach((c, n) => list[n] && drape(c, im, BOX[at], list[n][2], big ? 720 : 480));
+  }).catch(() => {
+    if (at !== i) return;
+    const p = document.createElement('p'), b = document.createElement('button');
+    p.className = 'warn'; p.textContent = '얼굴 사진을 못 불러왔어요. ';
+    b.textContent = '다시 불러오기'; b.onclick = render; p.append(b);
+    host.className = ''; host.replaceChildren(p);
+  });
+}
+
+const STEPS = [['metal', '골드·실버'], ['season', '4계절'], ['tone', '12톤']];
+$('steps').innerHTML = STEPS.map(([k, t]) => `<button type="button" data-k="${k}"><small>${t}</small><b></b></button>`).join('');
+$('thumbs').innerHTML = BOX.map((_, j) => `<button type="button" aria-label="${j + 1}번 얼굴"><img loading="lazy" alt=""><b hidden></b></button>`).join('');
+
+function render() {
+  for (const v of ['start', 'work', 'done']) $(v).hidden = v !== view;
+  $('zoom').hidden = !(view === 'work' && zoom);
+  if (view === 'work') renderWork();
+  if (view === 'done') renderDone();
+}
+function renderWork() {
+  const p = cur(), n = doneCount();
+  $('who').textContent = name;
+  $('count').textContent = `${n} / ${N}장 판정`;
+  $('fill').style.width = n / N * 100 + '%';
+  if ($('face').dataset.i !== String(i)) { $('face').src = file(i); $('face').dataset.i = i; }
+  $('pos').textContent = `${i + 1} / ${N}`;
+  $('prev').disabled = i === 0; $('next').disabled = i === N - 1;
+  const ans = { metal: p.m === 'N' ? '모름' : label(METAL, p.m), season: p.x ? '모름' : label(SEASON, p.s), tone: label(TONE, p.t) };
+  for (const b of $('steps').children) {
+    b.setAttribute('aria-pressed', b.dataset.k === step);
+    b.lastChild.textContent = ans[b.dataset.k] || '–';
+  }
+  $('all').hidden = step !== 'tone' || !p.s;
+  $('all').textContent = all ? `${label(SEASON, p.s)} 3톤만 보기` : '12톤 모두 보기';
+  $('skipMetal').hidden = step !== 'metal';
+  $('unsure').hidden = step === 'metal';
+  $('go').hidden = !isDone(p);
+  $('go').textContent = (p.t || p.x ? '' : `${label(SEASON, p.s)}까지만 정하고 `) + (n === N ? '마치기 →' : '다음 얼굴 →');
+  [...$('thumbs').children].forEach((b, j) => {
+    const im = b.firstChild, t = b.lastChild, d = isDone(picks[j]);
+    if (!im.getAttribute('src')) im.src = file(j);
+    b.className = (d ? 'ok ' : '') + (j === i ? 'on' : '');
+    t.hidden = !d; t.textContent = d ? short(picks[j]) : '';
+  });
+  drawCards($('cards'), false);
+  if (zoom) drawCards($('zoomCards'), true);
+  if (i + 1 < N) image(i + 1).catch(() => {});
+}
+/** 결과 글자 — 얼굴마다 2글자 (골드실버 G/S/N, 판정 a~l·P/U/A/W·X, 안 함 0). 앱 채점 화면이 읽는다 */
+function resultText() {
+  const body = BOX.map((_, j) => { const p = picks[j] || {}; return (p.m || '0') + (p.t || p.s || (p.x ? 'X' : '0')); }).join('');
+  return `퍼스널컬러 판정 결과 · ${name} · ${doneCount()}/${N}장\n퍼컬판정1[${name}]${body}`;
+}
+function renderDone() {
+  $('code').value = resultText();
+  $('copied').textContent = '';
+  const c = { P: 0, U: 0, A: 0, W: 0, X: 0 };
+  BOX.forEach((_, j) => { const p = picks[j]; if (p) c[p.s || 'X']++; });
+  $('sum').innerHTML = [...SEASON.map(s => [s[1], c[s[0]]]), ['모름', c.X]].map(([t, n]) => `<div><b>${n}</b>${t}</div>`).join('');
+}
+function goTo(n) { i = n; step = 'metal'; all = false; zoom = false; render(); }
+function nextUndone() {
+  for (let d = 1; d <= N; d++) if (!isDone(picks[(i + d) % N])) return goTo((i + d) % N);
+  view = 'done'; render(); scrollTo(0, 0);
+}
+
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const n = $('name').value.replace(/[\[\],\s]+/g, ' ').trim();
+  if (!n) return $('name').focus();
+  name = n; picks = load();
+  const first = BOX.findIndex((_, j) => !isDone(picks[j]));
+  view = first < 0 ? 'done' : 'work';
+  goTo(Math.max(first, 0)); scrollTo(0, 0);
+};
+$('steps').onclick = e => { const b = e.target.closest('button'); if (b) { step = b.dataset.k; render(); } };
+$('thumbs').onclick = e => { const b = e.target.closest('button'); if (b) { goTo([...$('thumbs').children].indexOf(b)); scrollTo(0, 0); } };
+$('prev').onclick = () => goTo(i - 1);
+$('next').onclick = () => goTo(i + 1);
+$('all').onclick = () => { all = !all; render(); };
+$('big').onclick = () => { zoom = true; render(); $('close').focus(); };
+$('close').onclick = () => { zoom = false; render(); $('big').focus(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && zoom) $('close').click(); });
+$('skipMetal').onclick = () => choose('N');
+$('unsure').onclick = () => { picks[i] = { m: cur().m, x: 1 }; store(); render(); };
+$('go').onclick = nextUndone;
+$('copy').onclick = async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText($('code').value); ok = true; }
+  catch { // 카톡 안 브라우저처럼 막힌 곳은 예전 방식으로
+    $('code').focus(); $('code').setSelectionRange(0, 9999);
+    try { ok = document.execCommand('copy'); } catch {}
+  }
+  $('copied').textContent = ok ? '복사했어요. 이제 카톡에 붙여넣어 보내 주세요.' : '자동 복사가 안 돼요. 아래 글자를 길게 눌러 모두 복사해 주세요.';
+};
+$('edit').onclick = () => { view = 'work'; goTo(0); };
+$('other').onclick = () => { name = ''; picks = {}; $('name').value = ''; view = 'start'; render(); $('name').focus(); };
+
+// 페이지가 새 버전으로 바뀌어도 하던 곳에서 이어진다
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ view, name, i, step, picks, typed: $('name').value }));
+const boot = d => {
+  if (d?.name && d.view !== 'start') { ({ view, name, i, step, picks } = d); }
+  else if (d?.typed) $('name').value = d.typed;
+  render();
+};
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+}
+</script>
+</body>
+</html>
