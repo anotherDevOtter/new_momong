@@ -70,13 +70,15 @@ function runGroup<G extends string>(fns: Record<string, MeasureFn>, input: Measu
   return { results, final: finalGrade(results, counts, cats), counts };
 }
 
-/** Python determine_final_grade: 다수결, 동점에 중립(N)이 있으면 N, 아니면 앞선 등급 */
+/**
+ * 최종 등급 — 중립(N)은 세지 않고 양쪽 끝(W·C 또는 S·H) 개수의 차이로 정한다.
+ * 차이 0~1 → N, 2 이상 → 많은 쪽. (2026-12-23 결정. 예전 Python determine_final_grade 다수결을 대신한다)
+ * 서버(backend/src/face-analysis/face-measure.ts)와 새 코스 화면(faceAnalysisData.ts dominantIdx)도 같은 규칙이다.
+ */
 function finalGrade<G extends string>(results: Record<string, MeasureResult>, counts: Record<G, number>, cats: G[]): G | 'Unknown' {
   if (!Object.keys(results).length) return 'Unknown';
-  const max = Math.max(...cats.map((c) => counts[c]));
-  const winners = cats.filter((c) => counts[c] === max);
-  if (winners.length > 1 && winners.includes(cats[1])) return cats[1];
-  return winners[0];
+  const d = counts[cats[0]] - counts[cats[2]];
+  return d >= 2 ? cats[0] : d <= -2 ? cats[2] : cats[1];
 }
 
 export function analyzeFace(input: MeasureInput): FaceMeasureResult {
