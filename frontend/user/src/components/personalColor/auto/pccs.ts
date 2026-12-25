@@ -70,7 +70,8 @@ const SEASON_HUES: Record<string, number[]> = {
   autumn: [55, 85, 110, 200], // 오렌지 · 머스터드 · 올리브 · 틸
   winter: [345, 280, 160, 25], // 마젠타 · 로열블루 · 에메랄드 · 레드
 };
-function lchHex(L: number, C: number, h: number) {
+/** 밝기·선명도·색상각 → #hex */
+export function lchHex(L: number, C: number, h: number) {
   const toRgb = (c: number) => {
     const a = c * Math.cos((h * Math.PI) / 180), b = c * Math.sin((h * Math.PI) / 180);
     const fy = (L + 16) / 116, fx = fy + a / 500, fz = fy - b / 200;

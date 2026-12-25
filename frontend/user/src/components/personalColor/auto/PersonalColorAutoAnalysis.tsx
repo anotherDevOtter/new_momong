@@ -23,6 +23,7 @@ import {
   DEFAULT_WHITE_MODE, type Analysis, type Axes, type FitRow, type Img, type RGB, type RegionKey, type Samples, type SkinEyeAnalysis, type WhiteMode,
 } from '@/lib/personal-color/analyze';
 import { AnalyzingMotion } from './AnalyzingMotion';
+import { PairDraping } from './PairDraping';
 import { VirtualDraping } from './VirtualDraping';
 import { toneColors } from './pccs';
 
@@ -416,6 +417,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, 
               <motion.div variants={item}><ToneHero result={result} /></motion.div>
               <motion.div variants={item} className="mt-14"><Metrics result={result} /></motion.div>
               <motion.div variants={item} className="mt-16"><VirtualDraping photo={photo} samples={samples} result={result} /></motion.div>
+              {!onApply && <motion.div variants={item} className="mt-16"><PairDraping key={photoUrl} photo={photo} samples={samples} result={result} /></motion.div>}
               <motion.div variants={item} className="mt-16"><HairFit result={result} /></motion.div>
             </motion.div>
           </div>
