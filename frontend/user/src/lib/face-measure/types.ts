@@ -48,6 +48,8 @@ export interface MeasureResult {
 export interface MeasureInput {
   landmarks: LandmarkPoint[];
   image: RgbImage;
+  /** 고객 성별 — 입술 두께 표준이 남녀 다르다(여자 1:2 · 남자 1:2.5). 없으면 여자 기준 */
+  sex?: 'male' | 'female';
 }
 
 /** 측정 실패(Python 의 return False)는 null */
