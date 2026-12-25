@@ -167,8 +167,8 @@ function thirdsLegacy(input: MeasureInput): MeasureResult | null {
 
 /**
  * 눈썹~눈 거리 — 얼굴기준표(2026-12-23): 눈동자 가운데 세로선에서 눈썹 아래(52·65 / 282·295)~눈 위(159 / 386) 간격을
- * 눈 높이(159–145 / 386–374)와 비교. 기준표의 이상 비율 눈 높이 1 : 간격 1 부터 1.3 까지를 보통으로 둔다(원장님 12/25).
- * 1.3 보다 넓으면 S(멀어짐), 1 보다 좁으면 H(가까움). (예전에는 사진 밝기로 찾은 눈썹 끝과 얼굴 길이 비율을 썼다)
+ * 눈 높이(159–145 / 386–374)와 비교. 기준표의 이상 비율 눈 높이 1 : 간격 1 부터 1.5 까지를 보통으로 둔다(원장님 12/25).
+ * 1.5 보다 넓으면 S(멀어짐), 1 보다 좁으면 H(가까움). (예전에는 사진 밝기로 찾은 눈썹 끝과 얼굴 길이 비율을 썼다)
  */
 export function broweye(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
@@ -184,7 +184,7 @@ export function broweye(input: MeasureInput): MeasureResult | null {
   const eyeH = (l.eyeH + r.eyeH) / 2;
   if (eyeH <= 0) return null;
   const ratio = (l.gap + r.gap) / 2 / eyeH;
-  const grade: PropGrade = ratio > 1.3 ? 'S' : ratio >= 1 ? 'N' : 'H';
+  const grade: PropGrade = ratio > 1.5 ? 'S' : ratio >= 1 ? 'N' : 'H';
   return {
     name: '눈썹~눈 거리',
     grade,
