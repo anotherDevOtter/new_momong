@@ -55,17 +55,21 @@ details ul{margin:0 16px 14px;padding-left:18px}
 .steps [aria-pressed=true]{background:var(--ink);color:#fff}.steps [aria-pressed=true] small{color:#bbb}
 .tools{margin:14px 0}
 .cards{display:grid;gap:14px}
-.c2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:620px}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:400px}
 .c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .c4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .c12{grid-template-columns:repeat(6,minmax(0,1fr))}
-.card{padding:0;border:0;text-align:left;font-weight:600;background:none}
-.card span{position:relative;display:block;outline:1px solid #e5e5e5}
-.card:hover span{outline-color:var(--ink)}
-.card[aria-pressed=true] span{outline:3px solid var(--ink)}
-.card[aria-pressed=true] span::after{content:"✓";position:absolute;top:8px;right:8px;width:28px;height:28px;background:var(--ink);color:#fff;display:grid;place-items:center}
+/* 사진을 누르면 크게, 고르는 건 아래 버튼 */
+.pic{position:relative;display:block;width:100%;padding:0;border:0;outline:1px solid #e5e5e5;cursor:zoom-in}
+.pic:hover{outline-color:var(--ink)}
+#zoom .pic{cursor:zoom-out}
+.card.on .pic{outline:3px solid var(--ink)}
+.pic:focus-visible{outline:3px solid #3b82f6!important}
+.card.on .pic::after{content:"✓";position:absolute;top:8px;right:8px;width:28px;height:28px;background:var(--ink);color:#fff;display:grid;place-items:center}
 .card canvas{display:block;width:100%;aspect-ratio:2/3}
-.card em{display:block;font-style:normal;padding:8px 0}
+.pick{display:block;width:100%;margin-top:10px;padding:8px 4px;min-height:48px;font-weight:600;border-color:var(--ink)}
+.pick:hover,.card.on .pick{background:var(--ink);color:#fff}
+.hint{color:var(--mute);font-size:14px;margin:0 0 10px}
 .foot{border-top:1px solid #eee;margin-top:20px;padding-top:16px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px;margin-top:36px}
 .thumbs button{padding:0;border:0;position:relative;aspect-ratio:3/4;overflow:hidden}
@@ -85,9 +89,12 @@ details ul{margin:0 16px 14px;padding-left:18px}
 @media(max-width:640px){.wrap{padding-inline:14px}.narrow{padding-top:32px}.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.c12{grid-template-columns:repeat(3,minmax(0,1fr))}.steps button{padding:8px 10px}.steps b{font-size:15px}.cards{gap:10px}.tools .sp{flex:1 0 100%}.foot .main{width:100%}}
 .steps button{border-right:1px solid var(--line)}.steps button:last-child{border-right:0}.steps b{font-size:15px}
 .ask{margin:18px 0 12px}.ask h2{margin:0}.ask p{color:var(--sub)}
-.same{display:block;width:100%;max-width:620px;margin-top:12px;font-weight:600;min-height:52px;border-color:var(--ink)}
+.same{display:block;width:100%;max-width:400px;margin-top:12px;font-weight:600;min-height:52px;border-color:var(--ink)}
 .same:hover,.same[aria-pressed=true]{background:var(--ink);color:#fff}
-#zoom .same{margin-inline:auto}#zoom #zoomCards{max-width:calc((100vh - 220px)*4/3 + 14px)}
+#zoom .same{margin-inline:auto}#zoom #zoomCards{max-width:calc((100vh - 230px)*4/3 + 14px)}
+#zoomHint{display:none;text-align:center;margin:10px 0 0}
+/* 휴대폰은 나란히 두면 커지지 않아서 한 장만 크게, 누르면 다른 색으로 */
+@media(max-width:640px){#work .c2,#work .same{max-width:300px;margin-inline:auto}#zoom{padding:10px 14px}#zoom #zoomCards{grid-template-columns:minmax(0,1fr);max-width:calc((100vh - 270px)*2/3);margin-top:8px}#zoomCards .card:not(.cur){display:none}#zoom .pic{cursor:pointer}#zoomHint{display:block}}
 #rest .bar{margin-top:28px}#form+ul{margin-top:14px}
 #demo{max-width:520px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .sum{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -108,6 +115,7 @@ details ul{margin:0 16px 14px;padding-left:18px}
   </form>
   <ul>
     <li>모두 30장이고, 30분쯤 걸려요.</li>
+    <li>사진을 누르면 크게 볼 수 있어요. 고를 때는 사진 아래 버튼을 눌러 주세요.</li>
     <li>10장마다 쉬어 가는 화면이 나와요. 창을 닫았다가 나중에 이어서 해도 돼요.</li>
   </ul>
   <p id="noSave" class="warn" hidden>이 브라우저에는 저장이 안 돼요. 창을 닫으면 답이 사라지니 창을 닫지 말고 끝까지 해 주세요.</p>
@@ -146,7 +154,8 @@ details ul{margin:0 16px 14px;padding-left:18px}
     </div>
     <div>
       <div class="steps" id="steps"></div>
-      <div class="row ask"><div class="sp"><h2 id="goal"></h2><p id="ask"></p></div><button id="big" type="button">크게 비교</button></div>
+      <div class="row ask"><div class="sp"><h2 id="goal"></h2><p id="ask"></p></div></div>
+      <p class="hint">사진을 누르면 크게 보여요. 고를 때는 아래 버튼을 눌러 주세요.</p>
       <div id="cards"></div>
       <button id="same" type="button" class="same">비슷해요</button>
       <div class="row foot">
@@ -161,6 +170,7 @@ details ul{margin:0 16px 14px;padding-left:18px}
 
 <div id="zoom" role="dialog" aria-modal="true" aria-label="크게 비교" hidden>
   <div class="row"><b class="sp" id="zoomGoal"></b><button id="close" type="button">닫기</button></div>
+  <p id="zoomHint" class="hint">사진을 누르면 다른 색으로 바뀌어요.</p>
   <div id="zoomCards"></div>
   <button id="zoomSame" type="button" class="same">비슷해요</button>
 </div>
@@ -317,6 +327,8 @@ const swapped = q => (i + q) % 2 === 1;
 
 const $ = id => document.getElementById(id);
 let view = 'start', name = '', i = FACES[0], q = 0, zoom = false, rested = 0;
+let zoomK = 'a'; // 휴대폰에서 크게 볼 때 보이는 색
+const phone = matchMedia('(max-width:640px)');
 let picks = {}; // 얼굴 번호 → 8글자 (a·b = 고른 색, s = 비슷함, 0 = 아직)
 
 const KEY = () => 'pc-step-link:' + name;
@@ -376,12 +388,21 @@ function drawCards(host, big) {
   if (swapped(q)) list.reverse();
   host.className = 'cards c2';
   host.replaceChildren(...list.map(([k, title]) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'card'; b.setAttribute('aria-pressed', ans(i)[q] === k);
-    const s = document.createElement('span'), c = document.createElement('canvas'), e = document.createElement('em');
-    e.textContent = title; s.append(c); b.append(s, e);
-    b.onclick = () => choose(k);
-    return b;
+    const on = ans(i)[q] === k, card = document.createElement('div');
+    card.className = 'card' + (on ? ' on' : '') + (k === zoomK ? ' cur' : '');
+    const pic = document.createElement('button'), pick = document.createElement('button');
+    pic.type = pick.type = 'button'; pic.className = 'pic'; pick.className = 'pick';
+    pic.setAttribute('aria-label', title + (!big ? ' 크게 보기' : phone.matches ? ' · 다른 색 보기' : ' · 작게 보기'));
+    pic.append(document.createElement('canvas'));
+    pick.textContent = title; pick.setAttribute('aria-pressed', on);
+    pick.onclick = () => choose(k);
+    pic.onclick = () => {
+      if (!big) { zoom = true; zoomK = k; render(); $('close').focus(); }
+      else if (phone.matches) { zoomK = k === 'a' ? 'b' : 'a'; for (const c of host.children) c.classList.toggle('cur'); }
+      else $('close').click();
+    };
+    card.append(pic, pick);
+    return card;
   }));
   image(at).then(im => {
     if (at !== i || atQ !== q) return;
@@ -482,8 +503,7 @@ $('prev').onclick = () => goTo(FACES[FACES.indexOf(i) - 1]);
 $('next').onclick = () => goTo(FACES[FACES.indexOf(i) + 1]);
 $('back').onclick = () => { q--; render(); };
 $('same').onclick = $('zoomSame').onclick = () => choose('s');
-$('big').onclick = () => { zoom = true; render(); $('close').focus(); };
-$('close').onclick = () => { zoom = false; render(); $('big').focus(); };
+$('close').onclick = () => { zoom = false; render(); $('cards').querySelector('.pic')?.focus({ preventScroll: true }); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && zoom) $('close').click(); });
 $('go').onclick = nextUndone;
 $('resume').onclick = nextUndone;
