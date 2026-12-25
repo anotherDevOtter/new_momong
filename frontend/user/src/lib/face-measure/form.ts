@@ -285,9 +285,11 @@ export function lips(input: MeasureInput): MeasureResult | null {
   const lower = Math.abs(lb[1] - lt[1]);
   const mouthW = dist(rc, lc);
   const ratio = mouthW > 0 ? (upper + lower) / mouthW : 0;
-  // 기준 상향 (사용자 요청 12/12): 예전 0.286 / 0.23 은 얇은 입술(0.25 안팎)도 보통·도톰으로 나왔다.
-  // 남녀 같은 기준. 0.40 이상 도톰(W) · 0.32~0.40 보통(N) · 0.32 미만 얇음(C).
-  const grade: FormGrade = ratio >= 0.40 ? 'W' : ratio >= 0.32 ? 'N' : 'C';
+  // 얼굴기준표(2026-12-23)의 이상 비율: 두께 1 : 입 폭 2 (여자) · 1 : 2.5 (남자). 이걸 보통으로 둔다(±5%).
+  // 두꺼우면 W(도톰), 얇으면 C(얇음). 성별을 모르면 여자 기준.
+  // (예전 12/12 기준: 남녀 같이 0.40 이상 도톰 · 0.32 미만 얇음)
+  const std = input.sex === 'male' ? 1 / 2.5 : 1 / 2;
+  const grade: FormGrade = ratio > std * 1.05 ? 'W' : ratio >= std * 0.95 ? 'N' : 'C';
 
   const shapes: MeasurementShape[] = [
     line(xy(ut[0], ut[1]), xy(ut[0], ub[1]), '윗입술 두께', true),
@@ -303,7 +305,7 @@ export function lips(input: MeasureInput): MeasureResult | null {
     name: '입술 두께',
     grade,
     value: round(ratio, 3),
-    description: `입술 두께/너비 비율 ${fmt(ratio, 2)} (${grade})`,
+    description: `입 폭 1 : 입술 두께 ${fmt(ratio, 2)} (표준 ${fmt(std, 2)}) (${grade})`,
     measurement: { image_size: imageSize(w, h), shapes },
   };
 }

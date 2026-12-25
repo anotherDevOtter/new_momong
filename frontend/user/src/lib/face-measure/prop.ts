@@ -165,88 +165,38 @@ function thirdsLegacy(input: MeasureInput): MeasureResult | null {
 
 // ── 눈썹~눈 거리 ← SNH_TYPE_04_eyebrow_eye_distance ───────────────────────
 
-/** 눈썹 하단을 Canny 엣지로 찾는다 (center_x 주변 ±5 열에서 가장 아래 엣지) */
-function browBottomEdge(input: MeasureInput, brow: P[], cx: number): number | null {
-  const { w, h } = size(input);
-  const ys = brow.map((p) => p[1]);
-  const y0 = Math.max(0, Math.min(...ys) - 10);
-  const y1 = Math.min(h, Math.max(...ys) + 30);
-  const x0 = Math.max(0, cx - 30);
-  const x1 = Math.min(w, cx + 30);
-  const roi = grayRoi(input.image, x0, y0, x1, y1);
-  if (roi.width === 0 || roi.height === 0) return null;
-  const edges = canny(roi, 50, 150);
-  const rcx = cx - x0;
-  if (rcx < 0 || rcx >= edges.width) return null;
-  let bottom = -1;
-  for (let dx = -5; dx <= 5; dx++) {
-    const x = rcx + dx;
-    if (x < 0 || x >= edges.width) continue;
-    for (let y = 0; y < edges.height; y++) if (edges.data[y * edges.width + x] > 0 && y > bottom) bottom = y;
-  }
-  return bottom < 0 ? null : y0 + bottom;
-}
-
 /**
- * 원본은 눈 점들을 두께 2 선(cv2.polylines)으로 마스크에 그린 뒤, center_x 열의 가장 위 픽셀을 쓴다.
- * 마스크 대신 선분이 center_x 를 지나는 y 를 구하고 두께(위로 1px)를 뺀다.
+ * 눈썹~눈 거리 — 얼굴기준표(2026-12-23): 눈동자 가운데 세로선에서 눈썹 아래(52·65 / 282·295)~눈 위(159 / 386) 간격을
+ * 눈 높이(159–145 / 386–374)와 비교. 기준표의 이상 비율 눈 높이 1 : 간격 1 을 보통으로 둔다(±5%).
+ * 간격이 넓으면 S(멀어짐), 좁으면 H(가까움). (예전에는 사진 밝기로 찾은 눈썹 끝과 얼굴 길이 비율을 썼다)
  */
-function eyeTopAt(eye: P[], cx: number): number | null {
-  let top: number | null = null;
-  for (let i = 0; i < eye.length - 1; i++) {
-    const [ax, ay] = eye[i];
-    const [bx, by] = eye[i + 1];
-    if (cx < Math.min(ax, bx) || cx > Math.max(ax, bx)) continue;
-    const y = ax === bx ? Math.min(ay, by) : ay + ((by - ay) * (cx - ax)) / (bx - ax);
-    const yy = Math.round(y) - 1;
-    if (top === null || yy < top) top = yy;
-  }
-  return top;
-}
-
-function broweyeSide(input: MeasureInput, browIdx: number[], eyeIdx: number[], faceH: number, side: string) {
-  const { w, h } = size(input);
-  const brow = browIdx.map((i) => pt(input.landmarks, i, w, h));
-  const eye = eyeIdx.map((i) => pt(input.landmarks, i, w, h));
-  const overlapMin = Math.max(Math.min(...brow.map((p) => p[0])), Math.min(...eye.map((p) => p[0])));
-  const overlapMax = Math.min(Math.max(...brow.map((p) => p[0])), Math.max(...eye.map((p) => p[0])));
-  const cx = floorDiv(overlapMin + overlapMax, 2);
-  const browY = browBottomEdge(input, brow, cx);
-  const eyeY = eyeTopAt(eye, cx);
-  if (browY === null || eyeY === null) return null;
-
-  const d = Math.abs(browY - eyeY);
-  const r = d / faceH;
-  const grade: PropGrade = r > 0.25 ? 'S' : r > 0.167 ? 'N' : 'H';
-  const shapes: MeasurementShape[] = [
-    line(xy(cx, eyeY), xy(cx, browY), `${side} 거리 ${fmt(d, 0)}px`, false, '#00FF00'),
-    { type: 'circle', point: xy(cx, browY), radius: 5, fill: '#FF0000', stroke: '#FF0000', label: '눈썹 하단' },
-    { type: 'circle', point: xy(cx, eyeY), radius: 5, fill: '#0000FF', stroke: '#0000FF', label: '눈 상단' },
-    text(xy(cx + 8, floorDiv(browY + eyeY, 2)), `${fmt(d, 0)}px`, 14, '#00FF00'),
-  ];
-  return { d, grade, shapes };
-}
-
 export function broweye(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
-  const faceH = faceHeight(input);
-  const left = broweyeSide(input, [70, 63, 105, 66, 107], [33, 160, 159, 158, 133, 153, 144], faceH, '왼쪽');
-  const right = broweyeSide(input, [300, 293, 334, 296, 336], [263, 387, 386, 385, 362, 398, 384], faceH, '오른쪽');
-  const sides = [left, right].filter((s): s is NonNullable<typeof s> => s !== null);
-
-  // 원본: 좌우 등급의 최빈값. 좌우가 다르면 Python set 순서에 따라 아무거나 나온다(실행마다 다를 수 있음).
-  // 여기서는 좌우가 다르면 N 으로 정한다 (최종 판정의 '동점이면 중립' 규칙과 같게).
-  let grade: PropGrade = 'N';
-  if (sides.length === 1) grade = sides[0].grade;
-  else if (sides.length === 2 && sides[0].grade === sides[1].grade) grade = sides[0].grade;
-
-  const avg = sides.length ? sides.reduce((s, x) => s + x.d, 0) / sides.length : 0;
+  const side = (bA: number, bB: number, top: number, bottom: number, pupil: number) => {
+    const browY = (fp(input, bA)[1] + fp(input, bB)[1]) / 2;
+    const eyeTop = fp(input, top)[1];
+    const eyeH = Math.abs(eyeTop - fp(input, bottom)[1]);
+    const x = input.landmarks.length > pupil ? fp(input, pupil)[0] : fp(input, top)[0];
+    return { gap: eyeTop - browY, eyeH, x, browY, eyeTop };
+  };
+  const l = side(52, 65, 159, 145, 468);
+  const r = side(282, 295, 386, 374, 473);
+  const eyeH = (l.eyeH + r.eyeH) / 2;
+  if (eyeH <= 0) return null;
+  const ratio = (l.gap + r.gap) / 2 / eyeH;
+  const grade: PropGrade = ratio > 1.05 ? 'S' : ratio >= 0.95 ? 'N' : 'H';
   return {
     name: '눈썹~눈 거리',
     grade,
-    value: round(avg, 2),
-    description: `눈썹-눈 평균 거리 ${fmt(avg, 1)}px (${grade})`,
-    measurement: { image_size: imageSize(w, h), shapes: sides.flatMap((s) => s.shapes) },
+    value: round(ratio, 3),
+    description: `눈 높이 1 : 눈썹 간격 ${fmt(ratio, 2)} (${grade})`,
+    measurement: {
+      image_size: imageSize(w, h),
+      shapes: [l, r].flatMap((s) => [
+        line(xy(s.x, s.browY), xy(s.x, s.eyeTop), '눈썹~눈 간격', true),
+        text(xy(s.x + 8, (s.browY + s.eyeTop) / 2), fmt(s.gap / s.eyeH, 2), 14),
+      ]),
+    },
   };
 }
 
@@ -384,31 +334,52 @@ export function eyeouter(input: MeasureInput): MeasureResult | null {
   };
 }
 
-/** 코 길이 ← SNH_TYPE_09_nose_length */
+/**
+ * 코 길이 — 얼굴기준표(2026-12-23): 눈썹 아래 선(상중하안부와 같은 선)~코밑점(2)을 얼굴 길이(머리선~턱끝)와 비교.
+ * 기준표의 이상 비율 얼굴의 1/3 을 보통으로 둔다(±5%). 짧으면 S, 길면 H.
+ * 머리선을 못 찾으면 예전 계산(코 뿌리 8 ~ 코끝, 0.27 · 0.303)으로 돌아간다.
+ */
 export function noselen(input: MeasureInput): MeasureResult | null {
+  const yh = hairlineY(input);
+  if (yh === null) return noselenLegacy(input);
+  const { w, h } = size(input);
+  const yb = browBottomY(input), ys = fp(input, 2)[1], yc = fp(input, 152)[1];
+  const face = yc - yh;
+  if (face <= 0 || ys <= yb) return noselenLegacy(input);
+  const ratio = (ys - yb) / face;
+  const std = 1 / 3;
+  const grade: PropGrade = ratio < std * 0.95 ? 'S' : ratio <= std * 1.05 ? 'N' : 'H';
+  const x0 = fp(input, 234)[0], x1 = fp(input, 454)[0];
+  return {
+    name: '코 길이',
+    grade,
+    value: round(ratio, 3),
+    description: `얼굴 길이 1 : 코 길이 ${fmt(ratio, 2)} (표준 0.33) (${grade})`,
+    measurement: {
+      image_size: imageSize(w, h),
+      shapes: [
+        line(xy(x0, yb), xy(x1, yb), '눈썹 아래', true),
+        line(xy(x0, ys), xy(x1, ys), '코밑', true),
+        text(xy(x1 + 8, (yb + ys) / 2), fmt(ratio, 2), 16),
+      ],
+    },
+  };
+}
+
+/** 코 길이 예전 계산 ← SNH_TYPE_09_nose_length (머리선을 못 찾을 때) */
+function noselenLegacy(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const tip = pt(input.landmarks, 2, w, h);
   const root = pt(input.landmarks, 8, w, h);
   const len = Math.abs(tip[1] - root[1]);
   const ratio = len / faceHeight(input);
   const grade: PropGrade = ratio <= 0.27 ? 'S' : ratio < 0.303 ? 'N' : 'H';
-
-  const hl = Math.trunc(faceWidth(input) * 0.4);
   return {
     name: '코 길이',
     grade,
     value: round(ratio, 3),
     description: `코 길이 비율 ${fmt(ratio, 3)} (${grade})`,
-    measurement: {
-      image_size: imageSize(w, h),
-      shapes: [
-        line(toPt(root), toPt(tip), '코 길이', true),
-        line(xy(root[0] - hl, root[1]), xy(root[0] + hl, root[1]), '코 뿌리 기준선', true),
-        line(xy(tip[0] - hl, tip[1]), xy(tip[0] + hl, tip[1]), '코 끝 기준선', true),
-        text(xy(50, 50), `NOSE: ${grade}`, 18),
-        text(xy(50, 80), `RATIO: ${fmt(ratio, 3)}`, 18),
-      ],
-    },
+    measurement: { image_size: imageSize(w, h), shapes: [line(toPt(root), toPt(tip), '코 길이', true)] },
   };
 }
 
@@ -562,14 +533,15 @@ export function thirds(input: MeasureInput): MeasureResult | null {
   };
 }
 
-/** 눈 사이 거리 — 눈 사이(133–362) ÷ 눈 가로 평균. 1.329 이상 넓음(S) · 1.309 미만 좁음(H) */
+/** 눈 사이 거리 — 눈 사이(133–362) ÷ 눈 가로 평균. 기준표 1:1 ±5% 가 보통, 1.05 초과 넓음(S) · 0.95 미만 좁음(H) */
 export function intereye(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const a = fp(input, 133), b = fp(input, 362);
   const eyeW = (dist(fp(input, 33), a) + dist(fp(input, 263), b)) / 2;
   if (eyeW <= 0) return intereyeLegacy(input);
   const ratio = dist(a, b) / eyeW;
-  const grade: PropGrade = ratio >= 1.329 ? 'S' : ratio >= 1.309 ? 'N' : 'H';
+  // 얼굴기준표(2026-12-23)의 이상 비율 눈 가로 1 : 눈 사이 1 을 보통으로 둔다(±5%). 넓으면 S, 좁으면 H.
+  const grade: PropGrade = ratio > 1.05 ? 'S' : ratio >= 0.95 ? 'N' : 'H';
   return {
     name: '눈 사이 거리',
     grade,
