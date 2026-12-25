@@ -13,8 +13,9 @@
 
 import { useRef, useState } from 'react';
 import { TONES, type ToneKey } from '@/components/personalColor/tones';
-import { analyzeSkinEye, DEFAULT_WHITE_MODE, type WhiteMode } from '@/lib/personal-color/analyze';
+import { analyzeSkinEye, scoreTones, DEFAULT_WHITE_MODE, type WhiteMode } from '@/lib/personal-color/analyze';
 import { analyzeFacePhoto } from './analyzeFacePhoto';
+import { axesFromPairs, isUnclear, PAIRS, type Answer, type Answers } from './PairDraping';
 import { loadTestFaces, TEST_FACE_DIR } from './PersonalColorExpertLabel';
 import { TONE_DRAPES } from './pccs';
 
@@ -86,6 +87,31 @@ export function parseRetestText(text: string): Expert[] {
   return parseCodes(text, '퍼컬재판정1', (i) => RETEST_FACES[i]);
 }
 
+interface StepExpert extends Expert {
+  answers: Record<string, Answers>;
+}
+/**
+ * '순서대로 판정' 링크(public/personal-color/step-link) 결과 읽기.
+ * 모양: 퍼컬순서1[이름] + 얼굴마다 번호 2자리와 답 8글자 (a·b = 고른 색, s = 비슷함, 0 = 안 함)
+ */
+export function parseStepText(text: string): StepExpert[] {
+  const word: Record<string, Answer | undefined> = { a: 'a', b: 'b', s: 'same' };
+  return [...text.matchAll(/퍼컬순서1\[([^\]]+)\]((?:\s*\d{2}[abs0]{8})+)/g)].map(([, name, raw]) => {
+    const labels: Record<string, Label> = {};
+    const answers: Record<string, Answers> = {};
+    for (const [, no, code] of raw.matchAll(/(\d{2})([abs0]{8})/g)) {
+      if (code.includes('0')) continue; // 8가지를 다 고른 얼굴만
+      const file = `face-0${no}.jpg`;
+      const a: Answers = Object.fromEntries(PAIRS.map((p, i) => [p.id, word[code[i]]]));
+      const axes = axesFromPairs(a);
+      const tone = isUnclear(axes) ? null : scoreTones(axes)[0].key;
+      answers[file] = a;
+      labels[file] = { tone, season: tone && seasonOf(tone) };
+    }
+    return { name, labels, answers };
+  });
+}
+
 function parseCodes(text: string, head: string, faceNo: (i: number) => number | undefined): Expert[] {
   const seasons: Record<string, Season> = { P: 'spring', U: 'summer', A: 'autumn', W: 'winter' };
   return [...text.matchAll(new RegExp(`${head}\\[([^\\]]+)\\]((?:\\s*[GSN0][a-lPUAWX0])+)`, 'g'))].map(([, name, raw]) => {
@@ -141,19 +167,22 @@ export function PersonalColorBatchTest() {
   const stop = useRef(false);
   const [experts, setExperts] = useState<Expert[]>([]);
   const [retests, setRetests] = useState<Expert[]>([]);
+  const [stepExperts, setStepExperts] = useState<StepExpert[]>([]);
   const [pasted, setPasted] = useState('');
   const [pasteMsg, setPasteMsg] = useState('');
 
   const addPasted = () => {
     const list = parseExpertText(pasted);
     const again = parseRetestText(pasted);
-    if (!list.length && !again.length) return setPasteMsg('판정 결과를 못 찾았어요. "퍼컬판정1"이나 "퍼컬재판정1"로 시작하는 줄까지 모두 붙여넣어 주세요.');
+    const byStep = parseStepText(pasted);
+    if (!list.length && !again.length && !byStep.length) return setPasteMsg('판정 결과를 못 찾았어요. "퍼컬판정1", "퍼컬재판정1", "퍼컬순서1"로 시작하는 줄까지 모두 붙여넣어 주세요.');
     // 같은 이름은 새것으로 바꾼다
-    const merge = (add: Expert[]) => (old: Expert[]) => [...new Map([...old, ...add].map((e) => [e.name, e])).values()];
+    const merge = <E extends Expert>(add: E[]) => (old: E[]) => [...new Map([...old, ...add].map((e) => [e.name, e])).values()];
     setExperts(merge(list));
     setRetests(merge(again));
+    setStepExperts(merge(byStep));
     setPasted('');
-    setPasteMsg([...list.map((e) => `${e.name} ${Object.keys(e.labels).length}장`), ...again.map((e) => `${e.name} 다시 판정 ${Object.keys(e.labels).length}장`)].join(', ') + ' 넣었어요.');
+    setPasteMsg([...list.map((e) => `${e.name} ${Object.keys(e.labels).length}장`), ...again.map((e) => `${e.name} 다시 판정 ${Object.keys(e.labels).length}장`), ...byStep.map((e) => `${e.name} 순서대로 판정 ${Object.keys(e.labels).length}장`)].join(', ') + ' 넣었어요.');
   };
 
   const loadFaces = async () => {
@@ -357,6 +386,7 @@ export function PersonalColorBatchTest() {
       {retests.map((e) => (
         <RetestCompare key={e.name} again={e} first={experts.find((x) => x.name === e.name)} />
       ))}
+      {stepExperts.length > 0 && <StepCompare list={stepExperts} experts={experts} />}
       {experts.length > 0 && (
         <p className="mt-3 text-[13px] text-[#555]">
           정답 = 전문가 {experts.length}명({experts.map((e) => e.name).join(', ')}) 다수결. 과반수가 같은 12톤이면 12톤, 아니면 과반수 계절로 채점해요.
@@ -593,6 +623,65 @@ function RetestCompare({ again, first }: { again: Expert; first?: Expert }) {
             {first && <p className="mt-1">처음 {metalKo(a)} · {answer(a)}</p>}
             <p className="font-semibold text-[#111]">다시 {metalKo(b)} · {answer(b)}</p>
             {a && <p>{a.season && a.season === b.season ? '계절 같음' : '계절 다름'}</p>}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** 순서대로 판정 — 어느 단계에서 의견이 갈리는지, 4계절을 바로 고른 방법보다 의견이 모이는지 */
+function StepCompare({ list, experts }: { list: StepExpert[]; experts: Expert[] }) {
+  const files = [...new Set(list.flatMap((e) => Object.keys(e.labels)))].sort();
+  // 두 사람씩 짝지어 같은 답인 비율. 둘 중 한 명이라도 답이 없으면 뺀다
+  const pairs = <E extends Expert, T>(who: E[], get: (e: E, f: string) => T | null | undefined) => {
+    let hit = 0, n = 0;
+    who.forEach((a, i) => who.slice(i + 1).forEach((b) => files.forEach((f) => {
+      const [x, y] = [get(a, f), get(b, f)];
+      if (!x || !y) return;
+      n++;
+      if (x === y) hit++;
+    })));
+    return { hit, n };
+  };
+  // 두 방법은 같은 사람·같은 얼굴끼리만 견준다
+  const both = list.map((e) => ({ step: e, before: experts.find((x) => x.name === e.name) })).filter((x) => x.before);
+  const has = (e: { step: StepExpert; before?: Expert }, f: string) => !!e.step.labels[f]?.season && !!e.before!.labels[f]?.season;
+  const pairOf = both.map((x) => ({ name: x.step.name, labels: Object.fromEntries(files.filter((f) => has(x, f)).map((f) => [f, x.step.labels[f]])) }));
+  const pairBefore = both.map((x) => ({ name: x.step.name, labels: Object.fromEntries(files.filter((f) => has(x, f)).map((f) => [f, x.before!.labels[f]])) }));
+  const rows: [string, { hit: number; n: number }][] = PAIRS.map((p) => [p.goal, pairs(list, (e, f) => e.answers[f]?.[p.id])]);
+  const seasonStep = pairs(pairOf, (e, f) => e.labels[f]?.season);
+  const seasonBefore = pairs(pairBefore, (e, f) => e.labels[f]?.season);
+  const show = ({ hit, n }: { hit: number; n: number }) => (n ? <><b>{pct(hit, n)}%</b> <span className="text-[#777]">({hit}/{n}쌍)</span></> : <span className="text-[#777]">비교할 답 없음</span>);
+  return (
+    <section className="mt-6 border border-[#ddd] p-5">
+      <h2 className="text-[17px] font-bold">순서대로 판정 · {list.length}명</h2>
+      {list.length < 2 ? (
+        <p className="mt-1 text-[14px] text-[#555]">두 명 이상 넣으면 어느 단계에서 의견이 갈리는지 보여 줘요.</p>
+      ) : (
+        <>
+          <p className="mt-1 text-[14px] text-[#555]">두 사람씩 짝지어 같은 답을 고른 비율이에요. 낮은 단계에서 의견이 갈려요.</p>
+          <table className="mt-3 w-full max-w-[640px] border-collapse text-[14px]">
+            <tbody>
+              {[...rows, ['계절 결과 · 순서대로 비교', seasonStep] as (typeof rows)[number], ['계절 결과 · 4계절에서 바로 고르기', seasonBefore] as (typeof rows)[number]].map(([t, v]) => (
+                <tr key={t} className="border-b border-[#eee]">
+                  <td className="py-2">{t}</td>
+                  <td className="py-2 tabular-nums">{show(v)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-[13px] text-[#555]">아래 두 줄은 같은 이름으로 두 방법을 모두 한 사람끼리, 같은 얼굴만 견줘요.</p>
+        </>
+      )}
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {files.map((f) => (
+          <div key={f} className="text-[13px] leading-relaxed text-[#555]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={TEST_FACE_DIR + f} alt="" loading="lazy" className="aspect-[3/4] w-full object-cover" />
+            {list.map((e) => e.labels[f] && (
+              <p key={e.name}>{e.name} <b className="text-[#111]">{e.labels[f].tone ? toneKo(e.labels[f].tone!) : '계절 정하기 어려움'}</b></p>
+            ))}
           </div>
         ))}
       </div>

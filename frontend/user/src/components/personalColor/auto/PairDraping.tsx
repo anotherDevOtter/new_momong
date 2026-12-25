@@ -23,7 +23,8 @@ const stripes = (...lch: [number, number, number][]): DrapeFill => ({ kind: 'str
 /** 웜도 쿨도 아닌 가운데 핑크 색상각 — 명도·채도·청탁·대비 단계에서 웜쿨이 섞이지 않게 한다 */
 const PINK = 18;
 
-const PAIRS: Pair[] = [
+/** 전문가 링크(public/personal-color/step-link)의 질문 순서·색과 같아야 한다 */
+export const PAIRS: Pair[] = [
   { id: 'temp', step: 1, goal: '웜·쿨', ask: '밝기와 선명함은 같고, 노란 기운과 푸른 기운만 달라요.',
     a: { title: '피치 핑크', fill: solid(80, 30, 45) }, b: { title: '블루 핑크', fill: solid(80, 30, 350) } },
   { id: 'value', step: 2, goal: '명도', ask: '색감과 선명함은 같고, 밝기만 달라요.',
@@ -35,18 +36,18 @@ const PAIRS: Pair[] = [
   { id: 'contrast', step: 5, goal: '대비', ask: '비슷한 밝기의 배색과 밝고 어두운 차이가 큰 배색을 비교해요.',
     a: { title: '저대비 배색', fill: stripes([78, 14, PINK], [70, 16, PINK], [62, 18, PINK]) },
     b: { title: '고대비 배색', fill: stripes([95, 3, PINK], [50, 60, PINK], [16, 4, PINK]) } },
-  { id: 'green', step: 6, goal: '교차 검증 · 그린', ask: '1단계의 웜·쿨이 그린에서도 같은지 봐요.',
+  { id: 'green', step: 6, goal: '교차 검증 · 그린', ask: '노란 기운이 있는 그린과 푸른 기운이 있는 그린을 비교해요.',
     a: { title: '옐로 그린', fill: solid(68, 40, 118) }, b: { title: '블루 그린', fill: solid(68, 40, 170) } },
-  { id: 'blue', step: 6, goal: '교차 검증 · 블루', ask: '1단계의 웜·쿨이 블루에서도 같은지 봐요.',
+  { id: 'blue', step: 6, goal: '교차 검증 · 블루', ask: '노란 기운이 있는 블루와 푸른 기운이 있는 블루를 비교해요.',
     a: { title: '터콰이즈 블루', fill: solid(60, 32, 215) }, b: { title: '라벤더 블루', fill: solid(60, 32, 275) } },
-  { id: 'red', step: 6, goal: '교차 검증 · 레드', ask: '1단계의 웜·쿨이 레드에서도 같은지 봐요.',
+  { id: 'red', step: 6, goal: '교차 검증 · 레드', ask: '노란 기운이 있는 레드와 푸른 기운이 있는 레드를 비교해요.',
     a: { title: '토마토 레드', fill: solid(50, 58, 42) }, b: { title: '체리 레드', fill: solid(50, 58, 12) } },
 ];
 const STEPS = ['웜·쿨', '명도', '채도', '청탁', '대비', '교차 검증'];
 const CROSS = ['green', 'blue', 'red'];
 
-type Answer = 'a' | 'same' | 'b';
-type Answers = Record<string, Answer | undefined>;
+export type Answer = 'a' | 'same' | 'b';
+export type Answers = Record<string, Answer | undefined>;
 
 /** 고른 답 → 4가지 축. 왼쪽 0.2 · 비슷함 0.5 · 오른쪽 0.8 */
 export function axesFromPairs(ans: Answers): Axes {
@@ -60,6 +61,9 @@ export function axesFromPairs(ans: Answers): Axes {
     contrast: v('contrast'),
   };
 }
+
+/** 웜·쿨 답이 한쪽으로 모이지 않으면(가운데) 계절을 정할 수 없다 */
+export const isUnclear = (axes: Axes) => Math.abs(axes.cool - 0.5) < 0.1;
 
 const toneKo = (k: keyof typeof TONE_BY_KEY) => TONE_BY_KEY[k].subtitle.split(' · ')[0];
 
@@ -134,8 +138,7 @@ function PairResult({ ans, result, onReset }: { ans: Answers; result: Analysis; 
   const sameSeason = TONE_BY_KEY[auto.key].season === TONE_BY_KEY[tones[0].key].season;
   // 교차 검증: 1단계와 같은 쪽을 고른 색 수
   const agree = CROSS.filter((id) => ans[id] === ans.temp).length;
-  // 웜·쿨 답이 한쪽으로 모이지 않으면(가운데) 계절을 정할 수 없다
-  const unclear = Math.abs(axes.cool - 0.5) < 0.1;
+  const unclear = isUnclear(axes);
   const cross = unclear ? '웜·쿨 답이 한쪽으로 모이지 않아 계절을 정하기 어려워요. 진짜 진단천으로 1단계와 6단계를 다시 봐 주세요.'
     : ans.temp === 'same' ? '1단계에서 웜·쿨이 비슷했어요. 그린·블루·레드 답으로 정했어요.'
     : agree >= 2 ? `웜·쿨이 그린·블루·레드 중 ${agree}가지에서 1단계와 같았어요.`
