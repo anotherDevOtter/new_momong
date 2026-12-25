@@ -349,25 +349,27 @@ function intereyeLegacy(input: MeasureInput): MeasureResult | null {
 export function eyeouter(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const lm = input.landmarks;
-  const fw = faceWidth(input);
   const fh = faceHeight(input);
-  const le = pt(lm, 226, w, h);
+  // 얼굴기준표(2026-12-23): 눈꼬리(33 / 263)부터 얼굴 바깥선(127 / 356)까지 수평 거리를 눈 폭과 비교.
+  // 표준 눈 폭 1 : 여백 1. ±5% 안은 N, 넓으면 S, 좁으면 H. (예전에는 226·446 점과 얼굴 폭 비율을 썼다)
+  const le = pt(lm, 33, w, h);
   const lf = pt(lm, 127, w, h);
-  const re = pt(lm, 446, w, h);
+  const re = pt(lm, 263, w, h);
   const rf = pt(lm, 356, w, h);
+  const eyeW = (dist(le, pt(lm, 133, w, h)) + dist(re, pt(lm, 362, w, h))) / 2;
+  if (eyeW <= 0) return null;
 
   const lm_ = Math.abs(lf[0] - le[0]);
   const rm = Math.abs(rf[0] - re[0]);
-  const avg = (lm_ / fw + rm / fw) / 2;
-  // 원본은 좌우 각각 다른 기준(0.167 / 0.2)으로도 판정하지만 결과에는 평균 기준만 쓴다
-  const grade: PropGrade = avg > 0.143 ? 'S' : avg > 0.111 ? 'N' : 'H';
+  const avg = (lm_ + rm) / 2 / eyeW;
+  const grade: PropGrade = avg > 1.05 ? 'S' : avg >= 0.95 ? 'N' : 'H';
 
   const vl = Math.trunc(fh * 0.4);
   return {
     name: '눈 바깥 여백',
     grade,
     value: round(avg, 3),
-    description: `눈 바깥여백 평균 비율 ${fmt(avg, 3)} (${grade})`,
+    description: `눈 폭 1 : 바깥 여백 ${fmt(avg, 2)} (${grade})`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
@@ -424,21 +426,28 @@ export function philtrum(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const tip = pt(input.landmarks, 2, w, h);
   const lip = pt(input.landmarks, 0, w, h);
-  // 원본은 35px = 1cm 로 고정해서, 같은 얼굴도 사진이 크면 길게·작으면 짧게 나왔다.
-  // 눈동자(검은자) 지름은 어른이면 약 1.17cm 로 거의 같으므로 이걸 자로 쓴다 → 사진 크기와 무관.
+  const chin = pt(input.landmarks, 152, w, h);
+  // 얼굴기준표(2026-12-23): 코밑점(2)~윗입술 붉은 부분 위 경계(0)를 하안부(코밑점~턱끝 152)와 비교.
+  // 표준 인중 1 : 하안부 4.5. ±5% 안은 N, 짧으면 S, 길면 H.
+  // (예전에는 눈동자 지름으로 cm 를 구해 1.4 · 1.8cm 로 나눴다. cm 값은 설명에만 남긴다)
+  const lower = chin[1] - tip[1];
+  if (lower <= 0) return null;
+  const ratio = (lip[1] - tip[1]) / lower;
+  const std = 1 / 4.5;
+  const grade: PropGrade = ratio < std * 0.95 ? 'S' : ratio <= std * 1.05 ? 'N' : 'H';
   const cm = dist(lip, tip) / pxPerCm(input, w, h);
-  const grade: PropGrade = cm <= 1.4 ? 'S' : cm <= 1.8 ? 'N' : 'H';
 
   return {
     name: '인중 길이',
     grade,
-    value: round(cm, 2),
-    description: `인중 길이 ${fmt(cm, 2)}cm (${grade})`,
+    value: round(ratio, 3),
+    description: `인중 1 : 하안부 ${fmt(1 / ratio, 2)} (약 ${fmt(cm, 1)}cm) (${grade})`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
         line(toPt(tip), toPt(lip), '인중', true),
-        text(xy(50, 50), `PHILTRUM: ${fmt(cm, 2)}cm (${grade})`, 18),
+        line(xy(tip[0] + 40, tip[1]), xy(tip[0] + 40, chin[1]), '하안부', true),
+        text(xy(tip[0] + 48, (tip[1] + lip[1]) / 2), `1 : ${fmt(1 / ratio, 1)}`, 16),
       ],
     },
   };
@@ -576,20 +585,26 @@ export function intereye(input: MeasureInput): MeasureResult | null {
   };
 }
 
-/** 입 폭 — 입꼬리 사이(61–291) ÷ 두 눈동자 사이(468–473). 0.723 미만 작음(S) · 0.779 이상 큼(H) */
+/**
+ * 입 폭 — 얼굴기준표(2026-12-23): 홍채 안쪽 경계에서 내린 수직선과 입꼬리 위치 비교.
+ * 표준 = 양쪽 입꼬리가 수직선에 닿음 (입 폭 ÷ 두 홍채 안쪽 경계 사이 = 1). ±5% 안은 N, 좁으면 S, 넓으면 H.
+ * 홍채 안쪽 경계 = 눈동자 가운데(468 / 473)에서 홍채 반지름(469–471 / 474–476 가로의 절반)만큼 안쪽.
+ * (예전에는 눈동자 가운데 사이로 나눠 0.723 · 0.779 로 나눴다)
+ */
 export function mouthwidth(input: MeasureInput): MeasureResult | null {
-  if (input.landmarks.length < 474) return mouthwidthLegacy(input);
+  if (input.landmarks.length < 478) return mouthwidthLegacy(input);
   const { w, h } = size(input);
   const l = fp(input, 61), r = fp(input, 291);
-  const iris = dist(fp(input, 468), fp(input, 473));
-  if (iris <= 0) return mouthwidthLegacy(input);
-  const ratio = dist(l, r) / iris;
-  const grade = lowS(ratio, 0.723, 0.779);
+  const rad = (a: number, b: number) => Math.abs(fp(input, a)[0] - fp(input, b)[0]) / 2;
+  const inner = dist(fp(input, 468), fp(input, 473)) - rad(469, 471) - rad(474, 476);
+  if (inner <= 0) return mouthwidthLegacy(input);
+  const ratio = dist(l, r) / inner;
+  const grade: PropGrade = ratio < 0.95 ? 'S' : ratio <= 1.05 ? 'N' : 'H';
   return {
     name: '입 폭',
     grade,
     value: round(ratio, 3),
-    description: `눈동자 사이 1 : 입 폭 ${fmt(ratio, 2)} (${grade})`,
+    description: `홍채 안쪽 사이 1 : 입 폭 ${fmt(ratio, 2)} (${grade})`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
@@ -602,19 +617,23 @@ export function mouthwidth(input: MeasureInput): MeasureResult | null {
   };
 }
 
-/** 턱 길이 — 아랫입술 밑(17)~턱끝(152) ÷ 머리선~턱끝. 0.135 미만 짧음(S) · 0.159 이상 긺(H) */
+/**
+ * 턱 길이 — 얼굴기준표(2026-12-23): 아랫입술 붉은 부분 아래 경계(17)~턱끝(152)을 하안부(코밑점 2~턱끝)와 비교.
+ * 표준 턱 1 : 하안부 2. ±5% 안은 N, 짧으면 S, 길면 H.
+ * (예전에는 머리선~턱끝으로 나눠 0.135 · 0.159 로 나눴다. 이제 머리선이 필요 없다)
+ */
 export function chinlen(input: MeasureInput): MeasureResult | null {
-  const yh = hairlineY(input);
-  if (yh === null) return chinlenLegacy(input);
   const { w, h } = size(input);
-  const below = fp(input, 17), chin = fp(input, 152);
-  const ratio = dist(below, chin) / (chin[1] - yh);
-  const grade = lowS(ratio, 0.135, 0.159);
+  const below = fp(input, 17), chin = fp(input, 152), sub = fp(input, 2);
+  const lower = chin[1] - sub[1];
+  if (lower <= 0) return chinlenLegacy(input);
+  const ratio = (chin[1] - below[1]) / lower;
+  const grade: PropGrade = ratio < 0.5 * 0.95 ? 'S' : ratio <= 0.5 * 1.05 ? 'N' : 'H';
   return {
     name: '턱 길이',
     grade,
     value: round(ratio, 3),
-    description: `얼굴 길이 대비 턱 길이 ${fmt(ratio, 3)} (${grade})`,
+    description: `하안부 1 : 턱 ${fmt(ratio, 2)} (${grade})`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
