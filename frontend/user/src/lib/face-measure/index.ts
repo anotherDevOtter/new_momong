@@ -12,16 +12,19 @@ import type { MeasureFn, MeasureInput, MeasureResult } from './types';
 export type { LandmarkPoint, RgbImage, MeasureInput, MeasureResult, Measurement, MeasurementShape } from './types';
 
 /** 저장할 때 함께 남기는 측정기 표시 — 예전 Python 결과와 구분된다 */
-export const ENGINE = { name: 'face-measure-web', version: '1.0-mp0.10.35' } as const;
+export const ENGINE = { name: 'face-measure-web', version: '1.1-mp0.10.35' } as const;
 
-/** 형태 (화면 FORM) — 모듈이 없는 browdir · eyefront · nosehigh 는 빠진다 */
+/** 형태 (화면 FORM) — 10항목. browdir · eyefront · nosehigh 는 얼굴기준표대로 2026-12-25 추가 */
 export const FORM_MEASURES: Record<string, MeasureFn> = {
   faceline: form.faceline,
   cheek: form.cheek,
   browshape: form.browshape,
+  browdir: form.browdir,
   eyeshape: form.eyeshape,
   eyetail: form.eyetail,
+  eyefront: form.eyefront,
   nosewidth: form.nosewidth,
+  nosehigh: form.nosehigh,
   lips: form.lips,
   // 1way 표에만 있는 항목 — 예전 모듈 번호 키 그대로 (module_configs · FaceAnalysisResult 가 '1' 을 쓴다)
   '1': form.skintone,

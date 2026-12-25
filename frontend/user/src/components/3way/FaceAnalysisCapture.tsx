@@ -25,6 +25,8 @@ interface FaceAnalysisCaptureProps {
    * (가운데 정렬 · 큰 사진 · 사진 아래 체크 줄 · 다른 신규 화면과 같은 폭과 버튼). 촬영·분석 동작은 같다.
    */
   layout?: 'classic' | 'editorial';
+  /** 고객 성별 ('male' · '남자' · 'female' · '여자') — 눈썹 방향만 남녀 기준이 달라 측정에 넘긴다 */
+  gender?: string;
 }
 
 type CameraFacing = 'user' | 'environment';
@@ -101,7 +103,7 @@ function friendlyAnalyzeError(raw: string): string {
   return '분석에 실패했습니다. 다시 시도해주세요. 계속되면 담당자에게 알려주세요.';
 }
 
-export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: FaceAnalysisCaptureProps) {
+export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender }: FaceAnalysisCaptureProps) {
   const [cameraStarted, setCameraStarted] = useState(false);
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(false);
@@ -490,7 +492,8 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic' }: Face
 
       // 2) 브라우저에서 얼굴 자동 측정 — 업로드할 파일 그대로 (2026-10-10, 예전에는 서버 Python)
       //    얼굴을 못 찾으면 올리지 않고 바로 다시 찍게 한다
-      const measured = await measureFaceFromFile(file);
+      const sex = gender === 'male' || gender === '남자' ? 'male' : gender === 'female' || gender === '여자' ? 'female' : undefined;
+      const measured = await measureFaceFromFile(file, sex);
       if (!measured) throw new Error('얼굴을 감지할 수 없습니다');
 
       // 3) S3 presigned URL 발급 (백엔드가 3MB 한도 확인)

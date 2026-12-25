@@ -48,6 +48,8 @@ export interface MeasureResult {
 export interface MeasureInput {
   landmarks: LandmarkPoint[];
   image: RgbImage;
+  /** 고객 성별 — 눈썹 방향만 남녀 기준이 다르다. 없으면 남자 기준 */
+  sex?: 'male' | 'female';
 }
 
 /** 측정 실패(Python 의 return False)는 null */

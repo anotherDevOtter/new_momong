@@ -163,6 +163,139 @@ export function browshape(input: MeasureInput): MeasureResult | null {
   };
 }
 
+// ── 기준표 3항목 (2026-12-25 추가) ───────────────────────────────────────────
+// 「3WAY 남녀통합 얼굴기준표(최종)」의 눈썹 방향 · 눈 앞머리 · 코 높이를 자동으로 잰다.
+// 기준표는 눈으로 보는 기준이라, 나누는 숫자는 한국인 사진 724장(스튜디오 424 · 휴대폰 300)의
+// 하위 30% · 상위 30% 자리로 임시로 정했다. 원장님 판정이 모이면 다시 맞춘다.
+
+/** 두 눈꼬리(33 · 263)를 이은 선의 기울기 — 고개가 기울어진 만큼 빼 준다 */
+function rollDeg(input: MeasureInput): number {
+  const { w, h } = size(input);
+  const a = pt(input.landmarks, 33, w, h);
+  const b = pt(input.landmarks, 263, w, h);
+  return deg(Math.atan2(b[1] - a[1], b[0] - a[0]));
+}
+
+const mid = (a: P, b: P): P => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+/**
+ * 눈썹 방향 — 눈썹 앞머리에서 그은 수평선보다 꼬리가 위인지 아래인지 (꼬리가 위면 +).
+ * 앞머리 = 107·55 가운데, 꼬리 = 70·46 가운데 (오른쪽 336·285 / 300·276). 좌우 평균.
+ * MediaPipe 꼬리 점이 실제보다 조금 아래에 찍혀서 숫자는 대개 음수다 — 사람들 분포로 나눈다.
+ * 기준표의 남녀 차이(여자 표준은 꼬리가 살짝 위)는 여자 기준을 1° 위로 옮겨 반영했다.
+ */
+export function browdir(input: MeasureInput): MeasureResult | null {
+  const { w, h } = size(input);
+  const lm = input.landmarks;
+  const roll = rollDeg(input);
+  const side = (h1: number, h2: number, t1: number, t2: number, sign: 1 | -1) => {
+    const head = mid(pt(lm, h1, w, h), pt(lm, h2, w, h));
+    const tail = mid(pt(lm, t1, w, h), pt(lm, t2, w, h));
+    return { head, tail, a: browAngle(head, tail) + sign * roll };
+  };
+  // 사진 왼쪽 눈썹은 꼬리가 바깥(왼쪽)이라 고개가 오른쪽으로 기울면 꼬리가 올라가 보인다 → 기울기를 뺀다
+  const L = side(107, 55, 70, 46, -1);
+  const R = side(336, 285, 300, 276, 1);
+  const a = (L.a + R.a) / 2;
+  const female = input.sex === 'female';
+  const [lo, hi] = female ? [-8, -4] : [-9, -5];
+  const grade: FormGrade = a < lo ? 'W' : a > hi ? 'C' : 'N';
+
+  const shapes: MeasurementShape[] = [L, R].flatMap((s) => [
+    line(toPt(s.head), xy(s.tail[0], s.head[1]), '앞머리 수평선', true),
+    line(toPt(s.head), toPt(s.tail), '앞머리→꼬리'),
+    dot(toPt(s.head), '눈썹 앞머리'),
+    dot(toPt(s.tail), '눈썹 꼬리'),
+  ]);
+  shapes.push(text(xy(Math.max(L.tail[0] - 40, 0), Math.max(L.tail[1] - 18, 0)), `${fmt(a, 1)}°`, 16));
+  return {
+    name: '눈썹 방향',
+    grade,
+    value: round(a, 2),
+    description: `눈썹 꼬리 기울기 ${fmt(a, 1)}° (L:${fmt(L.a, 1)}°, R:${fmt(R.a, 1)}°, ${female ? '여자' : '남자'} 기준) (${grade})`,
+    measurement: { image_size: imageSize(w, h), shapes },
+  };
+}
+
+/**
+ * 눈 앞머리 — 눈 안쪽 끝(133 / 362)에서 윗눈꺼풀(173 / 398)과 아랫눈꺼풀(155 / 382)이 벌어지는 각도.
+ * 각도가 크면 둥근 끝(부드러운 눈매, W), 작으면 뾰족한 끝(날카로운 눈매, C). 남녀 같은 기준.
+ */
+export function eyefront(input: MeasureInput): MeasureResult | null {
+  const { w, h } = size(input);
+  const lm = input.landmarks;
+  const side = (c: number, u: number, l: number) => {
+    const C = pt(lm, c, w, h);
+    const U = pt(lm, u, w, h);
+    const Lo = pt(lm, l, w, h);
+    return { C, U, Lo, a: angleAt(U, C, Lo) };
+  };
+  // 눈을 감았거나 거의 감은 사진은 눈머리 모양이 안 보인다 — 재지 않는다 (휴대폰 300장 중 6장)
+  const open = (t: number, b: number, o: number, i: number) => {
+    const eyeW = Math.abs(pt(lm, o, w, h)[0] - pt(lm, i, w, h)[0]);
+    return eyeW > 0 ? Math.abs(pt(lm, t, w, h)[1] - pt(lm, b, w, h)[1]) / eyeW : 0;
+  };
+  if (Math.min(open(159, 145, 33, 133), open(386, 374, 263, 362)) < 0.15) return null;
+  const L = side(133, 173, 155);
+  const R = side(362, 398, 382);
+  if (!Number.isFinite(L.a) || !Number.isFinite(R.a)) return null;
+  const a = (L.a + R.a) / 2;
+  const grade: FormGrade = a > 66 ? 'W' : a < 61 ? 'C' : 'N';
+
+  const shapes: MeasurementShape[] = [L, R].flatMap((s) => [
+    polyline([toPt(s.U), toPt(s.C), toPt(s.Lo)], '눈 앞머리 각도'),
+    dot(toPt(s.C), '눈 앞머리'),
+  ]);
+  shapes.push(text(xy(L.C[0] + 6, L.C[1] + 22), `${fmt(a, 0)}°`, 14));
+  return {
+    name: '눈 앞머리',
+    grade,
+    value: round(a, 2),
+    description: `눈 앞머리 각도 ${fmt(a, 1)}° (L:${fmt(L.a, 1)}°, R:${fmt(R.a, 1)}°) (${grade})`,
+    measurement: { image_size: imageSize(w, h), shapes },
+  };
+}
+
+/**
+ * 코 높이 — 기준표는 옆모습에서 「코끝 돌출 ÷ 코 길이」(표준 0.57)를 잰다.
+ * 정면 사진만 있어서 MediaPipe 가 추정한 깊이(z)로 대신한다:
+ *   코끝 돌출 = 콧볼 옆(129·358) 깊이 − 코끝(4) 깊이,  코 길이 = 코뿌리(168)~코끝(4) 3차원 거리.
+ * ⚠ 깊이는 한 장의 정면 사진에서 추정한 값이라 옆모습 실측보다 거칠다. 숫자도 0.57 과 직접 비교할 수 없어
+ *   사람들 분포로 나눈다. 낮을수록 낮은 코(W), 높을수록 높은 코(C).
+ */
+export function nosehigh(input: MeasureInput): MeasureResult | null {
+  const { w, h } = size(input);
+  const lm = input.landmarks;
+  const zs = [4, 168, 129, 358].map((i) => lm[i].z);
+  if (zs.some((v) => v === undefined || !Number.isFinite(v))) return null;
+  const p3 = (i: number) => [lm[i].x * w, lm[i].y * h, (lm[i].z as number) * w];
+  const tip = p3(4);
+  const root = p3(168);
+  const len = Math.hypot(tip[0] - root[0], tip[1] - root[1], tip[2] - root[2]);
+  if (len <= 0) return null;
+  const alarZ = (p3(129)[2] + p3(358)[2]) / 2;
+  const ratio = (alarZ - tip[2]) / len;
+  const grade: FormGrade = ratio < 0.625 ? 'W' : ratio > 0.654 ? 'C' : 'N';
+
+  const t2 = pt(lm, 4, w, h);
+  const r2 = pt(lm, 168, w, h);
+  return {
+    name: '코 높이',
+    grade,
+    value: round(ratio, 3),
+    description: `코끝 돌출/코 길이 ${fmt(ratio, 2)} (정면 사진 깊이 추정) (${grade})`,
+    measurement: {
+      image_size: imageSize(w, h),
+      shapes: [
+        line(toPt(r2), toPt(t2), '코 길이'),
+        dot(toPt(r2), '코뿌리'),
+        dot(toPt(t2), '코끝'),
+        text(xy(t2[0] + 10, t2[1] - 10), fmt(ratio, 2), 16),
+      ],
+    },
+  };
+}
+
 /** 눈 형태 ← WNC_TYPE_06_eye_shape */
 export function eyeshape(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);

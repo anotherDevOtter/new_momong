@@ -36,22 +36,22 @@ export interface BrowserMeasure {
 }
 
 /** 업로드 전 파일(촬영본)을 그대로 측정한다. 얼굴을 못 찾으면 null */
-export async function measureFaceFromFile(file: Blob): Promise<BrowserMeasure | null> {
+export async function measureFaceFromFile(file: Blob, sex?: 'male' | 'female'): Promise<BrowserMeasure | null> {
   const url = URL.createObjectURL(file);
   try {
-    return await measureFaceFromUrl(url);
+    return await measureFaceFromUrl(url, sex);
   } finally {
     URL.revokeObjectURL(url);
   }
 }
 
 /** 얼굴을 못 찾으면 null */
-export async function measureFaceFromUrl(url: string): Promise<BrowserMeasure | null> {
+export async function measureFaceFromUrl(url: string, sex?: 'male' | 'female'): Promise<BrowserMeasure | null> {
   const t0 = performance.now();
   const [landmarks, image] = await Promise.all([detectLandmarks(url), loadPixels(url)]);
   const t1 = performance.now();
   if (!landmarks) return null;
-  const result = analyzeFace({ landmarks, image });
+  const result = analyzeFace({ landmarks, image, sex });
   const t2 = performance.now();
   return { result, landmarks, landmarkMs: t1 - t0, measureMs: t2 - t1 };
 }
