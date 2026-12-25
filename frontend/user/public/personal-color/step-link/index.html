@@ -88,6 +88,7 @@ details ul{margin:0 16px 14px;padding-left:18px}
 .same{display:block;width:100%;max-width:620px;margin-top:12px;font-weight:600;min-height:52px;border-color:var(--ink)}
 .same:hover,.same[aria-pressed=true]{background:var(--ink);color:#fff}
 #zoom .same{margin-inline:auto}#zoom #zoomCards{max-width:calc((100vh - 220px)*4/3 + 14px)}
+#rest .bar{margin-top:28px}#form+ul{margin-top:14px}
 #demo{max-width:520px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .sum{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sum div{border-bottom:1px solid #eee}
@@ -103,14 +104,13 @@ details ul{margin:0 16px 14px;padding-left:18px}
   <div id="demo" class="cards" role="img" aria-label="같은 얼굴에 두 가지 핑크를 댄 예시"></div>
   <form id="form" class="row">
     <input id="name" maxlength="20" autocomplete="off" aria-label="이름 또는 별명" placeholder="이름 또는 별명 (예: 전문가A)">
-    <button class="main" value="ten">10장 판정</button>
-    <button value="full">50장 모두 판정</button>
+    <button class="main">30장 판정 시작</button>
   </form>
   <ul>
-    <li><b>10장 판정</b>: 10분쯤 걸려요. 먼저 이것부터 해 주세요.</li>
-    <li><b>50장 모두 판정</b>: 50분쯤 걸려요. 10장을 끝냈다면 나머지 40장만 이어서 해요.</li>
+    <li>모두 30장이고, 30분쯤 걸려요.</li>
+    <li>10장마다 쉬어 가는 화면이 나와요. 창을 닫았다가 나중에 이어서 해도 돼요.</li>
   </ul>
-  <p id="noSave" class="warn" hidden>이 브라우저에는 저장이 안 돼요. 창을 닫으면 답이 사라지니 한 번에 끝내 주세요.</p>
+  <p id="noSave" class="warn" hidden>이 브라우저에는 저장이 안 돼요. 창을 닫으면 답이 사라지니 창을 닫지 말고 끝까지 해 주세요.</p>
   <div>
     <h2>시작하기 전에</h2>
     <ul>
@@ -165,13 +165,21 @@ details ul{margin:0 16px 14px;padding-left:18px}
   <button id="zoomSame" type="button" class="same">비슷해요</button>
 </div>
 
+<main id="rest" class="wrap narrow" hidden>
+  <h1><span id="restDone"></span>장 끝났어요.<br>잠깐 쉬어 가세요</h1>
+  <p>같은 색을 오래 보면 눈이 지쳐서 차이가 잘 안 보여요. 5분쯤 먼 곳을 보며 쉬었다가 이어서 해 주세요.</p>
+  <div class="bar"><i id="restFill"></i></div>
+  <p>남은 얼굴은 <b id="restLeft"></b>장이에요. <span id="restSaved">창을 닫아도 돼요. 같은 기기에서 같은 이름을 넣으면 여기서부터 이어져요.</span></p>
+  <div class="row"><button id="resume" type="button" class="main">이어서 하기</button></div>
+</main>
+
 <main id="done" class="wrap narrow" hidden>
   <h1>수고하셨어요,<br><span id="total"></span>장 모두 끝났어요</h1>
   <p><b>한 가지만 더 해 주세요.</b> 아래 버튼을 누르고, 이 링크를 보낸 분께 카톡이나 문자로 붙여넣어 보내 주세요. 보내지 않으면 결과가 전달되지 않아요.</p>
   <div class="row"><button id="copy" type="button" class="main">결과 복사</button><span id="copied" role="status"></span></div>
   <textarea id="code" readonly aria-label="판정 결과"></textarea>
   <div><h2>내가 고른 것</h2><div class="sum" id="sum"></div></div>
-  <div class="row"><button id="more" type="button">나머지 40장도 하기</button><button id="edit" type="button">다시 보고 고치기</button><button id="other" type="button">이 기기로 다음 전문가 시작</button></div>
+  <div class="row"><button id="edit" type="button">다시 보고 고치기</button><button id="other" type="button">이 기기로 다음 전문가 시작</button></div>
 </main>
 
 <script>
@@ -283,9 +291,14 @@ const NECK = [
   [307, 732, 790, 824, 840, 850, 851, 846, 838, 823, 793],
   [350, 650, 694, 707, 715, 721, 725, 726, 723, 717, 705],
 ];
-const FULL = BOX.map((_, j) => j);
-// 먼저 하는 10장 — 지난번 '10장 다시 판정'과 같은 얼굴이라 두 방법을 비교할 수 있다
-const TEN = [19, 27, 24, 13, 30, 37, 8, 46, 44, 0];
+// 판정할 30장 (사진 번호). 남녀 15명씩, 피부 밝기·머리색·나이가 섞이게 골랐다. 모두 같은 30장을 같은 순서로 본다.
+// 앞 10장은 지난번 '10장 다시 판정'과 같은 얼굴이다
+const FACES = [
+  20, 28, 25, 14, 31, 38, 9, 47, 45, 1,
+  17, 2, 23, 39, 7, 33, 32, 5, 26, 30,
+  13, 42, 36, 12, 37, 16, 24, 44, 34, 19,
+].map(no => no - 1);
+const REST = 10; // 이만큼 끝낼 때마다 쉬는 화면
 const file = i => DIR + 'face-' + String(i + 1).padStart(3, '0') + '.jpg';
 // 질문 8개 — 앱의 PairDraping.tsx(PAIRS)와 순서·색이 같아야 한다. [단계, 이름, 설명, a 이름, a 색, b 이름, b 색]
 const Q = [
@@ -303,17 +316,16 @@ const STEPS = ['웜·쿨', '명도', '채도', '청탁', '대비', '교차 검�
 const swapped = q => (i + q) % 2 === 1;
 
 const $ = id => document.getElementById(id);
-let mode = 'ten', view = 'start', name = '', i = 0, q = 0, zoom = false;
+let view = 'start', name = '', i = FACES[0], q = 0, zoom = false, rested = 0;
 let picks = {}; // 얼굴 번호 → 8글자 (a·b = 고른 색, s = 비슷함, 0 = 아직)
 
-const order = () => mode === 'ten' ? TEN : [...TEN, ...FULL.filter(j => !TEN.includes(j))];
 const KEY = () => 'pc-step-link:' + name;
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY()) || '{}') || {}; } catch { return {}; } };
 const store = () => { try { localStorage.setItem(KEY(), JSON.stringify(picks)); } catch { $('noSave').hidden = false; } };
 try { localStorage.setItem('pc-step-link-test', '1'); localStorage.removeItem('pc-step-link-test'); } catch { $('noSave').hidden = false; }
 const ans = j => picks[j] || '00000000';
 const isDone = j => !ans(j).includes('0');
-const doneCount = () => order().filter(isDone).length;
+const doneCount = () => FACES.filter(isDone).length;
 
 const imgs = {};
 const image = n => imgs[n] ||= new Promise((ok, no) => {
@@ -385,13 +397,14 @@ function drawCards(host, big) {
 $('steps').innerHTML = STEPS.map((t, n) => `<button type="button"><small>${n + 1}. ${t}</small><b></b></button>`).join('');
 
 function render() {
-  for (const v of ['start', 'work', 'done']) $(v).hidden = v !== view;
+  for (const v of ['start', 'work', 'rest', 'done']) $(v).hidden = v !== view;
   $('zoom').hidden = !(view === 'work' && zoom);
   if (view === 'work') renderWork();
+  if (view === 'rest') renderRest();
   if (view === 'done') renderDone();
 }
 function renderWork() {
-  const n = doneCount(), list = order(), N = list.length, at = list.indexOf(i), a = ans(i);
+  const n = doneCount(), list = FACES, N = list.length, at = list.indexOf(i), a = ans(i);
   $('who').textContent = name;
   $('count').textContent = `${n} / ${N}장 판정`;
   $('fill').style.width = n / N * 100 + '%';
@@ -409,8 +422,7 @@ function renderWork() {
   $('back').disabled = q === 0;
   $('go').hidden = !isDone(i);
   $('go').textContent = n === N ? '마치기 →' : '다음 얼굴 →';
-  if ($('thumbs').dataset.mode !== mode) {
-    $('thumbs').dataset.mode = mode;
+  if (!$('thumbs').firstChild) {
     $('thumbs').innerHTML = list.map((_, n) => `<button type="button" aria-label="${n + 1}번 얼굴"><img loading="lazy" alt=""><b hidden></b></button>`).join('');
   }
   [...$('thumbs').children].forEach((b, n) => {
@@ -425,27 +437,36 @@ function renderWork() {
 }
 /** 결과 글자 — 얼굴 번호 2자리 + 질문 8개의 답(a·b·s, 안 함 0). 앱 채점 화면이 읽는다 */
 function resultText() {
-  const got = FULL.filter(j => picks[j]);
+  const got = [...FACES].sort((a, b) => a - b).filter(j => picks[j]);
   return `퍼스널컬러 순서대로 판정 · ${name} · ${got.filter(isDone).length}장\n퍼컬순서1[${name}]${got.map(j => String(j + 1).padStart(2, '0') + ans(j)).join(' ')}`;
 }
+function renderRest() {
+  const n = doneCount();
+  $('restDone').textContent = n;
+  $('restLeft').textContent = FACES.length - n;
+  $('restFill').style.width = n / FACES.length * 100 + '%';
+  $('restSaved').hidden = !$('noSave').hidden;
+}
 function renderDone() {
-  $('total').textContent = order().length;
+  $('total').textContent = FACES.length;
   $('code').value = resultText();
   $('copied').textContent = '';
-  $('more').hidden = mode === 'full';
-  $('sum').innerHTML = Q.flatMap((d, k) => [['a', d[3]], ['s', '비슷해요'], ['b', d[5]]].map(([v, t]) => `<div><b>${order().filter(j => ans(j)[k] === v).length}</b>${t}</div>`)).join('');
+  $('sum').innerHTML = Q.flatMap((d, k) => [['a', d[3]], ['s', '비슷해요'], ['b', d[5]]].map(([v, t]) => `<div><b>${FACES.filter(j => ans(j)[k] === v).length}</b>${t}</div>`)).join('');
 }
 function goTo(n) { i = n; const e = ans(n).indexOf('0'); q = e < 0 ? 0 : e; zoom = false; render(); }
 function nextUndone() {
-  const list = order(), at = list.indexOf(i);
+  const n = doneCount();
+  if (n % REST === 0 && n > rested && n < FACES.length) { rested = n; view = 'rest'; render(); return scrollTo(0, 0); }
+  view = 'work';
+  const list = FACES, at = list.indexOf(i);
   for (let d = 1; d <= list.length; d++) { const j = list[(at + d) % list.length]; if (!isDone(j)) { goTo(j); return scrollTo(0, 0); } }
   view = 'done'; render(); scrollTo(0, 0);
 }
-function begin(m) {
-  mode = m;
-  const first = order().find(j => !isDone(j));
+function begin() {
+  rested = doneCount(); // 이어서 하러 온 사람에게 바로 쉬라고 하지 않는다
+  const first = FACES.find(j => !isDone(j));
   view = first === undefined ? 'done' : 'work';
-  goTo(first ?? order()[0]); scrollTo(0, 0);
+  goTo(first ?? FACES[0]); scrollTo(0, 0);
 }
 
 $('form').onsubmit = e => {
@@ -453,19 +474,19 @@ $('form').onsubmit = e => {
   const n = $('name').value.replace(/[\[\],\s]+/g, ' ').trim();
   if (!n) return $('name').focus();
   name = n; picks = load();
-  begin(e.submitter?.value === 'full' ? 'full' : 'ten');
+  begin();
 };
 $('steps').onclick = e => { const b = e.target.closest('button'); if (b) { const s = [...$('steps').children].indexOf(b) + 1; q = Q.findIndex(d => d[0] === s); render(); } };
-$('thumbs').onclick = e => { const b = e.target.closest('button'); if (b) { goTo(order()[[...$('thumbs').children].indexOf(b)]); scrollTo(0, 0); } };
-$('prev').onclick = () => goTo(order()[order().indexOf(i) - 1]);
-$('next').onclick = () => goTo(order()[order().indexOf(i) + 1]);
+$('thumbs').onclick = e => { const b = e.target.closest('button'); if (b) { goTo(FACES[[...$('thumbs').children].indexOf(b)]); scrollTo(0, 0); } };
+$('prev').onclick = () => goTo(FACES[FACES.indexOf(i) - 1]);
+$('next').onclick = () => goTo(FACES[FACES.indexOf(i) + 1]);
 $('back').onclick = () => { q--; render(); };
 $('same').onclick = $('zoomSame').onclick = () => choose('s');
 $('big').onclick = () => { zoom = true; render(); $('close').focus(); };
 $('close').onclick = () => { zoom = false; render(); $('big').focus(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && zoom) $('close').click(); });
 $('go').onclick = nextUndone;
-$('more').onclick = () => begin('full');
+$('resume').onclick = nextUndone;
 $('copy').onclick = async () => {
   let ok = false;
   try { await navigator.clipboard.writeText($('code').value); ok = true; }
@@ -475,7 +496,7 @@ $('copy').onclick = async () => {
   }
   $('copied').textContent = ok ? '복사했어요. 이제 카톡에 붙여넣어 보내 주세요.' : '자동 복사가 안 돼요. 아래 글자를 길게 눌러 모두 복사해 주세요.';
 };
-$('edit').onclick = () => { view = 'work'; goTo(order()[0]); };
+$('edit').onclick = () => { view = 'work'; goTo(FACES[0]); };
 $('other').onclick = () => { name = ''; picks = {}; $('name').value = ''; view = 'start'; render(); $('name').focus(); };
 
 // 아이폰·아이패드로 열면 설정 방법을 펼쳐 둔다 (아이패드는 맥으로 보여서 터치로 가린다)
@@ -488,9 +509,12 @@ image(9).then(im => $('demo').append(...[Q[0][4], Q[0][6]].map(o => {
 
 // 페이지가 새 버전으로 바뀌어도 하던 곳에서 이어진다
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ mode, view, name, i, q, picks, typed: $('name').value }));
+hot?.snapshot?.(() => ({ view, name, i, q, picks, rested, typed: $('name').value }));
 const boot = d => {
-  if (d?.name && d.view !== 'start') { ({ mode = 'ten', view, name, i, q = 0, picks } = d); }
+  if (d?.name && d.view !== 'start') {
+    ({ view, name, i, q = 0, picks, rested = 0 } = d);
+    if (!FACES.includes(i)) begin();
+  }
   else if (d?.typed) $('name').value = d.typed;
   render();
 };
