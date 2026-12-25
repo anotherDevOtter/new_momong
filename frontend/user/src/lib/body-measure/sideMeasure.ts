@@ -4,7 +4,7 @@
  * 옆모습 사진 한 장 + 정면 측정(BodyMeasure)으로 가슴·허리·엉덩이 둘레를 어림한다. (2026-12-23)
  *
  * 정면 사진은 너비, 옆모습 사진은 앞뒤 두께를 준다. 그 높이의 몸 단면을 타원으로 보고 둘레를 구한다
- * (라마누잔 타원 둘레 공식). 보정값은 여자 허리 하나뿐이다(WAIST_OVER).
+ * (라마누잔 타원 둘레 공식). 사진이 크게 재는 만큼은 GIRTH_OVER 에서 뺀다.
  *
  * 확인: AI Hub 실측 남녀 8명(정면 A자 사진 + 옆모습 A자 사진 한 장, 왼쪽·오른쪽 옆 각각). 사진 둘레와 줄자 둘레 차이는
  *   가슴 ±2.8cm · 허리 ±4.5cm · 엉덩이 ±4.4cm. 같은 성별 사람끼리 차이(±5~8cm)보다 작다.
@@ -114,12 +114,17 @@ function scanRange(from: number, to: number, value: (f: number) => number, pick:
 const CHEST_CLIP = -0.05;
 
 /**
- * 사진 허리둘레가 줄자보다 크게 나오는 만큼(cm) — 둘레에서 뺀다. (2026-12-24)
- * AI Hub 실제 사진 여자 95명(붙는 옷 A자 정면 + 양쪽 옆): 평균 +4.55cm. 빼면 평균 차이가 4.6 → 2.4cm.
- * 95명 중 63명이 65세 이상이지만, 50세 미만 18명만 봐도 +4.6cm 로 같았다.
- * 남자는 같은 시험을 아직 하지 못해 빼지 않는다. 너비·두께(입체감)는 그대로 둔다.
+ * 사진 둘레가 줄자보다 크게 나오는 만큼(cm) — 둘레에서 뺀다. 너비·두께(입체감)는 그대로 둔다. (2026-12-25)
+ * AI Hub 실제 사진(붙는 옷 A자 정면 + 양쪽 옆)으로 확인했다.
+ * 여자 95명: 허리 평균 +4.55cm. 빼면 평균 차이가 4.6 → 2.4cm. 50세 미만 18명만 봐도 +4.6cm 로 같았다.
+ * 남자 191명(20~30대 59명): 허리 +3.5cm · 엉덩이 +2.6cm. 빼면 평균 차이가 허리 4.0 → 2.6cm, 엉덩이 3.7 → 3.0cm.
+ *   20~30대는 치우침이 더 작아(허리 +2.7 · 엉덩이 +1.5) 모든 나이대에서 나아지는 3 · 2 로 정했다.
+ *   허리둘레가 큰 O형은 줄자와 같게 나온 사람이 16명 중 14명 → 10명으로 줄었다.
  */
-const WAIST_OVER: Record<Sex, number> = { F: 4.5, M: 0 };
+const GIRTH_OVER: Record<Sex, Record<GirthKey, number>> = {
+  F: { chestGirth: 0, waistGirth: 4.5, hipGirth: 0 },
+  M: { chestGirth: 0, waistGirth: 3, hipGirth: 2 },
+};
 
 export function girthsFrom(front: BodyMeasure, side: SideScan, heightCm: number, sex: Sex): Girths | null {
   const fcx = (front.points[LM.lHip].x + front.points[LM.rHip].x) / 2;
@@ -146,7 +151,7 @@ export function girthsFrom(front: BodyMeasure, side: SideScan, heightCm: number,
   for (const k of Object.keys(rows) as GirthKey[]) {
     const wcm = (k === 'chestGirth' ? FC : F).width(rows[k].front), dcm = S.width(rows[k].side);
     if (!(wcm > 0 && dcm > 0)) return null;
-    cm[k] = Math.round((ellipse(wcm, dcm) - (k === 'waistGirth' ? WAIST_OVER[sex] : 0)) * 10) / 10;
+    cm[k] = Math.round((ellipse(wcm, dcm) - GIRTH_OVER[sex][k]) * 10) / 10;
     depth[k] = Math.round(dcm * 10) / 10;
     width[k] = Math.round(wcm * 10) / 10;
     const sp = S.span(rows[k].side);
