@@ -8,11 +8,12 @@
  * 사진 모으는 법: docs/personal-color-test-data-guide.md
  * 전문가 여러 명 판정(?step=expert에서 받은 CSV)을 넣으면 파일 이름 대신 다수결을 정답으로 쓰고,
  * 전문가끼리 일치율과 '분석기 vs 전문가' 일치율을 나란히 보여 준다.
+ * '지금 방식'과 '피부+눈동자만'(머리·눈썹·입술 제외) 결과도 나란히 채점한다.
  */
 
 import { useRef, useState } from 'react';
 import { TONES, type ToneKey } from '@/components/personalColor/tones';
-import { DEFAULT_WHITE_MODE, type WhiteMode } from '@/lib/personal-color/analyze';
+import { analyzeSkinEye, DEFAULT_WHITE_MODE, type WhiteMode } from '@/lib/personal-color/analyze';
 import { analyzeFacePhoto } from './analyzeFacePhoto';
 import { loadTestFaces, TEST_FACE_DIR } from './PersonalColorExpertLabel';
 import { TONE_DRAPES } from './pccs';
@@ -125,6 +126,8 @@ interface Row {
   confident?: boolean;
   /** 분석기의 골드·실버 */
   metal?: Metal;
+  /** 피부+눈동자만으로 매긴 결과. 눈동자를 못 찾으면 null */
+  eye?: { top: { key: ToneKey; pct: number }[]; metal: Metal } | null;
   votes?: string;
   split?: boolean;
 }
@@ -181,7 +184,8 @@ export function PersonalColorBatchTest() {
       let next: Partial<Row> = { status: 'fail' };
       try {
         const a = await analyzeFacePhoto(rows[i].thumb, mode);
-        if (a) next = { status: 'ok', top: a.result.tones.slice(0, 3).map((t) => ({ key: t.key, pct: t.pct })), confident: a.result.confident, metal: a.result.axes.cool < 0.5 ? 'gold' : 'silver' };
+        const eye = a && analyzeSkinEye(a.result);
+        if (a) next = { status: 'ok', eye: eye ? { top: eye.tones.slice(0, 3).map((t) => ({ key: t.key, pct: t.pct })), metal: eye.axes.cool < 0.5 ? 'gold' : 'silver' } : null, top: a.result.tones.slice(0, 3).map((t) => ({ key: t.key, pct: t.pct })), confident: a.result.confident, metal: a.result.axes.cool < 0.5 ? 'gold' : 'silver' };
       } catch {
         /* 실패로 표시 */
       }
@@ -231,12 +235,29 @@ export function PersonalColorBatchTest() {
   const expertPairs = experts.flatMap((a, i) => experts.slice(i + 1).map((b) => [a, b] as const));
   const eeAgree = agree(expertPairs.flatMap(([a, b]) => files.map((f) => [a.labels[f], b.labels[f]] as [Label, Label])));
   const aeAgree = agree(experts.flatMap((e) => done.map((r) => [e.labels[r.file], { tone: r.top![0].key, season: seasonOf(r.top![0].key), metal: r.metal }] as [Label, Label])));
+  // 지금 방식 vs 피부+눈동자만 — 두 결과가 다 있는 같은 사진끼리만 비교한다
+  const pairRows = done.filter((r) => r.eye);
+  const scoreBy = (get: (r: Row) => { top: { key: ToneKey }[]; metal?: Metal }) => {
+    const tr = pairRows.filter((r) => r.label.tone);
+    const sr = pairRows.filter((r) => r.label.season);
+    const first = (r: Row) => get(r).top[0].key;
+    return {
+      tone: [tr.filter((r) => first(r) === r.label.tone).length, tr.length],
+      top3: [tr.filter((r) => get(r).top.some((t) => t.key === r.label.tone)).length, tr.length],
+      season: [sr.filter((r) => seasonOf(first(r)) === r.label.season).length, sr.length],
+      wc: [sr.filter((r) => WARM.includes(seasonOf(first(r))) === WARM.includes(r.label.season!)).length, sr.length],
+      each: agree(experts.flatMap((e) => pairRows.map((r) => [e.labels[r.file], { tone: first(r), season: seasonOf(first(r)), metal: get(r).metal }] as [Label, Label]))),
+    };
+  };
+  const nowScore = scoreBy((r) => ({ top: r.top!, metal: r.metal }));
+  const eyeScore = scoreBy((r) => r.eye!);
+  const seasonMoved = pairRows.filter((r) => seasonOf(r.top![0].key) !== seasonOf(r.eye!.top[0].key)).length;
   const splitCount = view.filter((r) => r.split).length;
 
   const matrix = SEASONS.map((a) => SEASONS.map((p) => withSeason.filter((r) => r.label.season === a && seasonOf(r.top![0].key) === p).length));
 
   const csv = () => {
-    const head = ['파일', '정답12톤', '정답계절', '전문가표', '자동1등', '확률', '자동2등', '자동3등', '12톤맞음', '3순위안', '계절맞음', '1등뚜렷'];
+    const head = ['파일', '정답12톤', '정답계절', '전문가표', '자동1등', '확률', '자동2등', '자동3등', '12톤맞음', '3순위안', '계절맞음', '1등뚜렷', '피부눈동자1등', '피부눈동자확률', '피부눈동자12톤맞음', '피부눈동자계절맞음'];
     const body = view.map((r) => {
       const t = r.top;
       return [
@@ -252,6 +273,10 @@ export function PersonalColorBatchTest() {
         t && r.label.tone ? (t.some((x) => x.key === r.label.tone) ? 'O' : 'X') : '',
         t && r.label.season ? (seasonOf(t[0].key) === r.label.season ? 'O' : 'X') : '',
         t ? (r.confident ? 'O' : 'X') : '',
+        r.eye ? toneKo(r.eye.top[0].key) : '',
+        r.eye ? Math.round(r.eye.top[0].pct) : '',
+        r.eye && r.label.tone ? (r.eye.top[0].key === r.label.tone ? 'O' : 'X') : '',
+        r.eye && r.label.season ? (seasonOf(r.eye.top[0].key) === r.label.season ? 'O' : 'X') : '',
       ].join(',');
     });
     const blob = new Blob(['\uFEFF' + [head.join(','), ...body].join('\n')], { type: 'text/csv' });
@@ -369,6 +394,52 @@ export function PersonalColorBatchTest() {
             </p>
           )}
 
+          {pairRows.length > 0 && (
+            <div className="mt-8">
+              <h2 className="text-[17px] font-bold">두 방식 비교</h2>
+              <p className="mt-1 text-[14px] text-[#555]">
+                피부 + 눈동자는 염색·문신·메이크업으로 바뀌는 머리·눈썹·입술을 빼고 잰 결과예요. {pairRows.length}장 중 {seasonMoved}장은 계절이 달라졌어요.
+              </p>
+              <table className="mt-3 w-full max-w-[640px] border-collapse text-[14px]">
+                <thead>
+                  <tr className="border-b border-[#111] text-left text-[13px] text-[#555]">
+                    <th className="py-2 font-normal">정답과 같음</th>
+                    <th className="py-2 font-normal">지금 방식</th>
+                    <th className="py-2 font-normal">피부 + 눈동자</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {([
+                    ['12톤', nowScore.tone, eyeScore.tone],
+                    ['3순위 안에 정답', nowScore.top3, eyeScore.top3],
+                    ['4계절', nowScore.season, eyeScore.season],
+                    ['웜·쿨', nowScore.wc, eyeScore.wc],
+                  ] as [string, number[], number[]][]).map(([name, a, b]) => (
+                    <tr key={name} className="border-b border-[#eee]">
+                      <td className="py-2">{name}</td>
+                      {[a, b].map(([hit, n], i) => (
+                        <td key={i} className="py-2 tabular-nums">
+                          {n ? <><b>{pct(hit, n)}%</b> <span className="text-[#777]">({hit}/{n}장)</span></> : <span className="text-[#777]">정답 없음</span>}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                  {experts.length > 0 && ([
+                    ['전문가 한 명씩 · 계절', nowScore.each.season, eyeScore.each.season, nowScore.each.seasonN],
+                    ['전문가 한 명씩 · 골드·실버', nowScore.each.metal, eyeScore.each.metal, nowScore.each.metalN],
+                  ] as [string, number, number, number][]).map(([name, a, b, n]) => (
+                    <tr key={name} className="border-b border-[#eee]">
+                      <td className="py-2">{name}</td>
+                      {[a, b].map((v, i) => (
+                        <td key={i} className="py-2 tabular-nums">{n ? <><b>{v}%</b> <span className="text-[#777]">({n}쌍)</span></> : '–'}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           {experts.length > 0 && (
             <div className="mt-8">
               <p className="text-[13px] font-semibold">사람끼리는 얼마나 같을까 — 분석기 점수를 이것과 비교해요</p>
@@ -438,13 +509,16 @@ export function PersonalColorBatchTest() {
             <tr className="border-b border-[#111] text-left text-[12px] text-[#888]">
               <th className="py-2 pr-2 font-normal">사진</th>
               <th className="py-2 pr-2 font-normal">{experts.length ? '정답 (전문가 표)' : '디자이너 판정'}</th>
-              <th className="py-2 pr-2 font-normal">자동 1~3등</th>
+              <th className="py-2 pr-2 font-normal">지금 방식 1~3등</th>
+              <th className="py-2 pr-2 font-normal">피부 + 눈동자 1~3등</th>
               <th className="py-2 font-normal">결과</th>
             </tr>
           </thead>
           <tbody>
             {view.map((r) => {
-              const ok = r.top && r.label.tone ? r.top[0].key === r.label.tone : r.top && r.label.season ? seasonOf(r.top[0].key) === r.label.season : null;
+              const right = (k?: ToneKey) => (!k ? null : r.label.tone ? k === r.label.tone : r.label.season ? seasonOf(k) === r.label.season : null);
+              const ok = right(r.top?.[0].key);
+              const eyeOk = right(r.eye?.top[0].key);
               return (
                 <tr key={r.file} className="border-b border-[#eee] align-middle">
                   <td className="py-2 pr-2">
@@ -473,7 +547,19 @@ export function PersonalColorBatchTest() {
                       </span>
                     )}
                   </td>
-                  <td className="py-2 text-[16px]">{ok === null ? '' : ok ? '○' : '✕'}</td>
+                  <td className="py-2 pr-2">
+                    {r.eye?.top.map((t, i) => (
+                      <span key={t.key} className={i === 0 ? 'font-semibold' : 'text-[#777]'}>
+                        {i > 0 && ' · '}
+                        {toneKo(t.key)} {Math.round(t.pct)}%
+                      </span>
+                    ))}
+                    {r.eye === null && <span className="text-[#777]">눈동자를 못 찾았어요</span>}
+                  </td>
+                  <td className="whitespace-nowrap py-2 text-[13px]">
+                    {ok !== null && <span className="block">지금 {ok ? '○' : '✕'}</span>}
+                    {eyeOk !== null && <span className="block">피부 {eyeOk ? '○' : '✕'}</span>}
+                  </td>
                 </tr>
               );
             })}

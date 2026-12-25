@@ -19,8 +19,8 @@ import { detectLandmarks, type LandmarkPoint } from '@/components/new/useFaceLan
 import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { btnPrimary, btnSecondarySm } from '@/components/ui/buttonTone';
 import {
-  REGION_LABEL, analyze, chroma, collectSamples, hueAngle, itaClass, pixelsAround,
-  DEFAULT_WHITE_MODE, type Analysis, type FitRow, type Img, type RGB, type RegionKey, type Samples, type WhiteMode,
+  REGION_LABEL, analyze, analyzeSkinEye, chroma, collectSamples, hueAngle, itaClass, pixelsAround,
+  DEFAULT_WHITE_MODE, type Analysis, type Axes, type FitRow, type Img, type RGB, type RegionKey, type Samples, type SkinEyeAnalysis, type WhiteMode,
 } from '@/lib/personal-color/analyze';
 import { AnalyzingMotion } from './AnalyzingMotion';
 import { VirtualDraping } from './VirtualDraping';
@@ -411,6 +411,8 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, 
                   {result.warnings.map((w) => <p key={w} className="text-[13px] text-[#555555] leading-[170%]">· {w}</p>)}
                 </motion.div>
               )}
+              {/* 두 방식 비교는 시험 화면에서만 — 상담(onApply)에서는 결과 하나만 보여 준다 */}
+              {!onApply && <motion.div variants={item} className="mb-10"><MethodCompare result={result} /></motion.div>}
               <motion.div variants={item}><ToneHero result={result} /></motion.div>
               <motion.div variants={item} className="mt-14"><Metrics result={result} /></motion.div>
               <motion.div variants={item} className="mt-16"><VirtualDraping photo={photo} samples={samples} result={result} /></motion.div>
@@ -461,6 +463,58 @@ const SectionHead = ({ en, ko, desc }: { en: string; ko: string; desc?: string }
     {desc && <p className="text-[13px] text-[#555555] leading-[170%] mt-2">{desc}</p>}
   </>
 );
+
+/** 시험용 — 지금 방식과 '피부 + 눈동자만' 결과를 나란히 */
+function MethodCompare({ result }: { result: Analysis }) {
+  const eye = analyzeSkinEye(result);
+  const sides = [
+    { name: '지금 방식', uses: '피부 · 눈동자 · 머리 · 눈썹 · 입술', r: result as SkinEyeAnalysis },
+    { name: '피부 + 눈동자', uses: '염색 · 문신 · 메이크업 부위 제외', r: eye },
+  ];
+  const axisRows: { name: string; key: keyof Axes; left: string; right: string }[] = [
+    { name: '색온도', key: 'cool', left: '웜', right: '쿨' },
+    { name: '명도', key: 'deep', left: '밝음', right: '어두움' },
+    { name: '채도', key: 'soft', left: '선명', right: '부드러움' },
+    { name: '대비감', key: 'contrast', left: '낮음', right: '높음' },
+  ];
+  const same = eye && (eye.tones[0].key === result.tones[0].key ? '두 방식의 톤이 같아요.'
+    : TONE_BY_KEY[eye.tones[0].key].season === TONE_BY_KEY[result.tones[0].key].season ? '계절은 같고 톤이 달라요.' : '두 방식의 계절이 달라요.');
+  return (
+    <section>
+      <SectionHead en="Compare" ko="두 방식 비교" desc={same || '눈동자를 찾지 못해 비교할 수 없어요.'} />
+      <div className="grid sm:grid-cols-2 gap-3 mt-6">
+        {sides.map(({ name, uses, r }) => (
+          <div key={name} className="border border-[#E5E5E5] px-6 py-6">
+            <p className="text-[14px] font-semibold">{name}</p>
+            <p className="text-[12.5px] text-[#777777] mt-1">{uses}</p>
+            {r ? (
+              <>
+                <p className="flex items-baseline justify-between gap-3 mt-5">
+                  <span className="text-[24px] font-semibold tracking-[-0.02em]">{toneShort(r.tones[0].key)}</span>
+                  <span className="text-[20px] tabular-nums">{Math.round(r.tones[0].pct)}%</span>
+                </p>
+                <div className="grid grid-cols-4 h-6 mt-3">{toneColors(r.tones[0].key).map((c, i) => <span key={c + i} style={{ background: c }} />)}</div>
+                <p className="text-[13px] text-[#555555] mt-3">
+                  2등 {toneShort(r.tones[1].key)} {Math.round(r.tones[1].pct)}% · {r.axes.cool < 0.5 ? '골드' : '실버'}{!r.confident && ' · 1등과 비슷해요'}
+                </p>
+                <div className="mt-5 pt-3 border-t border-[#E5E5E5]">
+                  {axisRows.map((a) => (
+                    <div key={a.key} className="flex items-center gap-3 py-1.5 text-[12.5px]">
+                      <span className="w-12 shrink-0">{a.name}</span>
+                      <span className="w-10 shrink-0 text-right text-[#777777]">{a.left}</span>
+                      <Scale v={r.axes[a.key]} />
+                      <span className="w-12 shrink-0 text-[#777777]">{a.right}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : <p className="text-[13px] text-[#777777] mt-5">눈을 뜨고 정면을 본 사진으로 다시 해 주세요.</p>}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 /** 12톤 결과 — 가장 크게 */
 function ToneHero({ result }: { result: Analysis }) {

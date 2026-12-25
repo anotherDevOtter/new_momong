@@ -577,3 +577,37 @@ export function analyze(s: Samples, mode: WhiteMode, manualWhite: RGB[] | null):
     hair: hairFit(axes), gains, whiteUsed, warnings,
   };
 }
+
+// ─────────────────────────── 비교용: 피부 + 눈동자만 ───────────────────────────
+
+/**
+ * 피부-눈동자 밝기 차의 낮음·높음 기준 — 임시 (2026-12-25).
+ * cape: GPT 시험 얼굴 45장의 하위 15% ~ 상위 15% 지점.
+ * sclera: 잰 사진이 5장뿐이라, 머리·눈썹까지 넣은 기준(37~47)에 cape 에서 벌어진 만큼(+6, +4)을 더한 어림값.
+ */
+const SKIN_EYE_CONTRAST: Record<WhiteMode, Baseline['contrast']> = {
+  cape: { low: 47, high: 56 },
+  manual: { low: 47, high: 56 },
+  none: { low: 47, high: 56 },
+  sclera: { low: 43, high: 51 },
+};
+
+export interface SkinEyeAnalysis { axes: Axes; tones: ToneScore[]; confident: boolean }
+
+/**
+ * 염색·문신·메이크업으로 바뀌는 머리·눈썹·입술을 빼고 피부와 눈동자만으로 다시 매긴다.
+ * 시험 화면에서 지금 방식과 나란히 비교하는 용도 — 상담 화면에는 쓰지 않는다. 눈동자를 못 찾으면 null
+ */
+export function analyzeSkinEye(r: Pick<Analysis, 'skin' | 'regions' | 'whiteUsed'>): SkinEyeAnalysis | null {
+  const iris = r.regions.iris;
+  if (!iris) return null;
+  const B = BASELINES[r.whiteUsed], C = SKIN_EYE_CONTRAST[r.whiteUsed], { lab } = r.skin;
+  const axes: Axes = {
+    cool: clamp01((B.hue.warm - hueAngle(lab)) / (B.hue.warm - B.hue.cool)),
+    deep: clamp01((B.skinL.light - lab.L) / (B.skinL.light - B.skinL.deep)),
+    soft: clamp01((B.chroma.clear - chroma(lab)) / (B.chroma.clear - B.chroma.soft)),
+    contrast: clamp01((lab.L - iris.lab.L - C.low) / (C.high - C.low)),
+  };
+  const tones = scoreTones(axes);
+  return { axes, tones, confident: tones[0].pct - tones[1].pct >= CONFIDENT_GAP };
+}
