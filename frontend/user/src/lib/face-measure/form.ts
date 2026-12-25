@@ -309,7 +309,9 @@ export function eyeshape(input: MeasureInput): MeasureResult | null {
   const eyeW = Math.abs(p133[0] - p33[0]);
   if (eyeW <= 0) return null;
   const ratio = eyeH / eyeW;
-  const grade: FormGrade = ratio >= 1 / 3.5 ? 'W' : ratio >= 1 / 4.25 ? 'N' : 'C';
+  // 얼굴기준표(2026-12-23): 표준 세로 1 : 가로 3. 표준 ±5% 안은 N, 더 둥글면 W, 더 길면 C.
+  // (예전 1:3.5 · 1:4.25 기준을 바꿨다)
+  const grade: FormGrade = ratio > (1 / 3) * 1.05 ? 'W' : ratio >= (1 / 3) * 0.95 ? 'N' : 'C';
 
   const vx = floorDiv(p159[0] + p145[0], 2);
   const hy = floorDiv(p133[1] + p33[1], 2);
@@ -333,13 +335,16 @@ export function eyeshape(input: MeasureInput): MeasureResult | null {
 export function eyetail(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const lm = input.landmarks;
-  const p226 = pt(lm, 226, w, h);
+  // 얼굴기준표(2026-12-23): 눈 앞머리(133)의 수평선과 눈꼬리(33, 눈 바깥 끝) 연결선 사이 각도.
+  // 0° 미만 내려간 눈(W) · 0~10° 표준(N) · 10° 초과 올라간 눈(C).
+  // (예전에는 아래 눈꺼풀 바깥 점 226 과 −10° · 10° 기준을 썼다)
+  const p226 = pt(lm, 33, w, h);
   const p133 = pt(lm, 133, w, h);
 
   const hd = p133[0] - p226[0];
   const vd = p133[1] - p226[1];
   const slope = hd !== 0 ? deg(Math.atan(vd / hd)) : vd > 0 ? 90 : -90;
-  const grade: FormGrade = slope <= -10 ? 'W' : slope < 10 ? 'N' : 'C';
+  const grade: FormGrade = slope < 0 ? 'W' : slope <= 10 ? 'N' : 'C';
 
   return {
     name: '눈꼬리',
@@ -350,55 +355,49 @@ export function eyetail(input: MeasureInput): MeasureResult | null {
       image_size: imageSize(w, h),
       shapes: [
         line(xy(Math.max(0, p133[0] - 140), p133[1]), toPt(p133), '수평 기준선', true),
-        line(toPt(p226), toPt(p133), '눈헤드→눈꼬리'),
-        dot(toPt(p226), '눈헤드'),
-        dot(toPt(p133), '눈꼬리'),
+        line(toPt(p226), toPt(p133), '눈꼬리→눈 앞머리'),
+        dot(toPt(p226), '눈꼬리'),
+        dot(toPt(p133), '눈 앞머리'),
         text(xy(p226[0], Math.min(p226[1], p133[1]) - 10), `${fmt(slope, 1)}°`, 18),
       ],
     },
   };
 }
 
-/** 코 너비 ← WNC_TYPE_08_nose_shape (근사 연결 — INFRA-MIGRATION Q6) */
+/**
+ * 코 너비 — 얼굴기준표(2026-12-23): 양쪽 눈 앞머리(133 · 362)에서 내린 수직선과 콧볼 폭(64 · 294) 비교.
+ * 표준 = 눈 앞머리 간격 1 : 콧볼 폭 1. ±5% 안은 N, 콧볼이 선 바깥(넓음) W, 선 안쪽(좁음) C.
+ * (예전에는 픽셀 절대값으로 코 길이·폭·곧음을 섞은 점수를 썼다)
+ */
 export function nosewidth(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const lm = input.landmarks;
-  const top = pt(lm, 6, w, h);
-  const mid = pt(lm, 168, w, h);
-  const tip = pt(lm, 1, w, h);
-  const ln = pt(lm, 48, w, h);
-  const rn = pt(lm, 278, w, h);
+  const ei = pt(lm, 133, w, h);
+  const eo = pt(lm, 362, w, h);
+  const ln = pt(lm, 64, w, h);
+  const rn = pt(lm, 294, w, h);
 
-  const noseW = dist(rn, ln);
-  const noseL = dist(tip, top);
-  // 콧대가 직선에서 벗어난 정도 (미간–코끝 직선과 168번 점의 거리)
-  const ex = tip[0] - top[0];
-  const ey = tip[1] - top[1];
-  const cross = ex * (top[1] - mid[1]) - ey * (top[0] - mid[0]);
-  const deviation = Math.abs(cross) / Math.hypot(ex, ey);
+  const inner = Math.abs(eo[0] - ei[0]);
+  if (inner <= 0) return null;
+  const noseW = Math.abs(rn[0] - ln[0]);
+  const ratio = noseW / inner;
+  const grade: FormGrade = ratio > 1.05 ? 'W' : ratio >= 0.95 ? 'N' : 'C';
 
-  // ⚠ 원본이 픽셀 절대값(100px, 60px)을 기준으로 쓴다 — 사진 해상도에 따라 결과가 달라진다
-  const lengthScore = Math.min(noseL / 100, 1.0);
-  const widthScore = Math.max(1.0 - noseW / 60, 0);
-  const straightScore = Math.max(1.0 - deviation / 5, 0);
-  const total = lengthScore * 0.4 + widthScore * 0.4 + straightScore * 0.2;
-  const grade: FormGrade = total >= 0.65 ? 'C' : total >= 0.35 ? 'N' : 'W';
-
+  const yb = Math.max(ln[1], rn[1]) + 10;
   return {
     name: '코 너비',
     grade,
-    value: round(total, 3),
-    description: `코 형태 점수 ${fmt(total, 2)} (폭 ${fmt(noseW, 0)}px, 길이 ${fmt(noseL, 0)}px) (${grade})`,
+    value: round(ratio, 3),
+    description: `눈 앞머리 간격 1 : 콧볼 폭 ${fmt(ratio, 2)} (${grade})`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
-        polyline([toPt(top), toPt(mid), toPt(tip)], '콧대 라인'),
-        line(toPt(ln), toPt(rn), '코 폭', true),
-        dot(toPt(top), '미간'),
-        dot(toPt(tip), '코 끝'),
-        dot(toPt(ln), '왼쪽 콧구멍'),
-        dot(toPt(rn), '오른쪽 콧구멍'),
-        text(xy(tip[0] + 10, tip[1]), fmt(total, 2), 18),
+        line(toPt(ei), xy(ei[0], yb), '왼쪽 눈 앞머리 수직선', true),
+        line(toPt(eo), xy(eo[0], yb), '오른쪽 눈 앞머리 수직선', true),
+        line(toPt(ln), toPt(rn), '콧볼 폭'),
+        dot(toPt(ln), '왼쪽 콧볼'),
+        dot(toPt(rn), '오른쪽 콧볼'),
+        text(xy(rn[0] + 10, rn[1]), fmt(ratio, 2), 18),
       ],
     },
   };
@@ -419,9 +418,11 @@ export function lips(input: MeasureInput): MeasureResult | null {
   const lower = Math.abs(lb[1] - lt[1]);
   const mouthW = dist(rc, lc);
   const ratio = mouthW > 0 ? (upper + lower) / mouthW : 0;
-  // 기준 상향 (사용자 요청 12/12): 예전 0.286 / 0.23 은 얇은 입술(0.25 안팎)도 보통·도톰으로 나왔다.
-  // 남녀 같은 기준. 0.40 이상 도톰(W) · 0.32~0.40 보통(N) · 0.32 미만 얇음(C).
-  const grade: FormGrade = ratio >= 0.40 ? 'W' : ratio >= 0.32 ? 'N' : 'C';
+  // 얼굴기준표(2026-12-23)의 이상 비율: 두께 1 : 입 폭 2 (여자) · 1 : 2.5 (남자). 이걸 보통으로 둔다(±5%).
+  // 두꺼우면 W(도톰), 얇으면 C(얇음). 성별을 모르면 여자 기준.
+  // (예전 12/12 기준: 남녀 같이 0.40 이상 도톰 · 0.32 미만 얇음)
+  const std = input.sex === 'male' ? 1 / 2.5 : 1 / 2;
+  const grade: FormGrade = ratio > std * 1.05 ? 'W' : ratio >= std * 0.95 ? 'N' : 'C';
 
   const shapes: MeasurementShape[] = [
     line(xy(ut[0], ut[1]), xy(ut[0], ub[1]), '윗입술 두께', true),
@@ -437,7 +438,7 @@ export function lips(input: MeasureInput): MeasureResult | null {
     name: '입술 두께',
     grade,
     value: round(ratio, 3),
-    description: `입술 두께/너비 비율 ${fmt(ratio, 2)} (${grade})`,
+    description: `입 폭 1 : 입술 두께 ${fmt(ratio, 2)} (표준 ${fmt(std, 2)}) (${grade})`,
     measurement: { image_size: imageSize(w, h), shapes },
   };
 }
