@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, type Variants } from 'motion/react';
-import { AlertCircle, ArrowRight, Check, ChevronDown, ImagePlus, Lock, RotateCcw, ScanFace, Sun, Sparkles, UserRound, X } from 'lucide-react';
+import { AlertCircle, Check, ChevronDown, ImagePlus, Lock, RotateCcw, ScanFace, Sun, Sparkles, UserRound, X } from 'lucide-react';
 import { detectLandmarks, type LandmarkPoint } from '@/components/new/useFaceLandmarks';
 import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { btnPrimary, btnSecondarySm } from '@/components/ui/buttonTone';
@@ -58,13 +58,13 @@ const item: Variants = { hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0
 
 type Phase = 'idle' | 'analyzing' | 'done' | 'fail';
 
-export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, onClose }: {
+export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult = false, onClose }: {
   /** 분석이 끝나거나 보정 방식을 바꿀 때마다 결과를 알려 준다 (앱 상담 화면에서 저장용) */
   onResult?: (result: Analysis) => void;
   /** 상담에서 이미 찍은 얼굴 사진 — 주면 열자마자 그 사진으로 분석한다 */
   initialPhotoUrl?: string | null;
-  /** 결과 화면 아래 '상담에 적용' 버튼 — 누르면 결과를 넘긴다 */
-  onApply?: (result: Analysis) => void;
+  /** 상담 중에 연 화면 — 시험용 비교 칸을 숨긴다 */
+  inConsult?: boolean;
   /** 오른쪽 위 닫기 버튼 */
   onClose?: () => void;
 }) {
@@ -412,37 +412,17 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, onApply, 
                   {result.warnings.map((w) => <p key={w} className="text-[13px] text-[#555555] leading-[170%]">· {w}</p>)}
                 </motion.div>
               )}
-              {/* 두 방식 비교는 시험 화면에서만 — 상담(onApply)에서는 결과 하나만 보여 준다 */}
-              {!onApply && <motion.div variants={item} className="mb-10"><MethodCompare result={result} /></motion.div>}
+              {/* 두 방식 비교는 시험 화면에서만 — 상담(inConsult)에서는 결과 하나만 보여 준다 */}
+              {!inConsult && <motion.div variants={item} className="mb-10"><MethodCompare result={result} /></motion.div>}
               <motion.div variants={item}><ToneHero result={result} /></motion.div>
               <motion.div variants={item} className="mt-14"><Metrics result={result} /></motion.div>
               <motion.div variants={item} className="mt-16"><VirtualDraping photo={photo} samples={samples} result={result} /></motion.div>
-              {!onApply && <motion.div variants={item} className="mt-16"><PairDraping key={photoUrl} photo={photo} samples={samples} result={result} /></motion.div>}
+              {!inConsult && <motion.div variants={item} className="mt-16"><PairDraping key={photoUrl} photo={photo} samples={samples} result={result} /></motion.div>}
               <motion.div variants={item} className="mt-16"><HairFit result={result} /></motion.div>
             </motion.div>
           </div>
         )}
       </div>
-
-      {/* 상담에 적용 — 결과 화면 아래에 붙는 막대 */}
-      {phase === 'done' && result && onApply && (
-        <motion.div initial={{ y: 80 }} animate={{ y: 0 }} transition={{ duration: 0.4, delay: 0.6 }}
-          className="fixed left-0 right-0 bottom-0 z-20 bg-white/95 backdrop-blur border-t border-[#111111]">
-          <div className="max-w-6xl mx-auto px-6 md:px-10 py-4 flex items-center gap-4">
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] tracking-[0.2em] text-[#999999]">AI RESULT</p>
-              <p className="text-[14px] font-semibold truncate">
-                {toneShort(result.tones[0].key)} {Math.round(result.tones[0].pct)}%
-                {!result.confident && <span className="text-[#999999] font-normal"> · 2등 {result.tones[1].name} 같이 선택</span>}
-                <span className="text-[#999999] font-normal"> · {result.axes.cool < 0.5 ? '골드' : '실버'}</span>
-              </p>
-            </div>
-            <button type="button" onClick={() => onApply(result)} className={`px-8 ${btnPrimary}`}>
-              상담에 적용<ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-            </button>
-          </div>
-        </motion.div>
-      )}
     </div>
   );
 }

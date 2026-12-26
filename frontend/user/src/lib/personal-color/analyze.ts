@@ -592,6 +592,45 @@ const SKIN_EYE_CONTRAST: Record<WhiteMode, Baseline['contrast']> = {
   sclera: { low: 43, high: 51 },
 };
 
+/** 계산 기준의 판 번호 — BASELINES·scoreTones 를 고치면 올린다. 저장된 자동 결과가 어느 기준으로 나왔는지 구분한다 */
+export const RULE_VERSION = 'v1';
+
+/**
+ * 상담에 저장하는 자동 분석 기록. 디자이너가 고른 답과 섞지 않고 따로 둔다.
+ * 나중에 자동 분석이 얼마나 맞았는지 세고, 기준을 다시 맞추는 자료로 쓴다.
+ */
+export interface AutoRecord {
+  rule: string;
+  /** 분석한 시각 (ISO) */
+  at: string;
+  whiteUsed: WhiteMode;
+  confident: boolean;
+  /** 1~3등 */
+  tones: { key: ToneKey; pct: number }[];
+  axes: Axes;
+  /** 피부와 눈동자만으로 매긴 1등 — 눈동자를 못 찾으면 null */
+  skinEyeTone: ToneKey | null;
+  /** 부위별로 읽은 색 [L, a, b] — 기준을 바꿔 다시 계산할 때 쓴다 */
+  colors: Partial<Record<'skin' | RegionKey, [number, number, number]>>;
+}
+
+export function toAutoRecord(r: Analysis): AutoRecord {
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const lab = (c: RegionColor): [number, number, number] => [round(c.lab.L), round(c.lab.a), round(c.lab.b)];
+  const colors: AutoRecord['colors'] = { skin: lab(r.skin) };
+  for (const [key, c] of Object.entries(r.regions) as [RegionKey, RegionColor | undefined][]) if (c) colors[key] = lab(c);
+  return {
+    rule: RULE_VERSION,
+    at: new Date().toISOString(),
+    whiteUsed: r.whiteUsed,
+    confident: r.confident,
+    tones: r.tones.slice(0, 3).map((t) => ({ key: t.key, pct: round(t.pct) })),
+    axes: { cool: round(r.axes.cool), soft: round(r.axes.soft), deep: round(r.axes.deep), contrast: round(r.axes.contrast) },
+    skinEyeTone: analyzeSkinEye(r)?.tones[0].key ?? null,
+    colors,
+  };
+}
+
 export interface SkinEyeAnalysis { axes: Axes; tones: ToneScore[]; confident: boolean }
 
 /**

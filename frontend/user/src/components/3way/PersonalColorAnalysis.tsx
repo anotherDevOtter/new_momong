@@ -5,7 +5,7 @@ import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { PersonalColorToneSummary } from '@/components/personalColor/PersonalColorToneSummary';
 import { PersonalColorAutoAnalysis } from '@/components/personalColor/auto/PersonalColorAutoAnalysis';
 import { analyzeFacePhoto } from '@/components/personalColor/auto/analyzeFacePhoto';
-import type { Analysis } from '@/lib/personal-color/analyze';
+import { RULE_VERSION, toAutoRecord, type Analysis, type AutoRecord } from '@/lib/personal-color/analyze';
 
 // 디자이너가 선택한 퍼스널컬러 결과 — 부모로 끌어올려 저장 (B1)
 export interface PersonalColorData {
@@ -19,6 +19,10 @@ export interface PersonalColorData {
   undertone: 'warm' | 'neutral' | 'cool';
   /** 톤 슬라이더 위치 0(웜)~1(쿨) */
   tonePosition: number;
+  /** 실제 드레이프로 확인하고 골랐는지. 없으면 자동 결과를 미리 골라 두던 때(2026-12-26 이전)의 기록 */
+  draped?: boolean;
+  /** 자동 분석 결과 — 위의 값(디자이너가 고른 답)과 따로 둔다 */
+  auto?: AutoRecord | null;
 }
 
 interface PersonalColorAnalysisProps {
@@ -31,7 +35,7 @@ interface PersonalColorAnalysisProps {
   showToneTable?: boolean;
   /** 앞서 고른 값 — 뒤 화면에서 돌아오거나 저장된 상담을 다시 열 때 그 값에서 시작한다 (FIT 컬러컨설팅, 2026-12-12) */
   initial?: PersonalColorData | null;
-  /** 상담 앞에서 찍은 얼굴 사진 — 있으면 들어오자마자 AI 가 퍼스널컬러를 읽어 미리 골라 둔다 */
+  /** 상담 앞에서 찍은 얼굴 사진 — 있으면 들어오자마자 AI 가 퍼스널컬러를 읽어 참고로 보여 준다 (톤은 디자이너가 고른다) */
   facePhotoUrl?: string | null;
 }
 
@@ -103,20 +107,16 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
 
   const undertone = undertoneOf(tonePos);
 
-  // AI 자동 분석 — 얼굴 사진이 있으면 한 번 읽는다. 이미 고른 값이 있으면(돌아온 경우) 덮어쓰지 않는다
+  // AI 자동 분석 — 얼굴 사진이 있으면 한 번 읽어 참고로 보여 주고, 디자이너의 답과 따로 저장한다
   const [ai, setAi] = useState<AiState>({ status: 'idle' });
   const [aiOpen, setAiOpen] = useState(false);
-  const applyAi = (r: Analysis) => {
-    const picks = (r.confident ? [r.tones[0]] : r.tones.slice(0, 2)).map(t => t.key as string);
-    setTones(picks);
-    setSeasons([...new Set(picks.map(k => TONE_BY_KEY[k]?.season).filter(Boolean))] as SeasonId[]);
-    setMetal(r.axes.cool < 0.5 ? 'gold' : 'silver');
-    setTonePos(Math.round(r.axes.cool * 100) / 100);
-  };
+  const [auto, setAuto] = useState<AutoRecord | null>(initial?.auto ?? null);
+  const [draped, setDraped] = useState(initial?.draped);
+  // 자동 결과를 미리 골라 두던 때의 기록 — 저장된 톤이 디자이너의 답인지 알 수 없어 자동 결과를 새로 붙이지 않는다
+  const [legacy] = useState((initial?.tones?.length ?? 0) > 0 && initial?.draped === undefined);
   useEffect(() => {
     if (!facePhotoUrl) return;
     let alive = true;
-    const keepPicked = (initial?.tones?.length ?? 0) > 0;
     // 다음 틱에 시작 — 효과 안에서 바로 상태를 바꾸지 않는다
     const t = setTimeout(() => {
       if (!alive) return;
@@ -124,9 +124,10 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
       analyzeFacePhoto(facePhotoUrl)
         .then(res => {
           if (!alive) return;
-          if (!res) { setAi({ status: 'fail' }); return; }
+          if (!res) { setAi({ status: 'fail' }); setAuto(null); return; }
           setAi({ status: 'done', result: res.result });
-          if (!keepPicked) applyAi(res.result);
+          // 예전 기준으로 나온 기록은 그대로 둔다 — 상담할 때 디자이너가 본 결과를 남기기 위해
+          if (!legacy) setAuto(prev => (prev && prev.rule !== RULE_VERSION ? prev : toAutoRecord(res.result)));
         })
         .catch(e => { console.error('퍼스널컬러 자동 분석 실패', e); if (alive) setAi({ status: 'fail' }); });
     }, 0);
@@ -175,9 +176,10 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
       season,
       seasonName: name ? name[0] + name.slice(1).toLowerCase() : '',
       tones, metal, undertone, tonePosition: Math.round(tonePos * 100) / 100,
+      ...(legacy && draped === undefined ? {} : { draped: draped ?? false, auto }),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tones, seasons, metal, tonePos]);
+  }, [tones, seasons, metal, tonePos, draped, auto]);
 
   return (
     <div className="min-h-screen bg-white px-8 pt-24 pb-40">
@@ -187,14 +189,14 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
           <p className="text-sm text-[#999999]">당신에게 어울리는 퍼스널 컬러를 분석합니다</p>
         </motion.div>
 
-        {/* AI 자동 분석 — 앞에서 찍은 얼굴 사진으로 미리 골라 둔다. 디자이너는 아래에서 고쳐도 된다 */}
+        {/* AI 자동 분석 — 앞에서 찍은 얼굴 사진으로 읽은 참고값. 톤은 디자이너가 아래에서 직접 고른다 */}
         {facePhotoUrl && ai.status !== 'idle' && (
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="border border-[#111111] px-5 py-4 mb-8 flex items-center gap-5">
             <div className="w-12 h-12 shrink-0 bg-[#EDEDED] overflow-hidden">
               <img src={facePhotoUrl} alt="" className="w-full h-full object-cover" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] tracking-[0.2em] text-[#999999]">AI PERSONAL COLOR</p>
+              <p className="text-[11px] tracking-[0.2em] text-[#999999]">AI PERSONAL COLOR · 참고용</p>
               {ai.status === 'running' && (
                 <p className="text-[14px] text-[#111111] mt-1 flex items-center gap-2">
                   <span className="inline-block w-3 h-3 border border-[#111111] border-t-transparent rounded-full animate-spin" />
@@ -203,22 +205,19 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
               )}
               {ai.status === 'fail' && <p className="text-[14px] text-[#777777] mt-1">얼굴 사진에서 피부색을 읽지 못했어요. 아래에서 직접 골라 주세요.</p>}
               {ai.status === 'done' && (
+                <>
                 <p className="text-[14px] text-[#111111] mt-1 truncate">
                   <span className="font-semibold">{TONE_BY_KEY[ai.result.tones[0].key]?.name} {Math.round(ai.result.tones[0].pct)}%</span>
                   {!ai.result.confident && <span className="text-[#777777]"> · 2등 {TONE_BY_KEY[ai.result.tones[1].key]?.name} {Math.round(ai.result.tones[1].pct)}%</span>}
-                  <span className="text-[#999999]"> · 미리 골라 뒀어요</span>
                 </p>
+                <p className="text-[12px] text-[#777777] mt-0.5">드레이프로 확인한 뒤 아래에서 직접 골라 주세요.</p>
+                </>
               )}
             </div>
             {ai.status === 'done' && (
-              <div className="flex gap-2 shrink-0">
-                <button type="button" onClick={() => applyAi(ai.result)} className="h-9 px-4 border border-[#E5E5E5] text-[12.5px] text-[#555555] hover:border-[#111111] hover:text-[#111111] transition-colors">
-                  다시 적용
-                </button>
-                <button type="button" onClick={() => setAiOpen(true)} className="h-9 px-4 border border-[#111111] text-[12.5px] text-[#111111] hover:bg-[#111111] hover:text-white transition-colors">
-                  분석 자세히 · 드레이핑 →
-                </button>
-              </div>
+              <button type="button" onClick={() => setAiOpen(true)} className="h-9 px-4 shrink-0 border border-[#111111] text-[12.5px] text-[#111111] hover:bg-[#111111] hover:text-white transition-colors">
+                분석 자세히 · 드레이핑 →
+              </button>
             )}
           </motion.div>
         )}
@@ -321,6 +320,17 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
               );
             }))}
           </div>
+          {/* 드레이프 확인 표시 — 자동 분석이 맞았는지 셀 때 믿을 수 있는 답을 가려낸다 */}
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={!!draped}
+            onClick={() => setDraped(d => !d)}
+            className="mt-4 h-11 flex items-center gap-3 text-[13px] text-[#111111]"
+          >
+            <span className={`w-5 h-5 border border-[#111111] flex items-center justify-center text-[12px] leading-none ${draped ? 'bg-[#111111] text-white' : 'bg-white'}`}>{draped ? '✓' : ''}</span>
+            실제 드레이프로 확인했어요
+          </button>
         </div>
 
         {tones.length > 0 && (
@@ -355,13 +365,13 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
         />
       </div>
 
-      {/* AI 분석 자세히 — 자동 분석 화면 전체(분석 모션·항목·가상 드레이핑). '상담에 적용'을 누르면 그 결과로 다시 고른다 */}
+      {/* AI 분석 자세히 — 자동 분석 화면 전체(분석 모션·항목·가상 드레이핑). 보기만 하고 고른 톤은 바꾸지 않는다 */}
       {aiOpen && facePhotoUrl && (
         <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
           <PersonalColorAutoAnalysis
             initialPhotoUrl={facePhotoUrl}
+            inConsult
             onClose={() => setAiOpen(false)}
-            onApply={r => { applyAi(r); setAi({ status: 'done', result: r }); setAiOpen(false); }}
           />
         </div>
       )}
