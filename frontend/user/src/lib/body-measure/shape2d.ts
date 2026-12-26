@@ -18,7 +18,7 @@
 import type { BodyType } from '@/components/new/bodyTypeData';
 import type { SilhouetteId } from '@/components/new/bodyTypeGuide';
 import { averageBody, type AgeBand } from './ageAverage';
-import { SHOULDER_OUT, type Sex } from './poseMeasure';
+import { tipWidth, type BodyMeasure, type Sex } from './poseMeasure';
 import type { GirthKey } from './sideMeasure';
 
 export type ShapeInput = Record<GirthKey, number> & { shoulder: number };
@@ -83,7 +83,11 @@ export function silhouetteFrom(g: ShapeInput, sex: Sex, band: AgeBand, type: Bod
 }
 
 /**
- * 실루엣에 넣는 어깨너비. 여자는 어깨 끝으로 늘린 만큼(SHOULDER_OUT)을 빼고 관절 사이 값을 쓴다 —
- * AI Hub 여자 194명에서 줄자 실루엣과 같은 내추럴이 관절 값 118명, 0.5cm 늘리면 116명, 1cm 늘리면 102명이었다. 남자는 늘린 값을 그대로 쓴다.
+ * 실루엣에 넣는 어깨너비. 화면에 보여 주는 어깨너비(줄자에 맞춘 값)가 아니라 관절 사이 값을 쓴다 —
+ * AI Hub 여자 194명에서 줄자 실루엣과 같은 내추럴이 관절 값 118명, 0.5cm 늘리면 116명, 1cm 늘리면 102명이었다. 남자는 관절 값에 3cm 를 더해 쓴다.
+ * 사람이 어깨 끝을 옮겼으면 옮긴 만큼만 더하고 뺀다.
  */
-export const shoulderFromPhoto = (cm: number, sex: Sex) => cm - (sex === 'F' ? SHOULDER_OUT.F : 0);
+export function shoulderFromPhoto(m: BodyMeasure, heightCm: number, sex: Sex): number {
+  const px = m.shoulderPx.joint + tipWidth(m.shoulderTips) - m.shoulderPx.auto;
+  return Math.round((px * heightCm * 10) / (m.lines.floor - m.lines.headTop)) / 10 + (sex === 'M' ? 3 : 0);
+}

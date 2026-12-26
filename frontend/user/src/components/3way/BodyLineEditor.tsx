@@ -104,7 +104,7 @@ export function BodyLineEditor({ photo, raw, result, sides, girths, heightCm, ed
     <div className="mt-10">
       <div className="flex min-h-10 items-center justify-between gap-3">
         <h4 className="text-[15px] font-semibold text-[#111111]">측정선 확인</h4>
-        {edited && <button type="button" onClick={() => onEdits({ lines: {}, girths: {} })} className={`${btnSecondarySm} shrink-0 !px-4`}>처음 자리로</button>}
+        {edited && <button type="button" onClick={() => onEdits({ lines: {}, girths: {}, ratio: edits.ratio })} className={`${btnSecondarySm} shrink-0 !px-4`}>처음 자리로</button>}
       </div>
       <div className="mt-2 flex">{tab('girth', '둘레 선')}{tab('length', '길이 선')}</div>
 
@@ -236,7 +236,7 @@ export function BodyLineEditor({ photo, raw, result, sides, girths, heightCm, ed
   );
 }
 
-const Edited = () => <span className="ml-1.5 text-[12px] font-normal text-[#777777]">고침</span>;
+export const Edited = () => <span className="ml-1.5 text-[12px] font-normal text-[#777777]">고침</span>;
 
 export function Stroke({ d, width, dash }: { d: string; width: number; dash?: string }) {
   return (
@@ -259,7 +259,7 @@ function Span({ box, span: [y, l, r] }: { box: Box; span: [number, number, numbe
 }
 
 /** 선 끝 동그라미 — 위아래·양옆으로 끈다. flat 이면 양옆으로만 쓰는 작은 점 */
-function Tip({ box, label, at, step, flat = false, onMove }: { box: Box; label: string; at: Pt; step: number; flat?: boolean; onMove: (p: Pt) => void }) {
+export function Tip({ box, label, at, step, flat = false, onMove }: { box: Box; label: string; at: Pt; step: number; flat?: boolean; onMove: (p: Pt) => void }) {
   const grab = useRef<Pt | null>(null);
   const where = (e: PointerEvent<HTMLButtonElement>): Pt => {
     const r = e.currentTarget.parentElement!.getBoundingClientRect();
@@ -288,8 +288,8 @@ function Tip({ box, label, at, step, flat = false, onMove }: { box: Box; label: 
 }
 
 /** 끄는 이름표 — 세로 자리는 사진 픽셀(y)로 주고받는다. 키보드 위아래 화살표는 0.5cm 씩 */
-export function Handle({ box, label, y, right, cm, step, onMove }: {
-  box: Box; label: string; y: number; right: boolean; cm: number; step: number; onMove: (y: number) => void;
+export function Handle({ box, label, y, right, cm, unit = 'cm', step, onMove }: {
+  box: Box; label: string; y: number; right: boolean; cm: number; unit?: string; step: number; onMove: (y: number) => void;
 }) {
   const grab = useRef<number | null>(null);
   const at = (e: PointerEvent<HTMLDivElement>) => {
@@ -304,7 +304,7 @@ export function Handle({ box, label, y, right, cm, step, onMove }: {
   return (
     <div
       role="slider" tabIndex={0} aria-orientation="vertical" aria-label={`${label} 선 높이`}
-      aria-valuemin={0} aria-valuemax={250} aria-valuenow={Math.round(cm * 10) / 10} aria-valuetext={`바닥에서 ${cm.toFixed(1)}cm`}
+      aria-valuemin={0} aria-valuemax={250} aria-valuenow={Math.round(cm * 10) / 10} aria-valuetext={unit === 'cm' ? `바닥에서 ${cm.toFixed(1)}cm` : `바닥에서 ${unit.replace('%', `${cm.toFixed(0)}%`)}`}
       onPointerDown={(e) => { grab.current = at(e) - y; e.currentTarget.setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { if (grab.current !== null) onMove(at(e) - grab.current); }}
       onPointerUp={() => { grab.current = null; }}

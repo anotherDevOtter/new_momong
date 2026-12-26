@@ -25,6 +25,7 @@ import { BodyCamera, askMotionPermission } from './BodyCamera';
 import { BodyShootingGuide } from './BodyShootingGuide';
 import { FrontResult, SideResult } from './BodyFigure';
 import { BodyLineEditor } from './BodyLineEditor';
+import { BodyRatios } from './BodyRatios';
 import { TypeLineCheck } from './TypeLineCheck';
 import { BodyCodeReport } from './BodyCodeReport';
 import { BodyScanMotion, type ScanJob } from './BodyScanMotion';
@@ -356,6 +357,8 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
                   {result.warnings.map((w) => <li key={w} className="text-[13px] leading-[1.6] text-[#555555]">{w}</li>)}
                 </ul>
               )}
+
+              {raw && <BodyRatios photo={photo} raw={raw} edits={edits} onEdits={setEdits} />}
 
               {raw && (
                 <BodyLineEditor photo={photo} raw={raw} result={result} sides={sideList} girths={girths} heightCm={usedHeight} edits={edits} onEdits={setEdits} />

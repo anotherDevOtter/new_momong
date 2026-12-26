@@ -1,6 +1,7 @@
 import { useState, type SetStateAction } from 'react';
 import type { BodyMeasure, LineKey, Pt } from '@/lib/body-measure/poseMeasure';
 import type { Facing, GirthKey, Girths, SideEnds, SideScan } from '@/lib/body-measure/sideMeasure';
+import type { RatioEdits } from '@/lib/body-measure/bodyRatios';
 import { EMPTY_TYPE_CHECK, type TypeCheck } from '@/lib/body-measure/typeLines';
 import type { HeadLength } from '@/lib/body-measure/headLength';
 
@@ -11,8 +12,8 @@ export type TapeText = Partial<Record<TapeKey, string>>;
 /** 분석하기 전에 사진을 넣어 두는 칸 */
 export type PickKey = 'front' | 'side';
 
-/** 사람이 옮긴 측정선 — 길이 선은 사진 픽셀 y, 둘레 선은 바닥에서 키의 몇 배 높이, 어깨는 양 끝 자리, ends 는 옆모습 둘레 선의 양 끝 x */
-export interface LineEdits { lines: Partial<Record<LineKey, number>>; girths: Partial<Record<GirthKey, number>>; shoulder?: [Pt, Pt]; ends?: Partial<Record<Facing, SideEnds>> }
+/** 사람이 옮긴 측정선 — 길이 선은 사진 픽셀 y, 둘레 선은 바닥에서 키의 몇 배 높이, 어깨는 양 끝 자리, ends 는 옆모습 둘레 선의 양 끝 x, ratio 는 비율 선(사진 픽셀) */
+export interface LineEdits { lines: Partial<Record<LineKey, number>>; girths: Partial<Record<GirthKey, number>>; shoulder?: [Pt, Pt]; ends?: Partial<Record<Facing, SideEnds>>; ratio?: RatioEdits }
 
 type Status = 'idle' | 'loading' | 'done' | 'fail';
 

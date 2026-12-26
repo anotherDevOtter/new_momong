@@ -39,11 +39,15 @@ const LINE_TO_TAPE: Partial<Record<LineKey, number>> = { hip: 1.041, crotch: 1.0
 export const WAIST_BAND = [0.58, 0.64] as const;
 
 /**
- * 어깨 점은 관절 자리라 줄자로 재는 어깨 끝보다 안쪽이다 — 양쪽을 합쳐 이만큼(cm) 바깥으로 늘린다. (2026-12-26)
- * AI Hub 정면 A자 사진의 어깨사이너비와 비교: 여자 194명 평균 차이 1.3cm, 남자 288명 3.4 → 1.3cm.
+ * 어깨 점은 관절 자리라 줄자로 재는 어깨 끝과 다르다 → 어깨사이너비 = 관절 사이 × joint + 키 × height + base (cm). (2026-12-27)
+ * AI Hub 정면 A자 사진 338명으로 맞추고, 맞출 때 쓰지 않은 145명으로 채점했다(전에는 관절 사이에 여 0.7 · 남 3cm 를 더했다):
+ *   평균 차이 여자 58명 1.24 → 0.85cm, 남자 87명 1.37 → 1.23cm.
  * 몸 윤곽 끝까지 재면 팔이 섞여 11~15cm 크게 나와 쓰지 않는다.
  */
-export const SHOULDER_OUT: Record<Sex, number> = { F: 0.7, M: 3 };
+const SHOULDER_FIT: Record<Sex, { joint: number; height: number; base: number }> = {
+  F: { joint: 0.475, height: 0.0952, base: 2.7 },
+  M: { joint: 0.646, height: 0.1205, base: -4.9 },
+};
 
 // MediaPipe 포즈 점 번호
 export const LM = {
@@ -79,8 +83,10 @@ export interface BodyMeasure {
   width: number;
   height: number;
   points: (Pt & { v: number })[];
-  /** 어깨너비를 잰 양 끝 — 관절에서 어깨 끝으로 늘리고 어깨 맨 위로 올린 자리. 순서는 points 의 왼·오른 어깨와 같다 */
+  /** 어깨너비를 잰 양 끝 — 관절에서 어깨 끝으로 옮기고 어깨 맨 위로 올린 자리. 순서는 points 의 왼·오른 어깨와 같다 */
   shoulderTips: [Pt, Pt];
+  /** 어깨 관절 사이와 앱이 처음 잡은 어깨 끝 사이(px) — 관절 값에 맞춘 실루엣 계산(shape2d)에 쓴다 */
+  shoulderPx: { joint: number; auto: number };
   /** 0~1 사람일 확률. width*height */
   mask: Float32Array;
   lines: {
@@ -195,7 +201,7 @@ export function headTopFrom(mask: Float32Array, w: number, x: number, from: numb
   return from;
 }
 
-const tipWidth = ([a, b]: [Pt, Pt]) => Math.hypot(a.x - b.x, a.y - b.y);
+export const tipWidth = ([a, b]: [Pt, Pt]) => Math.hypot(a.x - b.x, a.y - b.y);
 
 function analyze(
   lm: { x: number; y: number; visibility?: number }[],
@@ -260,9 +266,11 @@ function analyze(
   const cmPerPx = heightCm / (floor - headTop);
   const toCm = (px: number) => Math.round(px * cmPerPx * 10) / 10;
 
-  // 어깨 끝: 관절을 잇는 선을 바깥으로 늘리고, 그 위 몸 윤곽(어깨 맨 위)까지 똑같이 올린다.
+  // 어깨 끝: 관절을 잇는 선을 줄자 어깨너비에 맞게 늘이거나 줄이고, 그 위 몸 윤곽(어깨 맨 위)까지 똑같이 올린다.
   // 풀어 내린 머리가 어깨를 덮으면 윤곽이 머리까지 이어지므로 너무 높으면 버리고, 양쪽 중 낮은 쪽에 맞춘다
-  const out = SHOULDER_OUT[sex] / 2 / cmPerPx / shoulderPx;
+  const fit = SHOULDER_FIT[sex];
+  const tipPx = shoulderPx * fit.joint + (heightCm * fit.height + fit.base) / cmPerPx;
+  const out = (tipPx / shoulderPx - 1) / 2;
   const tips = [[ls, rs], [rs, ls]].map(([a, b]) => ({ x: a.x + (a.x - b.x) * out, y: a.y + (a.y - b.y) * out }));
   const rises = tips.flatMap((t) => {
     let up = 0;
@@ -322,6 +330,7 @@ function analyze(
     height: h,
     points,
     shoulderTips,
+    shoulderPx: { joint: shoulderPx, auto: tipPx },
     mask,
     lines: { headTop, floor, shoulder: shoulderY, waist: waistY, hip: hipLineY, crotch: crotchY, knee: kneeLineY },
     spans: { shoulderOuter, waist, hip },

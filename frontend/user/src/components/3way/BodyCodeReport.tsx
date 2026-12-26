@@ -64,7 +64,7 @@ export function BodyCodeReport({ sex, band, height, front, photo, head, girths, 
   const values = { chestGirth: value('chestGirth'), waistGirth: value('waistGirth'), hipGirth: value('hipGirth') };
   const allTyped = GIRTHS.every((g) => typed(g.key) !== null);
   const { chestGirth, waistGirth, hipGirth } = values;
-  const full = chestGirth !== null && waistGirth !== null && hipGirth !== null ? { chestGirth, waistGirth, hipGirth, shoulder: shoulderFromPhoto(front.cm.shoulderWidth, sex) } : null;
+  const full = chestGirth !== null && waistGirth !== null && hipGirth !== null ? { chestGirth, waistGirth, hipGirth, shoulder: shoulderFromPhoto(front, height, sex) } : null;
   const typeOk = !odd || allTyped;
   const found = full && typeOk && bodyType ? silhouetteFrom(full, sex, band, bodyType, !allTyped) : null;
   // 상담자가 직접 고른 실루엣이 있으면 코드에는 그것을 쓴다
