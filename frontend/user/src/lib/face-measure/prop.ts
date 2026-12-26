@@ -582,11 +582,12 @@ export function intereye(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const a = fp(input, 133), b = fp(input, 362);
   // 눈 가로 = 눈 앞머리 ~ 눈으로 보이는 눈꼬리 끝 (원장님 12/26: '눈꼬리 끝으로 가야 해')
-  const eyeW = (dist(eyeTailEnd(input, 33, 133), a) + dist(eyeTailEnd(input, 263, 362), b)) / 2;
+  const tl = eyeTailEnd(input, 33, 133), tr = eyeTailEnd(input, 263, 362);
+  const eyeW = (dist(tl, a) + dist(tr, b)) / 2;
   if (eyeW <= 0) return intereyeLegacy(input);
   const ratio = dist(a, b) / eyeW;
   // 얼굴기준표(2026-12-23)의 이상 비율 '눈 가로 1 : 눈 사이 1'을 보통으로 둔다 (원장님 12/26).
-  // 눈 가로를 눈꼬리 끝까지 재면 원장님이 '보통'으로 본 사진이 1.08, '넓다'로 본 사진이 1.22 → 1:1 ±10% (0.9 ~ 1.1)를 보통.
+  // 눈 가로를 눈꼬리 끝까지 재면 원장님이 '보통'으로 본 사진이 1.04, '넓다'로 본 사진이 1.17 → 1:1 ±10% (0.9 ~ 1.1)를 보통.
   // 넓으면 S, 좁으면 H.
   const grade: PropGrade = ratio > 1.1 ? 'S' : ratio >= 0.9 ? 'N' : 'H';
   return {
@@ -597,6 +598,8 @@ export function intereye(input: MeasureInput): MeasureResult | null {
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
+        line(xy(tl[0], tl[1]), xy(a[0], a[1]), '눈 가로'),
+        line(xy(b[0], b[1]), xy(tr[0], tr[1]), '눈 가로'),
         line(xy(a[0], a[1]), xy(b[0], b[1]), '눈 사이 거리', true),
         text(xy((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 8), fmt(ratio, 2), 14),
       ],
