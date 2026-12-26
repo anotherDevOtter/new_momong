@@ -542,9 +542,9 @@ export function intereye(input: MeasureInput): MeasureResult | null {
   const eyeW = (dist(fp(input, 33), a) + dist(fp(input, 263), b)) / 2;
   if (eyeW <= 0) return intereyeLegacy(input);
   const ratio = dist(a, b) / eyeW;
-  // 얼굴기준표(2026-12-23)의 이상 비율 눈 가로 1 : 눈 사이 1 부터 1.3 까지를 보통으로 둔다(원장님 12/25).
-  // 1.3 보다 넓으면 S, 1 보다 좁으면 H.
-  const grade: PropGrade = ratio > 1.3 ? 'S' : ratio >= 1 ? 'N' : 'H';
+  // 얼굴기준표(2026-12-23)의 이상 비율 눈 가로 1 : 눈 사이 1 을 보통으로 둔다(±5%, 원장님 12/26).
+  // 넓으면 S, 좁으면 H.
+  const grade: PropGrade = ratio > 1.05 ? 'S' : ratio >= 0.95 ? 'N' : 'H';
   return {
     name: '눈 사이 거리',
     grade,
