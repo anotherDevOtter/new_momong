@@ -550,7 +550,8 @@ function grayAt(input: MeasureInput, x: number, y: number): number {
  * 사람이 보는 눈 끝(속눈썹 · 눈꼬리 그늘이 끝나는 곳)보다 안쪽에 있다.
  * 눈 안쪽→바깥 방향으로 눈꼬리 점에서 더 나가며, 눈꼬리 선 둘레(위 18% · 아래 12%)에
  * 피부(눈 아래 띠)보다 20% 넘게 어두운 점이 있는 마지막 자리를 눈 끝으로 본다.
- * 옅은 눈꼬리 그늘은 사진에서 잘 안 잡혀서, 눈꼬리 점에서 최소 눈 가로의 25%(원장님 표시 기준)는 나간 곳으로 본다. 최대 50%.
+ * 옅은 눈꼬리 그늘은 사진에서 잘 안 잡혀서, 눈꼬리 점에서 최소 눈 가로의 25%(원장님 표시 기준)는 나간 곳으로 본다.
+ * 흐린 사진에서 그늘이 길게 이어져 너무 멀리 가지 않도록 최대 32%까지 (원장님 R01 표시).
  */
 function eyeTailEnd(input: MeasureInput, outer: number, inner: number): P {
   const o = fp(input, outer), i = fp(input, inner);
@@ -564,7 +565,7 @@ function eyeTailEnd(input: MeasureInput, outer: number, inner: number): P {
   below.sort((a, b) => a - b);
   const skin = below[below.length >> 1];
   let last = 0;
-  for (let t = 0; t < 0.5 * ew; t++) {
+  for (let t = 0; t < 0.32 * ew; t++) {
     const qx = o[0] + ux * t, qy = o[1] + uy * t;
     let dark = false;
     for (let sN = -0.18 * ew; sN < 0.12 * ew; sN++) {
