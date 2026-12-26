@@ -10,7 +10,8 @@
 import { useState } from 'react';
 import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { btnPrimarySm, btnSecondarySm } from '@/components/ui/buttonTone';
-import { scoreTones, CONFIDENT_GAP, type Analysis, type Axes, type Samples } from '@/lib/personal-color/analyze';
+import { scoreTones, CONFIDENT_GAP, type Axes, type Samples } from '@/lib/personal-color/analyze';
+import type { Analysis } from '@/lib/personal-color/skinIris';
 import { DrapeCard } from './VirtualDraping';
 import { lchHex, toneColors, type DrapeFill } from './pccs';
 

@@ -5,7 +5,7 @@ import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { PersonalColorToneSummary } from '@/components/personalColor/PersonalColorToneSummary';
 import { PersonalColorAutoAnalysis } from '@/components/personalColor/auto/PersonalColorAutoAnalysis';
 import { analyzeFacePhoto } from '@/components/personalColor/auto/analyzeFacePhoto';
-import { RULE_VERSION, toAutoRecord, type Analysis, type AutoRecord } from '@/lib/personal-color/analyze';
+import { RULE_VERSION, SEASON_KO, toAutoRecord, type Analysis, type AutoRecord } from '@/lib/personal-color/skinIris';
 
 // 디자이너가 선택한 퍼스널컬러 결과 — 부모로 끌어올려 저장 (B1)
 export interface PersonalColorData {
@@ -207,10 +207,10 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
               {ai.status === 'done' && (
                 <>
                 <p className="text-[14px] text-[#111111] mt-1 truncate">
-                  <span className="font-semibold">{TONE_BY_KEY[ai.result.tones[0].key]?.name} {Math.round(ai.result.tones[0].pct)}%</span>
-                  {!ai.result.confident && <span className="text-[#777777]"> · 2등 {TONE_BY_KEY[ai.result.tones[1].key]?.name} {Math.round(ai.result.tones[1].pct)}%</span>}
+                  <span className="font-semibold">{ai.result.verdict.clear ? '' : '애매하지만 '}{ai.result.verdict.warm ? '웜톤' : '쿨톤'} 쪽</span>
+                  <span className="text-[#777777]"> · {ai.result.verdict.seasons.map(s => SEASON_KO[s.season]).join('과 ')} 중에서 비교</span>
                 </p>
-                <p className="text-[12px] text-[#777777] mt-0.5">드레이프로 확인한 뒤 아래에서 직접 골라 주세요.</p>
+                <p className="text-[12px] text-[#777777] mt-0.5">{ai.result.verdict.clear ? '' : '웜·쿨부터 '}드레이프로 확인한 뒤 아래에서 직접 골라 주세요.</p>
                 </>
               )}
             </div>

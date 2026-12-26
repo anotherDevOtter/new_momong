@@ -1,5 +1,6 @@
 /**
- * 얼굴 사진 한 장으로 퍼스널컬러를 자동 분석한다. (시험용, 2026-12-23)
+ * 얼굴 사진 한 장으로 퍼스널컬러를 자동 분석한다 — 색 계산·부위 잡기·조명 보정과 예전 판정(v1). (2026-12-23)
+ * 화면에 쓰는 판정은 skinIris.ts 의 analyze(v2)다. 아래 판정(analyzeV1)은 비교용으로 함께 계산해 저장한다.
  *
  * 순서
  *  1. 얼굴 점(MediaPipe FaceLandmarker 478점)으로 볼·이마·눈썹·눈동자·흰자·입술·머리카락 위치를 잡는다.
@@ -25,7 +26,7 @@ const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055
 const toSrgb = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 
 /** 선형 RGB → L*a*b* (D65) */
-function linearToLab([r, g, b]: RGB): Lab {
+export function linearToLab([r, g, b]: RGB): Lab {
   const X = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
   const Y = 0.2126729 * r + 0.7151522 * g + 0.072175 * b;
   const Z = (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883;
@@ -61,13 +62,13 @@ export function itaClass(v: number): string {
   return '어두움';
 }
 
-const median = (xs: number[]) => {
+export const median = (xs: number[]) => {
   if (!xs.length) return NaN;
   const s = [...xs].sort((p, q) => p - q);
   const m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const lum = (p: RGB) => 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
 
 // ─────────────────────────── 부위 잡기 ───────────────────────────
@@ -93,6 +94,19 @@ export interface Samples {
   markers: Marker[];
   /** 가상 드레이핑용 얼굴 상자 */
   faceBox: { x: number; y: number; w: number; h: number };
+  /** v2 판정용 — 얼굴 전체 피부 점과 위치, 눈동자, 좌우 케이프. 478점 모델이 아니면 눈동자는 비어 있다 */
+  detail: FaceDetail;
+}
+
+/** u = 얼굴 왼끝 0 ~ 오른끝 1, v = 위 0 ~ 아래 1 */
+export interface FaceDetail {
+  face: { px: RGB[]; u: number[]; v: number[] };
+  eyes: { px: RGB[]; u: number[] }[];
+  capeL: RGB[];
+  capeR: RGB[];
+  /** 피부를 읽은 얼굴 테두리와 뺀 자리(눈·눈썹, 입, 코끝) — 화면에 그릴 때 쓴다 */
+  outline: Pt[];
+  holes: Pt[][];
 }
 
 export interface Img { width: number; height: number; data: Uint8ClampedArray }
@@ -126,6 +140,83 @@ function pixelsInRect(img: Img, x0: number, y0: number, x1: number, y1: number):
   const ay = Math.max(0, Math.floor(y0)), by = Math.min(img.height - 1, Math.ceil(y1));
   for (let y = ay; y <= by; y += 2) for (let x = ax; x <= bx; x += 2) out.push(readPx(img, x, y));
   return out;
+}
+
+const OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+/** 피부가 아닌 자리 — 눈·눈썹(좌우), 입, 코끝 */
+const HOLES = [
+  [70, 63, 105, 66, 107, 243, 112, 26, 22, 23, 24, 110, 25, 130, 46],
+  [300, 293, 334, 296, 336, 463, 341, 256, 252, 253, 254, 339, 255, 359, 276],
+  [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185],
+  [48, 64, 98, 97, 2, 326, 327, 294, 278, 4],
+];
+const EYES = [
+  { center: 468, ring: [469, 470, 471, 472], up: [33, 246, 161, 160, 159, 158, 157, 173, 133], low: [33, 7, 163, 144, 145, 153, 154, 155, 133] },
+  { center: 473, ring: [474, 475, 476, 477], up: [362, 398, 384, 385, 386, 387, 388, 466, 263], low: [362, 382, 381, 380, 374, 373, 390, 249, 263] },
+];
+
+function inside(poly: Pt[], x: number, y: number): boolean {
+  let r = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) r = !r;
+  }
+  return r;
+}
+
+/** 점에서 꺾은선까지의 거리 */
+function distToLine(x: number, y: number, line: Pt[]): number {
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], dx = line[i].x - a.x, dy = line[i].y - a.y;
+    const t = clamp01(((x - a.x) * dx + (y - a.y) * dy) / Math.max(dx * dx + dy * dy, 1e-9));
+    best = Math.min(best, Math.hypot(x - a.x - t * dx, y - a.y - t * dy));
+  }
+  return best;
+}
+
+/** 가운데를 기준으로 k 배 */
+function scaled(poly: Pt[], k: number): Pt[] {
+  const cx = poly.reduce((s, p) => s + p.x, 0) / poly.length, cy = poly.reduce((s, p) => s + p.y, 0) / poly.length;
+  return poly.map((p) => ({ x: cx + (p.x - cx) * k, y: cy + (p.y - cy) * k }));
+}
+
+/** 얼굴 전체 피부 점과 눈동자 점 */
+function collectDetail(img: Img, P: (i: number) => Pt, count: number, faceWidth: number): Pick<FaceDetail, 'face' | 'eyes' | 'outline' | 'holes'> {
+  const x0 = P(234).x, span = P(454).x - x0;
+  const uOf = (x: number) => clamp01((x - x0) / span);
+  const outline = scaled(OVAL.map(P), 0.93), holes = HOLES.map((h) => scaled(h.map(P), 1.15));
+  const step = Math.max(2, Math.floor(faceWidth / 110 + 0.5));
+  const xs = outline.map((p) => p.x), ys = outline.map((p) => p.y);
+  const at: Pt[] = [];
+  for (let y = Math.max(0, Math.ceil(Math.min(...ys))); y < Math.min(img.height, Math.max(...ys)); y += step) {
+    for (let x = Math.max(0, Math.ceil(Math.min(...xs))); x < Math.min(img.width, Math.max(...xs)); x += step) {
+      if (inside(outline, x, y) && !holes.some((h) => inside(h, x, y))) at.push({ x, y });
+    }
+  }
+  const top = at.length ? at[0].y : 0, tall = at.length ? at[at.length - 1].y - top || 1 : 1;
+  const face = { px: at.map((p) => readPx(img, p.x, p.y)), u: at.map((p) => uOf(p.x)), v: at.map((p) => (p.y - top) / tall) };
+
+  // 눈동자 — 동공과 테두리를 뺀 고리에서, 눈꺼풀에 가리거나 그늘진 곳을 뺀다
+  const eyes: FaceDetail['eyes'] = [];
+  if (count >= 478) {
+    for (const e of EYES) {
+      const c = P(e.center);
+      const R = e.ring.reduce((s, i) => s + Math.hypot(P(i).x - c.x, P(i).y - c.y), 0) / e.ring.length;
+      const up = e.up.map(P), low = e.low.map(P), lids = [...up, ...[...low].reverse()];
+      const px: RGB[] = [], u: number[] = [];
+      for (let y = Math.max(0, Math.floor(c.y - R)); y <= Math.min(img.height - 1, Math.floor(c.y + R)); y++) {
+        for (let x = Math.max(0, Math.floor(c.x - R)); x <= Math.min(img.width - 1, Math.floor(c.x + R)); x++) {
+          const q = Math.hypot(x - c.x, y - c.y) / R;
+          if (q < 0.5 || q > 0.85 || !inside(lids, x, y) || distToLine(x, y, up) < 0.3 * R || distToLine(x, y, low) < 0.12 * R) continue;
+          px.push(readPx(img, x, y));
+          u.push(uOf(x));
+        }
+      }
+      eyes.push({ px, u });
+    }
+  }
+  return { face, eyes, outline, holes };
 }
 
 /**
@@ -195,12 +286,15 @@ export function collectSamples(img: Img, landmarks: { x: number; y: number }[]):
   // 케이프 — 목 양옆 어깨·가슴 쪽 (목 피부·늘어진 머리는 색 계산에서 걸러 낸다)
   const chin = P(152);
   rect('cape', cx - fw * 0.95, chin.y + fh * 0.4, cx - fw * 0.4, chin.y + fh * 0.7);
+  const nL = pixels.cape?.length ?? 0;
   rect('cape', cx + fw * 0.4, chin.y + fh * 0.4, cx + fw * 0.95, chin.y + fh * 0.7);
+  const cape = pixels.cape ?? [];
+  const detail: FaceDetail = { ...collectDetail(img, P, landmarks.length, fw), capeL: cape.slice(0, nL), capeR: cape.slice(nL) };
   rect('cape', cx - fw * 0.22, chin.y + fh * 0.62, cx + fw * 0.22, chin.y + fh * 0.82);
 
   // 위로 얼굴 길이의 40%, 아래로 턱까지 → 턱이 상자 높이의 80%(1.4/1.75) 지점에 온다
   const faceBox = { x: cx - fw * 0.8, y: top.y - fh * 0.4, w: fw * 1.6, h: fh * 1.75 };
-  return { width: img.width, height: img.height, faceWidth: fw, pixels, markers, faceBox };
+  return { width: img.width, height: img.height, faceWidth: fw, pixels, markers, faceBox, detail };
 }
 
 /** 사진의 한 점 주변 픽셀 (직접 찍은 흰 물체용) */
@@ -242,7 +336,7 @@ export function gainsFromWhite(px: RGB[], targetY?: number): Gains | null {
   return [target / m[0], target / m[1], target / m[2]];
 }
 
-const applyGains = (p: RGB, g: Gains): RGB => [p[0] * g[0], p[1] * g[1], p[2] * g[2]];
+export const applyGains = (p: RGB, g: Gains): RGB => [p[0] * g[0], p[1] * g[1], p[2] * g[2]];
 
 // ─────────────────────────── 부위 색 ───────────────────────────
 
@@ -349,7 +443,7 @@ export interface Axes {
   contrast: number;
 }
 
-function band3<T>(x: number, lo: T, mid: T, hi: T): T {
+export function band3<T>(x: number, lo: T, mid: T, hi: T): T {
   return x < 0.38 ? lo : x > 0.62 ? hi : mid;
 }
 
@@ -370,14 +464,15 @@ const SPREAD = 0.08;
 /** 1등과 2등 확률 차이가 이보다 작으면 '상담사 확인 필요' */
 export const CONFIDENT_GAP = 12;
 
-export function scoreTones(ax: Axes): ToneScore[] {
+/** useContrast=false 면 대비감을 빼고 잰다 (v2 판정) */
+export function scoreTones(ax: Axes, useContrast = true): ToneScore[] {
   const rows = TONES.map((t) => {
     const [cool, soft, deep] = t.axes;
     const d =
       WEIGHT.cool * (ax.cool - cool) ** 2 +
       WEIGHT.soft * (ax.soft - soft) ** 2 +
       WEIGHT.deep * (ax.deep - deep) ** 2 +
-      WEIGHT.contrast * (ax.contrast - TONE_CONTRAST[t.key]) ** 2;
+      (useContrast ? WEIGHT.contrast * (ax.contrast - TONE_CONTRAST[t.key]) ** 2 : 0);
     return { key: t.key, name: t.subtitle.split(' · ')[0], dist: d, w: Math.exp(-d / SPREAD) };
   });
   const sum = rows.reduce((s, r) => s + r.w, 0) || 1;
@@ -438,7 +533,7 @@ function brightColor(px: RGB[], g: Gains): RegionColor | null {
  * 케이프가 정말 흰 천으로 보이는지 확인한다 (보정 전 색으로).
  * 흰 천이면 피부보다 밝고, 피부보다 색이 옅어야 한다. 검은·색 있는 옷이면 쓰지 않는다
  */
-function checkCape(s: Samples): { ok: boolean; px: RGB[]; clipped: number; reason?: string } {
+export function checkCape(s: Samples): { ok: boolean; px: RGB[]; clipped: number; reason?: string } {
   const all = s.pixels.cape ?? [];
   const clipped = all.length ? all.filter((p) => Math.max(...p) >= 0.98).length / all.length : 0;
   const px = brightHalf(all);
@@ -472,7 +567,13 @@ export interface Analysis {
   warnings: string[];
 }
 
-export function analyze(s: Samples, mode: WhiteMode, manualWhite: RGB[] | null): Analysis | null {
+/** 머리를 재는 v1 에만 필요한 안내 */
+const NO_HAIR = '머리카락을 찾지 못해 명도·대비감을 피부·눈썹·눈동자로만 쟀어요.';
+const DYED = '머리가 밝게 염색된 것 같아요. 대비감이 낮게 나올 수 있어요.';
+export const HAIR_WARNINGS = [NO_HAIR, DYED];
+
+/** 예전 판정 — 볼·이마 피부에 머리·눈썹·눈동자·입술까지 쓴다. 비교용 */
+export function analyzeV1(s: Samples, mode: WhiteMode, manualWhite: RGB[] | null): Analysis | null {
   const warnings: string[] = [];
   let gains: Gains = [1, 1, 1];
   let whiteUsed: WhiteMode = 'none';
@@ -554,7 +655,7 @@ export function analyze(s: Samples, mode: WhiteMode, manualWhite: RGB[] | null):
   if (s.faceWidth < 220) warnings.push('얼굴이 작게 찍혔어요. 얼굴이 사진을 꽉 채우게 가까이 찍으면 더 정확해요.');
   if (L < 40) warnings.push('사진이 어두워요. 밝은 곳에서 다시 찍어 주세요.');
   if (L > 85) warnings.push('사진이 너무 밝아 피부색이 날아갔어요.');
-  if (!hair) warnings.push('머리카락을 찾지 못해 명도·대비감을 피부·눈썹·눈동자로만 쟀어요.');
+  if (!hair) warnings.push(NO_HAIR);
   if (!iris) warnings.push('눈동자를 찾지 못했어요.');
   // 조명 색은 기준으로 쓴 것의 보정 전 색으로 본다 (눈 흰자는 원래 색이 있어 케이프가 있으면 케이프로)
   const rawWhite = whiteUsed === 'cape'
@@ -563,7 +664,7 @@ export function analyze(s: Samples, mode: WhiteMode, manualWhite: RGB[] | null):
   if (rawWhite && chroma(rawWhite.lab) > 10) {
     warnings.push('조명 색이 강해요(노란 전구·노을 등). 자연광이나 흰 조명에서 찍으면 더 정확해요.');
   }
-  if (hair && hair.lab.L > L - 15) warnings.push('머리가 밝게 염색된 것 같아요. 대비감이 낮게 나올 수 있어요.');
+  if (hair && hair.lab.L > L - 15) warnings.push(DYED);
 
   return {
     regions, skin, ita: ita(skin.lab), axes,
@@ -576,77 +677,4 @@ export function analyze(s: Samples, mode: WhiteMode, manualWhite: RGB[] | null):
     featureL, tones, confident: tones[0].pct - tones[1].pct >= CONFIDENT_GAP,
     hair: hairFit(axes), gains, whiteUsed, warnings,
   };
-}
-
-// ─────────────────────────── 비교용: 피부 + 눈동자만 ───────────────────────────
-
-/**
- * 피부-눈동자 밝기 차의 낮음·높음 기준 — 임시 (2026-12-25).
- * cape: GPT 시험 얼굴 45장의 하위 15% ~ 상위 15% 지점.
- * sclera: 잰 사진이 5장뿐이라, 머리·눈썹까지 넣은 기준(37~47)에 cape 에서 벌어진 만큼(+6, +4)을 더한 어림값.
- */
-const SKIN_EYE_CONTRAST: Record<WhiteMode, Baseline['contrast']> = {
-  cape: { low: 47, high: 56 },
-  manual: { low: 47, high: 56 },
-  none: { low: 47, high: 56 },
-  sclera: { low: 43, high: 51 },
-};
-
-/** 계산 기준의 판 번호 — BASELINES·scoreTones 를 고치면 올린다. 저장된 자동 결과가 어느 기준으로 나왔는지 구분한다 */
-export const RULE_VERSION = 'v1';
-
-/**
- * 상담에 저장하는 자동 분석 기록. 디자이너가 고른 답과 섞지 않고 따로 둔다.
- * 나중에 자동 분석이 얼마나 맞았는지 세고, 기준을 다시 맞추는 자료로 쓴다.
- */
-export interface AutoRecord {
-  rule: string;
-  /** 분석한 시각 (ISO) */
-  at: string;
-  whiteUsed: WhiteMode;
-  confident: boolean;
-  /** 1~3등 */
-  tones: { key: ToneKey; pct: number }[];
-  axes: Axes;
-  /** 피부와 눈동자만으로 매긴 1등 — 눈동자를 못 찾으면 null */
-  skinEyeTone: ToneKey | null;
-  /** 부위별로 읽은 색 [L, a, b] — 기준을 바꿔 다시 계산할 때 쓴다 */
-  colors: Partial<Record<'skin' | RegionKey, [number, number, number]>>;
-}
-
-export function toAutoRecord(r: Analysis): AutoRecord {
-  const round = (n: number) => Math.round(n * 100) / 100;
-  const lab = (c: RegionColor): [number, number, number] => [round(c.lab.L), round(c.lab.a), round(c.lab.b)];
-  const colors: AutoRecord['colors'] = { skin: lab(r.skin) };
-  for (const [key, c] of Object.entries(r.regions) as [RegionKey, RegionColor | undefined][]) if (c) colors[key] = lab(c);
-  return {
-    rule: RULE_VERSION,
-    at: new Date().toISOString(),
-    whiteUsed: r.whiteUsed,
-    confident: r.confident,
-    tones: r.tones.slice(0, 3).map((t) => ({ key: t.key, pct: round(t.pct) })),
-    axes: { cool: round(r.axes.cool), soft: round(r.axes.soft), deep: round(r.axes.deep), contrast: round(r.axes.contrast) },
-    skinEyeTone: analyzeSkinEye(r)?.tones[0].key ?? null,
-    colors,
-  };
-}
-
-export interface SkinEyeAnalysis { axes: Axes; tones: ToneScore[]; confident: boolean }
-
-/**
- * 염색·문신·메이크업으로 바뀌는 머리·눈썹·입술을 빼고 피부와 눈동자만으로 다시 매긴다.
- * 시험 화면에서 지금 방식과 나란히 비교하는 용도 — 상담 화면에는 쓰지 않는다. 눈동자를 못 찾으면 null
- */
-export function analyzeSkinEye(r: Pick<Analysis, 'skin' | 'regions' | 'whiteUsed'>): SkinEyeAnalysis | null {
-  const iris = r.regions.iris;
-  if (!iris) return null;
-  const B = BASELINES[r.whiteUsed], C = SKIN_EYE_CONTRAST[r.whiteUsed], { lab } = r.skin;
-  const axes: Axes = {
-    cool: clamp01((B.hue.warm - hueAngle(lab)) / (B.hue.warm - B.hue.cool)),
-    deep: clamp01((B.skinL.light - lab.L) / (B.skinL.light - B.skinL.deep)),
-    soft: clamp01((B.chroma.clear - chroma(lab)) / (B.chroma.clear - B.chroma.soft)),
-    contrast: clamp01((lab.L - iris.lab.L - C.low) / (C.high - C.low)),
-  };
-  const tones = scoreTones(axes);
-  return { axes, tones, confident: tones[0].pct - tones[1].pct >= CONFIDENT_GAP };
 }

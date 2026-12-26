@@ -5,7 +5,8 @@
  */
 
 import { detectLandmarks, type LandmarkPoint } from '@/components/new/useFaceLandmarks';
-import { analyze, collectSamples, DEFAULT_WHITE_MODE, type Analysis, type Img, type Samples, type WhiteMode } from '@/lib/personal-color/analyze';
+import { collectSamples, DEFAULT_WHITE_MODE, type Img, type Samples, type WhiteMode } from '@/lib/personal-color/analyze';
+import { analyze, type Analysis } from '@/lib/personal-color/skinIris';
 
 const MAX_SIDE = 1600;
 

@@ -19,9 +19,10 @@ import { detectLandmarks, type LandmarkPoint } from '@/components/new/useFaceLan
 import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { btnPrimary, btnSecondarySm } from '@/components/ui/buttonTone';
 import {
-  REGION_LABEL, analyze, analyzeSkinEye, chroma, collectSamples, hueAngle, itaClass, pixelsAround,
-  DEFAULT_WHITE_MODE, type Analysis, type Axes, type FitRow, type Img, type RGB, type RegionKey, type Samples, type SkinEyeAnalysis, type WhiteMode,
+  REGION_LABEL, chroma, collectSamples, itaClass, pixelsAround,
+  DEFAULT_WHITE_MODE, type Axes, type FitRow, type Img, type RGB, type RegionKey, type Samples, type WhiteMode,
 } from '@/lib/personal-color/analyze';
+import { LIGHT_FIX_LABEL, SEASON_KO, analyze, verdictOf, type Analysis } from '@/lib/personal-color/skinIris';
 import { AnalyzingMotion } from './AnalyzingMotion';
 import { PairDraping } from './PairDraping';
 import { VirtualDraping } from './VirtualDraping';
@@ -190,55 +191,54 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
     // 그릴 순서표 — 각 항목은 시작 시각(ms)·길이(ms)·그리기(0~1)
     const steps: { t0: number; dur: number; draw: (t: number) => void }[] = [];
     if (showMarks) {
-      const POINTED: RegionKey[] = ['brow', 'iris', 'sclera'];
-      const rects = samples.markers.filter((m) => !POINTED.includes(m.key) && m.r === undefined);
-      const ORDER: RegionKey[] = ['forehead', 'cheekL', 'cheekR', 'lip'];
-      const rank = (k: RegionKey) => (ORDER.includes(k) ? ORDER.indexOf(k) : ORDER.length);
-      const circles = samples.markers.filter((m) => !POINTED.includes(m.key) && m.r !== undefined)
-        .sort((p, q) => rank(p.key) - rank(q.key));
+      // 판정에 쓰는 것만 그린다 — 머리·눈썹·입술은 재기만 하고 판정에는 쓰지 않는다
+      const rects = samples.markers.filter((m) => m.key === 'cape' && m.r === undefined);
+      const { outline, holes } = samples.detail;
       const named = new Set<RegionKey>();
-      const NAMED: RegionKey[] = ['cheekL', 'cheekR', 'forehead', 'hair'];
+      const NAMED: RegionKey[] = ['cape'];
 
-      // 1) 점선 네모 (머리카락)
+      // 1) 네모 (케이프)
       rects.forEach((m, i) => {
         const t0 = i * 120, needName = NAMED.includes(m.key) && !named.has(m.key);
         if (needName) named.add(m.key);
         steps.push({ t0, dur: 500, draw: (t) => {
           ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4 * u;
-          ctx.setLineDash(m.key === 'hair' ? [5 * u, 4 * u] : []);
           rectPart(m.x, m.y, m.w ?? 0, m.h ?? 0, ease(t));
-          ctx.setLineDash([]);
         } });
-        if (needName) steps.push({ t0: t0 + 420, dur: 260, draw: (t) => tag(REGION_LABEL[m.key], m.x, m.y - 11 * u, 'left', undefined, ease(t)) });
+        if (needName) steps.push({ t0: t0 + 420, dur: 260, draw: (t) => tag(REGION_LABEL[m.key], Math.max(4 * u, m.x), m.y - 11 * u, 'left', undefined, ease(t)) });
       });
-      // 2) 동그라미 (이마·볼·입술)
+      // 2) 피부를 읽은 자리 — 얼굴 테두리, 그다음 뺀 자리(눈·눈썹, 입, 코끝)는 점선
       const c0 = rects.length ? 450 + rects.length * 120 : 0;
-      circles.forEach((m, i) => {
-        const t0 = c0 + i * 150, needName = NAMED.includes(m.key) && !named.has(m.key);
-        if (needName) named.add(m.key);
-        steps.push({ t0, dur: 520, draw: (t) => {
-          ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4 * u;
-          ctx.beginPath(); ctx.arc(m.x, m.y, m.r ?? 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ease(t)); ctx.stroke();
-        } });
-        if (needName) steps.push({ t0: t0 + 420, dur: 260, draw: (t) => tag(REGION_LABEL[m.key], m.x + (m.r ?? 0) + 4 * u, m.y, 'left', undefined, ease(t)) });
-      });
+      const polyPart = (pts: { x: number; y: number }[], t: number) => {
+        const n = Math.max(1, Math.round(pts.length * t));
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i <= n; i++) ctx.lineTo(pts[i % pts.length].x, pts[i % pts.length].y);
+        ctx.stroke();
+      };
+      steps.push({ t0: c0, dur: 800, draw: (t) => { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4 * u; polyPart(outline, ease(t)); } });
+      steps.push({ t0: c0 + 500, dur: 500, draw: (t) => {
+        ctx.save(); ctx.globalAlpha = 0.85 * t; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1 * u; ctx.setLineDash([4 * u, 3 * u]);
+        holes.forEach((h) => polyPart(h, 1));
+        ctx.restore();
+      } });
+      const side = outline.reduce((a, p) => (p.x > a.x ? p : a));
+      steps.push({ t0: c0 + 700, dur: 260, draw: (t) => tag('얼굴 피부', Math.min(side.x + 6 * u, photo.width - 70 * u), side.y, 'left', result?.skin.hex, ease(t)) });
 
-      // 3) 눈썹·눈동자·흰자 — 점이 찍히고 → 선이 비스듬히 뻗고 → 이름표 (작은 원 여러 개는 물고기처럼 보여서 안 씀)
+      // 3) 눈동자·흰자 — 점이 찍히고 → 선이 비스듬히 뻗고 → 이름표 (작은 원 여러 개는 물고기처럼 보여서 안 씀)
       const faceMidX = photo.width / 2;
       const centerOf = (key: RegionKey, side: 'L' | 'R') => {
         const ms = samples.markers.filter((m) => m.key === key && (side === 'L' ? m.x < faceMidX : m.x >= faceMidX));
         if (!ms.length) return null;
         return { x: ms.reduce((a, m) => a + m.x, 0) / ms.length, y: ms.reduce((a, m) => a + m.y, 0) / ms.length };
       };
-      // 선 방향 — 얼굴 폭(두 볼 사이) 기준으로 비스듬히 얼굴 바깥으로 (눈썹: 왼쪽 위, 눈동자: 왼쪽 아래, 흰자: 오른쪽 위)
+      // 선 방향 — 얼굴 폭(두 볼 사이) 기준으로 비스듬히 얼굴 바깥으로 (눈동자: 왼쪽 아래, 흰자: 오른쪽 위)
       const cheekL = centerOf('cheekL', 'L'), cheekR = centerOf('cheekR', 'R');
       const fw = cheekL && cheekR ? Math.abs(cheekR.x - cheekL.x) : photo.width * 0.42;
       const leaders: { key: RegionKey; side: 'L' | 'R'; dx: number; dy: number }[] = [
-        { key: 'brow', side: 'L', dx: -0.35, dy: -0.37 },
         { key: 'iris', side: 'L', dx: -0.6, dy: 0.21 },
-        { key: 'sclera', side: 'R', dx: 0.35, dy: -0.5 },
+        ...(result?.whiteUsed === 'sclera' ? [{ key: 'sclera' as const, side: 'R' as const, dx: 0.35, dy: -0.5 }] : []),
       ];
-      const l0 = c0 + Math.max(0, circles.length - 1) * 150 + 450;
+      const l0 = c0 + 900;
       leaders.forEach(({ key, side, dx, dy }, i) => {
         const c = centerOf(key, side) ?? centerOf(key, side === 'L' ? 'R' : 'L');
         if (!c) return;
@@ -335,7 +335,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
           <p className="text-[13px] text-[#555555] leading-[170%]">
             {phase === 'analyzing' ? '보통 5초 안에 끝나요. 화면을 그대로 두세요.'
               : phase === 'done' ? '자동 결과를 보고, 가상 드레이핑으로 한 번 더 확인해 주세요.'
-                : '얼굴 사진 한 장으로 색온도 · 명도 · 채도 · 대비감과 12톤을 찾아요.'}
+                : '얼굴 사진 한 장으로 웜톤인지 쿨톤인지 보고, 어울리는 계절 후보를 찾아요.'}
           </p>
         </motion.header>
 
@@ -412,10 +412,10 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
                   {result.warnings.map((w) => <p key={w} className="text-[13px] text-[#555555] leading-[170%]">· {w}</p>)}
                 </motion.div>
               )}
-              {/* 두 방식 비교는 시험 화면에서만 — 상담(inConsult)에서는 결과 하나만 보여 준다 */}
-              {!inConsult && <motion.div variants={item} className="mb-10"><MethodCompare result={result} /></motion.div>}
-              <motion.div variants={item}><ToneHero result={result} /></motion.div>
+              <motion.div variants={item}><ToneHero result={result} inConsult={inConsult} /></motion.div>
               <motion.div variants={item} className="mt-14"><Metrics result={result} /></motion.div>
+              {/* 두 방식 비교는 시험 화면에서만 — 상담(inConsult)에서는 결과 하나만 보여 준다 */}
+              {!inConsult && <motion.div variants={item} className="mt-16"><MethodCompare result={result} /></motion.div>}
               <motion.div variants={item} className="mt-16"><VirtualDraping photo={photo} samples={samples} result={result} /></motion.div>
               {!inConsult && <motion.div variants={item} className="mt-16"><PairDraping key={photoUrl} photo={photo} samples={samples} result={result} /></motion.div>}
               <motion.div variants={item} className="mt-16"><HairFit result={result} /></motion.div>
@@ -446,12 +446,11 @@ const SectionHead = ({ en, ko, desc }: { en: string; ko: string; desc?: string }
   </>
 );
 
-/** 시험용 — 지금 방식과 '피부 + 눈동자만' 결과를 나란히 */
+/** 시험용 — 지금 방식(v2)과 예전 방식(v1) 결과를 나란히 */
 function MethodCompare({ result }: { result: Analysis }) {
-  const eye = analyzeSkinEye(result);
   const sides = [
-    { name: '지금 방식', uses: '피부 · 눈동자 · 머리 · 눈썹 · 입술', r: result as SkinEyeAnalysis },
-    { name: '피부 + 눈동자', uses: '염색 · 문신 · 메이크업 부위 제외', r: eye },
+    { name: '지금 방식', uses: '얼굴 전체 피부 70% · 눈동자 30%', r: { ...result, warm: result.verdict.warm } },
+    { name: '예전 방식', uses: '볼·이마 피부 · 머리 · 눈썹 · 눈동자 · 입술', r: { ...result.old, warm: verdictOf(result.old.axes, result.old.tones).warm } },
   ];
   const axisRows: { name: string; key: keyof Axes; left: string; right: string }[] = [
     { name: '색온도', key: 'cool', left: '웜', right: '쿨' },
@@ -459,38 +458,29 @@ function MethodCompare({ result }: { result: Analysis }) {
     { name: '채도', key: 'soft', left: '선명', right: '부드러움' },
     { name: '대비감', key: 'contrast', left: '낮음', right: '높음' },
   ];
-  const same = eye && (eye.tones[0].key === result.tones[0].key ? '두 방식의 톤이 같아요.'
-    : TONE_BY_KEY[eye.tones[0].key].season === TONE_BY_KEY[result.tones[0].key].season ? '계절은 같고 톤이 달라요.' : '두 방식의 계절이 달라요.');
+  const [a, b] = sides.map((x) => x.r);
+  const desc = a.warm !== b.warm ? '두 방식의 웜·쿨이 달라요. 드레이핑으로 꼭 확인해 주세요.'
+    : a.tones[0].key === b.tones[0].key ? '두 방식의 결과가 같아요.' : '웜·쿨은 같고 가까운 톤이 달라요.';
   return (
     <section>
-      <SectionHead en="Compare" ko="두 방식 비교" desc={same || '눈동자를 찾지 못해 비교할 수 없어요.'} />
+      <SectionHead en="Compare" ko="예전 방식과 비교" desc={desc} />
       <div className="grid sm:grid-cols-2 gap-3 mt-6">
         {sides.map(({ name, uses, r }) => (
           <div key={name} className="border border-[#E5E5E5] px-6 py-6">
             <p className="text-[14px] font-semibold">{name}</p>
             <p className="text-[12.5px] text-[#777777] mt-1">{uses}</p>
-            {r ? (
-              <>
-                <p className="flex items-baseline justify-between gap-3 mt-5">
-                  <span className="text-[24px] font-semibold tracking-[-0.02em]">{toneShort(r.tones[0].key)}</span>
-                  <span className="text-[20px] tabular-nums">{Math.round(r.tones[0].pct)}%</span>
-                </p>
-                <div className="grid grid-cols-4 h-6 mt-3">{toneColors(r.tones[0].key).map((c, i) => <span key={c + i} style={{ background: c }} />)}</div>
-                <p className="text-[13px] text-[#555555] mt-3">
-                  2등 {toneShort(r.tones[1].key)} {Math.round(r.tones[1].pct)}% · {r.axes.cool < 0.5 ? '골드' : '실버'}{!r.confident && ' · 1등과 비슷해요'}
-                </p>
-                <div className="mt-5 pt-3 border-t border-[#E5E5E5]">
-                  {axisRows.map((a) => (
-                    <div key={a.key} className="flex items-center gap-3 py-1.5 text-[12.5px]">
-                      <span className="w-12 shrink-0">{a.name}</span>
-                      <span className="w-10 shrink-0 text-right text-[#777777]">{a.left}</span>
-                      <Scale v={r.axes[a.key]} />
-                      <span className="w-12 shrink-0 text-[#777777]">{a.right}</span>
-                    </div>
-                  ))}
+            <p className="text-[24px] font-semibold tracking-[-0.02em] mt-5">{r.warm ? '웜톤' : '쿨톤'}</p>
+            <p className="text-[13px] text-[#555555] mt-1">가까운 톤 {toneShort(r.tones[0].key)} · {toneShort(r.tones[1].key)}</p>
+            <div className="mt-5 pt-3 border-t border-[#E5E5E5]">
+              {axisRows.map((x) => (
+                <div key={x.key} className="flex items-center gap-3 py-1.5 text-[12.5px]">
+                  <span className="w-12 shrink-0">{x.name}</span>
+                  <span className="w-10 shrink-0 text-right text-[#777777]">{x.left}</span>
+                  <Scale v={r.axes[x.key]} />
+                  <span className="w-12 shrink-0 text-[#777777]">{x.right}</span>
                 </div>
-              </>
-            ) : <p className="text-[13px] text-[#777777] mt-5">눈을 뜨고 정면을 본 사진으로 다시 해 주세요.</p>}
+              ))}
+            </div>
           </div>
         ))}
       </div>
@@ -498,54 +488,64 @@ function MethodCompare({ result }: { result: Analysis }) {
   );
 }
 
-/** 12톤 결과 — 가장 크게 */
-function ToneHero({ result }: { result: Analysis }) {
+/** 결과 — 가장 잘 맞는 웜·쿨을 크게, 계절은 후보 둘로 */
+function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean }) {
   const [open, setOpen] = useState(false);
-  const top = result.tones[0];
-  const tone = TONE_BY_KEY[top.key];
-  const rows = open ? result.tones : result.tones.slice(0, 3);
-  const strip = toneColors(top.key);
+  const { warm, clear, seasons } = result.verdict;
   return (
     <section className="border border-[#111111] p-8 md:p-10">
-      <div className="flex items-start justify-between gap-6">
-        <div>
-          <p className="text-[11px] tracking-[0.2em] text-[#999999]">YOUR TONE · 12톤 자동 추천</p>
-          <p className="text-[40px] leading-[1.1] tracking-[-0.03em] mt-3" style={{ fontWeight: 300 }}>{tone.name}</p>
-          <p className="text-[14px] text-[#555555] mt-2">{tone.subtitle}</p>
-        </div>
-        <p className="text-[44px] leading-none tracking-[-0.04em] tabular-nums shrink-0" style={{ fontWeight: 200 }}>
-          {Math.round(top.pct)}<span className="text-[16px] ml-1">%</span>
-        </p>
+      <p className="text-[11px] tracking-[0.2em] text-[#999999]">WARM · COOL 자동 판정</p>
+      <p className="text-[40px] leading-[1.1] tracking-[-0.03em] mt-3" style={{ fontWeight: 300 }}>{warm ? '웜톤' : '쿨톤'}{clear ? ' 쪽' : '에 조금 가까움'}</p>
+      <div className="flex items-center gap-3 mt-6">
+        <span className="text-[12px] text-[#777777]">웜</span>
+        <Scale v={result.axes.cool} delay={0.3} marks={[30, 70]} />
+        <span className="text-[12px] text-[#777777]">쿨</span>
       </div>
-      <div className="grid grid-cols-4 h-10 mt-7">
-        {strip.map((c, i) => (
-          <motion.span key={c + i} style={{ background: c, originY: 1 }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.5, delay: 0.3 + i * 0.04, ease: [0.22, 1, 0.36, 1] }} />
-        ))}
-      </div>
-      <p className="flex items-center gap-2 text-[13px] mt-5 text-[#111111]">
-        {result.confident ? <Check className="w-4 h-4" strokeWidth={2} /> : <AlertCircle className="w-4 h-4" strokeWidth={1.8} />}
-        {result.confident
-          ? '1등이 뚜렷해요. 자동 결과로 안내해도 좋아요.'
-          : `2등(${result.tones[1].name})과 차이가 작아요. 가상 드레이핑으로 확인해 주세요.`}
+      <p className="flex items-start gap-2 text-[13px] mt-5 text-[#111111] leading-[170%]">
+        {clear ? <Check className="w-4 h-4 mt-[3px] shrink-0" strokeWidth={2} /> : <AlertCircle className="w-4 h-4 mt-[3px] shrink-0" strokeWidth={1.8} />}
+        {clear
+          ? `${warm ? '웜' : '쿨'} 쪽이 뚜렷해요. 아래 두 계절부터 드레이프로 비교해 주세요.`
+          : '웜과 쿨의 가운데에 가까워 애매해요. 골드·실버 천부터 직접 확인해 주세요.'}
       </p>
-      <div className="mt-7 pt-5 border-t border-[#E5E5E5]">
-        {rows.map((t, i) => (
-          <div key={t.key} className="flex items-center gap-4 py-2">
-            <span className="w-6 text-[11px] tracking-[0.1em] text-[#999999] tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-            <span className="w-3 h-3 shrink-0" style={{ background: toneColors(t.key)[0] }} />
-            <span className={`w-28 text-[14px] ${i === 0 ? 'font-semibold text-[#111111]' : 'text-[#555555]'}`}>{t.name}</span>
-            <span className="relative flex-1 h-[2px] bg-[#EEEEEE]">
-              <motion.span className="absolute left-0 top-0 h-full" style={{ background: i === 0 ? '#111111' : '#BBBBBB' }}
-                initial={{ width: 0 }} animate={{ width: `${Math.round(t.pct)}%` }} transition={{ duration: 0.8, delay: 0.4 + i * 0.08, ease: [0.22, 1, 0.36, 1] }} />
-            </span>
-            <span className="w-10 text-right text-[13px] text-[#555555] tabular-nums">{Math.round(t.pct)}%</span>
+
+      <div className="grid sm:grid-cols-2 gap-3 mt-7">
+        {seasons.map(({ season, tone }, i) => (
+          <div key={season} className={`border px-5 py-5 ${i === 0 ? 'border-[#111111]' : 'border-[#E5E5E5]'}`}>
+            <p className="text-[12px] text-[#777777]">{i === 0 ? '먼저 볼 계절' : '함께 비교할 계절'}</p>
+            <p className="text-[22px] font-semibold tracking-[-0.01em] mt-1">{SEASON_KO[season]}</p>
+            <div className="grid grid-cols-4 h-7 mt-4">
+              {toneColors(tone).map((c, k) => (
+                <motion.span key={c + k} style={{ background: c, originY: 1 }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.5, delay: 0.3 + k * 0.04, ease: [0.22, 1, 0.36, 1] }} />
+              ))}
+            </div>
+            <p className="text-[13px] text-[#555555] mt-3">이 계절에서 가까운 톤 · {toneShort(tone)}</p>
           </div>
         ))}
       </div>
-      <button type="button" onClick={() => setOpen(!open)} className="mt-3 text-[12px] text-[#777777] hover:text-[#111111] inline-flex items-center gap-1 transition-colors">
-        {open ? '상위 3개만 보기' : '12톤 전체 보기'}
+      {!inConsult && (
+        <p className="text-[12.5px] text-[#777777] leading-[170%] mt-5">
+          시험 얼굴 50장에서 전문가 답과 웜·쿨은 66%, 계절은 31% 같았어요. 계절과 12톤은 참고만 하고 드레이프로 정해 주세요.
+        </p>
+      )}
+
+      <button type="button" onClick={() => setOpen(!open)} className="mt-6 h-9 text-[12.5px] text-[#777777] hover:text-[#111111] inline-flex items-center gap-1 transition-colors">
+        {open ? '12톤 순서 접기' : '12톤 가까운 순서 보기'}
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.6} />
       </button>
+      {open && (
+        <div className="mt-2 pt-4 border-t border-[#E5E5E5]">
+          {result.tones.map((t, i) => (
+            <div key={t.key} className="flex items-center gap-4 py-2">
+              <span className="w-6 text-[12px] text-[#999999] tabular-nums">{i + 1}</span>
+              <span className="w-3 h-3 shrink-0" style={{ background: toneColors(t.key)[0] }} />
+              <span className={`w-28 text-[14px] ${i === 0 ? 'font-semibold text-[#111111]' : 'text-[#555555]'}`}>{t.name}</span>
+              <span className="relative flex-1 h-[2px] bg-[#EEEEEE]">
+                <span className="absolute left-0 top-0 h-full" style={{ background: i === 0 ? '#111111' : '#BBBBBB', width: `${Math.round(t.pct)}%` }} />
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -553,15 +553,16 @@ function ToneHero({ result }: { result: Analysis }) {
 /** 색온도·명도·채도·대비감 + 피부 Lab */
 function Metrics({ result }: { result: Analysis }) {
   const { axes, labels, skin } = result;
+  const { iris } = result.regions;
   const rows = [
-    { en: 'Temperature', name: '색온도', label: labels.temp, v: axes.cool, left: '웜', right: '쿨', how: `피부 색상각 ${hueAngle(skin.lab).toFixed(1)}°` },
-    { en: 'Value', name: '명도', label: labels.value, v: axes.deep, left: '밝음', right: '어두움', how: `피부 L* ${skin.lab.L.toFixed(1)}${result.regions.hair ? ` · 머리 L* ${result.regions.hair.lab.L.toFixed(1)}` : ''}` },
-    { en: 'Chroma', name: '채도', label: labels.chroma, v: axes.soft, left: '선명', right: '부드러움', how: `피부 채도 C* ${chroma(skin.lab).toFixed(1)}` },
-    { en: 'Contrast', name: '대비감', label: labels.contrast, v: axes.contrast, left: '낮음', right: '높음', how: `피부·이목구비 밝기 차 ${(skin.lab.L - result.featureL).toFixed(1)}` },
+    { en: 'Temperature', name: '색온도', label: labels.temp, v: axes.cool, left: '웜', right: '쿨', how: `피부 노란 기운 b* ${skin.lab.b.toFixed(1)}${iris ? ` · 눈동자 b* ${iris.lab.b.toFixed(1)}` : ''}` },
+    { en: 'Value', name: '명도', label: labels.value, v: axes.deep, left: '밝음', right: '어두움', how: `피부 L* ${skin.lab.L.toFixed(1)}${iris ? ` · 눈동자 L* ${iris.lab.L.toFixed(1)}` : ''}` },
+    { en: 'Chroma', name: '채도', label: labels.chroma, v: axes.soft, left: '선명', right: '부드러움', how: `피부 C* ${chroma(skin.lab).toFixed(1)}${iris ? ` · 눈동자 C* ${chroma(iris.lab).toFixed(1)}` : ''}` },
+    { en: 'Contrast', name: '대비감', label: labels.contrast, v: axes.contrast, left: '낮음', right: '높음', how: iris ? `피부와 눈동자 밝기 차 ${(skin.lab.L - iris.lab.L).toFixed(1)} · 톤 판정에는 안 써요` : '눈동자를 못 읽어 재지 못했어요' },
   ];
   return (
     <section>
-      <SectionHead en="Analysis" ko="분석 항목" desc={result.whiteUsed === 'sclera' ? 'AI-Hub 한국인 피부 실측값을 기준으로 위치를 매겼어요.' : '시험 얼굴로 맞춘 임시 기준으로 위치를 매겼어요.'} />
+      <SectionHead en="Analysis" ko="분석 항목" desc="얼굴 전체 피부 70%와 눈동자 30%로 재요. 시험 얼굴로 맞춘 임시 기준이에요." />
       <div className="grid md:grid-cols-2 gap-3 mt-6">
         {rows.map((r, i) => (
           <div key={r.name} className="border border-[#E5E5E5] px-6 py-5">
@@ -573,7 +574,7 @@ function Metrics({ result }: { result: Analysis }) {
             <div className="flex items-center gap-3 mt-4">
               <span className="text-[11px] text-[#999999] w-10">{r.left}</span>
               <Scale v={r.v} delay={0.2 + i * 0.08} />
-              <span className="text-[11px] text-[#999999] w-10 text-right">{r.right}</span>
+              <span className="text-[11px] text-[#999999] w-12 text-right">{r.right}</span>
             </div>
             <p className="text-[12px] text-[#999999] mt-3 tabular-nums">{r.how}</p>
           </div>
@@ -586,7 +587,7 @@ function Metrics({ result }: { result: Analysis }) {
           <p className="text-[18px] font-semibold mt-1 tabular-nums">
             L* {skin.lab.L.toFixed(1)} <span className="text-[#DDDDDD] font-light mx-1">/</span> a* {skin.lab.a.toFixed(1)} <span className="text-[#DDDDDD] font-light mx-1">/</span> b* {skin.lab.b.toFixed(1)}
           </p>
-          <p className="text-[12px] text-[#999999] mt-1">ITA {result.ita.toFixed(1)}° ({itaClass(result.ita)}) · {skin.hex.toUpperCase()} · 양 볼 + 이마 {skin.n.toLocaleString()}개 점</p>
+          <p className="text-[12px] text-[#999999] mt-1">ITA {result.ita.toFixed(1)}° ({itaClass(result.ita)}) · {skin.hex.toUpperCase()} · 얼굴 전체 {skin.n.toLocaleString()}개 점</p>
         </div>
       </div>
     </section>
@@ -594,11 +595,11 @@ function Metrics({ result }: { result: Analysis }) {
 }
 
 /** 0~1 위치 막대 — 눈금 두 개가 세 구간(낮음/중간/높음) 경계 */
-function Scale({ v, delay = 0 }: { v: number; delay?: number }) {
+function Scale({ v, delay = 0, marks = [38, 62] }: { v: number; delay?: number; marks?: number[] }) {
   return (
     <div className="relative flex-1 h-4">
       <div className="absolute top-[7px] left-0 right-0 h-[2px] bg-[#EEEEEE]" />
-      {[38, 62].map((p) => <div key={p} className="absolute top-1 w-px h-2 bg-[#CCCCCC]" style={{ left: `${p}%` }} />)}
+      {marks.map((p) => <div key={p} className="absolute top-1 w-px h-2 bg-[#CCCCCC]" style={{ left: `${p}%` }} />)}
       <motion.div className="absolute top-[2px] w-3 h-3 rounded-full bg-[#111111] ring-2 ring-white"
         initial={{ left: 'calc(50% - 6px)', opacity: 0 }} animate={{ left: `calc(${Math.round(v * 100)}% - 6px)`, opacity: 1 }}
         transition={{ duration: 0.9, delay, ease: [0.22, 1, 0.36, 1] }} />
@@ -679,6 +680,7 @@ function RegionTable({ result }: { result: Analysis }) {
           {result.whiteUsed !== 'none' && (
             <p className="text-[11px] text-[#999999] mt-3 tabular-nums">
               보정 기준 {WHITE_USED_LABEL[result.whiteUsed]} · R {result.gains[0].toFixed(2)} · G {result.gains[1].toFixed(2)} · B {result.gains[2].toFixed(2)}
+              <br />좌우 보정 · {LIGHT_FIX_LABEL[result.lightFix]}
             </p>
           )}
         </div>

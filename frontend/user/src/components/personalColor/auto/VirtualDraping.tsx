@@ -11,7 +11,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Maximize2, X } from 'lucide-react';
 import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { btnPrimarySm, btnSecondarySm } from '@/components/ui/buttonTone';
-import type { Analysis, Samples } from '@/lib/personal-color/analyze';
+import type { Samples } from '@/lib/personal-color/analyze';
+import type { Analysis } from '@/lib/personal-color/skinIris';
 import { GOLD, SILVER, SEASON_DRAPES, TONE_DRAPES, pccsColors, type DrapeFill } from './pccs';
 
 type DrapeItem = { id: string; title: string; note?: string; fill: DrapeFill; pick: boolean };
@@ -23,7 +24,7 @@ const toneShort = (key: keyof typeof TONE_BY_KEY) => TONE_BY_KEY[key].subtitle.s
 export function VirtualDraping({ photo, samples, result }: { photo: HTMLCanvasElement | null; samples: Samples; result: Analysis }) {
   const top = result.tones[0].key;
   const topSeason = TONE_BY_KEY[top].season;
-  const warm = result.axes.cool < 0.5;
+  const warm = result.verdict.warm;
   const [picked, setPicked] = useState<string[]>([]);
   const [zoom, setZoom] = useState(false);
 

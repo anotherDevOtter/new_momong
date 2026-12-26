@@ -15,7 +15,8 @@ import { motion } from 'motion/react';
 import { Check } from 'lucide-react';
 import { TONES, TONE_BY_KEY } from '@/components/personalColor/tones';
 import type { LandmarkPoint } from '@/components/new/useFaceLandmarks';
-import type { Analysis, Samples } from '@/lib/personal-color/analyze';
+import type { Samples } from '@/lib/personal-color/analyze';
+import type { Analysis } from '@/lib/personal-color/skinIris';
 import { toneColors } from './pccs';
 
 const STEP_MS = 1300;
