@@ -347,14 +347,16 @@ export function noselen(input: MeasureInput): MeasureResult | null {
   const face = yc - yh;
   if (face <= 0 || ys <= yb) return noselenLegacy(input);
   const ratio = (ys - yb) / face;
+  // 기준표 이상 비율 1/3을 보통으로 둔다. 실제 얼굴은 코가 1/3보다 긴 쪽으로 몰려서,
+  // 아래는 1/3 −5%(0.317)까지, 위는 0.37까지 보통 (원장님 결정 2026-12-26).
   const std = 1 / 3;
-  const grade: PropGrade = ratio < std * 0.95 ? 'S' : ratio <= std * 1.05 ? 'N' : 'H';
+  const grade: PropGrade = ratio < std * 0.95 ? 'S' : ratio <= 0.37 ? 'N' : 'H';
   const x0 = fp(input, 234)[0], x1 = fp(input, 454)[0];
   return {
     name: '코 길이',
     grade,
     value: round(ratio, 3),
-    description: `얼굴 길이 1 : 코 길이 ${fmt(ratio, 2)} (표준 0.33) (${grade})`,
+    description: `얼굴 길이 1 : 코 길이 ${fmt(ratio, 2)} (보통 0.32~0.37) (${grade})`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
