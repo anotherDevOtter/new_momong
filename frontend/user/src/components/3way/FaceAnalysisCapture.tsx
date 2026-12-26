@@ -130,8 +130,7 @@ function HeadUpLiveNotice() {
       role="status"
       className="absolute bottom-5 left-1/2 -translate-x-1/2 z-10 bg-white px-5 py-3 text-center whitespace-nowrap pointer-events-none"
     >
-      <p className="text-[12px] text-[#555555]">고개가 들렸어요</p>
-      <p className="text-[17px] font-semibold text-[#111111] mt-0.5">턱을 살짝 내려 주세요</p>
+      <p className="text-[17px] font-semibold text-[#111111]">턱을 살짝 내려 주세요</p>
     </div>
   );
 }
@@ -971,15 +970,15 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
 
                   {mode === 'live' && liveHeadUp && <HeadUpLiveNotice />}
 
-                  {/* 상태 알림 */}
-                  {mode !== 'start' && !cameraError && (
+                  {/* 상태 알림 — 고개 들림 안내가 떠 있을 때는 숨긴다 */}
+                  {mode !== 'start' && !cameraError && !isHeadUp && !liveHeadUp && (
                     <div
                       className="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full border border-white bg-transparent flex items-center gap-2 whitespace-nowrap"
                       style={{ textShadow: '0 1px 3px rgba(0,0,0,.35)' }}
                     >
-                      <span className={`w-2 h-2 rounded-full ${faceInOval && !isHeadUp && !liveHeadUp ? 'bg-white animate-pulse' : 'border border-white'}`} />
+                      <span className={`w-2 h-2 rounded-full ${faceInOval ? 'bg-white animate-pulse' : 'border border-white'}`} />
                       <span className="text-[12px] font-medium text-white">
-                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : isHeadUp || liveHeadUp ? '고개가 들렸어요' : faceInOval ? '얼굴 위치가 좋아요' : detectionHint}
+                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : faceInOval ? '얼굴 위치가 좋아요' : detectionHint}
                       </span>
                     </div>
                   )}
@@ -1326,7 +1325,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
               {isLive && liveHeadUp && <HeadUpLiveNotice />}
 
               {/* 상단 상태 뱃지 - 카메라/프리뷰 활성 시에만 */}
-              {(cameraStarted || previewImage) && (
+              {(cameraStarted || previewImage) && !isHeadUp && !liveHeadUp && (
                 <div className="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-black/70 backdrop-blur-sm flex items-center gap-2">
                   {imageSource && (
                     <span className="text-[10px] text-white/80 uppercase tracking-wider border border-white/30 rounded-full px-2 py-0.5">
@@ -1336,13 +1335,11 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                   <p className="text-xs text-white font-normal flex items-center gap-2">
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        faceInOval && !isHeadUp && !liveHeadUp ? 'bg-green-400 animate-pulse' : 'bg-yellow-400'
+                        faceInOval ? 'bg-green-400 animate-pulse' : 'bg-yellow-400'
                       }`}
                     />
                     {!faceDetector.ready
                       ? '얼굴 인식 모델 로딩…'
-                      : isHeadUp || liveHeadUp
-                      ? '고개가 들렸어요'
                       : faceInOval
                       ? '얼굴 위치가 좋습니다'
                       : detectionHint}
