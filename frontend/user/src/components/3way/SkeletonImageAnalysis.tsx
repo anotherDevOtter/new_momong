@@ -51,6 +51,8 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
   const balanceType = suggestType(balance) ?? '';
   const selectedType = showChart ? balanceType : (typeList[0] ?? '');
   const silhouetteId = silhouette.of === selectedType ? silhouette.id : null;
+  // 골격 차트 화면은 밸런스 체크로 타입이 정해진 뒤, 실루엣 타입까지 골라야 다음으로 넘어간다
+  const needsSilhouette = showChart && !!selectedType && !silhouetteId;
   const setSelectedType = (id: string) => setTypeList([id]);
   const togglePoint = (id: string, pt: string) => {
     if (!showChart && !typeList.includes(id)) setTypeList((prev) => [...prev, id]);
@@ -334,11 +336,31 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
           </motion.div>
         )}
 
+        {/* 실루엣을 아직 안 골랐으면 — 다음이 왜 안 눌리는지 알려 주고, 누르면 실루엣 타입 탭으로 */}
+        {needsSilhouette && (
+          <p role="status" className="text-center text-[13px] text-[#777777] break-keep">
+            {tab === 'silhouette' ? (
+              '어울리는 실루엣을 하나 골라야 다음으로 넘어갈 수 있어요'
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('silhouette');
+                  window.scrollTo({ top: 0 });
+                }}
+                className="py-2 text-[#111111] underline underline-offset-4"
+              >
+                실루엣 타입을 골라야 다음으로 넘어갈 수 있어요
+              </button>
+            )}
+          </p>
+        )}
+
         {/* 하단 버튼 */}
         <NavigationButtons
           onBack={onBack}
           onNext={onNext}
-          nextDisabled={!selectedType}
+          nextDisabled={!selectedType || needsSilhouette}
           backLabel="이전"
           nextLabel="다음"
           showBack={true}
