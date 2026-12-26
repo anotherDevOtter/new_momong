@@ -11,7 +11,8 @@ import {
   AnalyzeResponse,
 } from '@/utils/face-analysis-api';
 import { prepareImageForAnalysis } from '@/utils/image-resize';
-import { measureFaceFromFile } from '@/lib/face-measure/browser';
+import { measureFaceFromFile, type SideShot } from '@/lib/face-measure/browser';
+import { SideNoseCapture } from './SideNoseCapture';
 import { ENGINE } from '@/lib/face-measure';
 
 /** 촬영 영역 배경 — 기존 회색(#F6F6F4) 대신 밝은 단색 (2026-09-06) */
@@ -27,6 +28,11 @@ interface FaceAnalysisCaptureProps {
   layout?: 'classic' | 'editorial';
   /** 고객 성별 ('male' · '남자' · 'female' · '여자') — 눈썹 방향만 남녀 기준이 달라 측정에 넘긴다 */
   gender?: string;
+  /**
+   * 정면 다음에 45도 옆모습을 한 장 더 찍을지 (코 높이를 옆에서 잰다). 건너뛸 수 있다.
+   * 기본: 3WAY(classic)만 켠다.
+   */
+  askSide?: boolean;
 }
 
 type CameraFacing = 'user' | 'environment';
@@ -103,7 +109,9 @@ function friendlyAnalyzeError(raw: string): string {
   return '분석에 실패했습니다. 다시 시도해주세요. 계속되면 담당자에게 알려주세요.';
 }
 
-export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender }: FaceAnalysisCaptureProps) {
+export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender, askSide = layout === 'classic' }: FaceAnalysisCaptureProps) {
+  // 정면 사진을 고른 뒤 45도 옆모습 단계로 넘어가면 여기에 정면 파일을 맡겨 둔다
+  const [frontFile, setFrontFile] = useState<File | null>(null);
   const [cameraStarted, setCameraStarted] = useState(false);
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(false);
@@ -474,26 +482,52 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
     stopCamera();
   };
 
+  /** 정면 사진 확인 → 45도 단계가 있으면 정면 파일만 준비하고 넘어간다, 없으면 바로 분석 */
   const handleConfirm = async () => {
     if (!previewImage) return;
+    if (!askSide) return runAnalysis(null);
+    setAnalyzeError(null);
+    try {
+      const rawFile =
+        imageSource === 'upload'
+          ? await cropFromUploadView()
+          : dataUrlToFile(previewImage, `face-${Date.now()}.jpg`);
+      const { file } = await prepareImageForAnalysis(rawFile);
+      setFrontFile(file);
+    } catch (e) {
+      const raw = e instanceof Error ? e.message : String(e);
+      console.error('[face-analysis]', raw);
+      setAnalyzeError(friendlyAnalyzeError(raw));
+    }
+  };
+
+  /**
+   * 측정 → 업로드 → 저장.
+   * prepared: 45도 단계에서 맡겨 둔 정면 파일 (없으면 지금 화면의 사진으로 만든다). side: 45도 사진 (건너뛰면 없음)
+   */
+  const runAnalysis = async (prepared: File | null, side?: SideShot | null) => {
+    if (!previewImage && !prepared) return;
     setIsAnalyzing(true);
     setAnalyzeError(null);
     try {
       // 1) 업로드용 파일 준비
       //    - 업로드: 사용자가 pan/zoom 으로 위치 조정한 영역만 crop
       //    - 카메라: handleCapture 가 이미 미리보기 영역만 잡아둔 dataUrl
-      const rawFile =
+      // 1-1) 3MB / 2048px 초과 시 자동 리사이즈 (재압축 최소화)
+      const file = prepared ?? (await prepareImageForAnalysis(
         imageSource === 'upload'
           ? await cropFromUploadView()
-          : dataUrlToFile(previewImage, `face-${Date.now()}.jpg`);
-
-      // 1-1) 3MB / 2048px 초과 시 자동 리사이즈 (재압축 최소화)
-      const { file } = await prepareImageForAnalysis(rawFile);
+          : dataUrlToFile(previewImage as string, `face-${Date.now()}.jpg`),
+      )).file;
 
       // 2) 브라우저에서 얼굴 자동 측정 — 업로드할 파일 그대로 (2026-10-10, 예전에는 서버 Python)
       //    얼굴을 못 찾으면 올리지 않고 바로 다시 찍게 한다
       const sex = gender === 'male' || gender === '남자' ? 'male' : gender === 'female' || gender === '여자' ? 'female' : undefined;
-      const measured = await measureFaceFromFile(file, sex);
+      const measured = await measureFaceFromFile(
+        file,
+        sex,
+        side ? { landmarks: side.landmarks, width: side.width, height: side.height } : undefined,
+      );
       if (!measured) throw new Error('얼굴을 감지할 수 없습니다');
 
       // 3) S3 presigned URL 발급 (백엔드가 3MB 한도 확인)
@@ -637,6 +671,18 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
   const fileInput = (
     <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
   );
+
+  // ── 45도 옆모습 단계 ───────────────────────────────────────────────
+  if (frontFile) {
+    return (
+      <SideNoseCapture
+        onDone={(side) => runAnalysis(frontFile, side)}
+        onBack={() => { setFrontFile(null); setAnalyzeError(null); }}
+        isAnalyzing={isAnalyzing}
+        analyzeError={analyzeError}
+      />
+    );
+  }
 
   // ── editorial 배치 (1WAY 신규 코스) ──────────────────────────────────
   // 시안 C′(docs/face-capture-editorial-drafts.html): 라벨 → 제목 → 설명 → 큰 사진 → 체크 줄 → 버튼.
@@ -1241,7 +1287,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                     disabled={(imageSource === 'camera' && !faceInOval) || isAnalyzing}
                     className="w-full block bg-black text-white py-4 rounded-full text-sm font-normal tracking-wider uppercase transition-all duration-300 hover:bg-gray-900 active:scale-98 disabled:bg-gray-300 disabled:cursor-not-allowed disabled:hover:bg-gray-300"
                   >
-                    {isAnalyzing ? '분석 중…' : '이 이미지로 분석'}
+                    {isAnalyzing ? '분석 중…' : askSide ? '다음 · 45도 옆모습' : '이 이미지로 분석'}
                   </button>
                   <button
                     onClick={handleRetake}
