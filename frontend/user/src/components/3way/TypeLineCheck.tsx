@@ -7,7 +7,7 @@
 
 import { Check } from 'lucide-react';
 import { btnPrimary, btnSecondarySm } from '@/components/ui/buttonTone';
-import { BALANCE_ITEMS, BODY_TYPE_INFO, type BalanceSel, type BodyType } from '@/components/new/bodyTypeData';
+import { BODY_TYPE_INFO, type BalanceSel, type BodyType } from '@/components/new/bodyTypeData';
 import { runNear, type BodyMeasure } from '@/lib/body-measure/poseMeasure';
 import type { Facing, SideScan } from '@/lib/body-measure/sideMeasure';
 import {
@@ -51,12 +51,13 @@ export function TypeLineCheck({ photo, result, side, thickness, heightCm, check,
   const done = PARTS.filter((p) => settledLine(check, p.key)).length;
   const best = recommendType(check, thickness);
 
-  // 한 타입으로 읽힌 부위만, 이미 고른 칸은 건드리지 않는다
+  // 한 타입으로 읽힌 부위만, 이미 고른 칸은 건드리지 않는다.
+  // 엉덩이 내추럴은 '뼈 돌출' 칸인데 여기서는 높이만 재므로 넣지 않고 사람이 보고 고르게 둔다
   const fill: BalanceSel = {};
   for (const p of PARTS) {
     const pair = settledLine(check, p.key);
     const types = pair ? readLine(p.key, pair).types : [];
-    if (types.length === 1 && !balance[p.key]) fill[p.key] = types[0];
+    if (types.length === 1 && !balance[p.key] && !(p.key === 'pelvis' && types[0] === 'natural')) fill[p.key] = types[0];
   }
   const fillCount = Object.keys(fill).length;
 
@@ -152,7 +153,6 @@ function PartFigure({ part, view, heightCm, now, moved, onPair }: {
   const read = moved[0] && moved[1] ? readLine(part.key, now) : null;
   // 한 선만 옮겼으면 남은 선 이름을 알려 준다
   const left = moved[0] !== moved[1] ? part.ends[moved[0] ? 1 : 0] : null;
-  const item = BALANCE_ITEMS.find((b) => b.key === part.key);
   const cm = part.key === 'pelvis' ? ((now[0] + now[1]) / 2) * heightCm : (now[0] - now[1]) * heightCm;
   // 옆모습은 뒤쪽 윤곽을 보고 맞춘다 — 길이 선은 뒤쪽 바로 바깥에, 이름표는 가리지 않게 앞쪽에
   const right = view.facing === 'right';
@@ -173,7 +173,7 @@ function PartFigure({ part, view, heightCm, now, moved, onPair }: {
         <p className="mt-0.5 text-[13px] tabular-nums text-[#777777]">{part.key === 'pelvis' ? '가운데 높이' : '길이'} {cm.toFixed(1)}cm</p>
         {read ? (
           <p className="mt-1 flex min-h-10 items-center justify-center text-[13px] leading-[1.5] text-[#111111]">
-            {read.types.map((t) => BODY_TYPE_INFO[t].ko).join(' · ')}{read.types.length === 1 && item ? ` (${item.options[read.types[0]]})` : ''}
+            {read.types.map((t) => BODY_TYPE_INFO[t].ko).join(' · ')}
           </p>
         ) : (
           <>
