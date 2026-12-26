@@ -851,7 +851,7 @@ function Inner() {
     if (currentPage === 'faceAnalysis') {
       return (
         <>
-          <FaceAnalysisCapture layout="editorial" onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />
+          <FaceAnalysisCapture layout="editorial" askSide={selectedCourse === 'new3'} gender={customerData.gender} onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />
           {/* 실제 얼굴이 타원 안에 잡혀야 촬영 버튼이 풀린다. 확인 작업에서는 통과가 어려워
               개발 모드에서만 건너뛰기를 둔다. 운영 빌드에서는 렌더되지 않는다. */}
           {devJump && (
@@ -1066,7 +1066,7 @@ function Inner() {
         />
       );
     }
-    if (currentPage === 'faceAnalysis') return <FaceAnalysisCapture onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />;
+    if (currentPage === 'faceAnalysis') return <FaceAnalysisCapture gender={customerData.gender} onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />;
     if (currentPage === 'faceProcessing') return <FaceAnalysisProcessing onComplete={handleFaceProcessingComplete} />;
     if (currentPage === 'faceResult') return <FaceAnalysisResult analysisResult={faceAnalysisResult} onBack={handleFaceResultBack} onNext={handleFaceResultNext} />;
     if (currentPage === 'personalColor') return <PersonalColorAnalysis initial={personalColorData} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
