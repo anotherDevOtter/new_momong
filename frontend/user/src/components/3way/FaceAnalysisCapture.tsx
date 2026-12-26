@@ -919,7 +919,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                     >
                       <span className={`w-2 h-2 rounded-full ${faceInOval && !isHeadUp ? 'bg-white animate-pulse' : 'border border-white'}`} />
                       <span className="text-[12px] font-medium text-white">
-                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : isHeadUp ? '고개가 조금 들려 있어요' : faceInOval ? '얼굴 위치가 좋아요' : detectionHint}
+                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : isHeadUp ? '고개가 들렸어요' : faceInOval ? '얼굴 위치가 좋아요' : detectionHint}
                       </span>
                     </div>
                   )}
@@ -1280,7 +1280,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                     {!faceDetector.ready
                       ? '얼굴 인식 모델 로딩…'
                       : isHeadUp
-                      ? '고개가 조금 들려 있어요'
+                      ? '고개가 들렸어요'
                       : faceInOval
                       ? '얼굴 위치가 좋습니다'
                       : detectionHint}
