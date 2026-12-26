@@ -421,7 +421,7 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
                   <summary className="flex min-h-[36px] cursor-pointer items-center text-[#111111] underline underline-offset-4">얼마나 정확한가요?</summary>
                   <ul className="mt-1 space-y-1">
                     <li>{male ? '어깨너비는 실제보다 3~4cm 작게 나오고, 허리 위치는 ±10cm까지 달라질 수 있어요.' : '팔이 몸에 붙으면 허리 위치는 ±10cm까지 달라질 수 있어요.'}</li>
-                    <li>{male ? '둘레 오차는 가슴 ±3cm, 허리·엉덩이 ±4~5cm예요.' : '둘레는 줄자와 평균 가슴 3cm, 허리 2.5cm, 엉덩이 4cm쯤 차이 나요.'}</li>
+                    <li>{male ? '둘레 오차는 가슴 ±3cm, 허리·엉덩이 ±4~5cm예요.' : '둘레는 줄자와 평균 가슴 3cm, 허리 2.5cm, 엉덩이 3cm쯤 차이 나요.'}</li>
                     <li>헐렁한 옷은 둘레가 10cm 넘게, 입체감도 10 넘게 크게 나와요.</li>
                     <li>실루엣은 사진만으로 틀릴 수 있어요. 실측 자료로 따져 보니 줄자로 쟀을 때와 같게 나온 경우가 {male ? '열 번 중 여덟 번쯤' : '열 번 중 여섯 번쯤'}이었어요.</li>
                     <li>표준은 사이즈코리아 8차 조사의 한국인 {ageBandLabel[band]} {male ? '남자' : '여자'} 평균이에요. 타입을 나누는 경계는 저희가 정한 참고 기준이에요.</li>

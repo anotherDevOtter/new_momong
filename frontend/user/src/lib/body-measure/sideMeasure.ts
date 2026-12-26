@@ -4,7 +4,7 @@
  * 옆모습 사진 한 장 + 정면 측정(BodyMeasure)으로 가슴·허리·엉덩이 둘레를 어림한다. (2026-12-23)
  *
  * 정면 사진은 너비, 옆모습 사진은 앞뒤 두께를 준다. 그 높이의 몸 단면을 타원으로 보고 둘레를 구한다
- * (라마누잔 타원 둘레 공식). 사진이 크게 재는 만큼은 GIRTH_OVER 에서 뺀다.
+ * (라마누잔 타원 둘레 공식). 사진이 크게 재는 만큼은 GIRTH_OVER 에서 빼고, 여자 엉덩이는 HIP_PULL_F 로 평균 쪽으로 당긴다.
  *
  * 확인: AI Hub 실측 남녀 8명(정면 A자 사진 + 옆모습 A자 사진 한 장, 왼쪽·오른쪽 옆 각각). 사진 둘레와 줄자 둘레 차이는
  *   가슴 ±2.8cm · 허리 ±4.5cm · 엉덩이 ±4.4cm. 같은 성별 사람끼리 차이(±5~8cm)보다 작다.
@@ -117,6 +117,7 @@ const CHEST_CLIP = -0.05;
  * 사진 둘레가 줄자보다 크게 나오는 만큼(cm) — 둘레에서 뺀다. 너비·두께(입체감)는 그대로 둔다. (2026-12-25)
  * AI Hub 실제 사진(붙는 옷 A자 정면 + 양쪽 옆)으로 확인했다.
  * 여자 95명: 허리 평균 +4.55cm. 빼면 평균 차이가 4.6 → 2.4cm. 50세 미만 18명만 봐도 +4.6cm 로 같았다.
+ *   값을 정할 때 쓰지 않은 99명(20~30대 38명)도 3.5 → 2.5cm(20~30대 3.9 → 2.0cm)로 줄었다.
  * 남자 191명(20~30대 59명): 허리 +3.5cm · 엉덩이 +2.6cm. 빼면 평균 차이가 허리 4.0 → 2.6cm, 엉덩이 3.7 → 3.0cm.
  *   20~30대는 치우침이 더 작아(허리 +2.7 · 엉덩이 +1.5) 모든 나이대에서 나아지는 3 · 2 로 정했다.
  *   허리둘레가 큰 O형은 줄자와 같게 나온 사람이 16명 중 14명 → 10명으로 줄었다.
@@ -125,6 +126,22 @@ const GIRTH_OVER: Record<Sex, Record<GirthKey, number>> = {
   F: { chestGirth: 0, waistGirth: 4.5, hipGirth: 0 },
   M: { chestGirth: 0, waistGirth: 3, hipGirth: 2 },
 };
+
+/**
+ * 여자 엉덩이둘레는 사진에서 큰 값은 더 크게, 작은 값은 더 작게 나온다. 똑같이 빼서는 고칠 수 없어
+ * 가운데 값과의 차이를 절반으로 줄인다. (2026-12-26)
+ * AI Hub 여자 194명(F209~308 · F409~504)의 사진 값과 줄자 값에 맞춘 직선: 48.7 + 0.47 × 사진 값 → 92cm · 절반으로 반올림.
+ * 두 묶음을 엇갈려(한쪽으로 맞추고 다른 쪽으로 시험) 본 평균 차이: 3.8 → 2.5cm, 3.6 → 2.9cm.
+ * 줄자 값으로 고른 실루엣과 같은 사람(엇갈려 본 194명): 스트레이트 137 → 140 · 웨이브 95 → 114 · 내추럴 120 → 127.
+ *   대신 T형은 32명 중 7명 → 2명으로 줄었고, 엉덩이가 아주 크거나 작은 사람은 평균에 가깝게 나온다
+ *   (줄자 96cm 이상은 평균 3cm 작게, 88cm 미만은 3.5cm 크게).
+ */
+const HIP_PULL_F = { center: 92, keep: 0.5 };
+
+function correctGirth(k: GirthKey, raw: number, sex: Sex) {
+  if (sex === 'F' && k === 'hipGirth') return HIP_PULL_F.center + (raw - HIP_PULL_F.center) * HIP_PULL_F.keep;
+  return raw - GIRTH_OVER[sex][k];
+}
 
 export function girthsFrom(front: BodyMeasure, side: SideScan, heightCm: number, sex: Sex): Girths | null {
   const fcx = (front.points[LM.lHip].x + front.points[LM.rHip].x) / 2;
@@ -151,7 +168,7 @@ export function girthsFrom(front: BodyMeasure, side: SideScan, heightCm: number,
   for (const k of Object.keys(rows) as GirthKey[]) {
     const wcm = (k === 'chestGirth' ? FC : F).width(rows[k].front), dcm = S.width(rows[k].side);
     if (!(wcm > 0 && dcm > 0)) return null;
-    cm[k] = Math.round((ellipse(wcm, dcm) - GIRTH_OVER[sex][k]) * 10) / 10;
+    cm[k] = Math.round(correctGirth(k, ellipse(wcm, dcm), sex) * 10) / 10;
     depth[k] = Math.round(dcm * 10) / 10;
     width[k] = Math.round(wcm * 10) / 10;
     const sp = S.span(rows[k].side);
