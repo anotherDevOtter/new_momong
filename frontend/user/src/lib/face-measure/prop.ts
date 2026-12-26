@@ -549,7 +549,8 @@ function grayAt(input: MeasureInput, x: number, y: number): number {
  * 눈으로 보이는 바깥 눈꼬리 끝. 얼굴 점의 눈꼬리(33 · 263)는 눈꺼풀이 만나는 곳이라,
  * 사람이 보는 눈 끝(속눈썹 · 눈꼬리 그늘이 끝나는 곳)보다 안쪽에 있다.
  * 눈 안쪽→바깥 방향으로 눈꼬리 점에서 더 나가며, 눈꼬리 선 둘레(위 18% · 아래 12%)에
- * 피부(눈 아래 띠)보다 28% 넘게 어두운 점이 있는 마지막 자리를 눈 끝으로 본다. 최대 눈 가로의 40%까지.
+ * 피부(눈 아래 띠)보다 20% 넘게 어두운 점이 있는 마지막 자리를 눈 끝으로 본다.
+ * 옅은 눈꼬리 그늘은 사진에서 잘 안 잡혀서, 눈꼬리 점에서 최소 눈 가로의 25%(원장님 표시 기준)는 나간 곳으로 본다. 최대 50%.
  */
 function eyeTailEnd(input: MeasureInput, outer: number, inner: number): P {
   const o = fp(input, outer), i = fp(input, inner);
@@ -563,15 +564,16 @@ function eyeTailEnd(input: MeasureInput, outer: number, inner: number): P {
   below.sort((a, b) => a - b);
   const skin = below[below.length >> 1];
   let last = 0;
-  for (let t = 0; t < 0.4 * ew; t++) {
+  for (let t = 0; t < 0.5 * ew; t++) {
     const qx = o[0] + ux * t, qy = o[1] + uy * t;
     let dark = false;
     for (let sN = -0.18 * ew; sN < 0.12 * ew; sN++) {
-      if (grayAt(input, qx + nx * sN, qy + ny * sN) < 0.72 * skin) { dark = true; break; }
+      if (grayAt(input, qx + nx * sN, qy + ny * sN) < 0.8 * skin) { dark = true; break; }
     }
     if (dark) last = t;
-    else if (t - last > 0.06 * ew) break;
+    else if (t - last > 0.1 * ew) break;
   }
+  last = Math.max(last, 0.25 * ew);
   return [o[0] + ux * last, o[1] + uy * last];
 }
 
@@ -583,9 +585,9 @@ export function intereye(input: MeasureInput): MeasureResult | null {
   if (eyeW <= 0) return intereyeLegacy(input);
   const ratio = dist(a, b) / eyeW;
   // 얼굴기준표(2026-12-23)의 이상 비율 '눈 가로 1 : 눈 사이 1'을 보통으로 둔다 (원장님 12/26).
-  // 눈 가로를 눈꼬리 끝까지 재면 원장님이 '보통'으로 본 사진이 1.07, '넓다'로 본 사진이 1.22 → 0.95 ~ 1.15 를 보통.
+  // 눈 가로를 눈꼬리 끝까지 재면 원장님이 '보통'으로 본 사진이 1.08, '넓다'로 본 사진이 1.22 → 1:1 ±10% (0.9 ~ 1.1)를 보통.
   // 넓으면 S, 좁으면 H.
-  const grade: PropGrade = ratio > 1.15 ? 'S' : ratio >= 0.95 ? 'N' : 'H';
+  const grade: PropGrade = ratio > 1.1 ? 'S' : ratio >= 0.9 ? 'N' : 'H';
   return {
     name: '눈 사이 거리',
     grade,
