@@ -166,10 +166,13 @@ export function computeScores(posMap: Record<string, number>) {
 }
 
 /**
- * 축 판정 — 항목별 밴드를 세서 가장 많은 쪽을 고른다 (다수결).
+ * 축 판정 — 항목별 밴드를 세서 양쪽 끝(Warm·Cool 또는 Soft·Hard) 개수의 차이로 정한다.
  *
- * 7.14 알고리즘 문서 Layer 1 이 정한 방식이다:
- *   "축1 다수결(W/N/C) + 축2 다수결(S/N/H) → 교차 좌표 → 9개 타입 중 1개 확정"
+ * 규칙 (2026-12-23 원장님 결정): Neutral 은 세지 않고, 많은 쪽에서 적은 쪽을 뺀다.
+ *   차이 0~1 → Neutral, 2 이상 → 많은 쪽.
+ * 예전 다수결은 한 항목만 살짝 벗어나도 바로 Warm/Cool 로 넘어갔다 (W4·N3·C3 → Warm).
+ * 실제 한국인 424명(AI Hub) 기준 추정 비율: Neutral 45% · 양쪽 28%씩.
+ * 교차 좌표 → 9개 타입 중 1개 확정은 7.14 알고리즘 문서 Layer 1 그대로다.
  *
  * 예전에는 이미지타입 칸을 computeScores() 의 '평균' 으로 골라서, 화면 라벨(다수결)과
  * 칸(평균)이 어긋날 수 있었다 — Warm 이라고 써 놓고 NATURAL 칸에 찍히는 식.
@@ -191,10 +194,16 @@ export function dominantIdx(items: MItem[], posMap: Record<string, number>): num
     voted += 1;
   });
   if (voted === 0) return null;          // 판정할 근거가 하나도 없다 = 미측정
-  const max = Math.max(...tally);
-  // 동점이면 가운데(Neutral)로 둔다 — 한쪽으로 단정할 근거가 없다.
-  const winners = tally.map((v, i) => (v === max ? i : -1)).filter(i => i >= 0);
-  return winners.length === 1 ? winners[0] : 1;
+  return sideByDiff(tally[0], tally[2]);
+}
+
+/** 양쪽 끝 개수 차이가 이만큼 이상이어야 그쪽으로 판정한다 (그보다 작으면 Neutral) */
+export const SIDE_MIN_DIFF = 2;
+
+/** 0 = 앞쪽(Warm/Soft) · 1 = Neutral · 2 = 뒤쪽(Cool/Hard). Neutral 개수는 보지 않는다. */
+export function sideByDiff(front: number, back: number): 0 | 1 | 2 {
+  const d = front - back;
+  return d >= SIDE_MIN_DIFF ? 0 : -d >= SIDE_MIN_DIFF ? 2 : 1;
 }
 
 /** 위 판정을 사람이 읽는 이름으로. 축 이름은 형태축(FORM)이냐 비율축이냐로 갈린다. */
@@ -204,5 +213,5 @@ export function dominantOf(items: MItem[], posMap: Record<string, number>): stri
   return idx == null ? '미측정' : axis[idx];
 }
 
-// bandIdx(평균 점수 → 밴드) 는 지웠다. 타입 판정은 dominantIdx(다수결) 하나로만 한다.
+// bandIdx(평균 점수 → 밴드) 는 지웠다. 타입 판정은 dominantIdx(양쪽 개수 차이) 하나로만 한다.
 // 판정 경로가 둘이면 화면 라벨과 칸이 갈라지는 문제가 다시 생긴다.

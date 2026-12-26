@@ -23,9 +23,9 @@ const POS_HIGH = 0.83;  // C / H
 // ⚠ 근사로 이은 것 (라벨이 정확히 같지는 않다)
 //     nosewidth ← 코 형태      · lips   ← 입술 두께
 //     thirds    ← 중안부
-// ⚠ 자동 측정 모듈이 아예 없는 것 — 기본값으로 남는다
-//     browdir(눈썹 방향) · eyefront(눈 앞머리) · nosehigh(코 높이)
-const FORM_MEASURED = ['faceline', 'cheek', 'browshape', 'eyeshape', 'eyetail', 'nosewidth', 'lips'];
+//     nosehigh  ← 정면 사진 깊이 추정 (기준표는 옆모습 실측)
+// browdir(눈썹 방향) · eyefront(눈 앞머리) · nosehigh(코 높이)는 2026-12-25 부터 자동 측정 (예전 결과에는 없어 기본값)
+const FORM_MEASURED = ['faceline', 'cheek', 'browshape', 'browdir', 'eyeshape', 'eyetail', 'eyefront', 'nosewidth', 'nosehigh', 'lips'];
 const PROP_MEASURED = ['facelen', 'broweye', 'intereye', 'eyeouter', 'eyelid', 'noselen', 'thirds', 'philtrum', 'mouthwidth', 'chinlen'];
 
 function gradeToPos(grade: string | undefined): number | null {
