@@ -418,10 +418,10 @@ export function lips(input: MeasureInput): MeasureResult | null {
   const lower = Math.abs(lb[1] - lt[1]);
   const mouthW = dist(rc, lc);
   const ratio = mouthW > 0 ? (upper + lower) / mouthW : 0;
-  // 얼굴기준표(2026-12-23)의 이상 비율: 두께 1 : 입 폭 2 (여자) · 1 : 2.5 (남자). 이걸 보통으로 둔다(±5%).
-  // 두꺼우면 W(도톰), 얇으면 C(얇음). 성별을 모르면 여자 기준.
-  // (예전 12/12 기준: 남녀 같이 0.40 이상 도톰 · 0.32 미만 얇음)
-  const std = input.sex === 'male' ? 1 / 2.5 : 1 / 2;
+  // 두께 1 : 입 폭 2.5 를 남녀 모두 보통으로 둔다(±5%) — 원장님 결정 (2026-12-26).
+  // (기준표는 여자 1:2 · 남자 1:2.5 였지만, 여자 1:2 로는 실제 얼굴이 거의 다 '얇음'으로 나왔다)
+  // 두꺼우면 W(도톰), 얇으면 C(얇음).
+  const std = 1 / 2.5;
   const grade: FormGrade = ratio > std * 1.05 ? 'W' : ratio >= std * 0.95 ? 'N' : 'C';
 
   const shapes: MeasurementShape[] = [
