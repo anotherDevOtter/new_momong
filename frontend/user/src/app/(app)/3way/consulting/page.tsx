@@ -15,6 +15,7 @@ import { requestUploadUrl, uploadToS3, type AnalyzeResponse } from '@/utils/face
 import { prepareImageForAnalysis } from '@/utils/image-resize';
 import { PersonalColorAnalysis, type PersonalColorData } from '@/components/3way/PersonalColorAnalysis';
 import { SkeletonImageAnalysis, type SkeletonData } from '@/components/3way/SkeletonImageAnalysis';
+import { usePhotoMemory } from '@/components/3way/photoMemory';
 import { ImageDirectionSetting, type ImageDirectionData } from '@/components/3way/ImageDirectionSetting';
 import { HairDesignProposal, type HairDesignData } from '@/components/3way/HairDesignProposal';
 import { HairTextureAnalysis, type HairTextureData } from '@/components/3way/HairTextureAnalysis';
@@ -359,6 +360,8 @@ function Inner() {
   const [hairTextureData, setHairTextureData] = useState<HairTextureData | null>(null);
   const [personalColorData, setPersonalColorData] = useState<PersonalColorData | null>(null);
   const [skeletonData, setSkeletonData] = useState<SkeletonData | null>(null);
+  // 골격 화면에 넣은 고객 사진 — 다음·이전으로 옮겨도 남게 여기서 들고 있는다. 저장·전송하지 않는다.
+  const photoMemory = usePhotoMemory(customerId);
   const [hydrating, setHydrating] = useState(true);
   // 'new' 코스 전용 — 이목구비 분석에서 고른 축 위치를 다음 두 화면이 물려받는다.
   // 개발용 더미 측정값 — 주소에 &demoFace=1 을 붙이면 얼굴을 찍지 않아도
@@ -900,7 +903,7 @@ function Inner() {
       return <PersonalColorAnalysis initial={personalColorData} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} showToneTable isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     }
     if (currentPage === 'skeletonImage') {
-      return <SkeletonImageAnalysis initial={skeletonData} onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} showChart isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
+      return <SkeletonImageAnalysis initial={skeletonData} onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} photoMemory={photoMemory} showChart isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     }
     if (currentPage === 'hairDesign') {
       // 8.10 헤어 처방 — 이목구비 판정 좌표에서 바로 나온다. 촬영 전이면 null 이라 추천이 안 뜬다.
