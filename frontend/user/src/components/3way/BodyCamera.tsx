@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 체형 촬영 카메라 — 사람 윤곽선에 맞춰 정면 · 옆모습 · 반대쪽 옆모습을 차례로 찍는다.
+ * 체형 촬영 카메라 — 사람 윤곽선에 맞춰 앞모습 · 옆모습을 차례로 찍는다. 옆모습은 어느 쪽을 봐도 된다.
  *
  * 화면 한가운데가 '배꼽 선'이다. 휴대폰을 똑바로 세웠을 때 화면 가운데에는 휴대폰과 같은 높이가 찍히므로,
  * 배꼽을 이 선에 맞추면 휴대폰이 배꼽 높이에 온다. (낮게 두고 올려 찍으면 다리가 길게 나온다 — PhotoMeasureReference 의 ODD_CM 설명)
@@ -17,9 +17,8 @@ import { measureBody } from '@/lib/body-measure/poseMeasure';
 import { scanSide, type Facing } from '@/lib/body-measure/sideMeasure';
 
 const STEPS = [
-  { title: '정면', guide: '선에 맞춰 서고, 팔은 살짝 떼 주세요' },
-  { title: '옆모습', guide: '그림처럼 옆으로 돌아 주세요' },
-  { title: '반대쪽 옆모습', guide: '반대쪽으로 돌아 주세요' },
+  { title: '앞모습', guide: '선에 맞춰 서고, 팔은 살짝 떼 주세요' },
+  { title: '옆모습', guide: '옆으로 돌아 주세요. 어느 쪽이든 괜찮아요' },
 ] as const;
 
 const TIMERS = [0, 3, 10] as const;
@@ -27,9 +26,9 @@ const TIMERS = [0, 3, 10] as const;
 const SHOT_H = 1280;
 const SHOT_W = 720;
 
-interface Shot { canvas: HTMLCanvasElement; url: string; facing?: Facing }
+interface Shot { canvas: HTMLCanvasElement; url: string }
 /** problems 가 비면 잘 찍힌 것. usable 이 false 면 사람을 못 찾아 쓸 수 없다 */
-interface Check { problems: string[]; usable: boolean; facing?: Facing }
+interface Check { problems: string[]; usable: boolean }
 
 /** 아이폰은 버튼을 누른 순간에만 기울기 센서 허락을 물을 수 있어, 카메라를 여는 버튼에서 부른다 */
 export function askMotionPermission() {
@@ -38,10 +37,11 @@ export function askMotionPermission() {
   e.requestPermission?.().catch(() => {});
 }
 
-async function checkShot(step: number, canvas: HTMLCanvasElement, heightCm: number, before?: Facing): Promise<Check> {
+async function checkShot(step: number, canvas: HTMLCanvasElement, heightCm: number): Promise<Check> {
   const none = { problems: ['사람을 찾지 못했어요. 머리부터 발끝까지 나오게 다시 찍어 주세요'], usable: false };
   if (step === 0) {
-    const m = await measureBody(canvas, heightCm);
+    // 잘 찍혔는지만 본다 — 성별은 어깨 값에만 쓰여 상관없다
+    const m = await measureBody(canvas, heightCm, 'F');
     return m ? { problems: m.warnings, usable: true } : none;
   }
   const s = await scanSide(canvas);
@@ -49,8 +49,7 @@ async function checkShot(step: number, canvas: HTMLCanvasElement, heightCm: numb
   const problems: string[] = [];
   if (s.top <= 1) problems.push('머리가 잘렸어요. 머리 위로 여백을 두고 찍어 주세요');
   if (s.bottom >= s.height - 2) problems.push('발이 잘렸어요. 발 아래로 여백을 두고 찍어 주세요');
-  if (before && s.facing === before) problems.push('아까와 같은 쪽이에요. 반대쪽으로 돌아서 찍어 주세요');
-  return { problems, usable: true, facing: s.facing };
+  return { problems, usable: true };
 }
 
 function cameraMessage(name: string) {
@@ -63,8 +62,8 @@ function cameraMessage(name: string) {
 export function BodyCamera({ heightCm, onClose, onDone }: {
   heightCm: number;
   onClose: () => void;
-  /** 찍은 순서대로 — 첫 장이 정면, 나머지는 옆모습 */
-  onDone: (front: HTMLCanvasElement, sides: HTMLCanvasElement[]) => void;
+  /** 앞모습만 찍고 끝내면 side 가 없다 */
+  onDone: (front: HTMLCanvasElement, side?: HTMLCanvasElement) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -145,12 +144,12 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
     setCurrent(shot);
     setCheck(null);
     try {
-      setCheck(await checkShot(step, c, heightCm, shots[1]?.facing));
+      setCheck(await checkShot(step, c, heightCm));
     } catch (e) {
       console.error(e);
       setCheck({ problems: ['사진을 확인하지 못했어요. 다시 찍어 주세요'], usable: false });
     }
-  }, [step, heightCm, shots]);
+  }, [step, heightCm]);
 
   useEffect(() => {
     if (count === null) return;
@@ -162,10 +161,10 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
   }, [count, shoot]);
 
   const retake = () => { setCurrent(null); setCheck(null); };
-  const finish = (all: Shot[]) => onDone(all[0].canvas, all.slice(1).map((s) => s.canvas));
+  const finish = (all: Shot[]) => onDone(all[0].canvas, all[1]?.canvas);
   const keep = () => {
     if (!current || !check) return;
-    const all = [...shots, { ...current, facing: check.facing }];
+    const all = [...shots, current];
     if (step === STEPS.length - 1) { finish(all); return; }
     setShots(all);
     setStep(step + 1);
@@ -179,8 +178,7 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
   };
 
   const mirrored = facing === 'user';
-  // 두 번째 옆모습 그림은 실제로 찍힌 쪽의 반대를 보여 준다
-  const outline = step === 0 ? 'front' : step === 1 ? 'left' : shots[1]?.facing === 'left' ? 'right' : 'left';
+  const outline = step === 0 ? 'front' : 'left';
   const tiltText = !tilt ? '' : tilt.pitch > 4 ? '휴대폰이 앞뒤로 기울었어요. 똑바로 세워 주세요' : tilt.roll > 3 ? '휴대폰이 옆으로 기울었어요' : '똑바로 세웠어요';
   const level = !!tilt && tilt.pitch <= 4 && tilt.roll <= 3;
   const btn = 'inline-flex h-[52px] items-center justify-center rounded-lg px-6 text-[15px] font-semibold transition-colors duration-200';
@@ -208,7 +206,7 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
               <p className="mt-0.5 text-[17px] font-semibold tracking-[-0.01em]">{STEPS[step].title}</p>
               {!current && <p className="mt-0.5 text-[13px] text-white/85">{STEPS[step].guide}</p>}
             </div>
-            <div aria-hidden="true" className="grid grid-cols-3 gap-px bg-[#111111]/75">
+            <div aria-hidden="true" className="grid grid-cols-2 gap-px bg-[#111111]/75">
               {STEPS.map((x, i) => <span key={x.title} className={`h-[3px] ${i <= step ? 'bg-white' : 'bg-white/30'}`} />)}
             </div>
             {!current && !error && tilt && (

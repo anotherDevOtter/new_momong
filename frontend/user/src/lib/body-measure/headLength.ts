@@ -20,9 +20,16 @@ export interface HeadLength {
   chinY: number;
 }
 
+/** 턱 끝 자리로 구한 얼굴 길이. 실측 1,000명은 6.2~8.9등신이었다 — 벗어나면 잘못 찾은 것으로 보고 값을 주지 않는다 */
+export function headFrom(chinY: number, { headTop, floor }: BodyMeasure['lines'], heightCm: number): HeadLength | null {
+  const cm = Math.round(((chinY - headTop) / (floor - headTop)) * heightCm * 10) / 10;
+  const heads = heightCm / cm;
+  return heads >= 6 && heads <= 9 ? { cm, chinY } : null;
+}
+
 /** 얼굴을 못 찾으면 null */
 export async function measureHead(photo: HTMLCanvasElement, m: BodyMeasure, heightCm: number): Promise<HeadLength | null> {
-  const { headTop, floor, shoulder } = m.lines;
+  const { headTop, shoulder } = m.lines;
   const span = shoulder - headTop;
   const top = Math.max(0, headTop - span * 0.3);
   const size = shoulder + span * 0.1 - top;
@@ -34,9 +41,5 @@ export async function measureHead(photo: HTMLCanvasElement, m: BodyMeasure, heig
   ctx.drawImage(photo, left, top, size, size, 0, 0, 640, 640);
   const points = await detectLandmarks(c.toDataURL('image/jpeg', 0.95));
   if (!points) return null;
-  const chinY = top + points[CHIN].y * size;
-  const cm = Math.round(((chinY - headTop) / (floor - headTop)) * heightCm * 10) / 10;
-  // 실측 1,000명은 6.2~8.9등신이었다 — 벗어나면 잘못 찾은 것으로 보고 값을 주지 않는다
-  const heads = heightCm / cm;
-  return heads >= 6 && heads <= 9 ? { cm, chinY } : null;
+  return headFrom(top + points[CHIN].y * size, m.lines, heightCm);
 }

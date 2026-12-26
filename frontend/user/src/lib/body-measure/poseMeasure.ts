@@ -25,12 +25,25 @@ const MODEL_URL =
 const MAX_SIDE = 1280;
 
 /**
- * 골반 점(엉덩관절) 높이 대비 실측 비율 — AI Hub 검증 사진 64장으로 구함(2026-12-23).
- * 허벅지 안쪽이 붙으면 윤곽으로는 가랑이를 못 찾아(평균 10cm 낮게 나옴) 골반 점에서 비율로 잡는다.
- * 엉덩이높이도 윤곽의 가장 넓은 줄은 흔들림이 커서(±7cm) 같은 방식으로 바꿨다. 오차 약 ±3cm.
+ * 길이 선의 자리 — 골반 점·무릎 점 높이의 몇 배. 고객이 사진에서 직접 옮긴 자리에 맞췄다. (2026-12-26)
+ * 허벅지 안쪽이 붙으면 윤곽으로는 가랑이를 못 찾고(평균 10cm 낮게 나옴) 엉덩이의 가장 넓은 줄도 ±7cm 흔들려 점에서 비율로 잡는다.
  */
-const CROTCH_PER_HIP_JOINT = 0.976;
-const HIP_PER_HIP_JOINT = 1.072;
+const LINE_AT = { hip: 0.98, crotch: 0.8865, knee: 0.975 };
+/**
+ * 사진에서 보이는 엉덩이·가랑이 자리는 줄자로 잰 높이보다 3cm 쯤 낮다 → cm 로 바꿀 때 곱해 줄자에 맞춘다.
+ * AI Hub 정면 A자 사진(여자 194명 · 남자 288명)의 줄자 높이와 평균 차이:
+ *   엉덩이 여 2.3 → 1.4 · 남 3.1 → 1.6cm, 가랑이 여 2.5 → 1.4 · 남 3.0 → 1.6cm, 무릎 여 1.3 → 1.1cm(남자는 비슷).
+ */
+const LINE_TO_TAPE: Partial<Record<LineKey, number>> = { hip: 1.041, crotch: 1.049 };
+/** 허리를 찾는 범위 — 바닥에서 키의 몇 배. 이 안에서 정면 너비가 가장 좁은 줄 (줄자 허리높이와 평균 차이 여 2.7 → 2.2 · 남 4.0 → 2.4cm) */
+export const WAIST_BAND = [0.58, 0.64] as const;
+
+/**
+ * 어깨 점은 관절 자리라 줄자로 재는 어깨 끝보다 안쪽이다 — 양쪽을 합쳐 이만큼(cm) 바깥으로 늘린다. (2026-12-26)
+ * AI Hub 정면 A자 사진의 어깨사이너비와 비교: 여자 194명 평균 차이 1.3cm, 남자 288명 3.4 → 1.3cm.
+ * 몸 윤곽 끝까지 재면 팔이 섞여 11~15cm 크게 나와 쓰지 않는다.
+ */
+export const SHOULDER_OUT: Record<Sex, number> = { F: 0.7, M: 3 };
 
 // MediaPipe 포즈 점 번호
 export const LM = {
@@ -66,6 +79,8 @@ export interface BodyMeasure {
   width: number;
   height: number;
   points: (Pt & { v: number })[];
+  /** 어깨너비를 잰 양 끝 — 관절에서 어깨 끝으로 늘리고 어깨 맨 위로 올린 자리. 순서는 points 의 왼·오른 어깨와 같다 */
+  shoulderTips: [Pt, Pt];
   /** 0~1 사람일 확률. width*height */
   mask: Float32Array;
   lines: {
@@ -147,10 +162,40 @@ export async function detectPose(canvas: HTMLCanvasElement) {
   }
 }
 
-export async function measureBody(canvas: HTMLCanvasElement, heightCm: number): Promise<BodyMeasure | null> {
+export async function measureBody(canvas: HTMLCanvasElement, heightCm: number, sex: Sex): Promise<BodyMeasure | null> {
   const d = await detectPose(canvas);
-  return d && analyze(d.lm, d.mask, d.w, d.h, heightCm);
+  return d && analyze(d.lm, d.mask, d.w, d.h, heightCm, sex);
 }
+
+/** y 줄에서 cx 를 품은(없으면 가장 가까운) 사람 구간 [왼, 오] */
+export function runNear(mask: Float32Array, w: number, y: number, cx: number): [number, number] | null {
+  let best: [number, number] | null = null, bestDist = Infinity;
+  const row = Math.round(y) * w;
+  let x = 0;
+  while (x < w) {
+    if (!(mask[row + x] > 0.5)) { x++; continue; }
+    const l = x;
+    while (x < w && mask[row + x] > 0.5) x++;
+    const r = x - 1;
+    const dist = cx < l ? l - cx : cx > r ? cx - r : 0;
+    if (dist < bestDist) { bestDist = dist; best = [l, r]; }
+  }
+  return best;
+}
+
+/**
+ * 머리끝 — from 부터 내려가며 머리 폭이 need 를 넘는 첫 줄.
+ * 사람이 처음 나오는 줄을 쓰면 삐친 머리카락이나 머리 뒤 물건에 걸려 2~3cm 위로 잡혔다(AI Hub 482명 가운데 값 2.5cm).
+ */
+export function headTopFrom(mask: Float32Array, w: number, x: number, from: number, to: number, need: number) {
+  for (let y = Math.round(from); y < to; y++) {
+    const r = runNear(mask, w, y, x);
+    if (r && r[1] - r[0] + 1 >= need) return y;
+  }
+  return from;
+}
+
+const tipWidth = ([a, b]: [Pt, Pt]) => Math.hypot(a.x - b.x, a.y - b.y);
 
 function analyze(
   lm: { x: number; y: number; visibility?: number }[],
@@ -158,6 +203,7 @@ function analyze(
   w: number,
   h: number,
   heightCm: number,
+  sex: Sex,
 ): BodyMeasure {
   const warnings: string[] = [];
   const P = (i: number) => ({ x: lm[i].x * w, y: lm[i].y * h, v: lm[i].visibility ?? 1 });
@@ -196,7 +242,9 @@ function analyze(
     for (let x = nose.x - band; x <= nose.x + band; x += 2) if (on(x, y)) { hit = true; break; }
     if (hit) { headTop = y; break; }
   }
-  if (headTop <= 1) warnings.push('머리가 사진 위쪽에 붙어 있어요. 머리 위로 여백을 두고 찍어 주세요');
+  const firstRow = headTop;
+  headTop = headTopFrom(mask, w, nose.x, firstRow, nose.y, shoulderPx * 0.35);
+  if (firstRow <= 1) warnings.push('머리가 사진 위쪽에 붙어 있어요. 머리 위로 여백을 두고 찍어 주세요');
 
   // 발바닥: 발목 아래에서 사람이 마지막으로 나오는 줄 (양발 중 더 아래)
   let floor = Math.max(P(LM.lHeel).y, P(LM.rHeel).y, P(LM.lFoot).y, P(LM.rFoot).y);
@@ -212,23 +260,40 @@ function analyze(
   const cmPerPx = heightCm / (floor - headTop);
   const toCm = (px: number) => Math.round(px * cmPerPx * 10) / 10;
 
+  // 어깨 끝: 관절을 잇는 선을 바깥으로 늘리고, 그 위 몸 윤곽(어깨 맨 위)까지 똑같이 올린다.
+  // 풀어 내린 머리가 어깨를 덮으면 윤곽이 머리까지 이어지므로 너무 높으면 버리고, 양쪽 중 낮은 쪽에 맞춘다
+  const out = SHOULDER_OUT[sex] / 2 / cmPerPx / shoulderPx;
+  const tips = [[ls, rs], [rs, ls]].map(([a, b]) => ({ x: a.x + (a.x - b.x) * out, y: a.y + (a.y - b.y) * out }));
+  const rises = tips.flatMap((t) => {
+    let up = 0;
+    while (up < shoulderPx * 0.25 && on(t.x, t.y - up)) up++;
+    return up > 0 && up < shoulderPx * 0.25 ? [up] : [];
+  });
+  const rise = rises.length ? Math.min(...rises) : shoulderPx * 0.12;
+  const shoulderTips: [Pt, Pt] = [{ x: tips[0].x, y: tips[0].y - rise }, { x: tips[1].x, y: tips[1].y - rise }];
+
   // 어깨 바깥 너비(눈에 보이는 어깨, 팔 윗부분 포함) — 실루엣 판단용
   const torso = hipLmY - shoulderY;
   const shoulderOuterY = shoulderY + torso * 0.08;
   const shoulderOuter = runAt(shoulderOuterY, cx);
 
-  // 허리: 가슴 아래 ~ 골반 점 사이에서 몸통이 가장 좁은 줄
+  // 허리: 정해 둔 높이 안에서 몸통이 가장 좁은 줄
   let waist: [number, number] | null = null;
   let waistY: number | null = null;
-  for (let y = shoulderY + torso * 0.35; y <= hipLmY; y++) {
-    const r = runAt(y, cx);
-    if (r && (!waist || r[1] - r[0] < waist[1] - waist[0])) { waist = r; waistY = y; }
+  // 둘레(sideMeasure)와 같은 자리가 되게 아래에서부터 키의 0.5% 씩, 위아래 한 줄씩 평균한 너비로 찾는다
+  let narrowest = Infinity;
+  for (let f = WAIST_BAND[0]; f <= WAIST_BAND[1] + 1e-9; f += 0.005) {
+    const y = Math.round(floor - (floor - headTop) * f);
+    const rows = [y - 1, y, y + 1].map((row) => runNear(mask, w, row, cx));
+    const sum = rows.reduce((t, r) => t + (r ? r[1] - r[0] + 1 : Infinity), 0);
+    if (sum < narrowest) { narrowest = sum; waist = rows[1]; waistY = y; }
   }
 
   // 샅(가랑이)·엉덩이 높이: 골반 점 높이 × 실측 비율 (위 상수 설명)
   const hipJointPx = floor - hipLmY;
-  const crotchY = floor - hipJointPx * CROTCH_PER_HIP_JOINT;
-  const hipLineY = floor - hipJointPx * HIP_PER_HIP_JOINT;
+  const crotchY = floor - hipJointPx * LINE_AT.crotch;
+  const kneeLineY = floor - (floor - kneeY) * LINE_AT.knee;
+  const hipLineY = floor - hipJointPx * LINE_AT.hip;
 
   // 엉덩이 너비: 골반 점 조금 위 ~ 허벅지 위쪽 사이에서 가장 넓은 줄
   let hip: [number, number] | null = null;
@@ -256,21 +321,52 @@ function analyze(
     width: w,
     height: h,
     points,
+    shoulderTips,
     mask,
-    lines: { headTop, floor, shoulder: shoulderY, waist: waistY, hip: hipLineY, crotch: crotchY, knee: kneeY },
+    lines: { headTop, floor, shoulder: shoulderY, waist: waistY, hip: hipLineY, crotch: crotchY, knee: kneeLineY },
     spans: { shoulderOuter, waist, hip },
     spanY: { shoulderOuter: shoulderOuterY, hip: hipY },
     cm: {
-      shoulderWidth: toCm(shoulderPx),
+      shoulderWidth: toCm(tipWidth(shoulderTips)),
       shoulderOuter: width(shoulderOuter),
       waistWidth: width(waist),
       hipWidth: width(hip),
       waistHeight: above(waistY),
-      hipHeight: toCm(floor - hipLineY),
-      crotchHeight: toCm(floor - crotchY),
-      kneeHeight: toCm(floor - kneeY),
+      hipHeight: lineCm('hip', (floor - hipLineY) * cmPerPx),
+      crotchHeight: lineCm('crotch', (floor - crotchY) * cmPerPx),
+      kneeHeight: toCm(floor - kneeLineY),
     },
     warnings,
+  };
+}
+
+/** 사람이 옮길 수 있는 높이 선 */
+export type LineKey = 'headTop' | 'floor' | 'waist' | 'hip' | 'crotch' | 'knee';
+
+/** 바닥부터 선까지의 사진 높이(cm) → 화면에 보여 주는 값 */
+export const lineCm = (key: LineKey, cm: number) => Math.round(cm * (LINE_TO_TAPE[key] ?? 1) * 10) / 10;
+
+/** 사람이 고친 선으로 길이·너비를 다시 계산한다. 몸의 점과 윤곽은 그대로 쓴다 */
+export function withLines(m: BodyMeasure, moved: Partial<Record<LineKey, number>>, heightCm: number, shoulderTips: [Pt, Pt] = m.shoulderTips): BodyMeasure {
+  if (!Object.keys(moved).length && shoulderTips === m.shoulderTips) return m;
+  const lines = { ...m.lines, ...moved };
+  const cmPerPx = heightCm / (lines.floor - lines.headTop);
+  const toCm = (px: number) => Math.round(px * cmPerPx * 10) / 10;
+  const width = (s: [number, number] | null) => (s ? toCm(s[1] - s[0]) : null);
+  return {
+    ...m,
+    lines,
+    shoulderTips,
+    cm: {
+      shoulderWidth: toCm(tipWidth(shoulderTips)),
+      shoulderOuter: width(m.spans.shoulderOuter),
+      waistWidth: width(m.spans.waist),
+      hipWidth: width(m.spans.hip),
+      waistHeight: lines.waist === null ? null : toCm(lines.floor - lines.waist),
+      hipHeight: lineCm('hip', (lines.floor - (lines.hip ?? m.lines.hip ?? lines.crotch)) * cmPerPx),
+      crotchHeight: lineCm('crotch', (lines.floor - lines.crotch) * cmPerPx),
+      kneeHeight: toCm(lines.floor - lines.knee),
+    },
   };
 }
 
@@ -291,7 +387,7 @@ export const MEASURE_ROWS: { key: CompareKey; label: string; hint: string; error
   { key: 'crotchHeight', label: '다리 길이', hint: '바닥 ~ 가랑이', error: () => '±3.5cm' },
   { key: 'hipHeight', label: '엉덩이 위치', hint: '바닥 ~ 엉덩이가 가장 나온 곳', error: () => '±3.5cm' },
   { key: 'kneeHeight', label: '무릎 높이', hint: '바닥 ~ 무릎', error: () => '±2.5cm' },
-  { key: 'shoulderWidth', label: '어깨너비', hint: '양쪽 어깨 끝 사이', error: (sex) => (sex === 'M' ? '실제보다 3~4cm 작게 나옴' : '±2cm') },
+  { key: 'shoulderWidth', label: '어깨너비', hint: '양쪽 어깨 끝 사이', error: () => '±2cm' },
   { key: 'waistHeight', label: '허리 위치', hint: '바닥 ~ 가장 잘록한 곳', error: (sex) => (sex === 'M' ? '±10cm 안팎이라 참고만 해 주세요' : '±5cm · 팔이 몸에 붙으면 ±10cm 넘게 틀려요') },
 ];
 

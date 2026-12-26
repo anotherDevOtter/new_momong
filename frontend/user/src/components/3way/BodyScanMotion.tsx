@@ -117,7 +117,7 @@ const LINE = { fill: 'none', stroke: '#FFFFFF', vectorEffect: 'non-scaling-strok
 function FrontMarks({ m }: { m: BodyMeasure }) {
   const box = frontBox(m);
   const order = ['가랑이', '엉덩이', '무릎'];
-  const [ls, rs] = [m.points[11], m.points[12]];
+  const [ls, rs] = m.shoulderTips;
   return (
     <g>
       {POSE_LINKS.map(([a, b], i) => (

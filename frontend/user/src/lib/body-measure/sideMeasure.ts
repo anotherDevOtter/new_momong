@@ -10,12 +10,15 @@
  *   가슴 ±2.8cm · 허리 ±4.5cm · 엉덩이 ±4.4cm. 같은 성별 사람끼리 차이(±5~8cm)보다 작다.
  *   (옆모습을 왼쪽·오른쪽 두 장 평균하면 엉덩이가 ±2.4cm 까지 줄었다 — 한 장은 몸이 살짝 돌아가면 흔들린다)
  * 높이는 '바닥에서 키의 몇 %' 로 잡는다(사진마다 키가 같게 나오도록 머리 꼭대기~발바닥을 1로 본다).
- *   허리   키의 55~66% 중 정면 너비가 가장 좁은 높이
- *   엉덩이 키의 44~54% 중 옆 두께가 가장 두꺼운 높이
- *   가슴   키의 66~72% 중 옆 두께가 가장 두꺼운 높이 (정면 너비는 69.5% 위로 올라가지 않게, 어깨 점 안쪽으로 자름)
+ *   허리   키의 58~64% 중 정면 너비가 가장 좁은 높이
+ *   엉덩이 키의 48%
+ *   가슴   키의 69.5% (정면 너비는 어깨 점 안쪽으로 자름)
+ * 가슴·엉덩이는 옆 두께가 가장 두꺼운 높이를 찾았으나, 배·팔·겨드랑이에 끌려 올라가 고객이 직접 옮긴 자리로 바꿨다. (2026-12-26)
+ *   AI Hub 여자 194명 · 남자 288명, 옆모습 한 장일 때 줄자와 평균 차이(보정은 반씩 나눠 엇갈려 확인):
+ *   여자 가슴 2.7 → 2.1 · 허리 2.8 → 2.4 · 엉덩이 2.9 → 2.1cm, 남자 가슴 2.8 → 2.5 · 허리 2.6 → 2.5 · 엉덩이 3.4 → 2.4cm.
  */
 
-import { detectPose, LM, type BodyMeasure, type Sex } from './poseMeasure';
+import { detectPose, headTopFrom, LM, runNear, WAIST_BAND, type BodyMeasure, type Sex } from './poseMeasure';
 import { averageBody, type AgeBand } from './ageAverage';
 
 export type GirthKey = 'chestGirth' | 'waistGirth' | 'hipGirth';
@@ -44,6 +47,8 @@ export interface Girths {
   width: Record<GirthKey, number>;
   /** 옆모습 사진에서 두께를 잰 줄 [y, 앞 x, 뒤 x] — 그림용 */
   sideSpans: Record<GirthKey, [number, number, number]>;
+  /** 정면 사진에서 너비를 잰 줄 [y, 왼 x, 오른 x] — 그림용 */
+  frontSpans: Record<GirthKey, [number, number, number]>;
 }
 
 export async function scanSide(canvas: HTMLCanvasElement): Promise<SideScan | null> {
@@ -57,23 +62,10 @@ export async function scanSide(canvas: HTMLCanvasElement): Promise<SideScan | nu
     if (hit) { if (top < 0) top = y; bottom = y; }
   }
   if (top < 0 || bottom - top < h * 0.3) return null;
+  const tall = bottom - top;
+  const head = runNear(mask, w, top + tall * 0.07, ((lm[LM.lEar].x + lm[LM.rEar].x) / 2) * w);
+  if (head) top = headTopFrom(mask, w, (head[0] + head[1]) / 2, top, top + tall * 0.1, tall * 0.065);
   return { width: w, height: h, mask, top, bottom, cx: ((lm[LM.lHip].x + lm[LM.rHip].x) / 2) * w, facing: lm[LM.nose].x < (lm[LM.lEar].x + lm[LM.rEar].x) / 2 ? 'left' : 'right' };
-}
-
-/** y 줄에서 cx 를 품은(없으면 가장 가까운) 사람 구간 [왼, 오] */
-function runNear(mask: Float32Array, w: number, y: number, cx: number): [number, number] | null {
-  let best: [number, number] | null = null, bestDist = Infinity;
-  const row = Math.round(y) * w;
-  let x = 0;
-  while (x < w) {
-    if (!(mask[row + x] > 0.5)) { x++; continue; }
-    const l = x;
-    while (x < w && mask[row + x] > 0.5) x++;
-    const r = x - 1;
-    const dist = cx < l ? l - cx : cx > r ? cx - r : 0;
-    if (dist < bestDist) { bestDist = dist; best = [l, r]; }
-  }
-  return best;
 }
 
 /** 바닥에서 키의 f 만큼 올라간 높이의 몸통 폭(cm, 위아래 한 줄씩 평균) */
@@ -92,16 +84,68 @@ function profile(mask: Float32Array, w: number, h: number, top: number, bottom: 
   return { width, yAt, span: (f: number) => runNear(mask, w, yAt(f), cx) };
 }
 
+/** 팔을 빼는 범위(바닥에서 키의 몇 배) — 가슴은 진짜 가슴까지 깎일 때가 있어 뺐다 */
+const ARM_ROWS = [0.4, 0.8] as const;
+const ARM_BELOW = 0.67;
+
+/**
+ * 옆모습에서 팔이 몸 앞(뒤)으로 나와 허리·엉덩이 두께에 섞이는 것을 뺀다. (2026-12-26)
+ * 몸통에 붙은 팔은 윤곽이 바깥으로 비스듬히 나가다 팔이 몸에서 떨어지는 줄에서 갑자기 안으로 끊긴다.
+ * 그 끊긴 자리와, 위쪽에서 바깥으로 나가기 시작한 자리를 곧게 이어 몸통 가장자리로 본다.
+ * AI Hub 여자 54명(옆모습 108장)에서 허리가 달라진 것은 팔이 실제로 섞인 사진뿐이었다.
+ */
+function torsoEdge(edge: number[], out: 1 | -1, tall: number): number[] {
+  const o = edge.map((x) => x * out);
+  let from = 0;
+  for (let i = 0; i < o.length - 3; i++) {
+    if (!(o[i] - o[i + 2] > 0.02 * tall)) continue;
+    const end = i + 3;
+    let m = i, found = false;
+    for (let j = i - 1; j >= from && i - j < 0.16 * tall; j--) {
+      if (o[j] < o[m]) m = j;
+      // 다시 바깥으로 나가면 그 사이가 팔이 시작된 자리. 바로 위에서 다른 팔이 끊겼으면 거기부터 시작한다
+      if (o[i] - o[m] > 0.015 * tall && (o[j] > o[m] + 0.003 * tall || (from > 0 && j === from))) { found = true; break; }
+    }
+    if (found) for (let y = m; y < end; y++) o[y] = Math.min(o[y], o[m] + ((o[end] - o[m]) * (y - m)) / (end - m));
+    from = end;
+    i = end - 1;
+  }
+  return o.map((x) => x * out);
+}
+
+/** 옆모습 몸통 [왼 x, 오른 x] — 높이 f(바닥에서 키의 몇 배) */
+function sideTorso(side: SideScan) {
+  const { mask, width, top, bottom, cx } = side;
+  const tall = bottom - top;
+  const y0 = Math.round(bottom - tall * ARM_ROWS[1]), y1 = Math.round(bottom - tall * ARM_ROWS[0]);
+  const left: number[] = [], right: number[] = [];
+  for (let y = y0; y <= y1; y++) {
+    const r = runNear(mask, width, y, cx) ?? [cx, cx];
+    left.push(r[0]);
+    right.push(r[1]);
+  }
+  const l = torsoEdge(left, -1, tall), r = torsoEdge(right, 1, tall);
+  return (f: number): [number, number] | null => {
+    const i = Math.round(bottom - tall * f) - y0;
+    return f >= ARM_BELOW || i < 0 || i >= l.length ? null : [l[i], r[i]];
+  };
+}
+
 const ellipse = (width: number, depth: number) => {
   const a = width / 2, b = depth / 2;
   return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
 };
 
-function scanRange(from: number, to: number, value: (f: number) => number, pick: 'min' | 'max') {
-  let bestF = from, best = pick === 'min' ? Infinity : -Infinity;
-  for (let f = from; f <= to + 1e-9; f += 0.005) {
-    const v = value(f);
-    if (pick === 'min' ? v < best : v > best) { best = v; bestF = f; }
+/** 가슴·엉덩이를 재는 높이 — 바닥에서 키의 몇 배 (맨 위 설명) */
+const CHEST_AT = 0.695;
+const HIP_AT = 0.48;
+
+/** 허리 범위에서 정면 너비가 가장 좁은 높이 */
+function narrowest(width: (f: number) => number) {
+  let bestF: number = WAIST_BAND[0], best = Infinity;
+  for (let f = WAIST_BAND[0]; f <= WAIST_BAND[1] + 1e-9; f += 0.005) {
+    const v = width(f);
+    if (v < best) { best = v; bestF = f; }
   }
   return bestF;
 }
@@ -114,67 +158,71 @@ function scanRange(from: number, to: number, value: (f: number) => number, pick:
 const CHEST_CLIP = -0.05;
 
 /**
- * 사진 둘레가 줄자보다 크게 나오는 만큼(cm) — 둘레에서 뺀다. 너비·두께(입체감)는 그대로 둔다. (2026-12-25)
- * AI Hub 실제 사진(붙는 옷 A자 정면 + 양쪽 옆)으로 확인했다.
- * 여자 95명: 허리 평균 +4.55cm. 빼면 평균 차이가 4.6 → 2.4cm. 50세 미만 18명만 봐도 +4.6cm 로 같았다.
- *   값을 정할 때 쓰지 않은 99명(20~30대 38명)도 3.5 → 2.5cm(20~30대 3.9 → 2.0cm)로 줄었다.
- * 남자 191명(20~30대 59명): 허리 +3.5cm · 엉덩이 +2.6cm. 빼면 평균 차이가 허리 4.0 → 2.6cm, 엉덩이 3.7 → 3.0cm.
- *   20~30대는 치우침이 더 작아(허리 +2.7 · 엉덩이 +1.5) 모든 나이대에서 나아지는 3 · 2 로 정했다.
- *   허리둘레가 큰 O형은 줄자와 같게 나온 사람이 16명 중 14명 → 10명으로 줄었다.
+ * 사진 둘레가 줄자보다 크게 나오는 만큼(cm) — 둘레에서 뺀다(음수면 더한다). 너비·두께(입체감)는 그대로 둔다. (2026-12-26)
+ * AI Hub 사진(붙는 옷 A자 정면 + 옆모습 한 장) 여자 194명 · 남자 288명의 가운데 값:
+ *   여자 가슴 -1.1 · 허리 +4.8, 남자 가슴 -0.8 · 허리 +4.7(20~30대 +3.5) · 엉덩이 +3.2(20~30대 +2.6).
  */
 const GIRTH_OVER: Record<Sex, Record<GirthKey, number>> = {
-  F: { chestGirth: 0, waistGirth: 4.5, hipGirth: 0 },
-  M: { chestGirth: 0, waistGirth: 3, hipGirth: 2 },
+  F: { chestGirth: -1, waistGirth: 5, hipGirth: 0 },
+  M: { chestGirth: -1, waistGirth: 4, hipGirth: 3 },
 };
 
 /**
  * 여자 엉덩이둘레는 사진에서 큰 값은 더 크게, 작은 값은 더 작게 나온다. 똑같이 빼서는 고칠 수 없어
- * 가운데 값과의 차이를 절반으로 줄인다. (2026-12-26)
- * AI Hub 여자 194명(F209~308 · F409~504)의 사진 값과 줄자 값에 맞춘 직선: 48.7 + 0.47 × 사진 값 → 92cm · 절반으로 반올림.
- * 두 묶음을 엇갈려(한쪽으로 맞추고 다른 쪽으로 시험) 본 평균 차이: 3.8 → 2.5cm, 3.6 → 2.9cm.
- * 줄자 값으로 고른 실루엣과 같은 사람(엇갈려 본 194명): 스트레이트 137 → 140 · 웨이브 95 → 114 · 내추럴 120 → 127.
- *   대신 T형은 32명 중 7명 → 2명으로 줄었고, 엉덩이가 아주 크거나 작은 사람은 평균에 가깝게 나온다
- *   (줄자 96cm 이상은 평균 3cm 작게, 88cm 미만은 3.5cm 크게).
+ * 가운데 값과의 차이를 줄인다. AI Hub 여자 194명에 맞춘 값으로, 평균 차이 2.1cm · 20~30대 치우침 +0.1cm. (2026-12-26)
  */
-const HIP_PULL_F = { center: 92, keep: 0.5 };
+const HIP_PULL_F = { center: 89, keep: 0.7 };
 
 function correctGirth(k: GirthKey, raw: number, sex: Sex) {
   if (sex === 'F' && k === 'hipGirth') return HIP_PULL_F.center + (raw - HIP_PULL_F.center) * HIP_PULL_F.keep;
   return raw - GIRTH_OVER[sex][k];
 }
 
-export function girthsFrom(front: BodyMeasure, side: SideScan, heightCm: number, sex: Sex): Girths | null {
+/** 옆모습 선의 양 끝 [왼 x, 오른 x] — 사람이 옮긴 것만 */
+export type SideEnds = Partial<Record<GirthKey, [number, number]>>;
+
+/**
+ * at — 사람이 고친 높이(바닥에서 키의 몇 배). 있으면 자동으로 찾지 않고 정면·옆 모두 그 높이에서 잰다
+ * ends — 사람이 옮긴 옆모습 선의 양 끝. 있으면 그 사이를 두께로 쓴다
+ */
+export function girthsFrom(front: BodyMeasure, side: SideScan, heightCm: number, sex: Sex, at: Partial<Record<GirthKey, number>> = {}, ends: SideEnds = {}): Girths | null {
   const fcx = (front.points[LM.lHip].x + front.points[LM.rHip].x) / 2;
   const F = profile(front.mask, front.width, front.height, front.lines.headTop, front.lines.floor, fcx, heightCm);
   const ls = front.points[LM.lShoulder].x, rs = front.points[LM.rShoulder].x;
   const margin = Math.abs(ls - rs) * CHEST_CLIP;
-  const FC = profile(front.mask, front.width, front.height, front.lines.headTop, front.lines.floor, fcx, heightCm,
-    [Math.min(ls, rs) - margin, Math.max(ls, rs) + margin]);
+  const clip: [number, number] = [Math.min(ls, rs) - margin, Math.max(ls, rs) + margin];
+  const FC = profile(front.mask, front.width, front.height, front.lines.headTop, front.lines.floor, fcx, heightCm, clip);
   const S = profile(side.mask, side.width, side.height, side.top, side.bottom, side.cx, heightCm);
 
-  const waistF = scanRange(0.55, 0.66, F.width, 'min');
-  const hipF = scanRange(0.44, 0.54, S.width, 'max');
-  const chestF = scanRange(0.66, 0.72, S.width, 'max');
-  const rows: Record<GirthKey, { front: number; side: number }> = {
-    chestGirth: { front: Math.min(chestF, 0.695), side: chestF },
-    waistGirth: { front: waistF, side: waistF },
-    hipGirth: { front: hipF, side: hipF },
+  const torso = sideTorso(side);
+  const sideCm = heightCm / (side.bottom - side.top);
+
+  const rows: Record<GirthKey, number> = {
+    chestGirth: at.chestGirth ?? CHEST_AT,
+    waistGirth: at.waistGirth ?? narrowest(F.width),
+    hipGirth: at.hipGirth ?? HIP_AT,
   };
 
   const cm = {} as Record<GirthKey, number>;
   const depth = {} as Record<GirthKey, number>;
   const width = {} as Record<GirthKey, number>;
   const sideSpans = {} as Record<GirthKey, [number, number, number]>;
+  const frontSpans = {} as Record<GirthKey, [number, number, number]>;
   for (const k of Object.keys(rows) as GirthKey[]) {
-    const wcm = (k === 'chestGirth' ? FC : F).width(rows[k].front), dcm = S.width(rows[k].side);
+    const wcm = (k === 'chestGirth' ? FC : F).width(rows[k]), full = S.span(rows[k]), body = torso(rows[k]);
+    // 팔이 섞이지 않았으면 전처럼 위아래 한 줄씩 평균한 폭을 쓴다
+    const cutArm = !!full && !!body && body[1] - body[0] < full[1] - full[0] - 1;
+    const sp = ends[k] ?? (cutArm ? body : full);
+    const dcm = sp && (ends[k] || cutArm) ? (sp[1] - sp[0] + 1) * sideCm : S.width(rows[k]);
     if (!(wcm > 0 && dcm > 0)) return null;
     cm[k] = Math.round(correctGirth(k, ellipse(wcm, dcm), sex) * 10) / 10;
     depth[k] = Math.round(dcm * 10) / 10;
     width[k] = Math.round(wcm * 10) / 10;
-    const sp = S.span(rows[k].side);
-    sideSpans[k] = [S.yAt(rows[k].side), sp ? sp[0] : 0, sp ? sp[1] : 0];
+    sideSpans[k] = [S.yAt(rows[k]), sp ? sp[0] : 0, sp ? sp[1] : 0];
+    const fp = F.span(rows[k]) ?? [0, 0];
+    frontSpans[k] = [F.yAt(rows[k]), ...(k === 'chestGirth' ? [Math.max(fp[0], clip[0]), Math.min(fp[1], clip[1])] as const : fp)];
   }
-  return { cm, depth, width, sideSpans };
+  return { cm, depth, width, sideSpans, frontSpans };
 }
 
 /** 왼쪽·오른쪽 옆모습 값을 평균낸다. 한 장이면 그대로 */

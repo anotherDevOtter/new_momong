@@ -18,7 +18,7 @@
 import type { BodyType } from '@/components/new/bodyTypeData';
 import type { SilhouetteId } from '@/components/new/bodyTypeGuide';
 import { averageBody, type AgeBand } from './ageAverage';
-import type { Sex } from './poseMeasure';
+import { SHOULDER_OUT, type Sex } from './poseMeasure';
 import type { GirthKey } from './sideMeasure';
 
 export type ShapeInput = Record<GirthKey, number> & { shoulder: number };
@@ -82,5 +82,8 @@ export function silhouetteFrom(g: ShapeInput, sex: Sex, band: AgeBand, type: Bod
   return { id, maybe: top && top[1] >= 4 ? top[0] : null };
 }
 
-/** 사진 어깨너비는 남자가 3~4cm 작게 나온다(poseMeasure MEASURE_ROWS) */
-export const shoulderFromPhoto = (cm: number, sex: Sex) => cm + (sex === 'M' ? 3.5 : 0);
+/**
+ * 실루엣에 넣는 어깨너비. 여자는 어깨 끝으로 늘린 만큼(SHOULDER_OUT)을 빼고 관절 사이 값을 쓴다 —
+ * AI Hub 여자 194명에서 줄자 실루엣과 같은 내추럴이 관절 값 118명, 0.5cm 늘리면 116명, 1cm 늘리면 102명이었다. 남자는 늘린 값을 그대로 쓴다.
+ */
+export const shoulderFromPhoto = (cm: number, sex: Sex) => cm - (sex === 'F' ? SHOULDER_OUT.F : 0);

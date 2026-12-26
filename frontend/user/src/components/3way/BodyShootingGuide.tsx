@@ -73,15 +73,16 @@ export function BodyShootingGuide({ onClose }: { onClose: () => void }) {
           </div>
         </Section>
 
-        <Section no="03" title="한 사람당 3장">
-          <div className="grid grid-cols-3 gap-2 text-center">
-            {[['front', '정면'], ['side-left', '옆모습'], ['side-right', '반대쪽 옆모습']].map(([name, label]) => (
+        <Section no="03" title="한 사람당 2장">
+          <div className="grid grid-cols-2 gap-2 text-center">
+            {[['front', '앞모습'], ['side-left', '옆모습']].map(([name, label]) => (
               <figure key={name}>
                 <div className="bg-[#F5F5F5] py-4"><img src={src(name)} alt="" className="mx-auto h-[150px]" /></div>
                 <figcaption className="mt-2 text-[13px] font-semibold">{label}</figcaption>
               </figure>
             ))}
           </div>
+          <p className="mt-3 text-[13px] leading-[1.7] text-[#555555]">옆모습은 어느 쪽을 보고 서도 괜찮아요.</p>
         </Section>
 
         <Section no="04" title="이렇게 찍으면 틀어져요">
