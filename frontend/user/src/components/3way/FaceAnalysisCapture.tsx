@@ -30,7 +30,7 @@ interface FaceAnalysisCaptureProps {
   gender?: string;
   /**
    * 정면 다음에 45도 옆모습을 한 장 더 찍을지 (코 높이를 옆에서 잰다). 건너뛸 수 있다.
-   * 기본: 3WAY(classic)만 켠다.
+   * 기본: classic 화면만 켠다. 새 3WAY 코스(editorial · new3)는 상담 화면이 켜서 넘긴다.
    */
   askSide?: boolean;
 }
@@ -977,7 +977,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                     disabled={(imageSource === 'camera' && !faceInOval) || isAnalyzing}
                     className={`flex-1 ${btnFill}`}
                   >
-                    {isAnalyzing ? '분석 중…' : (<>이 사진으로 분석 <ArrowRight className="w-4 h-4" strokeWidth={1.5} /></>)}
+                    {isAnalyzing ? '분석 중…' : (<>{askSide ? '다음 · 45도 옆모습' : '이 사진으로 분석'} <ArrowRight className="w-4 h-4" strokeWidth={1.5} /></>)}
                   </button>
                 </div>
               )}

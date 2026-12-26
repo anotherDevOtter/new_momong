@@ -848,7 +848,7 @@ function Inner() {
     if (currentPage === 'faceAnalysis') {
       return (
         <>
-          <FaceAnalysisCapture layout="editorial" gender={customerData.gender} onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />
+          <FaceAnalysisCapture layout="editorial" askSide={selectedCourse === 'new3'} gender={customerData.gender} onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />
           {/* 실제 얼굴이 타원 안에 잡혀야 촬영 버튼이 풀린다. 확인 작업에서는 통과가 어려워
               개발 모드에서만 건너뛰기를 둔다. 운영 빌드에서는 렌더되지 않는다. */}
           {devJump && (
