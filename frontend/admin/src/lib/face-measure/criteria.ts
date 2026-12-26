@@ -102,9 +102,9 @@ export const PROP_CRITERIA: Criterion[] = [
   },
   {
     id: 'philtrum', num: '8', name: '인중 길이',
-    how: '코 밑 ~ 윗입술 위 거리. 35px = 1cm로 바꿈',
+    how: '코 밑 ~ 윗입술 위 거리. 눈동자 지름(1.17cm)을 자로 써서 cm로 바꿈',
     grades: [['S', '1.4cm 이하'], ['N', '1.4 ~ 1.8cm'], ['H', '1.8cm 초과']],
-    note: '픽셀 값을 고정 비율로 cm로 바꿉니다.',
+    note: '사진 크기와 상관없이 같은 값이 나옵니다. 눈동자 점이 없으면 예전처럼 35px = 1cm로 계산합니다.',
   },
   {
     id: 'mouthwidth', num: '9', name: '입 폭',

@@ -25,7 +25,7 @@ export const PROP: MItem[] = [
   { id: 'facelen',    num:  1, title: '얼굴 길이',       l: '가로비율',   r: '세로비율',              defaultPos: 0.46, vType: 'Neutral', defaultValue: '비율 1.42',   tags: ['#균형', '#자연스러운'], desc: '세로/가로 비율이 표준 범위로 전체 실루엣의 기준선을 형성합니다.', breakdown: [{ label: 'Neutral', pct: 50 }, { label: 'Soft', pct: 28 }, { label: 'Hard', pct: 22 }] },
   { id: 'thirds',     num:  2, title: '상중하안부 비율',  l: '상↑',        r: '하↑',             defaultPos: 0.54, vType: 'Neutral', defaultValue: '1:0.98:1.04', tags: ['#균형', '#안정적'], desc: '이마·중안부·하안부 세 구간의 균형이 고른 편입니다.', breakdown: [{ label: 'Neutral', pct: 55 }, { label: 'Soft', pct: 25 }, { label: 'Hard', pct: 20 }] },
   { id: 'broweye',    num:  3, title: '눈썹~눈 거리',    l: '멀다',       r: '가까움',          defaultPos: 0.55, vType: 'Neutral', defaultValue: '표준',        tags: ['#자연스러운'], desc: '눈썹과 눈 사이 간격이 표준으로 눈매의 인상 강도를 중립적으로 유지합니다.', breakdown: [{ label: 'Neutral', pct: 52 }, { label: 'Soft', pct: 26 }, { label: 'Hard', pct: 22 }] },
-  { id: 'eyelid',     num:  4, title: '쌍꺼풀',          l: '무쌍 · 속쌍', r: '인아웃 · 세미아웃', defaultPos: 0.70, vType: 'Hard',    defaultValue: '인아웃',      tags: ['#선명한', '#또렷한', '#강한'], desc: '쌍꺼풀 라인이 비교적 선명해 눈매의 존재감을 높이는 Hard 성향입니다.', breakdown: [{ label: 'Hard', pct: 48 }, { label: 'Neutral', pct: 32 }, { label: 'Soft', pct: 20 }] },
+  { id: 'eyelid',     num:  4, title: '쌍꺼풀',          l: '무쌍', r: '인아웃 · 아웃라인', defaultPos: 0.70, vType: 'Hard',    defaultValue: '인아웃',      tags: ['#선명한', '#또렷한', '#강한'], desc: '쌍꺼풀 라인이 비교적 선명해 눈매의 존재감을 높이는 Hard 성향입니다.', breakdown: [{ label: 'Hard', pct: 48 }, { label: 'Neutral', pct: 32 }, { label: 'Soft', pct: 20 }] },
   { id: 'intereye',   num:  5, title: '눈 사이 거리',    l: '넓다',       r: '좁다',            defaultPos: 0.36, vType: 'Soft',    defaultValue: '34.1mm',      tags: ['#부드러운', '#편안한', '#친근한'], desc: '두 눈 사이가 넓어 부드럽고 편안한 인상을 만듭니다.', breakdown: [{ label: 'Soft', pct: 48 }, { label: 'Neutral', pct: 30 }, { label: 'Hard', pct: 22 }] },
   { id: 'eyeouter',   num:  6, title: '눈 바깥 여백',    l: '넓음',       r: '좁음',            defaultPos: 0.50, vType: 'Neutral', defaultValue: '표준',        tags: ['#균형', '#안정적'], desc: '눈꼬리에서 얼굴 외곽선까지 여백이 표준 범위로 눈매와 윤곽의 균형을 유지합니다.', breakdown: [{ label: 'Neutral', pct: 50 }, { label: 'Soft', pct: 28 }, { label: 'Hard', pct: 22 }] },
   { id: 'noselen',    num:  7, title: '코 길이',          l: '짧음',       r: '김',              defaultPos: 0.52, vType: 'Neutral', defaultValue: '표준',        tags: ['#균형', '#자연스러운'], desc: '미간에서 코끝까지의 세로 길이가 표준 범위로 중안부 비율의 기준선을 잡아 줍니다.', breakdown: [{ label: 'Neutral', pct: 52 }, { label: 'Soft', pct: 26 }, { label: 'Hard', pct: 22 }] },
@@ -166,10 +166,13 @@ export function computeScores(posMap: Record<string, number>) {
 }
 
 /**
- * 축 판정 — 항목별 밴드를 세서 가장 많은 쪽을 고른다 (다수결).
+ * 축 판정 — 항목별 밴드를 세서 양쪽 끝(Warm·Cool 또는 Soft·Hard) 개수의 차이로 정한다.
  *
- * 7.14 알고리즘 문서 Layer 1 이 정한 방식이다:
- *   "축1 다수결(W/N/C) + 축2 다수결(S/N/H) → 교차 좌표 → 9개 타입 중 1개 확정"
+ * 규칙 (2026-12-23 원장님 결정): Neutral 은 세지 않고, 많은 쪽에서 적은 쪽을 뺀다.
+ *   차이 0~1 → Neutral, 2 이상 → 많은 쪽.
+ * 예전 다수결은 한 항목만 살짝 벗어나도 바로 Warm/Cool 로 넘어갔다 (W4·N3·C3 → Warm).
+ * 실제 한국인 424명(AI Hub) 기준 추정 비율: Neutral 45% · 양쪽 28%씩.
+ * 교차 좌표 → 9개 타입 중 1개 확정은 7.14 알고리즘 문서 Layer 1 그대로다.
  *
  * 예전에는 이미지타입 칸을 computeScores() 의 '평균' 으로 골라서, 화면 라벨(다수결)과
  * 칸(평균)이 어긋날 수 있었다 — Warm 이라고 써 놓고 NATURAL 칸에 찍히는 식.
@@ -191,10 +194,16 @@ export function dominantIdx(items: MItem[], posMap: Record<string, number>): num
     voted += 1;
   });
   if (voted === 0) return null;          // 판정할 근거가 하나도 없다 = 미측정
-  const max = Math.max(...tally);
-  // 동점이면 가운데(Neutral)로 둔다 — 한쪽으로 단정할 근거가 없다.
-  const winners = tally.map((v, i) => (v === max ? i : -1)).filter(i => i >= 0);
-  return winners.length === 1 ? winners[0] : 1;
+  return sideByDiff(tally[0], tally[2]);
+}
+
+/** 양쪽 끝 개수 차이가 이만큼 이상이어야 그쪽으로 판정한다 (그보다 작으면 Neutral) */
+export const SIDE_MIN_DIFF = 2;
+
+/** 0 = 앞쪽(Warm/Soft) · 1 = Neutral · 2 = 뒤쪽(Cool/Hard). Neutral 개수는 보지 않는다. */
+export function sideByDiff(front: number, back: number): 0 | 1 | 2 {
+  const d = front - back;
+  return d >= SIDE_MIN_DIFF ? 0 : -d >= SIDE_MIN_DIFF ? 2 : 1;
 }
 
 /** 위 판정을 사람이 읽는 이름으로. 축 이름은 형태축(FORM)이냐 비율축이냐로 갈린다. */
@@ -204,5 +213,5 @@ export function dominantOf(items: MItem[], posMap: Record<string, number>): stri
   return idx == null ? '미측정' : axis[idx];
 }
 
-// bandIdx(평균 점수 → 밴드) 는 지웠다. 타입 판정은 dominantIdx(다수결) 하나로만 한다.
+// bandIdx(평균 점수 → 밴드) 는 지웠다. 타입 판정은 dominantIdx(양쪽 개수 차이) 하나로만 한다.
 // 판정 경로가 둘이면 화면 라벨과 칸이 갈라지는 문제가 다시 생긴다.

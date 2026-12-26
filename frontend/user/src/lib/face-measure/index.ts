@@ -4,7 +4,9 @@
 //   analyzeFace({ landmarks, image }) → { wnc: { results: { faceline: {...}, … }, final, counts }, snh: {...} }
 //
 // 어느 Python 모듈에서 왔는지는 form.ts · prop.ts 의 각 함수 주석에 있다.
+// 쌍꺼풀은 원장님 판정에 맞춰 새로 만든 계산이라 eyelid.ts 에 따로 있다.
 
+import { eyelid } from './eyelid';
 import * as form from './form';
 import * as prop from './prop';
 import type { MeasureFn, MeasureInput, MeasureResult } from './types';
@@ -12,16 +14,19 @@ import type { MeasureFn, MeasureInput, MeasureResult } from './types';
 export type { LandmarkPoint, RgbImage, MeasureInput, MeasureResult, Measurement, MeasurementShape } from './types';
 
 /** 저장할 때 함께 남기는 측정기 표시 — 예전 Python 결과와 구분된다 */
-export const ENGINE = { name: 'face-measure-web', version: '1.0-mp0.10.35' } as const;
+export const ENGINE = { name: 'face-measure-web', version: '1.1-mp0.10.35' } as const;
 
-/** 형태 (화면 FORM) — 모듈이 없는 browdir · eyefront · nosehigh 는 빠진다 */
+/** 형태 (화면 FORM) — 10항목. browdir · eyefront · nosehigh 는 얼굴기준표대로 2026-12-25 추가 */
 export const FORM_MEASURES: Record<string, MeasureFn> = {
   faceline: form.faceline,
   cheek: form.cheek,
   browshape: form.browshape,
+  browdir: form.browdir,
   eyeshape: form.eyeshape,
   eyetail: form.eyetail,
+  eyefront: form.eyefront,
   nosewidth: form.nosewidth,
+  nosehigh: form.nosehigh,
   lips: form.lips,
   // 1way 표에만 있는 항목 — 예전 모듈 번호 키 그대로 (module_configs · FaceAnalysisResult 가 '1' 을 쓴다)
   '1': form.skintone,
@@ -32,7 +37,7 @@ export const PROP_MEASURES: Record<string, MeasureFn> = {
   facelen: prop.facelen,
   thirds: prop.thirds,
   broweye: prop.broweye,
-  eyelid: prop.eyelid,
+  eyelid,
   intereye: prop.intereye,
   eyeouter: prop.eyeouter,
   noselen: prop.noselen,
@@ -70,13 +75,15 @@ function runGroup<G extends string>(fns: Record<string, MeasureFn>, input: Measu
   return { results, final: finalGrade(results, counts, cats), counts };
 }
 
-/** Python determine_final_grade: 다수결, 동점에 중립(N)이 있으면 N, 아니면 앞선 등급 */
+/**
+ * 최종 등급 — 중립(N)은 세지 않고 양쪽 끝(W·C 또는 S·H) 개수의 차이로 정한다.
+ * 차이 0~1 → N, 2 이상 → 많은 쪽. (2026-12-23 결정. 예전 Python determine_final_grade 다수결을 대신한다)
+ * 서버(backend/src/face-analysis/face-measure.ts)와 새 코스 화면(faceAnalysisData.ts dominantIdx)도 같은 규칙이다.
+ */
 function finalGrade<G extends string>(results: Record<string, MeasureResult>, counts: Record<G, number>, cats: G[]): G | 'Unknown' {
   if (!Object.keys(results).length) return 'Unknown';
-  const max = Math.max(...cats.map((c) => counts[c]));
-  const winners = cats.filter((c) => counts[c] === max);
-  if (winners.length > 1 && winners.includes(cats[1])) return cats[1];
-  return winners[0];
+  const d = counts[cats[0]] - counts[cats[2]];
+  return d >= 2 ? cats[0] : d <= -2 ? cats[2] : cats[1];
 }
 
 export function analyzeFace(input: MeasureInput): FaceMeasureResult {
