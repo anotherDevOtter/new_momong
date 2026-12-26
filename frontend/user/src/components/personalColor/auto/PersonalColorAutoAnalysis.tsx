@@ -1,0 +1,502 @@
+'use client';
+
+/**
+ * 퍼스널컬러 자동 분석 화면 — 얼굴 사진 한 장으로 색온도·명도·채도·대비감·피부 Lab·12톤·헤어컬러 적합도를 내고
+ * 가상 드레이핑으로 디자이너가 다시 확인한다.
+ *
+ * 앱 톤앤매너(3WAY 가이드 화면과 같은 결)로 만든 컴포넌트라 상담 화면에 그대로 끼울 수 있다.
+ *  · 글자: 회색 대문자 라벨(11px · 0.2em) / 제목 #111 semibold / 본문 #555 13px · 170%
+ *  · 상자: 각진 상자, 선 #E5E5E5, 강조는 #111 선
+ *  · 버튼: 앱 공용 buttonTone
+ *  · 분석 중: AnalyzingMotion (앱 '얼굴 정밀 분석' 모션과 같은 결)
+ * 사진은 브라우저 안에서만 분석하고 어디에도 보내지 않는다.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, type Variants } from 'motion/react';
+import { AlertCircle, Check, ChevronDown, ImagePlus, Lock, RotateCcw, ScanFace, Sun, Sparkles, UserRound } from 'lucide-react';
+import { detectLandmarks, type LandmarkPoint } from '@/components/new/useFaceLandmarks';
+import { TONE_BY_KEY } from '@/components/personalColor/tones';
+import { btnPrimary, btnSecondarySm } from '@/components/ui/buttonTone';
+import {
+  REGION_LABEL, analyze, chroma, collectSamples, hueAngle, itaClass, pixelsAround,
+  type Analysis, type FitRow, type Img, type RGB, type RegionKey, type Samples, type WhiteMode,
+} from '@/lib/personal-color/analyze';
+import { AnalyzingMotion } from './AnalyzingMotion';
+import { VirtualDraping } from './VirtualDraping';
+import { toneColors } from './pccs';
+
+const MAX_SIDE = 1600;
+
+const LABEL_KO: Record<string, string> = {
+  Warm: '웜', Neutral: '뉴트럴', Cool: '쿨',
+  Light: '밝음', Medium: '중간', Dark: '어두움',
+  Soft: '부드러움', Clear: '선명', Low: '낮음', High: '높음',
+};
+
+const WHITE_MODES: { key: WhiteMode; label: string }[] = [
+  { key: 'sclera', label: '눈 흰자' },
+  { key: 'cape', label: '흰 케이프' },
+  { key: 'manual', label: '흰 물체 찍기' },
+  { key: 'none', label: '보정 안 함' },
+];
+const WHITE_USED_LABEL: Record<WhiteMode, string> = { sclera: '눈 흰자', cape: '흰 케이프', manual: '직접 찍은 흰 물체', none: '없음' };
+
+const TIPS = [
+  { icon: UserRound, title: '정면', desc: '얼굴이 화면 가운데' },
+  { icon: Sparkles, title: '민낯', desc: '화장·필터 없이' },
+  { icon: Sun, title: '자연광', desc: '흰 조명, 그림자 없이' },
+  { icon: ScanFace, title: '이마·눈', desc: '앞머리 넘기고 눈 크게' },
+];
+
+const toneShort = (key: keyof typeof TONE_BY_KEY) => TONE_BY_KEY[key].subtitle.split(' · ')[0];
+
+/** 결과가 아래로 차례차례 올라오는 모션 */
+const list: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.12 } } };
+const item: Variants = { hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } } };
+
+type Phase = 'idle' | 'analyzing' | 'done' | 'fail';
+
+export function PersonalColorAutoAnalysis({ onResult }: {
+  /** 분석이 끝나거나 보정 방식을 바꿀 때마다 결과를 알려 준다 (앱 상담 화면에서 저장용) */
+  onResult?: (result: Analysis) => void;
+}) {
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [failMsg, setFailMsg] = useState('');
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [points, setPoints] = useState<LandmarkPoint[] | null>(null);
+  const [samples, setSamples] = useState<Samples | null>(null);
+  const [mode, setMode] = useState<WhiteMode>('sclera');
+  const [manualWhite, setManualWhite] = useState<{ x: number; y: number; px: RGB[] } | null>(null);
+  const [showMarks, setShowMarks] = useState(true);
+  const photoRef = useRef<HTMLCanvasElement | null>(null);
+  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
+  const imgRef = useRef<Img | null>(null);
+  const viewRef = useRef<HTMLCanvasElement | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const result: Analysis | null = useMemo(
+    () => (samples ? analyze(samples, mode, manualWhite?.px ?? null) : null),
+    [samples, mode, manualWhite],
+  );
+
+  useEffect(() => { if (result && phase === 'done') onResult?.(result); }, [result, phase, onResult]);
+  // 사진 주소 정리
+  useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl); }, [photoUrl]);
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setPhotoUrl(url);
+    setPoints(null);
+    setSamples(null);
+    setManualWhite(null);
+    setPhase('analyzing');
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('사진을 열지 못했어요'));
+        el.src = url;
+      });
+      const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      const ctx = c.getContext('2d', { willReadFrequently: true })!;
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      photoRef.current = c;
+      setPhoto(c);
+      imgRef.current = { width: c.width, height: c.height, data: ctx.getImageData(0, 0, c.width, c.height).data };
+      setSize({ w: c.width, h: c.height });
+      const lms = await detectLandmarks(url);
+      if (!lms) { setFailMsg('얼굴을 찾지 못했어요. 한 사람만, 정면을 본 사진으로 다시 해 주세요.'); setPhase('fail'); return; }
+      const smp = collectSamples(imgRef.current, lms);
+      // 얼굴은 찾았는데 피부색을 못 읽은 경우
+      if (!analyze(smp, mode, null)) { setFailMsg('피부 색을 읽지 못했어요. 얼굴이 더 크게 나온 사진으로 다시 해 주세요.'); setPhase('fail'); return; }
+      setPoints(lms);
+      setSamples(smp);
+    } catch (e) {
+      console.error(e);
+      setFailMsg('사진을 열지 못했어요. 다른 사진으로 다시 해 주세요.');
+      setPhase('fail');
+    }
+  };
+  const pickFile = () => fileRef.current?.click();
+  const onFinish = useCallback(() => setPhase('done'), []);
+
+  // 결과 화면 사진 + 잰 부위
+  useEffect(() => {
+    const view = viewRef.current, photo = photoRef.current;
+    if (phase !== 'done' || !view || !photo || !samples) return;
+    view.width = photo.width;
+    view.height = photo.height;
+    const ctx = view.getContext('2d')!;
+    ctx.drawImage(photo, 0, 0);
+    const u = Math.max(1, photo.width / 500);
+    if (showMarks) {
+      ctx.lineWidth = 1.4 * u;
+      ctx.strokeStyle = '#FFFFFF';
+      for (const m of samples.markers) {
+        ctx.setLineDash(m.key === 'hair' ? [5 * u, 4 * u] : []);
+        ctx.beginPath();
+        if (m.r !== undefined) ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        else ctx.rect(m.x, m.y, m.w ?? 0, m.h ?? 0);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.font = `500 ${10.5 * u}px -apple-system, 'Noto Sans KR', sans-serif`;
+      ctx.textBaseline = 'middle';
+      const named = new Set<RegionKey>();
+      for (const m of samples.markers) {
+        if (!['cheekL', 'cheekR', 'forehead', 'hair'].includes(m.key) || named.has(m.key)) continue;
+        named.add(m.key);
+        const label = REGION_LABEL[m.key];
+        const tx = m.r !== undefined ? m.x + m.r + 4 * u : m.x;
+        const ty = m.r !== undefined ? m.y : m.y - 9 * u;
+        const tw = ctx.measureText(label).width + 10 * u;
+        ctx.fillStyle = '#111111'; ctx.fillRect(tx, ty - 8 * u, tw, 16 * u);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillText(label, tx + 5 * u, ty);
+      }
+    }
+    if (manualWhite && mode === 'manual') {
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5 * u;
+      ctx.beginPath(); ctx.arc(manualWhite.x, manualWhite.y, 12 * u, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#111111'; ctx.lineWidth = 1 * u;
+      ctx.beginPath(); ctx.arc(manualWhite.x, manualWhite.y, 14 * u, 0, Math.PI * 2); ctx.stroke();
+    }
+  }, [phase, samples, showMarks, manualWhite, mode]);
+
+  const onPhotoClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (mode !== 'manual' || !imgRef.current || !viewRef.current) return;
+    const rect = viewRef.current.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * imgRef.current.width;
+    const y = ((e.clientY - rect.top) / rect.height) * imgRef.current.height;
+    setManualWhite({ x, y, px: pixelsAround(imgRef.current, x, y, Math.max(6, imgRef.current.width / 80)) });
+  };
+
+  const modePicker = (
+    <div>
+      <p className="text-[11px] tracking-[0.2em] text-[#999999]">LIGHT CORRECTION · 조명 보정</p>
+      <div className="grid grid-cols-4 mt-2 border border-[#E5E5E5]">
+        {WHITE_MODES.map((m) => (
+          <button key={m.key} type="button" onClick={() => setMode(m.key)}
+            className={`h-10 text-[12.5px] border-r last:border-r-0 border-[#E5E5E5] transition-colors ${mode === m.key ? 'bg-[#111111] text-white font-semibold' : 'text-[#777777] hover:text-[#111111]'}`}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-white text-[#111111]">
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+      <div className="max-w-6xl mx-auto px-6 md:px-10 pt-20 pb-32">
+        {/* 머리말 */}
+        <motion.header initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-center mb-12">
+          <p className="text-xs tracking-[0.2em] text-[#999999] uppercase mb-3">{phase === 'analyzing' ? 'Analyzing' : phase === 'done' ? 'Result' : 'AI Personal Color'}</p>
+          <h1 className="font-semibold text-[#111111] tracking-[-0.02em] mb-4" style={{ fontSize: 28, lineHeight: 1.3 }}>
+            {phase === 'analyzing' ? '피부색을 읽고 있어요' : phase === 'done' ? '퍼스널컬러 분석 결과' : '퍼스널컬러 자동 분석'}
+          </h1>
+          <div className="w-10 h-px bg-[#111111] mx-auto mb-4" />
+          <p className="text-[13px] text-[#555555] leading-[170%]">
+            {phase === 'analyzing' ? '보통 5초 안에 끝나요. 화면을 그대로 두세요.'
+              : phase === 'done' ? '자동 결과를 보고, 가상 드레이핑으로 한 번 더 확인해 주세요.'
+                : '얼굴 사진 한 장으로 색온도 · 명도 · 채도 · 대비감과 12톤을 찾아요.'}
+          </p>
+        </motion.header>
+
+        {/* 1. 사진 올리기 */}
+        {phase === 'idle' && (
+          <motion.div variants={list} initial="hidden" animate="show" className="max-w-lg mx-auto">
+            <motion.button variants={item} type="button" onClick={pickFile}
+              className="group relative w-full aspect-[4/5] border border-dashed border-[#CCCCCC] hover:border-[#111111] bg-[#FAFAFA] flex flex-col items-center justify-center gap-4 transition-colors">
+              <span className="absolute left-3 top-3 w-5 h-5 border-l-2 border-t-2 border-[#111111]" />
+              <span className="absolute right-3 bottom-3 w-5 h-5 border-r-2 border-b-2 border-[#111111]" />
+              <span className="w-14 h-14 border border-[#111111] inline-flex items-center justify-center group-hover:bg-[#111111] group-hover:text-white transition-colors">
+                <ImagePlus className="w-6 h-6" strokeWidth={1.4} />
+              </span>
+              <span className="text-[15px] font-semibold">얼굴 사진 올리기</span>
+              <span className="text-[12px] text-[#999999]">눌러서 사진을 고르세요 · JPG · PNG</span>
+            </motion.button>
+            <motion.ul variants={item} className="grid grid-cols-4 border-t-2 border-[#111111] mt-5">
+              {TIPS.map((t, i) => (
+                <li key={t.title} className="px-1 pt-3 pb-1 text-center border-r last:border-r-0 border-[#E5E5E5]">
+                  <p className="text-[11px] tracking-[0.14em] text-[#999999]">{String(i + 1).padStart(2, '0')}</p>
+                  <t.icon className="w-4 h-4 mx-auto mt-2 text-[#111111]" strokeWidth={1.5} />
+                  <p className="mt-1.5 text-[13px] font-semibold">{t.title}</p>
+                  <p className="mt-0.5 text-[11px] text-[#999999] leading-[150%]">{t.desc}</p>
+                </li>
+              ))}
+            </motion.ul>
+            <motion.div variants={item} className="mt-10">{modePicker}</motion.div>
+            <motion.div variants={item}>
+              <button type="button" onClick={pickFile} className={`w-full mt-10 ${btnPrimary}`}>사진 고르기</button>
+              <p className="flex items-center justify-center gap-1.5 text-[12px] text-[#777777] mt-6">
+                <Lock className="w-3 h-3" strokeWidth={1.5} />사진은 이 기기 안에서만 분석하고 저장하지 않아요.
+              </p>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {/* 2. 분석 중 */}
+        {phase === 'analyzing' && photoUrl && size.w > 0 && (
+          <div className="max-w-lg mx-auto">
+            <AnalyzingMotion photoUrl={photoUrl} size={size} points={points} samples={samples} result={result} onFinish={onFinish} />
+          </div>
+        )}
+
+        {/* 실패 */}
+        {phase === 'fail' && (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-lg mx-auto border border-[#111111] p-8 text-center">
+            <AlertCircle className="w-6 h-6 mx-auto" strokeWidth={1.4} />
+            <p className="text-[15px] font-semibold mt-4">{failMsg}</p>
+            <p className="text-[13px] text-[#777777] mt-2 leading-[170%]">정면 · 민낯 · 밝은 곳에서 얼굴이 크게 나온 사진이 좋아요.</p>
+            <button type="button" onClick={pickFile} className={`w-full mt-8 ${btnPrimary}`}>다른 사진 고르기</button>
+          </motion.div>
+        )}
+
+        {/* 3. 결과 */}
+        {phase === 'done' && samples && result && (
+          <div className="grid lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] gap-12">
+            <motion.aside initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }} className="lg:sticky lg:top-6 self-start">
+              <div className="relative ring-1 ring-[#E5E5E5]">
+                <canvas ref={viewRef} onClick={onPhotoClick} className={`block w-full h-auto ${mode === 'manual' ? 'cursor-crosshair' : ''}`} />
+                <span className="absolute left-3 top-3 w-5 h-5 border-l-2 border-t-2 border-white pointer-events-none" />
+              </div>
+              {mode === 'manual' && <p className="text-[12px] text-[#111111] mt-3 font-semibold">사진에서 흰 종이 · 흰 옷 · 흰 벽을 눌러 주세요.</p>}
+              <div className="flex items-center justify-between mt-4">
+                <Toggle on={showMarks} onChange={setShowMarks} label="측정 부위 보기" />
+                <button type="button" onClick={pickFile} className={btnSecondarySm}><RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />다른 사진</button>
+              </div>
+              <div className="mt-8">{modePicker}</div>
+              <RegionTable result={result} />
+            </motion.aside>
+
+            <motion.div variants={list} initial="hidden" animate="show" className="min-w-0">
+              {result.warnings.length > 0 && (
+                <motion.div variants={item} className="border-l-2 border-[#111111] bg-[#FAFAFA] px-5 py-4 mb-8">
+                  {result.warnings.map((w) => <p key={w} className="text-[13px] text-[#555555] leading-[170%]">· {w}</p>)}
+                </motion.div>
+              )}
+              <motion.div variants={item}><ToneHero result={result} /></motion.div>
+              <motion.div variants={item} className="mt-14"><Metrics result={result} /></motion.div>
+              <motion.div variants={item} className="mt-16"><VirtualDraping photo={photo} samples={samples} result={result} /></motion.div>
+              <motion.div variants={item} className="mt-16"><HairFit result={result} /></motion.div>
+            </motion.div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="inline-flex items-center gap-2 text-[12.5px] text-[#555555]">
+      <span className={`relative w-8 h-[18px] rounded-full transition-colors ${on ? 'bg-[#111111]' : 'bg-[#DDDDDD]'}`}>
+        <span className={`absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white transition-all ${on ? 'left-[16px]' : 'left-[2px]'}`} />
+      </span>
+      {label}
+    </button>
+  );
+}
+
+const SectionHead = ({ en, ko, desc }: { en: string; ko: string; desc?: string }) => (
+  <>
+    <p className="text-[11px] tracking-[0.2em] text-[#999999] uppercase">{en}</p>
+    <h2 className="text-lg font-semibold text-[#111111] tracking-[-0.01em] mt-2">{ko}</h2>
+    {desc && <p className="text-[13px] text-[#555555] leading-[170%] mt-2">{desc}</p>}
+  </>
+);
+
+/** 12톤 결과 — 가장 크게 */
+function ToneHero({ result }: { result: Analysis }) {
+  const [open, setOpen] = useState(false);
+  const top = result.tones[0];
+  const tone = TONE_BY_KEY[top.key];
+  const rows = open ? result.tones : result.tones.slice(0, 3);
+  const strip = toneColors(top.key);
+  return (
+    <section className="border border-[#111111] p-8 md:p-10">
+      <div className="flex items-start justify-between gap-6">
+        <div>
+          <p className="text-[11px] tracking-[0.2em] text-[#999999]">YOUR TONE · 12톤 자동 추천</p>
+          <p className="text-[40px] leading-[1.1] tracking-[-0.03em] mt-3" style={{ fontWeight: 300 }}>{tone.name}</p>
+          <p className="text-[14px] text-[#555555] mt-2">{tone.subtitle}</p>
+        </div>
+        <p className="text-[44px] leading-none tracking-[-0.04em] tabular-nums shrink-0" style={{ fontWeight: 200 }}>
+          {Math.round(top.pct)}<span className="text-[16px] ml-1">%</span>
+        </p>
+      </div>
+      <div className="grid grid-cols-4 h-10 mt-7">
+        {strip.map((c, i) => (
+          <motion.span key={c + i} style={{ background: c, originY: 1 }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.5, delay: 0.3 + i * 0.04, ease: [0.22, 1, 0.36, 1] }} />
+        ))}
+      </div>
+      <p className="flex items-center gap-2 text-[13px] mt-5 text-[#111111]">
+        {result.confident ? <Check className="w-4 h-4" strokeWidth={2} /> : <AlertCircle className="w-4 h-4" strokeWidth={1.8} />}
+        {result.confident
+          ? '1등이 뚜렷해요. 자동 결과로 안내해도 좋아요.'
+          : `2등(${result.tones[1].name})과 차이가 작아요. 가상 드레이핑으로 확인해 주세요.`}
+      </p>
+      <div className="mt-7 pt-5 border-t border-[#E5E5E5]">
+        {rows.map((t, i) => (
+          <div key={t.key} className="flex items-center gap-4 py-2">
+            <span className="w-6 text-[11px] tracking-[0.1em] text-[#999999] tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+            <span className="w-3 h-3 shrink-0" style={{ background: toneColors(t.key)[0] }} />
+            <span className={`w-28 text-[14px] ${i === 0 ? 'font-semibold text-[#111111]' : 'text-[#555555]'}`}>{t.name}</span>
+            <span className="relative flex-1 h-[2px] bg-[#EEEEEE]">
+              <motion.span className="absolute left-0 top-0 h-full" style={{ background: i === 0 ? '#111111' : '#BBBBBB' }}
+                initial={{ width: 0 }} animate={{ width: `${Math.round(t.pct)}%` }} transition={{ duration: 0.8, delay: 0.4 + i * 0.08, ease: [0.22, 1, 0.36, 1] }} />
+            </span>
+            <span className="w-10 text-right text-[13px] text-[#555555] tabular-nums">{Math.round(t.pct)}%</span>
+          </div>
+        ))}
+      </div>
+      <button type="button" onClick={() => setOpen(!open)} className="mt-3 text-[12px] text-[#777777] hover:text-[#111111] inline-flex items-center gap-1 transition-colors">
+        {open ? '상위 3개만 보기' : '12톤 전체 보기'}
+        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.6} />
+      </button>
+    </section>
+  );
+}
+
+/** 색온도·명도·채도·대비감 + 피부 Lab */
+function Metrics({ result }: { result: Analysis }) {
+  const { axes, labels, skin } = result;
+  const rows = [
+    { en: 'Temperature', name: '색온도', label: labels.temp, v: axes.cool, left: '웜', right: '쿨', how: `피부 색상각 ${hueAngle(skin.lab).toFixed(1)}°` },
+    { en: 'Value', name: '명도', label: labels.value, v: axes.deep, left: '밝음', right: '어두움', how: `피부 L* ${skin.lab.L.toFixed(1)}${result.regions.hair ? ` · 머리 L* ${result.regions.hair.lab.L.toFixed(1)}` : ''}` },
+    { en: 'Chroma', name: '채도', label: labels.chroma, v: axes.soft, left: '선명', right: '부드러움', how: `피부 채도 C* ${chroma(skin.lab).toFixed(1)}` },
+    { en: 'Contrast', name: '대비감', label: labels.contrast, v: axes.contrast, left: '낮음', right: '높음', how: `피부·이목구비 밝기 차 ${(skin.lab.L - result.featureL).toFixed(1)}` },
+  ];
+  return (
+    <section>
+      <SectionHead en="Analysis" ko="분석 항목" desc="AI-Hub 한국인 피부 실측값을 기준으로 위치를 매겼어요." />
+      <div className="grid md:grid-cols-2 gap-3 mt-6">
+        {rows.map((r, i) => (
+          <div key={r.name} className="border border-[#E5E5E5] px-6 py-5">
+            <p className="text-[11px] tracking-[0.2em] text-[#999999] uppercase">{r.en} · {r.name}</p>
+            <p className="mt-2 flex items-baseline gap-2">
+              <span className="text-[22px] font-semibold tracking-[-0.01em]">{LABEL_KO[r.label] ?? r.label}</span>
+              <span className="text-[12px] text-[#999999]">{r.label}</span>
+            </p>
+            <div className="flex items-center gap-3 mt-4">
+              <span className="text-[11px] text-[#999999] w-10">{r.left}</span>
+              <Scale v={r.v} delay={0.2 + i * 0.08} />
+              <span className="text-[11px] text-[#999999] w-10 text-right">{r.right}</span>
+            </div>
+            <p className="text-[12px] text-[#999999] mt-3 tabular-nums">{r.how}</p>
+          </div>
+        ))}
+      </div>
+      <div className="border border-[#E5E5E5] px-6 py-5 mt-3 flex items-center gap-5">
+        <span className="w-14 h-14 shrink-0 ring-1 ring-[#E5E5E5]" style={{ background: skin.hex }} />
+        <div className="min-w-0">
+          <p className="text-[11px] tracking-[0.2em] text-[#999999]">SKIN · 피부색 L*a*b*</p>
+          <p className="text-[18px] font-semibold mt-1 tabular-nums">
+            L* {skin.lab.L.toFixed(1)} <span className="text-[#DDDDDD] font-light mx-1">/</span> a* {skin.lab.a.toFixed(1)} <span className="text-[#DDDDDD] font-light mx-1">/</span> b* {skin.lab.b.toFixed(1)}
+          </p>
+          <p className="text-[12px] text-[#999999] mt-1">ITA {result.ita.toFixed(1)}° ({itaClass(result.ita)}) · {skin.hex.toUpperCase()} · 양 볼 + 이마 {skin.n.toLocaleString()}개 점</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** 0~1 위치 막대 — 눈금 두 개가 세 구간(낮음/중간/높음) 경계 */
+function Scale({ v, delay = 0 }: { v: number; delay?: number }) {
+  return (
+    <div className="relative flex-1 h-4">
+      <div className="absolute top-[7px] left-0 right-0 h-[2px] bg-[#EEEEEE]" />
+      {[38, 62].map((p) => <div key={p} className="absolute top-1 w-px h-2 bg-[#CCCCCC]" style={{ left: `${p}%` }} />)}
+      <motion.div className="absolute top-[2px] w-3 h-3 rounded-full bg-[#111111] ring-2 ring-white"
+        initial={{ left: 'calc(50% - 6px)', opacity: 0 }} animate={{ left: `calc(${Math.round(v * 100)}% - 6px)`, opacity: 1 }}
+        transition={{ duration: 0.9, delay, ease: [0.22, 1, 0.36, 1] }} />
+    </div>
+  );
+}
+
+/** 헤어컬러 적합도 */
+function HairFit({ result }: { result: Analysis }) {
+  const top = result.tones[0].key;
+  const groups: [string, string, FitRow[]][] = [['Level', '명도', result.hair.value], ['Hue', '색상', result.hair.hue], ['Chroma', '채도', result.hair.chroma]];
+  return (
+    <section>
+      <SectionHead en="Hair Color" ko="헤어컬러 적합도" />
+      <div className="grid md:grid-cols-3 gap-3 mt-6">
+        {groups.map(([en, name, rows]) => {
+          const max = Math.max(...rows.map((x) => x.pct));
+          return (
+            <div key={name} className="border border-[#E5E5E5] px-5 py-5">
+              <p className="text-[11px] tracking-[0.2em] text-[#999999] uppercase">{en} · {name}</p>
+              {rows.map((r, i) => {
+                const best = r.pct === max;
+                return (
+                  <div key={r.label} className="mt-4">
+                    <div className="flex justify-between gap-2 text-[12.5px]">
+                      <span className={best ? 'font-semibold text-[#111111]' : 'text-[#555555]'}>
+                        {r.label} <span className="text-[#AAAAAA] font-normal text-[11px]">{r.detail}</span>
+                      </span>
+                      <span className="text-[#555555] tabular-nums">{r.pct}</span>
+                    </div>
+                    <div className="relative h-[2px] bg-[#EEEEEE] mt-2">
+                      <motion.div className="absolute left-0 top-0 h-full" style={{ background: best ? '#111111' : '#BBBBBB' }}
+                        initial={{ width: 0 }} whileInView={{ width: `${r.pct}%` }} viewport={{ once: true }} transition={{ duration: 0.8, delay: i * 0.05 }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-[11px] tracking-[0.2em] text-[#999999] mt-10">RECOMMENDED · {toneShort(top)} 추천 헤어</p>
+      <div className="grid grid-cols-4 gap-3 mt-3">
+        {TONE_BY_KEY[top].hair.map((h) => (
+          <div key={h.src}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={h.src} alt={h.label} className="w-full aspect-square object-cover ring-1 ring-[#E5E5E5]" />
+            <p className="text-[12.5px] mt-2 text-[#111111]">{h.label}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** 부위별로 잰 색 — 접어 두는 상세 */
+function RegionTable({ result }: { result: Analysis }) {
+  const [open, setOpen] = useState(false);
+  const keys: RegionKey[] = ['cheekL', 'cheekR', 'forehead', 'brow', 'iris', 'lip', 'hair', 'sclera', 'cape'];
+  return (
+    <div className="mt-8 border-t border-[#111111]">
+      <button type="button" onClick={() => setOpen(!open)} className="w-full flex items-center justify-between py-3.5">
+        <span className="text-[11px] tracking-[0.2em] text-[#999999]">DETAIL · 부위별 색 {result.whiteUsed === 'none' ? '(보정 전)' : '(보정 후)'}</span>
+        <ChevronDown className={`w-4 h-4 text-[#999999] transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.5} />
+      </button>
+      {open && (
+        <div>
+          {keys.map((k) => {
+            const c = result.regions[k];
+            return (
+              <div key={k} className="flex items-center gap-3 py-2 border-b border-[#F2F2F2]">
+                <span className="w-5 h-5 ring-1 ring-[#E5E5E5]" style={{ background: c?.hex ?? 'transparent' }} />
+                <span className="w-16 text-[12.5px]">{REGION_LABEL[k]}</span>
+                <span className="text-[12px] text-[#555555] tabular-nums">{c ? `L ${c.lab.L.toFixed(0)} · a ${c.lab.a.toFixed(0)} · b ${c.lab.b.toFixed(0)}` : '못 찾음'}</span>
+              </div>
+            );
+          })}
+          {result.whiteUsed !== 'none' && (
+            <p className="text-[11px] text-[#999999] mt-3 tabular-nums">
+              보정 기준 {WHITE_USED_LABEL[result.whiteUsed]} · R {result.gains[0].toFixed(2)} · G {result.gains[1].toFixed(2)} · B {result.gains[2].toFixed(2)}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
