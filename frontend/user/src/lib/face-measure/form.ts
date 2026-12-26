@@ -406,6 +406,20 @@ export function yawDeg(lm: MeasureInput['landmarks'], w: number, h: number): num
   return deg(Math.atan2(Math.abs(b[2] - a[2]), Math.abs(b[0] - a[0])));
 }
 
+/** 정면 사진에서 이 각도(도)보다 고개를 들면 턱이 넓고 각져 보여 얼굴형을 잘못 잰다 → 다시 찍기를 권한다 */
+export const HEAD_UP_MAX = 7;
+
+/**
+ * 고개를 든 각도(도, 양수 = 들림 · 음수 = 숙임). 이마(10)와 턱(152)의 앞뒤 차이로 잰다.
+ * 코 위치 비율로 재면 턱이 긴 얼굴도 고개를 든 것으로 잡혀서 쓰지 않는다. 깊이(z)가 없으면 null.
+ */
+export function headUpDeg(lm: MeasureInput['landmarks'], w: number, h: number): number | null {
+  if (lm.length < 153 || [10, 152].some((i) => !Number.isFinite(lm[i].z))) return null;
+  const p = p3of(lm, w, h);
+  const top = p(10), chin = p(152);
+  return deg(Math.atan2(top[2] - chin[2], Math.hypot(chin[0] - top[0], chin[1] - top[1])));
+}
+
 /**
  * 45도 사진의 코 높이 = 기준표와 같은 「코끝 돌출 ÷ 코 길이」.
  * 얼굴을 돌아간 각도만큼 되돌려(정면 방향으로) 놓고, 옆에서 본 것처럼 잰다:

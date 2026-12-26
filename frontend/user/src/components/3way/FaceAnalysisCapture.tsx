@@ -11,7 +11,8 @@ import {
   AnalyzeResponse,
 } from '@/utils/face-analysis-api';
 import { prepareImageForAnalysis } from '@/utils/image-resize';
-import { measureFaceFromFile, type SideShot } from '@/lib/face-measure/browser';
+import { measureFaceFromFile, measureHeadUpFromUrl, type SideShot } from '@/lib/face-measure/browser';
+import { HEAD_UP_MAX } from '@/lib/face-measure/form';
 import { SideNoseCapture } from './SideNoseCapture';
 import { ENGINE } from '@/lib/face-measure';
 
@@ -109,6 +110,18 @@ function friendlyAnalyzeError(raw: string): string {
   return '분석에 실패했습니다. 다시 시도해주세요. 계속되면 담당자에게 알려주세요.';
 }
 
+/** 고개가 들린 사진 안내. 막지는 않고 알려만 준다 — 그대로 분석할 수도 있다 */
+function HeadUpNotice() {
+  return (
+    <div role="status" className="border border-[#292625] px-4 py-3 mb-4 text-center">
+      <p className="text-[14px] font-semibold text-[#292625]">고개가 조금 들려 있어요</p>
+      <p className="text-[12px] text-[#555555] leading-relaxed mt-1">
+        턱을 살짝 내리고 카메라를 눈높이에 맞춘 사진이면 얼굴형을 더 정확하게 볼 수 있어요.
+      </p>
+    </div>
+  );
+}
+
 export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender, askSide = layout === 'classic' }: FaceAnalysisCaptureProps) {
   // 정면 사진을 고른 뒤 45도 옆모습 단계로 넘어가면 여기에 정면 파일을 맡겨 둔다
   const [frontFile, setFrontFile] = useState<File | null>(null);
@@ -175,6 +188,28 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
   const statsRef = useRef({ frames: 0, withFace: 0, lastFaces: 0, lastError: '' });
   const [debugInfo, setDebugInfo] = useState('');
   const faceDetector = useFaceDetector(delegate);
+
+  // 고른 사진에서 고개를 들었는지 확인한다. 어느 사진의 결과인지 같이 두어 사진이 바뀌면 저절로 무효가 된다.
+  const [headUp, setHeadUp] = useState<{ src: string; up: boolean } | null>(null);
+  const isHeadUp = !!previewImage && headUp?.src === previewImage && headUp.up;
+  useEffect(() => {
+    if (!previewImage) return;
+    let cancelled = false;
+    // 업로드 사진은 곧바로 자동 크롭본으로 바뀌므로 잠깐 기다렸다가 마지막 사진만 잰다
+    const timer = setTimeout(async () => {
+      try {
+        const angle = await measureHeadUpFromUrl(previewImage);
+        if (!cancelled) setHeadUp({ src: previewImage, up: angle !== null && angle > HEAD_UP_MAX });
+      } catch (e) {
+        // 안내용이라 실패해도 촬영·분석은 그대로 진행한다
+        console.warn('[head-up]', e);
+      }
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [previewImage]);
 
   const stopCamera = () => {
     if (streamRef.current) {
@@ -935,6 +970,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
 
             {/* 버튼 — 다른 신규 화면과 같은 모양 */}
             <div className="mt-10">
+              {isHeadUp && <HeadUpNotice />}
               {analyzeError && <p className="text-[12px] text-[#9A3B3B] text-center mb-3">{analyzeError}</p>}
 
               {mode === 'start' && (
@@ -1274,6 +1310,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
             <div className="w-full max-w-md mx-auto space-y-3">
               {previewImage ? (
                 <>
+                  {isHeadUp && <HeadUpNotice />}
                   {/* 분석 에러 표시 */}
                   {analyzeError && (
                     <p className="text-xs text-red-500 text-center">{analyzeError}</p>
