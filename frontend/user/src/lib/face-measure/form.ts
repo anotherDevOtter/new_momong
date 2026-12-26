@@ -83,16 +83,21 @@ export function cheek(input: MeasureInput): MeasureResult | null {
   };
 }
 
-// ── 눈썹 형태 — 얼굴기준표: 눈썹산과 전체 윤곽 (둥근 아치형 · 기본/일자형 · 각진형) ──────────
-// 사진에서 눈썹 윗선을 앞머리부터 꼬리까지 따라가, 앞머리–꼬리를 이은 선보다 가운데가 얼마나 솟았는지(아치 높이)와
-// 눈썹산에서 꺾이는 각도를 잰다. 원장님 판정(매장 사진 12장, 2026-12-26): 아치형 1명(R08) · 나머지 기본 · 각진 없음.
-// → 양쪽 눈썹 아치가 모두 눈썹 길이의 15.5% 이상이면 둥근(아치)형 W. 각진형 C 는 판정 예가 없어 임시로
-//   양쪽 눈썹산 각도가 모두 130° 이하일 때만 둔다. 앞머리로 눈썹이 가려 윗선을 못 따라가면 재지 않는다.
+// ── 눈썹 형태 — 원장님 판정 기준 (2026-12-26) ─────────────────────────────────────
+// 눈썹마다 따로, 사진에서 눈썹 윗선 · 아랫선을 따라가 그 가운데(중심선) 점을 15개 넘게 뽑는다.
+// 중심선 앞머리–꼬리를 이은 선에서
+//   눈썹산 높이 비율 = 중심선이 가장 높이 솟은 거리 ÷ 눈썹 길이
+//   눈썹산 폭 비율   = 눈썹산 높이의 80% 넘게 솟은 구간의 폭 ÷ 눈썹 길이
+// 높이 5% 미만 일자형(N) · 그 위에서 폭 30% 미만 각진형(C) · 30% 이상 아치형(W).
+// 5% · 30% · 80% 는 처음 시험용 값 — 고객 데이터로 다시 맞출 수 있게 아래 숫자만 바꾸면 된다.
+// 앞머리–꼬리 선 기준이라 고개 기울기에 영향이 없고, 잔털은 눈썹 두께 제한 · 중간값으로 걸러 낸다.
+// 눈썹을 길이의 50% 넘게 따라가지 못하면(앞머리로 가림 등) 판정을 보류한다(null).
+// 눈썹 방향(올라감 · 수평 · 내려감)은 browdir 에서 따로 잰다.
+
+export const BROW_SHAPE_RULE = { heightMin: 5, peakWidthMin: 30, peakLevel: 0.8, minPoints: 15, minCover: 0.5 };
 
 const BROW_UP = { L: [107, 66, 105, 63, 70], R: [336, 296, 334, 293, 300] }; // 앞머리 → 꼬리 (윗선)
 const BROW_LO = { L: [55, 65, 52, 53, 46], R: [285, 295, 282, 283, 276] };
-const BROW_ARCH_ROUND = 0.155;
-const BROW_ANGLE_SHARP = 130;
 
 function grayAtF(input: MeasureInput, x: number, y: number): number {
   const { width, height, channels, data } = input.image;
@@ -108,17 +113,14 @@ function median(v: number[]): number {
   return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2;
 }
 
-function slope(x: number[], y: number[]): number {
-  if (x.length < 3) return 0;
-  const mx = x.reduce((a, b) => a + b, 0) / x.length, my = y.reduce((a, b) => a + b, 0) / y.length;
-  let num = 0, den = 0;
-  for (let i = 0; i < x.length; i++) { num += (x[i] - mx) * (y[i] - my); den += (x[i] - mx) ** 2; }
-  return den ? num / den : 0;
-}
+type BrowKind = '일자형' | '각진형' | '아치형';
+const kindOf = (height: number, width: number): BrowKind =>
+  height < BROW_SHAPE_RULE.heightMin ? '일자형' : width < BROW_SHAPE_RULE.peakWidthMin ? '각진형' : '아치형';
+const gradeOf: Record<BrowKind, FormGrade> = { 일자형: 'N', 각진형: 'C', 아치형: 'W' };
 
-interface BrowTrace { arch: number; angle: number; line: P[]; peak: P }
+interface BrowTrace { height: number; width: number; kind: BrowKind; center: P[]; peak: P; peakSpan: [P, P] }
 
-/** 눈썹 윗선 따라가기. 못 찾으면 null */
+/** 눈썹 하나의 중심선을 따라 눈썹산 높이 · 폭 비율(%)을 잰다. 눈썹이 불분명하면 null */
 function traceBrow(input: MeasureInput, side: 'L' | 'R'): BrowTrace | null {
   const { w, h } = size(input);
   const up = BROW_UP[side].map((i) => pt(input.landmarks, i, w, h));
@@ -146,7 +148,7 @@ function traceBrow(input: MeasureInput, side: 'L' | 'R'): BrowTrace | null {
   for (let i = 1; i < ss.length; i++) if (Math.abs(ss[i] - th * 0.4) < Math.abs(ss[c0] - th * 0.4)) c0 = i;
 
   const STEPS = 90;
-  const pts: ([number, number] | null)[] = [];
+  const pts: ([number, number, number] | null)[] = []; // [t, 윗선, 아랫선]
   for (let j = 0; j < STEPS; j++) {
     const t = -0.05 + (1.15 * j) / (STEPS - 1);
     const dark = ss.map((s) => g(at(t, s)) < skin * 0.82);
@@ -159,7 +161,7 @@ function traceBrow(input: MeasureInput, side: 'L' | 'R'): BrowTrace | null {
     });
     const gap = (r: [number, number]) => (r[0] <= c0 && c0 <= r[1] ? 0 : Math.min(Math.abs(r[0] - c0), Math.abs(r[1] - c0)));
     const best = runs.reduce((a, r) => (gap(r) < gap(a) ? r : a));
-    pts.push(best[1] - best[0] < 2 ? null : [t, ss[best[1]]]);
+    pts.push(best[1] - best[0] < 2 ? null : [t, ss[best[1]], ss[best[0]]]);
   }
 
   // 가운데에서 양쪽으로 이어지는 부분만 (갑자기 튀면 머리카락 · 그늘)
@@ -179,22 +181,34 @@ function traceBrow(input: MeasureInput, side: 'L' | 'R'): BrowTrace | null {
     }
   }
   const seq = [...keep].sort((a, b) => a - b).map((i) => pts[i]!);
-  if (seq.length < 20) return null;
-  const ts = seq.map((p) => p[0]);
-  const raw = seq.map((p) => p[1]);
-  const hs = raw.map((_, i) => median(raw.slice(Math.max(0, i - 3), i + 4)));
+  if (seq.length < BROW_SHAPE_RULE.minPoints) return null;
+  if (seq[seq.length - 1][0] - seq[0][0] < BROW_SHAPE_RULE.minCover) return null;
 
-  const t0 = ts[0], t1 = ts[ts.length - 1];
-  const span = (t1 - t0) * len;
-  const x = ts.map((t) => (t - t0) / (t1 - t0));
-  const y = hs.map((hh, i) => (hh - (hs[0] + (hs[hs.length - 1] - hs[0]) * x[i])) / span);
+  // 잔털 · 그늘 걸러내기: 윗선 · 아랫선 각각 중간값, 두께는 얼굴 점 눈썹 두께의 1.3배까지
+  const sm = (v: number[]) => v.map((_, i) => median(v.slice(Math.max(0, i - 3), i + 4)));
+  const tops = sm(seq.map((p) => p[1]));
+  const bots = sm(seq.map((p) => p[2])).map((b, i) => Math.max(b, tops[i] - 1.3 * th));
+  const X = seq.map((p) => p[0] * len);
+  // 중심선을 한 번 더 고르게 (이웃 평균 두 번) — 털 한 올 높이로 눈썹산이 뾰족해 보이지 않게
+  const avg = (v: number[], r: number) => v.map((_, i) => { const a = v.slice(Math.max(0, i - r), i + r + 1); return a.reduce((x, y) => x + y, 0) / a.length; });
+  const Y = avg(avg(tops.map((tp, i) => (tp + bots[i]) / 2), 5), 5);
+
+  const dx = X[X.length - 1] - X[0], dy = Y[Y.length - 1] - Y[0];
+  const L = Math.hypot(dx, dy);
+  if (L <= 0) return null;
+  const d = X.map((x, i) => (dx * (Y[i] - Y[0]) - dy * (x - X[0])) / L); // 앞머리–꼬리 선 위로 솟은 거리
+  const along = X.map((x, i) => (dx * (x - X[0]) + dy * (Y[i] - Y[0])) / L);
   let k = 0;
-  for (let i = 1; i < y.length; i++) if (y[i] > y[k]) k = i;
-  const sa = slope(x.slice(0, k + 1), y.slice(0, k + 1));
-  const sb = slope(x.slice(k), y.slice(k));
-  const angle = 180 - Math.abs(deg(Math.atan(sa)) - deg(Math.atan(sb)));
-  const linePts = ts.map((t, i) => at(t, hs[i]));
-  return { arch: y[k], angle, line: linePts, peak: linePts[k] };
+  for (let i = 1; i < d.length; i++) if (d[i] > d[k]) k = i;
+  const height = (Math.max(0, d[k]) / L) * 100;
+  let i0 = k, i1 = k;
+  const lvl = d[k] * BROW_SHAPE_RULE.peakLevel;
+  while (i0 > 0 && d[i0 - 1] >= lvl) i0--;
+  while (i1 < d.length - 1 && d[i1 + 1] >= lvl) i1++;
+  const width = ((along[i1] - along[i0]) / L) * 100;
+
+  const center = seq.map((p, i) => at(p[0], Y[i]));
+  return { height, width, kind: kindOf(height, width), center, peak: center[k], peakSpan: [center[i0], center[i1]] };
 }
 
 function browAngle(head: P, tail: P): number {
@@ -208,33 +222,27 @@ export function browshape(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const left = traceBrow(input, 'L');
   const right = traceBrow(input, 'R');
-  if (!left || !right) return null;
+  if (!left || !right) return null; // 눈썹 인식이 불분명하면 판정 보류
 
-  const arch = Math.min(left.arch, right.arch);
-  const grade: FormGrade =
-    arch >= BROW_ARCH_ROUND ? 'W' : Math.max(left.angle, right.angle) <= BROW_ANGLE_SHARP ? 'C' : 'N';
-  const label = grade === 'W' ? '둥근 아치형' : grade === 'C' ? '각진형' : '기본형';
-  const pct = (v: number) => `${fmt(v * 100, 1)}%`;
-  const thin = (s: MeasurementShape): MeasurementShape => ({ ...s, stroke_width: 1 } as MeasurementShape);
+  // 좌우는 따로 판정한다. 둘이 다르면 두 눈썹 비율의 평균으로 정한다.
+  const kind = left.kind === right.kind ? left.kind : kindOf((left.height + right.height) / 2, (left.width + right.width) / 2);
+  const grade = gradeOf[kind];
+  const side = (t: BrowTrace) => `높이 ${fmt(t.height, 1)}% · 폭 ${fmt(t.width, 0)}% ${t.kind}`;
+  const thin = (sh: MeasurementShape): MeasurementShape => ({ ...sh, stroke_width: 1 } as MeasurementShape);
+  const draw = (t: BrowTrace, name: string): MeasurementShape[] => [
+    thin(polyline(t.center.map(toPt), `${name} 눈썹 중심선`)),
+    thin(line(toPt(t.center[0]), toPt(t.center[t.center.length - 1]), `${name} 앞머리–꼬리`, true)),
+    line(toPt(t.peakSpan[0]), toPt(t.peakSpan[1]), `${name} 눈썹산 폭(80%)`),
+    dot(toPt(t.peak), `${name} 눈썹산`),
+    text(xy(t.peak[0] - 20, Math.max(t.peak[1] - 22, 0)), `${fmt(t.height, 1)}%`, 13),
+  ];
 
   return {
     name: '눈썹 형태',
     grade,
-    value: round(arch, 3),
-    description: `눈썹 아치 높이 ${pct(arch)} (L:${pct(left.arch)}, R:${pct(right.arch)}) · 눈썹산 각도 L:${fmt(left.angle, 0)}° R:${fmt(right.angle, 0)}° → ${label}`,
-    measurement: {
-      image_size: imageSize(w, h),
-      shapes: [
-        thin(polyline(left.line.map(toPt), '왼쪽 눈썹 윗선')),
-        thin(polyline(right.line.map(toPt), '오른쪽 눈썹 윗선')),
-        thin(line(toPt(left.line[0]), toPt(left.line[left.line.length - 1]), '왼쪽 앞머리–꼬리', true)),
-        thin(line(toPt(right.line[0]), toPt(right.line[right.line.length - 1]), '오른쪽 앞머리–꼬리', true)),
-        dot(toPt(left.peak), '왼쪽 눈썹산'),
-        dot(toPt(right.peak), '오른쪽 눈썹산'),
-        text(xy(left.peak[0] - 20, Math.max(left.peak[1] - 22, 0)), pct(left.arch), 13),
-        text(xy(right.peak[0] - 20, Math.max(right.peak[1] - 22, 0)), pct(right.arch), 13),
-      ],
-    },
+    value: round((left.height + right.height) / 2, 2),
+    description: `L: ${side(left)} / R: ${side(right)} → ${kind}`,
+    measurement: { image_size: imageSize(w, h), shapes: [...draw(left, '왼쪽'), ...draw(right, '오른쪽')] },
   };
 }
 
