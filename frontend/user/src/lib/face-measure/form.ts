@@ -382,14 +382,74 @@ export function eyefront(input: MeasureInput): MeasureResult | null {
 
 /**
  * 코 높이 — 기준표는 옆모습에서 「코끝 돌출 ÷ 코 길이」(표준 0.57)를 잰다.
- * 정면 사진만 있어서 MediaPipe 가 추정한 깊이(z)로 대신한다:
+ * 45도 사진(input.side)이 있으면 그걸로 잰다(위 sideNoseRatio). 정면 사진만 있으면 MediaPipe 가 추정한 깊이(z)로 대신한다:
  *   코끝 돌출 = 콧볼 옆(129·358) 깊이 − 코끝(4) 깊이,  코 길이 = 코뿌리(168)~코끝(4) 3차원 거리.
  * ⚠ 깊이는 한 장의 정면 사진에서 추정한 값이라 옆모습 실측보다 거칠다. 숫자도 0.57 과 직접 비교할 수 없어
  *   사람들 분포로 나눈다. 낮을수록 낮은 코(W), 높을수록 높은 코(C).
  */
+/** 45도 사진으로 인정하는 각도 범위 (도) */
+export const SIDE_YAW_MIN = 30;
+export const SIDE_YAW_MAX = 60;
+
+/** 랜드마크 3차원 좌표 (z 는 MediaPipe 관례대로 사진 가로 폭 단위) */
+const p3of = (lm: MeasureInput['landmarks'], w: number, h: number) => (i: number): [number, number, number] =>
+  [lm[i].x * w, lm[i].y * h, (lm[i].z ?? 0) * w];
+
+/**
+ * 얼굴이 좌우로 돌아간 각도(도, 0 = 정면 · 90 = 완전 옆). 양쪽 얼굴 옆(234 · 454)의 가로 차와 깊이 차로 잰다.
+ * 깊이(z)가 없으면 null.
+ */
+export function yawDeg(lm: MeasureInput['landmarks'], w: number, h: number): number | null {
+  if (lm.length < 455 || [234, 454].some((i) => !Number.isFinite(lm[i].z))) return null;
+  const p = p3of(lm, w, h);
+  const a = p(234), b = p(454);
+  return deg(Math.atan2(Math.abs(b[2] - a[2]), Math.abs(b[0] - a[0])));
+}
+
+/**
+ * 45도 사진의 코 높이 = 기준표와 같은 「코끝 돌출 ÷ 코 길이」.
+ * 얼굴을 돌아간 각도만큼 되돌려(정면 방향으로) 놓고, 옆에서 본 것처럼 잰다:
+ *   코끝 돌출 = 콧볼 옆(129·358) 깊이 − 코끝(4) 깊이,  코 길이 = 코뿌리(168)~코끝(4) 거리.
+ * 45도에서는 코의 앞뒤가 사진 가로로 드러나서 정면보다 깊이가 훨씬 잘 잡힌다.
+ */
+function sideNoseRatio(side: NonNullable<MeasureInput['side']>): number | null {
+  const { landmarks: lm, width: w, height: h } = side;
+  if (lm.length < 455 || [4, 168, 129, 358, 234, 454].some((i) => !Number.isFinite(lm[i].z))) return null;
+  const p = p3of(lm, w, h);
+  const a = p(234), b = p(454);
+  const ang = Math.atan2(b[2] - a[2], b[0] - a[0]);
+  const c = Math.cos(ang), s = Math.sin(ang);
+  // y축으로 −ang 만큼 돌려 얼굴이 정면을 보게 한다
+  const q = (i: number): [number, number, number] => {
+    const [x, y, z] = p(i);
+    return [x * c + z * s, y, -x * s + z * c];
+  };
+  const tip = q(4), root = q(168);
+  const len = Math.hypot(tip[0] - root[0], tip[1] - root[1], tip[2] - root[2]);
+  if (len <= 0) return null;
+  const alarZ = (q(129)[2] + q(358)[2]) / 2;
+  return (alarZ - tip[2]) / len;
+}
+
 export function nosehigh(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const lm = input.landmarks;
+  // 45도 사진이 있고 각도가 맞으면 그걸로 잰다 — 기준표 0.57 을 보통으로(±5%)
+  if (input.side) {
+    const yaw = yawDeg(input.side.landmarks, input.side.width, input.side.height);
+    const r = yaw !== null && yaw >= SIDE_YAW_MIN && yaw <= SIDE_YAW_MAX ? sideNoseRatio(input.side) : null;
+    if (r !== null) {
+      const std = 0.57;
+      const g: FormGrade = r < std * 0.95 ? 'W' : r > std * 1.05 ? 'C' : 'N';
+      return {
+        name: '코 높이',
+        grade: g,
+        value: round(r, 3),
+        description: `코끝 돌출/코 길이 ${fmt(r, 2)} (45도 사진 · ${Math.round(yaw as number)}° · 표준 0.57) (${g})`,
+        measurement: null,
+      };
+    }
+  }
   const zs = [4, 168, 129, 358].map((i) => lm[i].z);
   if (zs.some((v) => v === undefined || !Number.isFinite(v))) return null;
   const p3 = (i: number) => [lm[i].x * w, lm[i].y * h, (lm[i].z as number) * w];

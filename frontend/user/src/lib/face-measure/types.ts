@@ -53,6 +53,8 @@ export interface MeasureInput {
    * 눈썹 방향: 여자 꼬리가 살짝 위 · 남자 수평 (없으면 남자 기준)
    */
   sex?: 'male' | 'female';
+  /** 45도 옆모습 사진의 랜드마크 (있으면 코 높이를 이걸로 잰다). width · height 는 그 사진의 픽셀 크기 */
+  side?: { landmarks: LandmarkPoint[]; width: number; height: number };
 }
 
 /** 측정 실패(Python 의 return False)는 null */
