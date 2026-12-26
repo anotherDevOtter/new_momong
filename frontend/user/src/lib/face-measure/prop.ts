@@ -2,9 +2,8 @@
 // 각 함수 위에 원본 Python 모듈 이름을 적었다. 계산 · 기준값 · 설명 문구는 원본 그대로다.
 // 예외: 얼굴 길이 · 턱 길이는 원본이 Haar 얼굴 검출 상자를 쓴다 → 랜드마크로 상자를 추정한다 (아래 HAAR_*).
 
-import { canny, clahe, closeRow, absSobelYWrapped, bitwise, grayRoi, threshold } from './imageops';
 import { dist, floorDiv, fmt, line, P, pt, round, text, toPt, xy } from './geometry';
-import type { MeasureInput, MeasureResult, MeasurementShape, PropGrade } from './types';
+import type { MeasureInput, MeasureResult, PropGrade } from './types';
 
 const size = (i: MeasureInput) => ({ w: i.image.width, h: i.image.height });
 const imageSize = (w: number, h: number) => ({ width: w, height: h });
@@ -224,77 +223,6 @@ export function broweye(input: MeasureInput): MeasureResult | null {
         text(xy(s.x + 8, (s.browY + s.eyeTop) / 2), fmt(s.gap / s.eyeH, 2), 14),
       ]),
     },
-  };
-}
-
-// ── 쌍꺼풀 ← SNH_TYPE_07_eyelid ──────────────────────────────────────────
-
-/** 눈 위쪽 띠에서 가로 방향 주름 엣지가 가장 강한 줄과 그 세기를 찾는다 */
-function eyelidCrease(input: MeasureInput, eye: P[]): { score: number; creaseY: number | null } {
-  const { w, h } = size(input);
-  const top = Math.min(...eye.map((p) => p[1]));
-  const y0 = Math.max(0, top - 5);
-  const y1 = Math.min(h, top + 25);
-  const x0 = Math.max(0, Math.min(...eye.map((p) => p[0])) - 5);
-  const x1 = Math.min(w, Math.max(...eye.map((p) => p[0])) + 5);
-  const roi = grayRoi(input.image, x0, y0, x1, y1);
-  if (roi.width === 0 || roi.height === 0) return { score: 0, creaseY: null };
-
-  const enhanced = clahe(roi, 2.0, 4, 4);
-  const edges = canny(enhanced, 30, 100);
-  const horizontal = threshold(absSobelYWrapped(enhanced, 5), 40);
-  const morphed = closeRow(bitwise(edges, horizontal, 'and'), 5);
-
-  const rows: number[] = [];
-  for (let y = 0; y < morphed.height; y++) {
-    let s = 0;
-    for (let x = 0; x < morphed.width; x++) s += morphed.data[y * morphed.width + x];
-    rows.push(s);
-  }
-  const max = Math.max(...rows);
-  const cut = max * 0.3;
-  const candidates = rows.map((v, i) => [i, v]).filter(([, v]) => v > cut);
-  if (!candidates.length) return { score: 0, creaseY: null };
-
-  // 눈 위쪽 5~20px 줄 중 가장 강한 줄. 없으면 전체에서 가장 강한 줄
-  const valid = candidates.filter(([row]) => row >= 5 && row <= 20);
-  let bestRow: number;
-  let bestVal: number;
-  if (valid.length) {
-    [bestRow, bestVal] = valid.reduce((a, b) => (b[1] > a[1] ? b : a));
-  } else {
-    bestRow = rows.indexOf(max);
-    bestVal = max;
-  }
-  return { score: (bestVal / (roi.width * 255)) * 100, creaseY: y0 + bestRow };
-}
-
-export function eyelid(input: MeasureInput): MeasureResult | null {
-  const { w, h } = size(input);
-  const eyeL = [33, 160, 159, 158, 133, 153, 144].map((i) => pt(input.landmarks, i, w, h));
-  const eyeR = [263, 387, 386, 385, 362, 398, 384].map((i) => pt(input.landmarks, i, w, h));
-  const l = eyelidCrease(input, eyeL);
-  const r = eyelidCrease(input, eyeR);
-  const avg = (l.score + r.score) / 2;
-  const grade: PropGrade = avg <= 10 ? 'S' : avg <= 25 ? 'N' : 'H';
-  const label = grade === 'S' ? '무쌍' : grade === 'N' ? '속쌍' : '겉쌍';
-
-  const shapes: MeasurementShape[] = [];
-  const crease = (eye: P[], y: number | null, name: string) => {
-    if (y === null) return;
-    const xs = eye.map((p) => p[0]);
-    shapes.push({ type: 'line', points: [xy(Math.min(...xs), y), xy(Math.max(...xs), y)], stroke: '#FFFFFF', stroke_width: 2, label: name });
-  };
-  crease(eyeL, l.creaseY, '왼쪽 쌍꺼풀 주름선');
-  crease(eyeR, r.creaseY, '오른쪽 쌍꺼풀 주름선');
-  shapes.push(text(xy(50, 50), `EYELID: ${grade}`, 18), text(xy(50, 80), `SCORE: ${fmt(avg, 1)}`, 18));
-
-  return {
-    name: '쌍꺼풀',
-    grade,
-    value: round(avg, 2),
-    description: `쌍꺼풀 주름 강도 ${fmt(avg, 1)} (${label})`,
-    measurement: { image_size: imageSize(w, h), shapes },
   };
 }
 
