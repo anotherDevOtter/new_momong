@@ -116,7 +116,7 @@ function HeadUpNotice() {
     <div role="status" className="border border-[#292625] px-4 py-3 mb-4 text-center">
       <p className="text-[14px] font-semibold text-[#292625]">고개가 조금 들려 있어요</p>
       <p className="text-[12px] text-[#555555] leading-relaxed mt-1">
-        턱을 살짝 내리고 카메라를 눈높이에 맞춘 사진이면 얼굴형을 더 정확하게 볼 수 있어요.
+        턱을 살짝 내리고 눈높이에서 찍으면 더 정확해요.
       </p>
     </div>
   );
@@ -917,9 +917,9 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                       className="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full border border-white bg-transparent flex items-center gap-2 whitespace-nowrap"
                       style={{ textShadow: '0 1px 3px rgba(0,0,0,.35)' }}
                     >
-                      <span className={`w-2 h-2 rounded-full ${faceInOval ? 'bg-white animate-pulse' : 'border border-white'}`} />
+                      <span className={`w-2 h-2 rounded-full ${faceInOval && !isHeadUp ? 'bg-white animate-pulse' : 'border border-white'}`} />
                       <span className="text-[12px] font-medium text-white">
-                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : faceInOval ? '얼굴 위치가 좋아요' : detectionHint}
+                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : isHeadUp ? '고개가 조금 들려 있어요' : faceInOval ? '얼굴 위치가 좋아요' : detectionHint}
                       </span>
                     </div>
                   )}
@@ -1274,11 +1274,13 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                   <p className="text-xs text-white font-normal flex items-center gap-2">
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        faceInOval ? 'bg-green-400 animate-pulse' : 'bg-yellow-400'
+                        faceInOval && !isHeadUp ? 'bg-green-400 animate-pulse' : 'bg-yellow-400'
                       }`}
                     />
                     {!faceDetector.ready
                       ? '얼굴 인식 모델 로딩…'
+                      : isHeadUp
+                      ? '고개가 조금 들려 있어요'
                       : faceInOval
                       ? '얼굴 위치가 좋습니다'
                       : detectionHint}
