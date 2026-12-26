@@ -524,7 +524,7 @@ function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean 
       </div>
       {!inConsult && (
         <p className="text-[12.5px] text-[#777777] leading-[170%] mt-5">
-          시험 얼굴 50장에서 전문가 답과 웜·쿨은 66%, 계절은 31% 같았어요. 계절과 12톤은 참고만 하고 드레이프로 정해 주세요.
+          시험 얼굴 50장에서 전문가 답과 웜·쿨은 67%, 계절은 32% 같았어요. 계절과 12톤은 참고만 하고 드레이프로 정해 주세요.
         </p>
       )}
 
