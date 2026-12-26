@@ -50,35 +50,62 @@ function fp(input: MeasureInput, i: number): P {
   return [input.landmarks[i].x * input.image.width, input.landmarks[i].y * input.image.height];
 }
 
-/** (x, y) 주변 가로 13칸의 평균 색 */
-function rowColor(input: MeasureInput, x: number, y: number): [number, number, number] {
-  const { width, height, channels, data } = input.image;
-  const yy = Math.min(height - 1, Math.max(0, Math.round(y)));
-  let r = 0, g = 0, b = 0, n = 0;
-  for (let dx = -6; dx <= 6; dx++) {
-    const xx = Math.min(width - 1, Math.max(0, Math.round(x) + dx));
-    const k = (yy * width + xx) * channels;
-    r += data[k]; g += data[k + 1]; b += data[k + 2]; n++;
+/** 사진에서 (x0 ~ x1, y) 한 줄을 5px 조각으로 나눈 각 조각의 평균 색 */
+function rowBlocks(input: MeasureInput, x0: number, x1: number, y: number): [number, number, number][] {
+  const { width, channels, data } = input.image;
+  const out: [number, number, number][] = [];
+  for (let x = x0; x + 5 <= x1; x += 5) {
+    let r = 0, g = 0, b = 0;
+    for (let k = 0; k < 5; k++) {
+      const i = (y * width + x + k) * channels;
+      r += data[i]; g += data[i + 1]; b += data[i + 2];
+    }
+    out.push([r / 5, g / 5, b / 5]);
   }
-  return [r / n, g / n, b / n];
+  return out;
 }
 
+const median = (a: number[]): number => {
+  const s = [...a].sort((p, q) => p - q);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
 /**
- * 머리선 y (픽셀). 이마 가운데(10번)에서 위로 올라가며, 미간 위 피부색(151번)과
- * 색이 크게 다른 줄(거리 55 넘음)이 4줄 이어지는 곳을 머리선으로 본다. 못 찾으면 null.
+ * 머리선 y (픽셀). 못 찾으면 null.
+ * 이마 가운데 한 줄이 아니라 이마 폭(얼굴 가로 234–454의 ±15%) 전체를 본다 — 가르마 틈 · 흘러내린 몇 가닥에 속지 않게.
+ * 피부색 기준은 양 볼(50 · 280번)에서 잡는다 — 앞머리가 이마를 덮어도 기준이 머리카락이 되지 않게.
+ * 눈썹 위에서부터 위로 올라가며 한 줄을 5px 조각으로 나눠 '밝기가 피부의 75% 아래' 또는
+ * '붉은 기가 피부의 60% 아래'인 조각을 머리카락으로 센다. 한 줄의 80% 이상이 머리카락인 줄이 4줄 이어지면 거기가 머리선.
+ * (앞머리가 있으면 앞머리 끝이 머리선 — 사진에서 이마가 끝나는 곳)
  */
 export function hairlineY(input: MeasureInput): number | null {
-  const p151 = fp(input, 151);
+  const { width, height } = input.image;
   const p10 = fp(input, 10);
-  const ref = [0, 0, 0];
-  for (let k = 0; k < 9; k++) {
-    const c = rowColor(input, p151[0], p151[1] - k * 2);
-    for (let i = 0; i < 3; i++) ref[i] += c[i] / 9;
+  const fw = fp(input, 454)[0] - fp(input, 234)[0];
+  const x0 = Math.max(0, Math.round(p10[0] - 0.15 * fw));
+  const x1 = Math.min(width, Math.round(p10[0] + 0.15 * fw));
+  if (x1 - x0 < 5) return null;
+
+  const ref: [number, number, number][] = [];
+  for (const i of [50, 280]) {
+    const [cx, cy] = fp(input, i);
+    const r = Math.max(3, Math.round(0.04 * fw));
+    const bx0 = Math.max(0, Math.round(cx) - r), bx1 = Math.min(width, Math.round(cx) + r);
+    for (let y = Math.max(0, Math.round(cy) - r); y < Math.min(height, Math.round(cy) + r); y++) ref.push(...rowBlocks(input, bx0, bx1, y));
   }
+  if (!ref.length) return null;
+  const skinL = median(ref.map((c) => (c[0] + c[1] + c[2]) / 3));
+  const rc = [0, 1, 2].map((i) => median(ref.map((c) => c[i])));
+  const skinRed = (rc[0] - rc[2]) / (rc[0] + rc[1] + rc[2]);
+
+  const browTop = Math.min(...[70, 63, 105, 66, 107, 300, 293, 334, 296, 336].map((i) => fp(input, i)[1]));
+  const start = Math.min(height - 1, Math.round(browTop - 0.03 * fw));
   let run = 0;
-  for (let y = Math.round(p10[1]); y > 2; y--) {
-    const c = rowColor(input, p10[0], y);
-    if (Math.hypot(c[0] - ref[0], c[1] - ref[1], c[2] - ref[2]) > 55) {
+  for (let y = start; y > 2; y--) {
+    const b = rowBlocks(input, x0, x1, y);
+    const hair = b.filter((c) => (c[0] + c[1] + c[2]) / 3 < 0.75 * skinL || (c[0] - c[2]) / Math.max(1, c[0] + c[1] + c[2]) < 0.6 * skinRed).length;
+    if (b.length && hair / b.length >= 0.8) {
       if (++run >= 4) return y + 3;
     } else run = 0;
   }
