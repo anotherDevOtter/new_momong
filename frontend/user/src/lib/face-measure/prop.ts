@@ -536,18 +536,56 @@ export function thirds(input: MeasureInput): MeasureResult | null {
 }
 
 /** 눈 사이 거리 — 눈 사이(133–362) ÷ 눈 가로 평균. 1:1~1:1.3 가 보통, 1.3 초과 넓음(S) · 1 미만 좁음(H) */
+/** (x, y) 픽셀의 밝기 (사진 밖이면 255) */
+function grayAt(input: MeasureInput, x: number, y: number): number {
+  const { width, height, channels, data } = input.image;
+  const xx = Math.round(x), yy = Math.round(y);
+  if (xx < 0 || yy < 0 || xx >= width || yy >= height) return 255;
+  const k = (yy * width + xx) * channels;
+  return (data[k] + data[k + 1] + data[k + 2]) / 3;
+}
+
+/**
+ * 눈으로 보이는 바깥 눈꼬리 끝. 얼굴 점의 눈꼬리(33 · 263)는 눈꺼풀이 만나는 곳이라,
+ * 사람이 보는 눈 끝(속눈썹 · 눈꼬리 그늘이 끝나는 곳)보다 안쪽에 있다.
+ * 눈 안쪽→바깥 방향으로 눈꼬리 점에서 더 나가며, 눈꼬리 선 둘레(위 18% · 아래 12%)에
+ * 피부(눈 아래 띠)보다 28% 넘게 어두운 점이 있는 마지막 자리를 눈 끝으로 본다. 최대 눈 가로의 40%까지.
+ */
+function eyeTailEnd(input: MeasureInput, outer: number, inner: number): P {
+  const o = fp(input, outer), i = fp(input, inner);
+  const ew = dist(o, i);
+  if (ew <= 0) return o;
+  const ux = (o[0] - i[0]) / ew, uy = (o[1] - i[1]) / ew;
+  const nx = -uy, ny = ux;
+  const cx = (o[0] + i[0]) / 2, cy = (o[1] + i[1]) / 2;
+  const below: number[] = [];
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -Math.round(ew / 3); dx <= Math.round(ew / 3); dx += 2) below.push(grayAt(input, cx + dx, cy + 0.45 * ew + dy));
+  below.sort((a, b) => a - b);
+  const skin = below[below.length >> 1];
+  let last = 0;
+  for (let t = 0; t < 0.4 * ew; t++) {
+    const qx = o[0] + ux * t, qy = o[1] + uy * t;
+    let dark = false;
+    for (let sN = -0.18 * ew; sN < 0.12 * ew; sN++) {
+      if (grayAt(input, qx + nx * sN, qy + ny * sN) < 0.72 * skin) { dark = true; break; }
+    }
+    if (dark) last = t;
+    else if (t - last > 0.06 * ew) break;
+  }
+  return [o[0] + ux * last, o[1] + uy * last];
+}
+
 export function intereye(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const a = fp(input, 133), b = fp(input, 362);
-  const eyeW = (dist(fp(input, 33), a) + dist(fp(input, 263), b)) / 2;
+  // 눈 가로 = 눈 앞머리 ~ 눈으로 보이는 눈꼬리 끝 (원장님 12/26: '눈꼬리 끝으로 가야 해')
+  const eyeW = (dist(eyeTailEnd(input, 33, 133), a) + dist(eyeTailEnd(input, 263, 362), b)) / 2;
   if (eyeW <= 0) return intereyeLegacy(input);
   const ratio = dist(a, b) / eyeW;
-  // 얼굴기준표(2026-12-23)의 이상 비율 '눈 가로 1 : 눈 사이 1'을 보통으로 둔다(±5%, 원장님 12/26).
-  // 단, 눈으로 보는 눈 가로는 속눈썹 · 눈꼬리 그늘까지 포함해 눈꼬리 점(33–133)보다 길어 보인다.
-  // 원장님이 '1:1(보통)'로 본 사진이 이 자로 1.35, '넓다'로 본 사진이 1.50 이었다 → 보이는 1:1 = 이 자로 1.35.
-  // 그래서 1.35 ±5% (1.28 ~ 1.42)를 보통으로 둔다. 넓으면 S, 좁으면 H.
-  const SEEN_1_1 = 1.35;
-  const grade: PropGrade = ratio > SEEN_1_1 * 1.05 ? 'S' : ratio >= SEEN_1_1 * 0.95 ? 'N' : 'H';
+  // 얼굴기준표(2026-12-23)의 이상 비율 '눈 가로 1 : 눈 사이 1'을 보통으로 둔다 (원장님 12/26).
+  // 눈 가로를 눈꼬리 끝까지 재면 원장님이 '보통'으로 본 사진이 1.07, '넓다'로 본 사진이 1.22 → 0.95 ~ 1.15 를 보통.
+  // 넓으면 S, 좁으면 H.
+  const grade: PropGrade = ratio > 1.15 ? 'S' : ratio >= 0.95 ? 'N' : 'H';
   return {
     name: '눈 사이 거리',
     grade,
