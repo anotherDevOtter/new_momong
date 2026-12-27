@@ -88,14 +88,25 @@ export function lchHex(L: number, C: number, h: number) {
   }
   return '#' + best.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
 }
-/** key 는 'spring' 같은 계절이나 'spring-light' 같은 12톤 모두 된다 */
+/** 전문가 판정 화면이 쓰는 색 — 판정 조건이 바뀌지 않게 그대로 둔다.
+ * key 는 'spring' 같은 계절이나 'spring-light' 같은 12톤 모두 된다 */
 export function pccsColors(pccs: string, key: string): string[] {
   const t = PCCS_TONE[pccs];
   return SEASON_HUES[key.split('-')[0]].map((h) => lchHex(Math.min(95, t.L(peakL(h))), t.C, h));
 }
 
+/** 고객 화면의 드레이프 색. 여름 트루(lt)·라이트(p)는 너무 밝아 보여 같은 톤 안에서 조금 낮추고,
+ * 뮤트(ltg)는 채도를 소프트(sf) 쪽으로 조금 올린다 (대표님, 2026-12-27) */
+const SUMMER_ADJUST: Record<string, { L: number; C: number }> = { lt: { L: -5, C: -2 }, p: { L: -5, C: 4 }, ltg: { L: -2, C: 6 } };
+export function drapeColors(pccs: string, key: string): string[] {
+  const adj = key.startsWith('summer') ? SUMMER_ADJUST[pccs] : undefined;
+  if (!adj) return pccsColors(pccs, key);
+  const t = PCCS_TONE[pccs];
+  return SEASON_HUES.summer.map((h) => lchHex(t.L(peakL(h)) + adj.L, t.C + adj.C, h));
+}
+
 /** 12톤 대표 4색 (PCCS) — 결과 띠·톤 점·분석 모션 색칸에 쓴다 */
 export function toneColors(key: ToneKey): string[] {
   const d = TONE_DRAPES.find((t) => t.key === key);
-  return d ? pccsColors(d.pccs, key) : ['#CCCCCC'];
+  return d ? drapeColors(d.pccs, key) : ['#CCCCCC'];
 }

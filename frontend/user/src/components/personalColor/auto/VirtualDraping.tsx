@@ -14,7 +14,7 @@ import type { Samples } from '@/lib/personal-color/analyze';
 import type { Analysis } from '@/lib/personal-color/skinIris';
 import { drawFabric, drawPortrait, loadCloths, readyCloths, type Cloths } from './fabric';
 import { findNeckline } from '@/lib/personal-color/neckline';
-import { GOLD, SILVER, SEASON_DRAPES, TONE_DRAPES, pccsColors, type DrapeFill } from './pccs';
+import { GOLD, SILVER, SEASON_DRAPES, TONE_DRAPES, drapeColors, type DrapeFill } from './pccs';
 
 type DrapeItem = { id: string; title: string; note?: string; fill: DrapeFill; pick: boolean };
 
@@ -34,11 +34,11 @@ export function VirtualDraping({ photo, samples, result, simple = false }: { pho
   ];
   const seasons: DrapeItem[] = SEASON_DRAPES.map((d) => ({
     id: `season:${d.season}`, title: d.name, note: simple ? undefined : `PCCS ${d.pccs} · ${d.desc}`,
-    fill: { kind: 'stripes', colors: pccsColors(d.pccs, d.season) }, pick: d.season === topSeason,
+    fill: { kind: 'stripes', colors: drapeColors(d.pccs, d.season) }, pick: d.season === topSeason,
   }));
   const tones: DrapeItem[] = TONE_DRAPES.map((d) => ({
     id: `tone:${d.key}`, title: toneShort(d.key), note: simple ? undefined : `PCCS ${d.pccs}`,
-    fill: { kind: 'stripes', colors: pccsColors(d.pccs, d.key) }, pick: d.key === top,
+    fill: { kind: 'stripes', colors: drapeColors(d.pccs, d.key) }, pick: d.key === top,
   }));
   const byId = new Map([...metal, ...seasons, ...tones].map((d) => [d.id, d]));
   const chosen = picked.map((id) => byId.get(id)).filter((d): d is DrapeItem => !!d);
