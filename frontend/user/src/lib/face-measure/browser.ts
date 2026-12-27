@@ -58,6 +58,8 @@ export async function measureSideFromFile(file: Blob): Promise<SideShot | null> 
 export interface FrontCheck {
   /** 고개를 든 각도(도, 양수 = 들림). 못 재면 null */
   headUp: number | null;
+  /** 고개를 옆으로 돌린 각도(도). 못 재면 null */
+  turned: number | null;
   /** 앞머리 · 모자가 이마를 가렸는지 */
   foreheadCovered: boolean;
 }
@@ -80,8 +82,18 @@ export async function checkFrontFromCanvas(canvas: HTMLCanvasElement): Promise<F
 function frontCheck(landmarks: LandmarkPoint[], image: RgbImage): FrontCheck {
   return {
     headUp: headUpDeg(landmarks, image.width, image.height),
+    turned: yawDeg(landmarks, image.width, image.height),
     foreheadCovered: isForeheadCovered({ landmarks, image }),
   };
+}
+
+/** 촬영 중인 45도 화면의 얼굴 자리(칸에 대한 비율)와 돌아간 각도. 얼굴을 못 찾으면 null */
+export async function checkSideFromCanvas(canvas: HTMLCanvasElement): Promise<{ cx: number; cy: number; w: number; yaw: number | null } | null> {
+  const landmarks = await detectLandmarksInCanvas(canvas);
+  if (!landmarks) return null;
+  const xs = landmarks.map((p) => p.x), ys = landmarks.map((p) => p.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, yaw: yawDeg(landmarks, canvas.width, canvas.height) };
 }
 
 /** 업로드 전 파일(촬영본)을 그대로 측정한다. 얼굴을 못 찾으면 null. side 가 있으면 코 높이를 45도 사진으로 잰다 */

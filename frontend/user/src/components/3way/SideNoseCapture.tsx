@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { SwitchCamera, Upload } from 'lucide-react';
-import { measureSideFromFile, type SideShot } from '@/lib/face-measure/browser';
+import { checkSideFromCanvas, measureSideFromFile, type SideShot } from '@/lib/face-measure/browser';
 import { SIDE_YAW_MAX, SIDE_YAW_MIN } from '@/lib/face-measure/form';
 import { prepareImageForAnalysis } from '@/utils/image-resize';
+import { guideIssue, NO_FACE_TEXT, READY_TEXT, type GuideRange } from './captureGuide';
 
 /**
  * 45도 옆모습 촬영 — 코 높이를 기준표(옆모습 「코끝 돌출 ÷ 코 길이」 0.57)대로 재려고 정면 다음에 한 장 더 찍는다.
@@ -20,6 +21,11 @@ interface SideNoseCaptureProps {
 
 type Facing = 'user' | 'environment';
 
+/** 45도 화면에서 얼굴이 있어야 할 자리 (보이는 칸 기준, 얼굴 점 전체의 너비) */
+const SIDE_RANGE: GuideRange = { cx: 0.5, cy: 0.46, tolX: 0.14, tolY: 0.12, minW: 0.3, maxW: 0.7 };
+/** 찍은 뒤 다시 재면 1~2도 달라질 수 있어, 찍는 중에는 조금 안쪽일 때만 맞다고 한다 */
+const YAW_MARGIN = 2;
+
 const btnFill =
   'w-full block bg-black text-white py-4 rounded-full text-sm font-normal tracking-wider transition-all duration-300 hover:bg-gray-900 disabled:bg-gray-300 disabled:cursor-not-allowed';
 const btnLine =
@@ -35,6 +41,8 @@ export function SideNoseCapture({ onDone, onBack, isAnalyzing, analyzeError }: S
   const [checking, setChecking] = useState(false);
   const [shot, setShot] = useState<SideShot | null>(null);
   const [hint, setHint] = useState<string | null>(null);
+  /** 찍는 중 안내글. null = 가이드에 맞음 */
+  const [liveIssue, setLiveIssue] = useState<string | null>('얼굴 인식 준비 중…');
 
   const stop = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -62,6 +70,57 @@ export function SideNoseCapture({ onDone, onBack, isAnalyzing, analyzeError }: S
     return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [facing, preview]);
+
+  // 찍는 중: 얼굴 자리와 고개 각도를 띄엄띄엄 재서, 맞을 때만 촬영 버튼을 켠다
+  useEffect(() => {
+    if (preview || cameraError) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let matched = false;
+    const canvas = document.createElement('canvas');
+    const tick = async () => {
+      const startedAt = performance.now();
+      const v = videoRef.current;
+      try {
+        if (v && v.readyState >= 2 && v.videoWidth > 0 && v.clientWidth > 0) {
+          // 화면에 보이는 영역(object-cover)만 잘라서 잰다
+          const cover = Math.max(v.clientWidth / v.videoWidth, v.clientHeight / v.videoHeight);
+          const w = v.clientWidth / cover, h = v.clientHeight / cover;
+          const k = Math.min(1, 480 / h);
+          canvas.width = Math.round(w * k);
+          canvas.height = Math.round(h * k);
+          canvas.getContext('2d', { willReadFrequently: true })
+            ?.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, canvas.width, canvas.height);
+          const face = await checkSideFromCanvas(canvas);
+          if (cancelled) return;
+          let issue: string | null = NO_FACE_TEXT;
+          if (face) {
+            // 셀카는 좌우를 뒤집어 보여 주므로 자리도 뒤집는다
+            issue = guideIssue({ ...face, cx: facing === 'user' ? 1 - face.cx : face.cx }, SIDE_RANGE, matched);
+            if (!issue && face.yaw !== null) {
+              if (face.yaw < SIDE_YAW_MIN + YAW_MARGIN) issue = '고개를 조금 더 돌려 주세요';
+              else if (face.yaw > SIDE_YAW_MAX - YAW_MARGIN) issue = '고개를 조금 덜 돌려 주세요';
+            }
+          }
+          matched = issue === null;
+          setLiveIssue(issue);
+        }
+      } catch (e) {
+        // 얼굴 인식을 못 불러오면 촬영을 막지 않는다 — 찍은 뒤에 각도를 다시 잰다
+        console.warn('[side-check]', e);
+        if (!cancelled) setLiveIssue(null);
+        return;
+      }
+      // 느린 기기에서는 간격을 더 벌린다
+      if (!cancelled) timer = setTimeout(tick, Math.max(300, (performance.now() - startedAt) * 2));
+    };
+    timer = setTimeout(tick, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      setLiveIssue('얼굴 인식 준비 중…');
+    };
+  }, [preview, cameraError, facing]);
 
   /** 사진 한 장의 각도를 재서 쓸 수 있는지 알려준다 */
   const check = async (file: Blob, url: string) => {
@@ -113,9 +172,9 @@ export function SideNoseCapture({ onDone, onBack, isAnalyzing, analyzeError }: S
       <div className="max-w-md mx-auto px-6 py-10">
         <p className="text-[11px] tracking-[0.2em] uppercase text-gray-400 mb-2">Side · 45°</p>
         <h2 className="text-2xl font-semibold text-black mb-2">45도 옆모습도 찍어 주세요</h2>
-        <p className="text-sm text-gray-500 mb-6 leading-relaxed">
+        <p className="text-sm text-gray-500 mb-6 leading-relaxed break-keep">
           코 높이를 옆에서 재요. 몸은 그대로 두고 <b className="text-black">고개만 45도</b> 돌려 주세요.
-          코끝과 콧볼이 다 보이면 돼요.
+          코끝과 콧볼이 다 보이고 각도가 맞으면 촬영 버튼이 켜져요.
         </p>
 
         <div className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden bg-[#F7F7F5] mb-4">
@@ -136,12 +195,12 @@ export function SideNoseCapture({ onDone, onBack, isAnalyzing, analyzeError }: S
               />
               {/* 45도 안내: 얼굴 자리 + 돌리는 방향 */}
               <svg viewBox="0 0 100 125" className="absolute inset-0 w-full h-full pointer-events-none">
-                <ellipse cx="50" cy="55" rx="27" ry="36" fill="none" stroke="#fff" strokeWidth="0.6" strokeDasharray="2 2" />
+                <ellipse cx="50" cy="55" rx="27" ry="36" fill="none" stroke="#fff" strokeWidth={liveIssue ? 0.6 : 1.2} strokeDasharray="2 2" />
                 <path d="M38 104 Q50 112 62 104" fill="none" stroke="#fff" strokeWidth="0.8" />
                 <path d="M58 106 l4 -2 l-1 4" fill="none" stroke="#fff" strokeWidth="0.8" />
               </svg>
-              <span className="absolute bottom-3 left-1/2 -translate-x-1/2 text-xs text-white bg-black/50 rounded-full px-3 py-1">
-                고개만 45도 돌리기
+              <span role="status" className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs text-white bg-black/50 rounded-full px-3 py-1">
+                {liveIssue ?? READY_TEXT}
               </span>
               <button
                 onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))}
@@ -172,7 +231,7 @@ export function SideNoseCapture({ onDone, onBack, isAnalyzing, analyzeError }: S
             </>
           ) : (
             <>
-              <button onClick={capture} disabled={!!cameraError} className={btnFill}>촬영하기</button>
+              <button onClick={capture} disabled={!!cameraError || !!liveIssue} className={btnFill}>촬영하기</button>
               <button onClick={() => fileRef.current?.click()} className={btnLine}>
                 <Upload className="w-4 h-4" strokeWidth={1.8} /> 파일에서 이미지 선택
               </button>
