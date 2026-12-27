@@ -65,7 +65,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
   onResult?: (result: Analysis) => void;
   /** 상담에서 이미 찍은 얼굴 사진 — 주면 열자마자 그 사진으로 분석한다 */
   initialPhotoUrl?: string | null;
-  /** 상담 중에 연 화면 — 고객이 함께 보므로 시험용 칸·측정 숫자·내부 말을 숨긴다 */
+  /** 고객이 보는 화면 (상담 · 시험 화면 기본) — 고객이 함께 보므로 시험용 칸·측정 숫자·내부 말을 숨긴다 */
   inConsult?: boolean;
   /** 오른쪽 위 닫기 버튼 */
   onClose?: () => void;
@@ -406,9 +406,10 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
                 <span className="absolute left-3 top-3 w-5 h-5 border-l-2 border-t-2 border-white pointer-events-none" />
               </div>
               {mode === 'manual' && <p className="text-[12px] text-[#111111] mt-3 font-semibold">사진에서 흰 종이 · 흰 옷 · 흰 벽을 눌러 주세요.</p>}
-              {!inConsult && (
+              {/* 상담에서 찍은 사진으로 열었을 때는 사진을 바꾸지 않는다 */}
+              {(!inConsult || !initialPhotoUrl) && (
               <div className="flex items-center justify-between mt-4">
-                <Toggle on={showMarks} onChange={setShowMarks} label="측정 부위 보기" />
+                {inConsult ? <span /> : <Toggle on={showMarks} onChange={setShowMarks} label="측정 부위 보기" />}
                 <button type="button" onClick={pickFile} className={btnSecondarySm}><RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />다른 사진</button>
               </div>
               )}

@@ -3,6 +3,7 @@
 /**
  * 얼굴 사진으로 퍼스널컬러 자동 분석 — 시험용 개발 페이지. (2026-12-23)
  * 화면은 앱에 바로 끼울 수 있게 components/personalColor/auto/PersonalColorAutoAnalysis 로 옮겼다.
+ * 기본 화면은 고객이 보는 글로 나온다. ?detail=1 — 측정 숫자·조명 보정·방식 비교까지 보는 직원용.
  * ?step=consult — 2WAY·3WAY 퍼스널컬러 단계를 '얼굴을 이미 찍은 상태'로 미리 본다 (샘플 얼굴).
  * ?step=capture — 퍼스널컬러가 있는 코스의 얼굴 촬영 화면 (목선·어깨선 가이드). 확인만 하고 저장하지 않는다.
  * ?step=batch — 디자이너 판정을 파일 이름에 붙인 사진 여러 장으로 정확도 채점.
@@ -30,5 +31,5 @@ export default function PersonalColorTestPage() {
   if (params.get('step') === 'capture') return <FaceAnalysisCapture layout={params.get('layout') === 'classic' ? 'classic' : 'editorial'} askSide={false} capeGuide={params.get('cape') !== '0'} onBack={() => history.back()} onNext={() => {}} />;
   if (params.get('step') === 'batch') return <PersonalColorBatchTest />;
   if (params.get('step') === 'expert') return <PersonalColorExpertLabel />;
-  return <PersonalColorAutoAnalysis />;
+  return <PersonalColorAutoAnalysis inConsult={params.get('detail') !== '1'} />;
 }
