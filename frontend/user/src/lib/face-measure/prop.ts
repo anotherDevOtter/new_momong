@@ -327,12 +327,13 @@ export function eyeouter(input: MeasureInput): MeasureResult | null {
   };
 }
 
-/** 확실히 짧은(얼굴 길이의 0.31 미만) 코만 '짧음', 0.31~1/3 은 1/3 과 비슷한 '보통' */
+/** 얼굴 길이의 1/3(0.333)과 비슷한 '보통' 코의 범위 — 이보다 짧으면 '짧음', 길면(1/3 보다 5% 넘게) '김' */
 const NOSE_SHORT = 0.31;
+const NOSE_LONG = 0.35;
 
 /**
  * 코 길이 — 눈썹 시작점(앞머리) 바로 아래 ~ 코밑점(2)을 얼굴 길이(머리선~턱끝)의 1/3 과 비교.
- * 1/3 보다 길면 H(김), 짧으면 S(짧음), 1/3 과 거의 같으면 N(보통) (원장님 결정 2026-12-27).
+ * 1/3 보다 확실히 길면 H(김), 확실히 짧으면 S(짧음), 1/3 과 비슷하면 N(보통) (원장님 결정 2026-12-27).
  * 머리선을 못 찾으면 예전 계산(코 뿌리 8 ~ 코끝, 0.27 · 0.303)으로 돌아간다.
  */
 export function noselen(input: MeasureInput): MeasureResult | null {
@@ -344,15 +345,14 @@ export function noselen(input: MeasureInput): MeasureResult | null {
   const face = yc - yh;
   if (face <= 0 || ys <= yb) return noselenLegacy(input);
   const ratio = (ys - yb) / face;
-  const third = 1 / 3;
-  const grade: PropGrade = ratio > third ? 'H' : ratio < NOSE_SHORT ? 'S' : 'N';
+  const grade: PropGrade = ratio > NOSE_LONG ? 'H' : ratio < NOSE_SHORT ? 'S' : 'N';
   const versus = grade === 'H' ? '보다 김' : grade === 'S' ? '보다 짧음' : '과 비슷';
   const x0 = fp(input, 234)[0], x1 = fp(input, 454)[0];
   return {
     name: '코 길이',
     grade,
     value: round(ratio, 3),
-    description: `코 길이가 얼굴 길이의 1/3${versus} (얼굴 길이 1 : 코 길이 ${fmt(ratio, 3)} · 1/3 = 0.333) (${grade})${coveredNote(top.covered)}`,
+    description: `코 길이가 얼굴 길이의 1/3${versus} (얼굴 길이 1 : 코 길이 ${fmt(ratio, 3)} · 보통 0.31~0.35) (${grade})${coveredNote(top.covered)}`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
