@@ -255,19 +255,21 @@ export function eyeouter(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const lm = input.landmarks;
   const fh = faceHeight(input);
-  // 얼굴기준표(2026-12-23): 눈꼬리(33 / 263)부터 얼굴 바깥선(127 / 356)까지 수평 거리를 눈 폭과 비교.
-  // 표준 눈 폭 1 : 여백 1. ±5% 안은 N, 넓으면 S, 좁으면 H. (예전에는 226·446 점과 얼굴 폭 비율을 썼다)
-  const le = pt(lm, 33, w, h);
+  // 눈으로 보이는 눈꼬리 끝부터 얼굴 바깥선(127 / 356)까지 수평 거리를 눈 폭(눈 앞머리 ~ 눈꼬리 끝)과 비교.
+  // 눈 사이 거리와 같은 눈꼬리 끝을 쓴다 (원장님 12/27: '측정선 시작 눈꼬리끝').
+  // 눈꼬리 끝에서 재면 원장님이 '보통'으로 본 얼굴의 가운데 값이 0.55 → 0.43 ~ 0.66 을 보통.
+  // 넓으면 S, 좁으면 H. (예전에는 눈꺼풀이 만나는 점(33 / 263)에서 재고 1 ±5% 를 보통으로 뒀다)
+  const le = eyeTailEnd(input, 33, 133);
   const lf = pt(lm, 127, w, h);
-  const re = pt(lm, 263, w, h);
+  const re = eyeTailEnd(input, 263, 362);
   const rf = pt(lm, 356, w, h);
-  const eyeW = (dist(le, pt(lm, 133, w, h)) + dist(re, pt(lm, 362, w, h))) / 2;
+  const eyeW = (dist(le, fp(input, 133)) + dist(re, fp(input, 362))) / 2;
   if (eyeW <= 0) return null;
 
   const lm_ = Math.abs(lf[0] - le[0]);
   const rm = Math.abs(rf[0] - re[0]);
   const avg = (lm_ + rm) / 2 / eyeW;
-  const grade: PropGrade = avg > 1.05 ? 'S' : avg >= 0.95 ? 'N' : 'H';
+  const grade: PropGrade = avg > 0.66 ? 'S' : avg >= 0.43 ? 'N' : 'H';
 
   const vl = Math.trunc(fh * 0.4);
   return {
