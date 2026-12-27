@@ -1264,7 +1264,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                       {imageSource === 'camera' ? '촬영' : '업로드'}
                     </span>
                   )}
-                  <p className="text-xs text-white font-normal flex items-center gap-2">
+                  <p className="text-xs text-white font-normal flex items-center gap-2 whitespace-nowrap">
                     <span
                       className={`w-2 h-2 rounded-full ${
                         faceInOval ? 'bg-green-400 animate-pulse' : 'bg-yellow-400'
