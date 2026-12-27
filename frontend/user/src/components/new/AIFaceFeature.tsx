@@ -18,7 +18,7 @@ interface Props {
   initialPosMap?: Record<string, number>;
   /** 항목별 실측 도형. 있으면 하드코딩 오버레이 대신 이걸 그린다. */
   measurements?: Record<string, Measurement | null>;
-  /** 항목별 실측 표시값(Python description). 없으면 위치에서 문구를 만든다. */
+  /** 항목별 실측 문장. 숫자·기준값이 들어 있어 화면에 그대로 쓰지 않는다 — 이마 가림 안내에만 쓴다. */
   values?: Record<string, string>;
   /** 고객 성별. 남자면 타입 예시 사진을 남자 모델로 보여준다. */
   gender?: string;
@@ -417,12 +417,13 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
   const isUnmeasured = (id: string) => !ANALYZED_ITEM_IDS.includes(id);
 
   // 시안의 defaultValue 는 예시 사진 기준 고정 문구라 실제 위치와 어긋난다.
-  // 실측값이 있으면 그걸 쓰고, 없으면 현재 위치에서 문구를 만든다.
+  // 측정 숫자와 기준값은 보여주지 않는다 — 결과만 (원장님 결정 2026-12-27, 측정 기준 보호).
+  // 숫자는 관리자 화면에서만 본다. 칸 경계는 deriveType 과 같다.
   const deriveValue = (item: MItem, pos: number): string => {
-    if (values?.[item.id]) return values[item.id];
-    if (pos < 0.33) return `${item.l} 편`;
-    if (pos > 0.67) return `${item.r} 편`;
-    return '표준';
+    const covered = values?.[item.id]?.includes('이마가 가려') ? ' · 이마 가림' : '';
+    if (pos < 0.33) return item.l + covered;
+    if (pos >= 0.67) return item.r + covered;
+    return (item.id === 'eyelid' ? '속쌍 · 인라인' : '보통') + covered;
   };
 
   const deriveTags: Record<string, string[]> = {
