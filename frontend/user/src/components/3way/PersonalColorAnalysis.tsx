@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { NavigationButtons } from './NavigationButtons';
 import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { PersonalColorToneSummary } from '@/components/personalColor/PersonalColorToneSummary';
+import type { SideShot } from '@/lib/face-measure/browser';
+import { FaceAnalysisCapture } from './FaceAnalysisCapture';
 import { PersonalColorAutoAnalysis } from '@/components/personalColor/auto/PersonalColorAutoAnalysis';
 import { analyzeFacePhoto } from '@/components/personalColor/auto/analyzeFacePhoto';
 import { RULE_VERSION, SEASON_KO, toAutoRecord, type Analysis, type AutoRecord } from '@/lib/personal-color/skinIris';
@@ -25,6 +27,9 @@ export interface PersonalColorData {
   auto?: AutoRecord | null;
 }
 
+/** 이 단계에서 찍은 얼굴 사진. side 는 45도 옆모습 (안 찍었으면 없음) */
+export interface FacePhoto { file: File; url: string; side?: SideShot | null }
+
 interface PersonalColorAnalysisProps {
   onBack: () => void;
   onNext: () => void;
@@ -37,6 +42,10 @@ interface PersonalColorAnalysisProps {
   initial?: PersonalColorData | null;
   /** 상담 앞에서 찍은 얼굴 사진 — 있으면 들어오자마자 AI 가 퍼스널컬러를 읽어 참고로 보여 준다 (톤은 디자이너가 고른다) */
   facePhotoUrl?: string | null;
+  /** 이 화면에서 직접 찍은 사진 — 상담 화면이 들고 있다가 뒤의 얼굴 분석에도 쓴다 */
+  onFacePhoto?: (photo: FacePhoto) => void;
+  /** 정면 다음에 45도 옆모습도 찍을지 (뒤의 얼굴 분석에서 코 높이를 잰다) — 건너뛸 수 있다 */
+  askSide?: boolean;
 }
 
 type AiState = { status: 'idle' | 'running' | 'fail' } | { status: 'done'; result: Analysis };
@@ -94,7 +103,11 @@ const METAL_SHADOW = 'inset 0 1px 3px rgba(0,0,0,0.15)';
 
 const undertoneOf = (p: number): PersonalColorData['undertone'] => (p < 1 / 3 ? 'warm' : p > 2 / 3 ? 'cool' : 'neutral');
 
-export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false, initial, facePhotoUrl }: PersonalColorAnalysisProps) {
+export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false, initial, facePhotoUrl: givenPhotoUrl, onFacePhoto, askSide = false }: PersonalColorAnalysisProps) {
+  // 얼굴 촬영보다 이 단계가 먼저인 코스(2WAY·3WAY 신규)에서는 여기서 바로 찍는다
+  const [shotUrl, setShotUrl] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const facePhotoUrl = shotUrl ?? givenPhotoUrl;
   const [metal, setMetal] = useState<PersonalColorData['metal']>(initial?.metal ?? null);
   const [tonePos, setTonePos] = useState(initial?.tonePosition ?? 0.5);
   const [seasons, setSeasons] = useState<SeasonId[]>(() =>
@@ -215,12 +228,29 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
                 </>
               )}
             </div>
+            {(ai.status === 'done' || ai.status === 'fail') && (
+              <button type="button" onClick={() => setCameraOpen(true)} className="h-9 shrink-0 text-[12.5px] text-[#777777] hover:text-[#111111] transition-colors">다시 찍기</button>
+            )}
             {ai.status === 'done' && (
               <button type="button" onClick={() => setAiOpen(true)} className="h-9 px-4 shrink-0 border border-[#111111] text-[12.5px] text-[#111111] hover:bg-[#111111] hover:text-white transition-colors">
                 분석 자세히 · 드레이핑 →
               </button>
             )}
           </motion.div>
+        )}
+
+        {/* 아직 찍은 사진이 없으면 여기서 촬영 */}
+        {!facePhotoUrl && (
+          <div className="border border-[#111111] px-5 py-4 mb-8 flex items-center gap-5">
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] tracking-[0.2em] text-[#999999]">AI PERSONAL COLOR · 참고용</p>
+              <p className="text-[14px] font-semibold text-[#111111] mt-1">얼굴을 찍으면 어울리는 색을 찾아 드려요</p>
+              <p className="text-[12px] text-[#777777] mt-0.5">흰 케이프를 두르고 어깨까지 보이게 찍어 주세요.</p>
+            </div>
+            <button type="button" onClick={() => setCameraOpen(true)} className="h-9 px-4 shrink-0 border border-[#111111] text-[12.5px] text-[#111111] hover:bg-[#111111] hover:text-white transition-colors">
+              촬영하기 →
+            </button>
+          </div>
         )}
 
         {/* 2026-12-10 시안 B(갤러리) — TYPE·TONE 두 상자 나란히 → 사진 4장 한 줄 → 12톤 표에서 세부 톤 선택 */}
@@ -354,6 +384,14 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
           showNext={true}
         />
       </div>
+
+      {/* 퍼스널컬러 촬영 — 색은 이 기기 안에서만 읽는다 */}
+      {cameraOpen && (
+        <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
+          <FaceAnalysisCapture layout="editorial" askSide={askSide} capeGuide onBack={() => setCameraOpen(false)}
+            onPhoto={(file, side) => { const url = URL.createObjectURL(file); setShotUrl(url); onFacePhoto?.({ file, url, side }); setCameraOpen(false); }} />
+        </div>
+      )}
 
       {/* AI 분석 자세히 — 자동 분석 화면 전체(분석 모션·항목·가상 드레이핑). 보기만 하고 고른 톤은 바꾸지 않는다 */}
       {aiOpen && facePhotoUrl && (

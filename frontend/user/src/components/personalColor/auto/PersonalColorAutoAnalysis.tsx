@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 퍼스널컬러 자동 분석 화면 — 얼굴 사진 한 장으로 색온도·명도·채도·대비감·피부 Lab·12톤·헤어컬러 적합도를 내고
+ * 퍼스널컬러 자동 분석 화면 — 얼굴 사진 한 장으로 색온도·명도·채도·대비감·피부 Lab·12톤을 내고
  * 가상 드레이핑으로 디자이너가 다시 확인한다.
  *
  * 앱 톤앤매너(3WAY 가이드 화면과 같은 결)로 만든 컴포넌트라 상담 화면에 그대로 끼울 수 있다.
@@ -20,9 +20,10 @@ import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { btnPrimary, btnSecondarySm } from '@/components/ui/buttonTone';
 import {
   REGION_LABEL, chroma, collectSamples, itaClass, pixelsAround,
-  DEFAULT_WHITE_MODE, type Axes, type FitRow, type Img, type RGB, type RegionKey, type Samples, type WhiteMode,
+  DEFAULT_WHITE_MODE, type Axes, type Img, type RGB, type RegionKey, type Samples, type WhiteMode,
 } from '@/lib/personal-color/analyze';
 import { LIGHT_FIX_LABEL, SEASON_KO, analyze, verdictOf, type Analysis } from '@/lib/personal-color/skinIris';
+import { FaceAnalysisCapture } from '@/components/3way/FaceAnalysisCapture';
 import { AnalyzingMotion } from './AnalyzingMotion';
 import { PairDraping } from './PairDraping';
 import { VirtualDraping } from './VirtualDraping';
@@ -65,7 +66,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
   onResult?: (result: Analysis) => void;
   /** 상담에서 이미 찍은 얼굴 사진 — 주면 열자마자 그 사진으로 분석한다 */
   initialPhotoUrl?: string | null;
-  /** 상담 중에 연 화면 — 고객이 함께 보므로 시험용 칸·측정 숫자·내부 말을 숨긴다 */
+  /** 고객이 보는 화면 (상담 · 시험 화면 기본) — 고객이 함께 보므로 시험용 칸·측정 숫자·내부 말을 숨긴다 */
   inConsult?: boolean;
   /** 오른쪽 위 닫기 버튼 */
   onClose?: () => void;
@@ -132,7 +133,10 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
       setPhase('fail');
     }
   };
-  const pickFile = () => fileRef.current?.click();
+  // 고객 화면에서 사진 없이 열면 촬영 화면부터 보여 준다 (직원용은 파일 올리기 칸)
+  const useCamera = inConsult && !initialPhotoUrl;
+  const pickFile = () => { if (useCamera) setPhase('idle'); else fileRef.current?.click(); };
+  const pickLabel = useCamera ? '다시 찍기' : '다른 사진';
 
   // 상담에서 찍은 사진이 있으면 바로 분석
   const started = useRef(false);
@@ -142,7 +146,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
     fetch(initialPhotoUrl)
       .then((r) => r.blob())
       .then((b) => onFile(new File([b], 'face.jpg', { type: b.type || 'image/jpeg' })))
-      .catch((e) => console.error('촬영 사진을 불러오지 못했어요', e));
+      .catch((e) => { console.error('촬영 사진을 불러오지 못했어요', e); setFailMsg('사진을 열지 못했어요. 다른 사진으로 다시 해 주세요.'); setPhase('fail'); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialPhotoUrl]);
   const onFinish = useCallback(() => setPhase('done'), []);
@@ -322,6 +326,10 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
     </div>
   );
 
+  if (useCamera && phase === 'idle') {
+    return <FaceAnalysisCapture layout="editorial" askSide={false} capeGuide onBack={onClose ?? (() => history.back())} onPhoto={(file) => void onFile(file)} />;
+  }
+
   return (
     <div className="min-h-screen bg-white text-[#111111]">
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
@@ -347,7 +355,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
         </motion.header>
 
         {/* 1. 사진 올리기 */}
-        {phase === 'idle' && (
+        {phase === 'idle' && !initialPhotoUrl && (
           <motion.div variants={list} initial="hidden" animate="show" className="max-w-lg mx-auto">
             <motion.button variants={item} type="button" onClick={pickFile}
               className="group relative w-full aspect-[4/5] border border-dashed border-[#CCCCCC] hover:border-[#111111] bg-[#FAFAFA] flex flex-col items-center justify-center gap-4 transition-colors">
@@ -392,7 +400,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
             <AlertCircle className="w-6 h-6 mx-auto" strokeWidth={1.4} />
             <p className="text-[15px] font-semibold mt-4">{failMsg}</p>
             <p className="text-[13px] text-[#777777] mt-2 leading-[170%]">정면 · 민낯 · 밝은 곳에서 얼굴이 크게 나온 사진이 좋아요.</p>
-            <button type="button" onClick={pickFile} className={`w-full mt-8 ${btnPrimary}`}>다른 사진 고르기</button>
+            <button type="button" onClick={pickFile} className={`w-full mt-8 ${btnPrimary}`}>{useCamera ? '다시 찍기' : '다른 사진 고르기'}</button>
           </motion.div>
         )}
 
@@ -406,10 +414,11 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
                 <span className="absolute left-3 top-3 w-5 h-5 border-l-2 border-t-2 border-white pointer-events-none" />
               </div>
               {mode === 'manual' && <p className="text-[12px] text-[#111111] mt-3 font-semibold">사진에서 흰 종이 · 흰 옷 · 흰 벽을 눌러 주세요.</p>}
-              {!inConsult && (
+              {/* 상담에서 찍은 사진으로 열었을 때는 사진을 바꾸지 않는다 */}
+              {(!inConsult || !initialPhotoUrl) && (
               <div className="flex items-center justify-between mt-4">
-                <Toggle on={showMarks} onChange={setShowMarks} label="측정 부위 보기" />
-                <button type="button" onClick={pickFile} className={btnSecondarySm}><RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />다른 사진</button>
+                {inConsult ? <span /> : <Toggle on={showMarks} onChange={setShowMarks} label="측정 부위 보기" />}
+                <button type="button" onClick={pickFile} className={btnSecondarySm}><RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />{pickLabel}</button>
               </div>
               )}
               {!inConsult && <div className="mt-8">{modePicker}</div>}
@@ -431,7 +440,6 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
           <motion.div variants={list} initial="hidden" animate="show" className="mt-28">
             <motion.div variants={item} ><VirtualDraping photo={photo} samples={samples} result={result} simple={inConsult} /></motion.div>
             {!inConsult && <motion.div variants={item} className="mt-16 max-w-[660px]"><PairDraping key={photoUrl} photo={photo} samples={samples} result={result} /></motion.div>}
-            <motion.div variants={item} className="mt-24"><HairFit result={result} inConsult={inConsult} /></motion.div>
           </motion.div>
           </>
         )}
@@ -626,54 +634,6 @@ function Scale({ v, delay = 0, marks = [38, 62] }: { v: number; delay?: number; 
         initial={{ left: 'calc(50% - 6px)', opacity: 0 }} animate={{ left: `calc(${Math.round(v * 100)}% - 6px)`, opacity: 1 }}
         transition={{ duration: 0.9, delay, ease: [0.22, 1, 0.36, 1] }} />
     </div>
-  );
-}
-
-/** 헤어컬러 적합도 */
-function HairFit({ result, inConsult }: { result: Analysis; inConsult: boolean }) {
-  const top = result.tones[0].key;
-  const groups: [string, string, FitRow[]][] = [['Level', '명도', result.hair.value], ['Hue', '색상', result.hair.hue], ['Chroma', '채도', result.hair.chroma]];
-  return (
-    <section>
-      <SectionHead en="Hair Color" ko={inConsult ? '어울리는 헤어컬러' : '헤어컬러 적합도'} desc={inConsult ? '막대가 길수록 잘 어울려요.' : undefined} />
-      <div className="grid md:grid-cols-3 gap-3 mt-6">
-        {groups.map(([en, name, rows]) => {
-          const max = Math.max(...rows.map((x) => x.pct));
-          return (
-            <div key={name} className="border border-[#E5E5E5] px-5 py-5">
-              <p className="text-[11px] tracking-[0.2em] text-[#999999] uppercase">{en} · {name}</p>
-              {rows.map((r, i) => {
-                const best = r.pct === max;
-                return (
-                  <div key={r.label} className="mt-4">
-                    <div className="flex justify-between gap-2 text-[12.5px]">
-                      <span className={best ? 'font-semibold text-[#111111]' : 'text-[#555555]'}>
-                        {r.label} <span className="text-[#AAAAAA] font-normal text-[11px]">{r.detail}</span>
-                      </span>
-                      {!inConsult && <span className="text-[#555555] tabular-nums">{r.pct}</span>}
-                    </div>
-                    <div className="relative h-[2px] bg-[#EEEEEE] mt-2">
-                      <motion.div className="absolute left-0 top-0 h-full" style={{ background: best ? '#111111' : '#BBBBBB' }}
-                        initial={{ width: 0 }} whileInView={{ width: `${r.pct}%` }} viewport={{ once: true }} transition={{ duration: 0.8, delay: i * 0.05 }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-      <p className="text-[11px] tracking-[0.2em] text-[#999999] mt-10">RECOMMENDED · {toneShort(top)} 추천 헤어</p>
-      <div className="grid grid-cols-4 gap-3 mt-3">
-        {TONE_BY_KEY[top].hair.map((h) => (
-          <div key={h.src}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={h.src} alt={h.label} className="w-full aspect-square object-cover ring-1 ring-[#E5E5E5]" />
-            <p className="text-[12.5px] mt-2 text-[#111111]">{h.label}</p>
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }
 
