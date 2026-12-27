@@ -19,7 +19,6 @@
  */
 
 import { detectPose, headTopFrom, LM, runNear, WAIST_BAND, type BodyMeasure, type Sex } from './poseMeasure';
-import { averageBody, type AgeBand } from './ageAverage';
 
 export type GirthKey = 'chestGirth' | 'waistGirth' | 'hipGirth';
 
@@ -261,18 +260,3 @@ export const THICKNESS_ROWS: { key: GirthKey; label: string }[] = [
 
 export const thicknessPer100 = (g: Pick<Girths, 'depth' | 'width'>, key: GirthKey) =>
   Math.round((g.depth[key] / g.width[key]) * 100);
-
-/**
- * 화면 항목. 같은 성별·나이대 평균과 gap 이상 차이 날 때만 '큰 편 · 작은 편'.
- * AI Hub 8명 48칸에서 말이 실제와 다른 칸은 9칸, 모두 '보통 ↔ 큰/작은 편' 한 칸 차이였다(큰 편 ↔ 작은 편으로 뒤집힌 적은 없음).
- */
-export const GIRTH_ROWS: { key: GirthKey; label: string; error: string; gap: number }[] = [
-  { key: 'chestGirth', label: '가슴둘레', error: '±3cm', gap: 6 },
-  { key: 'waistGirth', label: '허리둘레', error: '±4~5cm', gap: 8 },
-  { key: 'hipGirth', label: '엉덩이둘레', error: '±4~5cm', gap: 5 },
-];
-
-export function girthWord(row: (typeof GIRTH_ROWS)[number], v: number, sex: Sex, band: AgeBand) {
-  const d = v - averageBody(sex, band)[row.key];
-  return d >= row.gap ? '큰 편' : d <= -row.gap ? '작은 편' : '보통';
-}

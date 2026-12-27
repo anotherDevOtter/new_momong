@@ -12,10 +12,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { Lock, Plus } from 'lucide-react';
+import { ChevronDown, Lock, Plus } from 'lucide-react';
 import { btnPrimary, btnPrimarySm, btnSecondary, btnSecondarySm } from '@/components/ui/buttonTone';
 import { MEASURE_ROWS, averageFor, measureBody, measureValue, toCanvas, withLines, type BodyMeasure, type CompareKey } from '@/lib/body-measure/poseMeasure';
-import { GIRTH_ROWS, THICKNESS_ROWS, averageGirths, girthWord, girthsFrom, scanSide, thicknessPer100 } from '@/lib/body-measure/sideMeasure';
+import { THICKNESS_ROWS, averageGirths, girthsFrom, scanSide, thicknessPer100 } from '@/lib/body-measure/sideMeasure';
 import { ageBandLabel, ageBandOf } from '@/lib/body-measure/ageAverage';
 import { EMPTY_TYPE_CHECK } from '@/lib/body-measure/typeLines';
 import { headFrom, measureHead } from '@/lib/body-measure/headLength';
@@ -23,11 +23,11 @@ import type { BalanceSel, BodyType } from '@/components/new/bodyTypeData';
 import type { PhotoMemory, PickKey } from './photoMemory';
 import { BodyCamera, askMotionPermission } from './BodyCamera';
 import { BodyShootingGuide } from './BodyShootingGuide';
-import { FrontResult, SideResult } from './BodyFigure';
+import { FrontResult } from './BodyFigure';
 import { BodyLineEditor } from './BodyLineEditor';
 import { BodyRatios } from './BodyRatios';
 import { TypeLineCheck } from './TypeLineCheck';
-import { BodyCodeReport } from './BodyCodeReport';
+import { BodyResult, type ResultKey } from './BodyResult';
 import { BodyScanMotion, type ScanJob } from './BodyScanMotion';
 
 /**
@@ -59,11 +59,11 @@ const ODD_CM = 12;
 const isOddLength = (m: BodyMeasure, avg: (k: 'hipHeight' | 'crotchHeight') => number) =>
   (['hipHeight', 'crotchHeight'] as const).some((k) => Math.abs(m.cm[k] - avg(k)) >= ODD_CM);
 
-export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null, silhouette = null, onSilhouette, balance, onBalance, memory }: {
+export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null, silhouette = null, onSilhouette, balance, onBalance, onBalanceTab, memory }: {
   male?: boolean;
   /** 고객 연령대(고객 정보). 없으면 전체 평균과 비교 */
   ageGroup?: string;
-  /** 밸런스 체크로 정해진 골격 타입 — 체형코드 끝 글자 */
+  /** 밸런스 체크로 정해진 골격 타입 */
   bodyType?: BodyType | null;
   /** 실루엣 타입 탭에서 고른 값과 고르기 */
   silhouette?: string | null;
@@ -71,6 +71,8 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
   /** 밸런스 체크에서 고른 값 — 맞춘 선으로 읽은 칸을 넣을 때 쓴다 */
   balance: BalanceSel;
   onBalance: (next: BalanceSel) => void;
+  /** 밸런스 체크 탭으로 가기 */
+  onBalanceTab: () => void;
   /** 사진과 결과 — 단계를 옮겨도 남도록 상담 화면이 들고 있다 */
   memory: PhotoMemory;
 }) {
@@ -79,7 +81,7 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
   const { open, heightText, status, photo, result: raw, usedHeight, head: rawHead, tape, sideStatus, sides, edits, typeCheck, picks } = memory.values;
   // 사람이 측정선을 옮겼으면 그 자리로 다시 계산한 값을 화면 전체에 쓴다
   const result = useMemo(() => raw && withLines(raw, edits.lines, usedHeight, edits.shoulder), [raw, edits.lines, edits.shoulder, usedHeight]);
-  const head = rawHead && result ? headFrom(rawHead.chinY, result.lines, usedHeight) : null;
+  const head = rawHead && result ? headFrom(rawHead.chinY, result, usedHeight, sex) : null;
   const setOpen = memory.setter('open');
   const setHeightText = memory.setter('heightText');
   const setStatus = memory.setter('status');
@@ -96,6 +98,8 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
   const [error, setError] = useState('');
   const [pickError, setPickError] = useState('');
   const [cameraOpen, setCameraOpen] = useState(false);
+  /** 결과에서 펼쳐 둔 것 — 처음에는 여자는 타입 추천, 남자는 실루엣 */
+  const [active, setActive] = useState<ResultKey>(male ? 'silhouette' : 'type');
   const [guideOpen, setGuideOpen] = useState(false);
   const [job, setJob] = useState<ScanJob | null>(null);
   const reduced = useReducedMotion();
@@ -107,7 +111,7 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
   // 화면 아래에서 사진을 골라도 모션과 결과가 바로 보이게 그 자리로 옮긴다
   const topRef = useRef<HTMLElement | null>(null);
   const sideRef = useRef<HTMLDivElement | null>(null);
-  /** 끝난 뒤 보여 줄 자리 — 옆모습만 더했으면 둘레, 아니면 결과 맨 위 */
+  /** 끝난 뒤 보여 줄 자리 — 옆모습만 더했으면 보던 결과, 아니면 맨 위 */
   const [landing, setLanding] = useState<'top' | 'side'>('top');
   const running = !!job;
   const wasRunning = useRef(false);
@@ -141,11 +145,12 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
     try {
       const m = await measureBody(canvas, h, sex);
       // 얼굴 길이는 못 찾아도 나머지 결과는 보여 준다
-      const face = m && await measureHead(canvas, m, h).catch((e) => { console.error(e); return null; });
+      const face = m && await measureHead(canvas, m, h, sex).catch((e) => { console.error(e); return null; });
       setSides({});
       setEdits({ lines: {}, girths: {} });
       setTypeCheck(EMPTY_TYPE_CHECK);
       setSideStatus('idle');
+      setActive(male ? 'silhouette' : 'type');
       setHead(face);
       setTape({});
       setResult(m);
@@ -278,6 +283,18 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
     </div>
   );
 
+  const sideAction = (
+    <div className="mt-6 flex items-center justify-between gap-4 rounded-lg border border-[#E5E5E5] px-4 py-3.5">
+      <div className="min-w-0 text-[14px] leading-[1.6] text-[#444444]">
+        <p>{bothSides ? '양쪽 옆모습의 평균이에요.' : girths ? '반대쪽 옆모습도 더하면 조금 더 정확해요.' : '옆모습 사진이 있어야 둘레를 잴 수 있어요.'}</p>
+        {sideStatus === 'fail' && <p role="alert" className="text-[#D93025]">옆모습에서 사람을 찾지 못했어요. 머리부터 발끝까지 나온 사진으로 다시 해 주세요.</p>}
+      </div>
+      <button type="button" onClick={() => sideFileRef.current?.click()} className={`${girths ? btnSecondarySm : btnPrimarySm} shrink-0 !px-4`}>
+        {bothSides ? '바꾸기' : girths ? '반대쪽 더하기' : '옆모습 더하기'}
+      </button>
+    </div>
+  );
+
   return (
     <section ref={topRef} aria-label="사진으로 체형 분석" className="mx-auto mb-12 scroll-mt-20 break-keep" style={{ maxWidth: 560 }}>
       <input ref={sideFileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onSideFile(e.target.files?.[0]); e.target.value = ''; }} />
@@ -302,8 +319,8 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
               {job ? '체형을 분석하고 있어요' : result ? '체형 분석 결과' : '사진으로 체형 분석'}
             </h3>
             <div className="mx-auto my-3.5 h-px w-10 bg-[#111111]" />
-            <p className="text-[13px] leading-[1.7] text-[#555555]">
-              {job ? '화면을 그대로 두세요.' : result ? `키 ${usedHeight}cm 기준 · 상담할 때 참고로만 봐 주세요` : '전신 사진으로 몸의 길이와 비율을 재요'}
+            <p className="text-[14px] leading-[1.7] text-[#444444]">
+              {job ? '화면을 그대로 두세요.' : result ? `키 ${usedHeight}cm 기준 · 결과를 누르면 무엇으로 정했는지 볼 수 있어요` : '전신 사진으로 몸의 길이와 비율을 재요'}
             </p>
           </header>
 
@@ -337,109 +354,81 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
                   실제 사람에게 나오기 힘든 길이라 타입은 보여 주지 않아요. 휴대폰을 배꼽 높이에 두고, 맨발로, 한 사람만 나오게 찍었는지 봐 주세요.
                 </Notice>
               )}
-              <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-                <div className="mx-auto w-full max-w-[280px] shrink-0 sm:mx-0 sm:w-[230px]">
-                  <FrontResult photo={photo} result={result} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <ul className="border-t-2 border-[#111111]">
-                    {MEASURE_ROWS.map((row) => {
-                      const v = measureValue(result, row.key);
-                      const word = v === null ? '사진에서 찾지 못했어요' : odd ? '' : sizeWord(row.key, v, averageFor(sex, row.key, usedHeight));
-                      return <MeasureRow key={row.key} label={row.label} word={word} value={v} />;
-                    })}
-                  </ul>
-                </div>
-              </div>
-
               {result.warnings.length > 0 && (
-                <ul className="mt-5 space-y-1.5 bg-[#FAFAFA] px-4 py-3.5">
-                  {result.warnings.map((w) => <li key={w} className="text-[13px] leading-[1.6] text-[#555555]">{w}</li>)}
+                <ul className="mb-6 space-y-1.5 rounded-lg bg-[#F7F7F7] px-4 py-3.5">
+                  {result.warnings.map((w) => <li key={w} className="text-[14px] leading-[1.6] text-[#444444]">{w}</li>)}
                 </ul>
               )}
 
-              {raw && <BodyRatios photo={photo} raw={raw} edits={edits} onEdits={setEdits} />}
-
-              {raw && (
-                <BodyLineEditor photo={photo} raw={raw} result={result} sides={sideList} girths={girths} heightCm={usedHeight} edits={edits} onEdits={setEdits} />
-              )}
-
-              {!male && !odd && (
-                <TypeLineCheck
-                  photo={photo} result={result} side={sideList[0] ?? null} thickness={girths && (girths.depth.chestGirth / usedHeight) * 100} heightCm={usedHeight}
-                  check={typeCheck} onCheck={setTypeCheck} balance={balance} onBalance={onBalance}
+              <div ref={sideRef} className="scroll-mt-20">
+                <BodyResult
+                  sex={sex} band={band} height={usedHeight} front={result} photo={photo} head={head} girths={girths?.cm ?? null} spans={sideList[0]?.girths.frontSpans ?? null} odd={odd}
+                  bodyType={bodyType} silhouette={silhouette} onSilhouette={onSilhouette} tape={tape} onTape={(key, text) => setTape((prev) => ({ ...prev, [key]: text }))}
+                  picks={Object.values(balance).filter(Boolean).length} active={active} onActive={setActive} onBalanceTab={onBalanceTab}
+                  typePanel={!male && !odd ? (
+                    <>
+                      <TypeLineCheck
+                        photo={photo} result={result} side={sideList[0] ?? null} thickness={girths && (girths.depth.chestGirth / usedHeight) * 100} heightCm={usedHeight}
+                        check={typeCheck} onCheck={setTypeCheck} balance={balance} onBalance={onBalance}
+                      />
+                      {!girths && sideAction}
+                    </>
+                  ) : null}
+                  sideAction={sideAction}
+                  lineEditor={raw && (
+                    <Fold title="측정선 고치기" note="선이 몸에서 어긋났을 때만 열어 주세요">
+                      <BodyLineEditor photo={photo} raw={raw} result={result} sides={sideList} girths={girths} heightCm={usedHeight} edits={edits} onEdits={setEdits} />
+                    </Fold>
+                  )}
                 />
-              )}
+              </div>
 
-              <BodyCodeReport
-                sex={sex} band={band} height={usedHeight} front={result} photo={photo} head={head} girths={girths?.cm ?? null} odd={odd}
-                bodyType={bodyType} silhouette={silhouette} onSilhouette={onSilhouette} tape={tape} onTape={(key, text) => setTape((prev) => ({ ...prev, [key]: text }))}
-              />
-
-              <div ref={sideRef} className="mt-10 scroll-mt-20">
-                <div className="flex items-center justify-between gap-3">
-                  <h4 className="text-[15px] font-semibold text-[#111111]">옆모습 · 둘레와 입체감</h4>
-                  <button type="button" onClick={() => sideFileRef.current?.click()} className={`${girths ? btnSecondarySm : btnPrimarySm} shrink-0 !px-4`}>
-                    {bothSides ? '다른 옆모습' : girths ? '반대쪽 더하기' : '옆모습 고르기'}
-                  </button>
-                </div>
-                {sideStatus === 'fail' && <p role="alert" className="mt-3 text-[13px] text-[#D93025]">옆모습에서 사람을 찾지 못했어요. 머리부터 발끝까지 나온 옆모습으로 다시 해 주세요.</p>}
-                {!girths && (
-                  <p className="mt-3 border-t-2 border-[#111111] pt-3.5 text-[13px] leading-[1.7] text-[#777777]">
-                    옆으로 선 사진을 더하면 가슴·허리·엉덩이 둘레까지 볼 수 있어요. 어느 쪽을 보고 서도 괜찮아요.
-                  </p>
-                )}
-                {girths && (
-                  <div className="mt-3 flex flex-col gap-6 border-t-2 border-[#111111] pt-5 sm:flex-row sm:items-start">
-                    <div className={`mx-auto grid w-full shrink-0 gap-2 sm:mx-0 sm:w-[230px] ${bothSides ? 'max-w-[280px] grid-cols-2' : 'max-w-[150px] grid-cols-1'}`}>
-                      {sideList.map((x) => (
-                        <SideResult key={x.facing} photo={x.photo} girths={x.girths} top={x.top} bottom={x.bottom} alt={`두께를 잰 ${x.facing === 'left' ? '왼쪽' : '오른쪽'}을 보는 옆모습`} />
-                      ))}
+              <div className="mt-12 border-t border-[#E5E5E5]">
+                <Fold title="참고 치수" note="길이 · 몸 비율 · 입체감. 결과를 정하는 데는 쓰지 않아요">
+                  <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+                    <div className="mx-auto w-full max-w-[220px] shrink-0 sm:mx-0 sm:w-[200px]">
+                      <FrontResult photo={photo} result={result} />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <ul className="-mt-3.5">
-                        {GIRTH_ROWS.map((row) => (
-                          <MeasureRow key={row.key} label={row.label} word={odd ? '' : girthWord(row, girths.cm[row.key], sex, band)} value={girths.cm[row.key]} />
-                        ))}
-                      </ul>
-                      <p className="mt-6 text-[14px] font-semibold text-[#111111]">몸통 입체감</p>
-                      <p className="mt-1 text-[13px] leading-[1.6] text-[#777777]">너비를 100으로 봤을 때 앞뒤 두께예요. 클수록 앞뒤로 도톰해요.</p>
-                      <dl className="mt-3 grid grid-cols-2 border-t border-[#E5E5E5]">
+                    <ul className="min-w-0 flex-1 border-t border-[#111111]">
+                      {MEASURE_ROWS.filter((row) => row.key !== 'shoulderWidth').map((row) => {
+                        const v = measureValue(result, row.key);
+                        const word = v === null ? '사진에서 찾지 못했어요' : odd ? '' : sizeWord(row.key, v, averageFor(sex, row.key, usedHeight));
+                        return <MeasureRow key={row.key} label={row.label} word={word} value={v} />;
+                      })}
+                    </ul>
+                  </div>
+                  {raw && <BodyRatios photo={photo} raw={raw} edits={edits} onEdits={setEdits} />}
+                  {girths && (
+                    <div className="mt-10">
+                      <h4 className="text-[16px] font-semibold text-[#111111]">몸통 입체감</h4>
+                      <p className="mt-1 text-[14px] leading-[1.7] text-[#444444]">너비를 100으로 봤을 때 앞뒤 두께예요. 클수록 도톰해요.</p>
+                      <dl className="mt-3 border-t border-[#111111]">
                         {THICKNESS_ROWS.map((row) => (
-                          <div key={row.key} className="border-r border-[#E5E5E5] py-3 text-center last:border-r-0">
-                            <dt className="text-[13px] text-[#777777]">{row.label}</dt>
-                            <dd className="mt-1 text-[28px] leading-none tracking-[-0.02em] text-[#111111]" style={{ fontWeight: 300 }}>{thicknessPer100(girths, row.key)}</dd>
+                          <div key={row.key} className="flex items-center justify-between border-b border-[#E5E5E5] py-3">
+                            <dt className="text-[15px] font-semibold text-[#111111]">{row.label}</dt>
+                            <dd className="text-[20px] tabular-nums text-[#111111]">{thicknessPer100(girths, row.key)}</dd>
                           </div>
                         ))}
                       </dl>
-                      {!bothSides && <p className="mt-2 text-[13px] text-[#555555]">반대쪽 옆모습도 더하면 조금 더 정확해져요.</p>}
                     </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-8 border-y border-[#E5E5E5] py-3.5 text-[13px] leading-[1.7] text-[#777777]">
-                <p>사진 오차는 2~5cm예요. 타입 체크는 밸런스 체크 탭에서 직접 해 주세요.</p>
-                <details className="mt-1">
-                  <summary className="flex min-h-[36px] cursor-pointer items-center text-[#111111] underline underline-offset-4">얼마나 정확한가요?</summary>
-                  <ul className="mt-1 space-y-1">
+                  )}
+                </Fold>
+                <Fold title="얼마나 정확한가요?" note="길이는 2~5cm쯤 다를 수 있어요">
+                  <ul className="list-disc space-y-1.5 pl-5 text-[14px] leading-[1.7] text-[#444444]">
                     <li>{male ? '허리 위치는 ±10cm까지 달라질 수 있어요.' : '팔이 몸에 붙으면 허리 위치는 ±10cm까지 달라질 수 있어요.'}</li>
                     <li>{male ? '둘레 오차는 가슴 ±3cm, 허리·엉덩이 ±4~5cm예요.' : '둘레는 줄자와 평균 가슴 3cm, 허리 2.5cm, 엉덩이 3cm쯤 차이 나요.'}</li>
+                    <li>얼굴 길이는 줄자와 평균 0.8cm, 등신은 0.3쯤 차이 나요. 키로 어림한 값과 정확도가 비슷해서, 줄자로 재면 가장 정확해요.</li>
                     <li>헐렁한 옷은 둘레가 10cm 넘게, 입체감도 10 넘게 크게 나와요.</li>
                     <li>실루엣은 사진만으로 틀릴 수 있어요. 실측 자료로 따져 보니 줄자로 쟀을 때와 같게 나온 경우가 {male ? '열 번 중 여덟 번쯤' : '열 번 중 여섯 번쯤'}이었어요.</li>
                     <li>표준은 사이즈코리아 8차 조사의 한국인 {ageBandLabel[band]} {male ? '남자' : '여자'} 평균이에요. 타입을 나누는 경계는 저희가 정한 참고 기준이에요.</li>
                     <li>입체감은 골격진단 연구에서 보는 항목이지만, 타입을 나누는 공인된 숫자는 없어요.</li>
                   </ul>
-                </details>
-              </div>
-
-              <div className="mt-10">
-                <div className="mb-4 flex items-center justify-between">
-                  <h4 className="text-[15px] font-semibold text-[#111111]">다시 재기</h4>
-                  <GuideLink onClick={() => setGuideOpen(true)} />
-                </div>
+                </Fold>
+                <Fold title="다시 재기" note="다른 사진으로 처음부터 분석해요">
+                <div className="mb-4 text-right"><GuideLink onClick={() => setGuideOpen(true)} /></div>
                 {picker}
                 <Privacy />
+                </Fold>
               </div>
             </div>
           )}
@@ -477,6 +466,22 @@ function PickSlot({ label, note, photo, onPick, onClear }: {
         ? <button type="button" onClick={onClear} aria-label={`${label} 사진 빼기`} className="min-h-[36px] px-3 text-[12px] text-[#555555] underline underline-offset-4">빼기</button>
         : <p className="flex min-h-[36px] items-center justify-center text-[12px] text-[#777777]">{note}</p>}
     </div>
+  );
+}
+
+/** 접어 두는 칸 */
+function Fold({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
+  return (
+    <details className="group border-b border-[#E5E5E5]">
+      <summary className="flex min-h-[68px] cursor-pointer list-none items-center justify-between gap-4 py-3 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="block text-[16px] font-semibold text-[#111111]">{title}</span>
+          <span className="mt-0.5 block text-[13px] leading-[1.6] text-[#666666]">{note}</span>
+        </span>
+        <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-[#111111] transition-transform group-open:rotate-180" strokeWidth={1.5} />
+      </summary>
+      <div className="pb-8 pt-2">{children}</div>
+    </details>
   );
 }
 

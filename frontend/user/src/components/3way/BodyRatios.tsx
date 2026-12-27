@@ -57,10 +57,10 @@ export function BodyRatios({ photo, raw, edits, onEdits }: {
   return (
     <div className="mt-10">
       <div className="flex min-h-10 items-center justify-between gap-3">
-        <h4 className="text-[15px] font-semibold text-[#111111]">몸 비율</h4>
+        <h4 className="text-[16px] font-semibold text-[#111111]">몸 비율</h4>
         {edited && <button type="button" onClick={() => onEdits({ ...edits, ratio: undefined, shoulder: undefined })} className={`${btnSecondarySm} shrink-0 !px-4`}>처음 자리로</button>}
       </div>
-      <p className="mt-2 text-[13px] leading-[1.7] text-[#555555]">선이 몸통 끝에 맞는지 봐 주세요. 이름표는 위아래로, 동그라미는 양옆으로 끌면 비율이 바로 바뀌어요.</p>
+      <p className="mt-1 text-[14px] leading-[1.7] text-[#444444]">선이 몸통 끝에 맞는지 봐 주세요. 이름표는 위아래로, 동그라미는 양옆으로 끌면 비율이 바로 바뀌어요. 어깨 끝은 실루엣의 어깨너비와 함께 움직여요.</p>
 
       <div className="mt-3 flex flex-col gap-5 sm:flex-row sm:items-start">
         <div className="mx-auto w-full max-w-[300px] shrink-0 sm:mx-0">

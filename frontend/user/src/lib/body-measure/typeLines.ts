@@ -34,7 +34,7 @@ export const LINE_START: Record<TypeLineKey, LinePair> = { neck: [0.861, 0.828],
 
 export const BONES = ['쇄골', '어깨뼈', '손목', '무릎', '발목'];
 /** 뼈가 이만큼 도드라지면 내추럴로 센다 — 저희가 정한 값 */
-const MANY_BONES = 3;
+export const MANY_BONES = 3;
 
 /**
  * 가슴 선 높이의 앞뒤 두께가 키의 이만큼(%) 이상이면 도톰한 몸통.

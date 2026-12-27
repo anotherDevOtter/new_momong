@@ -68,8 +68,11 @@ export function BodyLineEditor({ photo, raw, result, sides, girths, heightCm, ed
     // 머리끝과 발끝이 엇갈리지 않게, 나머지는 그 사이에서만
     const range: [number, number] = key === 'headTop' ? [0, result.lines.shoulder - 4]
       : key === 'floor' ? [result.lines.knee + 4, raw.height - 1] : [headTop + 4, floor - 4];
-    onEdits({ ...edits, lines: { ...edits.lines, [key]: clamp(y, range) } });
+    // 머리끝은 눈에 보이는 머리 끝에 그린다 — 키를 맞추는 줄은 그보다 crownUp 만큼 아래
+    onEdits({ ...edits, lines: { ...edits.lines, [key]: clamp(key === 'headTop' ? y + raw.crownUp : y, range) } });
   };
+
+  const drawnY = (key: LineKey) => { const y = result.lines[key]; return key === 'headTop' && y !== null ? y - result.crownUp : y; };
 
   const tab = (id: 'girth' | 'length', label: string) => (
     <button
@@ -101,9 +104,8 @@ export function BodyLineEditor({ photo, raw, result, sides, girths, heightCm, ed
   ] as const;
 
   return (
-    <div className="mt-10">
-      <div className="flex min-h-10 items-center justify-between gap-3">
-        <h4 className="text-[15px] font-semibold text-[#111111]">측정선 확인</h4>
+    <div>
+      <div className="flex justify-end">
         {edited && <button type="button" onClick={() => onEdits({ lines: {}, girths: {}, ratio: edits.ratio })} className={`${btnSecondarySm} shrink-0 !px-4`}>처음 자리로</button>}
       </div>
       <div className="mt-2 flex">{tab('girth', '둘레 선')}{tab('length', '길이 선')}</div>
@@ -114,7 +116,7 @@ export function BodyLineEditor({ photo, raw, result, sides, girths, heightCm, ed
 
       {mode === 'girth' && sides.length > 0 && (
         <>
-          <p className="mt-4 text-[13px] leading-[1.7] text-[#555555]">이름표를 위아래로, 어깨는 양 끝 동그라미를 끌면 값이 바로 바뀌어요. 앞과 옆은 같은 높이로 움직여요. 옆모습에 팔이 섞이면 선 끝의 동그라미를 몸통에 맞춰 주세요.</p>
+          <p className="mt-4 text-[14px] leading-[1.7] text-[#444444]">이름표를 위아래로, 어깨는 양 끝 동그라미를 끌면 값이 바로 바뀌어요. 앞과 옆은 같은 높이로 움직여요. 옆모습에 팔이 섞이면 선 끝의 동그라미를 몸통에 맞춰 주세요.</p>
           <div className="mx-auto mt-3 grid max-w-[300px] grid-cols-1 gap-3 sm:max-w-none sm:grid-cols-2">
             <figure>
               <BodyFigure
@@ -193,23 +195,23 @@ export function BodyLineEditor({ photo, raw, result, sides, girths, heightCm, ed
 
       {mode === 'length' && (
         <>
-          <p className="mt-4 text-[13px] leading-[1.7] text-[#555555]">이름표를 위아래로, 어깨는 양 끝 동그라미를 끌면 값이 바로 바뀌어요. 머리끝과 발끝을 옮기면 모든 값이 다시 계산돼요.</p>
+          <p className="mt-4 text-[14px] leading-[1.7] text-[#444444]">이름표를 위아래로, 어깨는 양 끝 동그라미를 끌면 값이 바로 바뀌어요. 머리끝과 발끝을 옮기면 모든 값이 다시 계산돼요.</p>
           <div className="mt-3 flex flex-col gap-5 sm:flex-row sm:items-start">
             <div className="mx-auto w-full max-w-[300px] shrink-0 sm:mx-0">
               <BodyFigure
                 photo={photo} box={box} alt="길이를 잰 앞모습 사진"
                 overlay={<>{shoulderHandles}{LENGTH_LINES.map((l) => {
-                  const y = result.lines[l.key];
+                  const y = drawnY(l.key);
                   return y !== null && (
                     <Handle
                       key={l.key} box={box} label={l.label} y={y} right={l.right}
-                      cm={lineCm(l.key, ((floor - y) / (floor - headTop)) * heightCm)} step={((floor - headTop) / heightCm) * 0.5} onMove={(next) => moveLine(l.key, next)}
+                      cm={lineCm(l.key, ((floor - (result.lines[l.key] ?? y)) / (floor - headTop)) * heightCm)} step={((floor - headTop) / heightCm) * 0.5} onMove={(next) => moveLine(l.key, next)}
                     />
                   );
                 })}</>}
               >
                 {LENGTH_LINES.map((l) => {
-                  const y = result.lines[l.key];
+                  const y = drawnY(l.key);
                   return y !== null && <Stroke key={l.key} d={`M${box.x} ${y}H${box.x + box.w}`} width={1.2} />;
                 })}
                 {shoulderLine}

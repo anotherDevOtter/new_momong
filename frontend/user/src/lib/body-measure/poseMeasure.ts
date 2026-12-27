@@ -87,6 +87,11 @@ export interface BodyMeasure {
   shoulderTips: [Pt, Pt];
   /** 어깨 관절 사이와 앱이 처음 잡은 어깨 끝 사이(px) — 관절 값에 맞춘 실루엣 계산(shape2d)에 쓴다 */
   shoulderPx: { joint: number; auto: number };
+  /**
+   * 눈에 보이는 머리 끝이 lines.headTop 보다 얼마나 위인지(px). 머리는 둥글어 headTop(어깨 관절 너비의 35% 폭인 줄)은 늘 머리 끝보다 조금 낮다.
+   * headTop 은 키를 맞추는 기준이고 모든 보정이 그 줄에 맞춰져 있어 옮기지 않는다. 그림과 얼굴 길이에만 이 값을 더한다.
+   */
+  crownUp: number;
   /** 0~1 사람일 확률. width*height */
   mask: Float32Array;
   lines: {
@@ -201,6 +206,12 @@ export function headTopFrom(mask: Float32Array, w: number, x: number, from: numb
   return from;
 }
 
+/**
+ * 머리 끝을 보는 폭 — 어깨 관절 너비의 몇 배. 묶은 머리나 삐친 머리보다는 넓고 정수리에는 가까운 폭이다. (2026-12-27)
+ * AI Hub 30명 사진에서 눈으로 읽은 머리 끝에 맞추고 다른 30명으로 채점: 차이 평균 약 1.3 → 0.5cm.
+ */
+const CROWN_WIDTH = 0.2;
+
 export const tipWidth = ([a, b]: [Pt, Pt]) => Math.hypot(a.x - b.x, a.y - b.y);
 
 function analyze(
@@ -250,6 +261,7 @@ function analyze(
   }
   const firstRow = headTop;
   headTop = headTopFrom(mask, w, nose.x, firstRow, nose.y, shoulderPx * 0.35);
+  const crownUp = headTop - headTopFrom(mask, w, nose.x, firstRow, headTop, shoulderPx * CROWN_WIDTH);
   if (firstRow <= 1) warnings.push('머리가 사진 위쪽에 붙어 있어요. 머리 위로 여백을 두고 찍어 주세요');
 
   // 발바닥: 발목 아래에서 사람이 마지막으로 나오는 줄 (양발 중 더 아래)
@@ -331,6 +343,7 @@ function analyze(
     points,
     shoulderTips,
     shoulderPx: { joint: shoulderPx, auto: tipPx },
+    crownUp,
     mask,
     lines: { headTop, floor, shoulder: shoulderY, waist: waistY, hip: hipLineY, crotch: crotchY, knee: kneeLineY },
     spans: { shoulderOuter, waist, hip },
