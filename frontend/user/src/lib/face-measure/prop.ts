@@ -596,25 +596,28 @@ export function mouthwidth(input: MeasureInput): MeasureResult | null {
 }
 
 /**
- * 턱 길이 — 얼굴기준표(2026-12-23): 아랫입술 붉은 부분 아래 경계(17)~턱끝(152)을 하안부(코밑점 2~턱끝)와 비교.
- * 표준 턱 1 : 하안부 2. ±5% 안은 N, 짧으면 S, 길면 H.
- * (예전에는 머리선~턱끝으로 나눠 0.135 · 0.159 로 나눴다. 이제 머리선이 필요 없다)
+ * 턱 길이 — 아랫입술 붉은 부분 아래 경계(17)~턱끝(152)을 얼굴 폭(234~454)과 비교.
+ * 원장님 판정(63명)은 턱이 하안부에서 차지하는 몫이 아니라 얼굴 폭에 견준 길이를 따른다 (12/27).
+ * 0.19 ~ 0.235 는 N, 짧으면 S, 길면 H.
+ * (예전에는 얼굴기준표대로 하안부(코밑점 2~턱끝)로 나눠 0.5 ±5% 를 보통으로 뒀다. 28/63 → 46/63)
  */
 export function chinlen(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
-  const below = fp(input, 17), chin = fp(input, 152), sub = fp(input, 2);
-  const lower = chin[1] - sub[1];
-  if (lower <= 0) return chinlenLegacy(input);
-  const ratio = (chin[1] - below[1]) / lower;
-  const grade: PropGrade = ratio < 0.5 * 0.95 ? 'S' : ratio <= 0.5 * 1.05 ? 'N' : 'H';
+  const below = fp(input, 17), chin = fp(input, 152);
+  const fl = fp(input, 234), fr = fp(input, 454);
+  const faceW = dist(fl, fr);
+  if (faceW <= 0) return chinlenLegacy(input);
+  const ratio = dist(below, chin) / faceW;
+  const grade: PropGrade = ratio < 0.19 ? 'S' : ratio <= 0.235 ? 'N' : 'H';
   return {
     name: '턱 길이',
     grade,
     value: round(ratio, 3),
-    description: `하안부 1 : 턱 ${fmt(ratio, 2)} (${grade})`,
+    description: `얼굴 폭 1 : 턱 ${fmt(ratio, 2)} (${grade})`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
+        line(xy(fl[0], fl[1]), xy(fr[0], fr[1]), '얼굴 폭'),
         line(xy(below[0], below[1]), xy(chin[0], chin[1]), '턱 길이', true),
         text(xy(chin[0] + 10, (below[1] + chin[1]) / 2), fmt(ratio, 3), 16),
       ],
