@@ -347,13 +347,18 @@ export function guideFor(
 
     case 'eyeouter': {
       // 얼굴 폭을 눈 기준으로 가르는 세로 5줄(양끝 포함 6선)
-      const xs = [faceL, P(IDX.eyeOuterL).x, P(IDX.eyeInnerL).x, P(IDX.eyeInnerR).x, P(IDX.eyeOuterR).x, faceR];
+      // 바깥 눈 선은 눈으로 보이는 눈꼬리 끝에 둔다. 측정(prop.ts eyeTailEnd)은 눈꼬리 점에서 눈 가로의 25~32% 나간 곳이라 30% 로 그린다.
+      const tail = (outer: number, inner: number) => P(outer).x + (P(outer).x - P(inner).x) * 0.3;
+      const xs = [
+        faceL, tail(IDX.eyeOuterL, IDX.eyeInnerL), P(IDX.eyeInnerL).x,
+        P(IDX.eyeInnerR).x, tail(IDX.eyeOuterR, IDX.eyeInnerR), faceR,
+      ];
       return <g>{xs.map((x, i) => <g key={i}>{V(x, hairline.y, chin.y)}</g>)}</g>;
     }
 
     case 'noselen': {
       const x1 = P(IDX.eyeInnerL).x, x2 = P(IDX.eyeInnerR).x;
-      const yTop = P(IDX.noseBridge).y, yBot = P(IDX.noseBottom).y;
+      const yTop = (P(55).y + P(285).y) / 2, yBot = P(IDX.noseBottom).y; // 눈썹 시작점 아래 ~ 코밑 (측정과 같은 자리)
       const cx = P(6).x;
       return (
         <g>
@@ -364,7 +369,7 @@ export function guideFor(
     }
 
     case 'philtrum': {
-      const cx = P(IDX.lipTop).x, yA = P(IDX.noseBottom).y, yB = P(IDX.lipTop).y;
+      const cx = P(IDX.lipTop).x, yA = P(IDX.noseBottom).y, yB = (P(37).y + P(267).y) / 2; // 코밑 ~ 윗입술 산 높이 (측정과 같은 자리)
       const hw = 0.055 * W;
       return (
         <g>
