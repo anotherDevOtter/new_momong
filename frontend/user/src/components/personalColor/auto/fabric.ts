@@ -135,7 +135,7 @@ export function drawFabric(ctx: CanvasRenderingContext2D, neck: Pt[], fill: Drap
 
   const metal = fill.kind === 'solid' ? cloths.metal[fill.hex] : undefined;
   if (metal) {
-    // 골드·실버는 천 사진(주름 명암만 절반으로 줄임)으로 천 자리를 꽉 채운다
+    // 골드·실버는 천 사진으로 — 두 장은 주름이 똑같다(실버 사진의 주름에 골드 색을 입힘). 색만 비교되게 천 자리를 꽉 채운다
     const y = top - 2, h = H - y, z = Math.max(W / metal.naturalWidth, h / metal.naturalHeight);
     ctx.drawImage(metal, (W - metal.naturalWidth * z) / 2, y, metal.naturalWidth * z, metal.naturalHeight * z);
   } else {
