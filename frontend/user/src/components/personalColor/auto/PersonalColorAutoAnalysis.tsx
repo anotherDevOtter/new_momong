@@ -26,6 +26,7 @@ import { LIGHT_FIX_LABEL, SEASON_KO, analyze, verdictOf, type Analysis } from '@
 import { FaceAnalysisCapture } from '@/components/3way/FaceAnalysisCapture';
 import { AnalyzingMotion } from './AnalyzingMotion';
 import { PairDraping } from './PairDraping';
+import { ToneAttributes } from './ToneAttributes';
 import { VirtualDraping } from './VirtualDraping';
 import { customerNotices } from './customerNotices';
 import { toneColors } from './pccs';
@@ -432,6 +433,9 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
                 </motion.div>
               )}
               <motion.div variants={item}><ToneHero result={result} inConsult={inConsult} /></motion.div>
+              <motion.div variants={item} className="mt-14">
+                <ToneAttributes key={result.verdict.seasons.map((x) => x.tone).join()} candidates={result.verdict.seasons.map((x) => x.tone)} clear={result.verdict.clear} toneName={toneShort} />
+              </motion.div>
               <motion.div variants={item} className="mt-14"><Metrics result={result} inConsult={inConsult} /></motion.div>
               {/* 두 방식 비교는 시험 화면에서만 — 상담(inConsult)에서는 결과 하나만 보여 준다 */}
               {!inConsult && <motion.div variants={item} className="mt-16"><MethodCompare result={result} /></motion.div>}
@@ -587,10 +591,10 @@ function Metrics({ result, inConsult }: { result: Analysis; inConsult: boolean }
   ];
   const soft = (t: string) => (inConsult && t === '어두움' ? '깊음' : t);
   // 고객 화면에는 숫자 대신 무엇을 본 것인지 적는다
-  const plain = ['피부와 눈동자에 따뜻한 기운이 도는지 봐요', '피부와 눈동자가 밝은지 깊은지 봐요', '피부와 눈동자 색이 맑은지 차분한지 봐요', '피부와 눈동자의 밝기 차이를 봐요'];
+  const plain = ['피부와 눈동자에 따뜻한 기운이 도는지 봐요', '피부와 눈동자가 밝은지 깊은지 봐요', '피부와 눈동자 색이 진한지 옅은지 봐요', '피부와 눈동자의 밝기 차이를 봐요'];
   return (
     <section>
-      <SectionHead en="Analysis" ko="분석 항목" desc={inConsult ? '얼굴 피부색과 눈동자 색을 함께 살펴봤어요.' : '얼굴 전체 피부 70%와 눈동자 30%로 재요. 시험 얼굴로 맞춘 임시 기준이에요.'} />
+      <SectionHead en="Analysis" ko="분석 항목" desc={inConsult ? '지금 얼굴색이 어떤지 피부와 눈동자로 살펴본 거예요. 어울리는 색은 드레이프를 대어 보며 찾아요.' : '얼굴 전체 피부 70%와 눈동자 30%로 재요. 시험 얼굴로 맞춘 임시 기준이에요.'} />
       <div className="grid md:grid-cols-2 gap-3 mt-6">
         {rows.map((r, i) => (
           <div key={r.name} className="border border-[#E5E5E5] px-6 py-5">
