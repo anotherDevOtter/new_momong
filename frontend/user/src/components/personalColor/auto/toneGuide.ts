@@ -43,44 +43,40 @@ const ORDER: Record<string, AttrKey[]> = {
   bright: ['chroma', 'clarity', 'temp', 'value'],
   mute: ['clarity', 'chroma', 'temp', 'value'],
 };
-export const RANK_LABEL = ['가장 중요', '중요', '함께 보기', '참고'];
 
 export interface ToneAttr {
   key: AttrKey;
   name: string;
   /** 어울리는 쪽 */
   fit: string;
-  /** 줄이면 좋은 쪽 */
-  avoid: string;
-  /** 옷 · 메이크업에 쓰는 법 */
-  use: string;
+  /** 문장에서 색을 꾸미는 말 — "옅은" */
+  mod: string;
+  /** 문장에서 다음 말로 이어지는 말 — "옅고" */
+  join: string;
   /** 그래프 — 왼쪽부터 단계 순서. on 이 어울리는 단계 */
   levels: { name: string; on: boolean; color: string }[];
 }
 
-type Text = Pick<ToneAttr, 'fit' | 'avoid' | 'use'>;
-const WARM = { fit: '따뜻한 색', avoid: '푸른 기운이 강한 색' }, COOL = { fit: '시원한 색', avoid: '노란 기운이 강한 색' };
-const TEMP: Record<string, Text> = {
-  spring: { ...WARM, use: '골드 액세서리, 코랄이나 피치 립' },
-  autumn: { ...WARM, use: '골드 액세서리, 벽돌색이나 따뜻한 브라운 립' },
-  summer: { ...COOL, use: '실버 액세서리, 푸른 기운이 도는 핑크 립' },
-  winter: { ...COOL, use: '실버 액세서리, 푸른 기운이 도는 레드나 버건디 립' },
+type Text = Pick<ToneAttr, 'fit' | 'mod' | 'join'>;
+const TEMP: Record<'warm' | 'cool', Text> = {
+  warm: { fit: '따뜻한 색', mod: '따뜻한', join: '따뜻하고' },
+  cool: { fit: '시원한 색', mod: '시원한', join: '시원하고' },
 };
 const VALUE: Record<Value, Text> = {
-  light: { fit: '밝은 색', avoid: '검정처럼 무거운 색', use: '얼굴 가까운 상의는 밝게, 어두운 색은 하의로' },
-  mid: { fit: '중간 밝기의 색', avoid: '아주 어두운 색', use: '상의는 너무 밝지도 어둡지도 않게' },
-  deep: { fit: '깊은 색', avoid: '연한 파스텔', use: '상의나 겉옷을 깊은 색으로' },
-  contrast: { fit: '밝고 어두움이 또렷한 배색', avoid: '비슷한 밝기끼리 입기', use: '흰색과 검정처럼 차이가 큰 색을 함께' },
+  light: { fit: '밝은 색', mod: '밝은', join: '밝고' },
+  mid: { fit: '중간 밝기의 색', mod: '중간 밝기의', join: '중간 밝기이고' },
+  deep: { fit: '깊은 색', mod: '깊은', join: '깊고' },
+  contrast: { fit: '밝고 어두움이 또렷한 배색', mod: '명암이 또렷한', join: '명암이 또렷하고' },
 };
 const CHROMA: Record<Chroma, Text> = {
-  high: { fit: '선명한 색', avoid: '옅고 흐린 색', use: '립이나 상의 하나를 선명한 색으로' },
-  mid: { fit: '적당히 진한 색', avoid: '형광처럼 쨍한 색', use: '한 가지 색을 넓게 써도 부담 없어요' },
-  low: { fit: '옅은 색', avoid: '쨍한 원색', use: '립과 블러셔는 옅게 여러 번' },
+  high: { fit: '선명한 색', mod: '선명한', join: '선명하고' },
+  mid: { fit: '적당히 진한 색', mod: '적당히 진한', join: '적당히 진하고' },
+  low: { fit: '옅은 색', mod: '옅은', join: '옅고' },
 };
 const CLARITY: Record<Clarity, Text> = {
-  clear: { fit: '맑은 색', avoid: '회색이 섞인 탁한 색', use: '윤기 있는 소재, 투명한 느낌의 메이크업' },
-  deepClear: { fit: '회색 없이 진한 색', avoid: '회색이 섞여 뿌연 색', use: '색이 또렷한 소재, 진하고 깨끗한 립' },
-  muted: { fit: '회색이 살짝 섞인 차분한 색', avoid: '맑고 쨍한 색', use: '무광 소재, 톤 다운된 메이크업' },
+  clear: { fit: '맑은 색', mod: '맑은', join: '맑고' },
+  deepClear: { fit: '회색 없이 진한 색', mod: '회색 없이 깨끗한', join: '회색 없이 깨끗하고' },
+  muted: { fit: '회색이 살짝 섞인 차분한 색', mod: '회색이 살짝 섞인', join: '차분하고' },
 };
 
 const BASE_L: Record<Value, number> = { light: 82, mid: 66, deep: 42, contrast: 56 };
@@ -100,7 +96,7 @@ export function toneAttributes(tone: ToneKey): ToneAttr[] {
   // 컬러바의 세 색은 그 속성 하나만 바꾼 같은 색이라 차이가 바로 보인다
   const all: Record<AttrKey, ToneAttr> = {
     temp: {
-      key: 'temp', name: '온도', ...TEMP[season],
+      key: 'temp', name: '온도', ...TEMP[temp],
       levels: [
         { name: '웜', on: temp === 'warm', color: lchHex(L, C, 62) },
         { name: '중간', on: false, color: lchHex(L, C * 0.6, 18) },
@@ -133,4 +129,9 @@ export function toneAttributes(tone: ToneKey): ToneAttr[] {
     },
   };
   return ORDER[kind].map((k) => all[k]);
+}
+
+/** 네 속성을 중요한 순서로 이은 한 문장 — 첫 줄은 가장 중요한 속성 하나 */
+export function toneSentence([a, b, c, d]: ToneAttr[]): [string, string] {
+  return [a.mod, `${b.join} ${c.mod}, ${d.mod} 색`];
 }
