@@ -1272,7 +1272,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                     />
                     {!faceDetector.ready
                       ? '얼굴 인식 모델 로딩…'
-                      : faceInOval
+                      : faceInOval && !(capeGuide && !previewImage)
                       ? '얼굴 위치가 좋습니다'
                       : detectionHint}
                   </p>
