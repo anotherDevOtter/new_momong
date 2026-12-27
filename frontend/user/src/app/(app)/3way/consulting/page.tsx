@@ -24,6 +24,7 @@ import { PremiumReport } from '@/components/3way/PremiumReport';
 import { CompletionPage } from '@/components/3way/CompletionPage';
 import { saveConsult, updateConsult, type SaveConsultPayload } from '@/utils/3way-api';
 import { getCustomerById, getConsultationsByCustomerId } from '@/utils/api';
+import type { ConsultationRecord } from '@/types';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 
 // ── 'new' 코스(시안 이식) 전용 화면 ────────────────────────────────────
@@ -208,6 +209,31 @@ function stepBefore(course: string, current: PageKey, opts?: StepOpts): PageKey 
 // completion 은 흐름이 끝난 뒤라 애초에 구성표에 없다.
 function buildVisibleSteps(course: string, opts?: StepOpts): PageKey[] {
   return stepsFor(course, opts).filter((s) => !TRANSIENT_STEPS.includes(s));
+}
+
+/** 끝나지 않은 상담(임시저장)이고, 이어서 할 만한 분석이 들어 있는지 */
+function hasUnfinishedWork(record: ConsultationRecord): boolean {
+  const three = (record.clientInfo as { threeWay?: Record<string, unknown> } | undefined)?.threeWay;
+  return !!three?.draft && !!(three.faceAnalysisRaw || three.personalColor || three.skeleton);
+}
+
+/** 지난 날 끝내지 못한 상담을 이어서 할지 묻는 화면 */
+function ResumeConsultPrompt({ date, customerName, onAnswer }: { date: string; customerName?: string; onAnswer: (resume: boolean) => void }) {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-white px-6">
+      <div className="w-full max-w-[420px] text-center">
+        <h1 className="text-[20px] font-semibold text-[#111111]">{date} 상담을 이어서 할까요?</h1>
+        <p className="mt-3 text-[14px] leading-relaxed text-[#555555]">
+          {customerName ? `${customerName} 고객님의 ` : ''}끝내지 않은 상담이 남아 있어요.<br />
+          새로 시작해도 지난 기록은 그대로 남아요.
+        </p>
+        <div className="mt-8 flex gap-3">
+          <button type="button" onClick={() => onAnswer(false)} className="flex-1 border border-[#DDDDDD] py-4 text-[15px] text-[#555555]">새로 시작</button>
+          <button type="button" onClick={() => onAnswer(true)} className="flex-1 bg-[#111111] py-4 text-[15px] font-medium text-white">이어서 하기</button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function ThreeWayConsultingPage() {
@@ -430,6 +456,8 @@ function Inner() {
   // 완료 기록을 고치는 것이므로 draft 표시를 다시 붙이지 않는다.
   const completedRef = useRef(false);
   const [restoring, setRestoring] = useState(isNewFlow);
+  // 지난 날 끝내지 못한 상담을 이어서 할지 묻는 중. 답을 받을 때까지 복원을 멈춰 둔다.
+  const [resumeAsk, setResumeAsk] = useState<{ date: string; answer: (resume: boolean) => void } | null>(null);
   useEffect(() => {
     // 'new' 가 아니면 restoring 은 처음부터 false 다. 토큰이 아직 없으면 기다린다 —
     // 여기서 false 로 내리면 토큰이 온 뒤 복원이 끝나기 전에 화면이 먼저 열린다.
@@ -443,12 +471,24 @@ function Inner() {
         // 같은 코스로 저장한 기록만 이어 쓴다. 코스를 가리지 않으면 같은 날 다른 코스
         // (2WAY 등) 상담을 불러와 이 코스 값으로 덮어쓴다. (2026-12-08)
         const courseName = courseLabel(selectedCourse);
-        const latest = editId
-          ? list.find((c) => c.id === editId)
-          : list
-              .filter((c) => c.createdAt && new Date(c.createdAt).toDateString() === today)
-              .filter((c) => (c.clientInfo as { course?: string } | undefined)?.course === courseName)
-              .sort((a, b) => new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime())[0];
+        const newest = list
+          .filter((c) => c.createdAt && (c.clientInfo as { course?: string } | undefined)?.course === courseName)
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+        let latest = editId ? list.find((c) => c.id === editId) : newest;
+        if (!editId && newest && new Date(newest.createdAt).toDateString() !== today) {
+          // 지난 날 기록은 저절로 불러오지 않는다. 다만 가장 최근 상담이 끝나지 않은 채 남아 있으면 이어서 할지 묻는다 —
+          // 리포트를 켜 둔 채 화면을 끄고 다음 날 열면 분석이 사라진 것처럼 보였다 (2026-12-27 현장 제보)
+          latest = undefined;
+          if (hasUnfinishedWork(newest)) {
+            const d = new Date(newest.createdAt);
+            const resume = await new Promise<boolean>((answer) => {
+              if (!cancelled) setResumeAsk({ date: `${d.getMonth() + 1}월 ${d.getDate()}일`, answer });
+            });
+            if (cancelled) return;
+            setResumeAsk(null);
+            if (resume) latest = newest;
+          }
+        }
         const three = (latest?.clientInfo as { threeWay?: Record<string, unknown> } | undefined)?.threeWay;
         if (cancelled || !latest || !three) return;
         setRestored(three);
@@ -518,7 +558,7 @@ function Inner() {
         if (!cancelled) setRestoring(false);
       }
     })();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; setResumeAsk(null); };
   }, [isNewFlow, token, customerId, selectedCourse, editId]);
 
   // 'new' 코스는 사전 인터뷰 화면을 뺐으므로, 고객이 방문 전 작성한 사전설문을 대신 읽는다.
@@ -684,6 +724,15 @@ function Inner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, restoring, hasPreSurvey]);
 
+  // 리포트를 여는 순간에도 저장한다. '다음 방향' 에서 고른 값은 화면을 넘길 때가 아니라 리포트를 닫을 때
+  // 저장돼서, 리포트를 켜 둔 채 화면을 끄면 사라졌다 (2026-12-27 현장 제보)
+  useEffect(() => {
+    if (!isNewFlow || !showReport || restoring || currentPage !== 'nextDirection') return;
+    const payload = buildSavePayload(completedRef.current ? null : currentPage);
+    if (payload) persistConsult(payload).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showReport]);
+
   // 시술 사진은 올라가는 즉시 저장한다. 시술 후 사진은 상담을 끝낸 뒤 올리는 경우가 많아,
   // 화면을 넘기거나 리포트를 다시 끝내기 전에 나가도 남아 있어야 한다.
   useEffect(() => {
@@ -697,6 +746,10 @@ function Inner() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [currentPage]);
+
+  if (resumeAsk && user) {
+    return <ResumeConsultPrompt date={resumeAsk.date} customerName={customerData?.name} onAnswer={resumeAsk.answer} />;
+  }
 
   // 'new' 는 사전설문 유무에 따라 첫 화면이 달라진다. 확인 전에 그리면
   // 요약 화면이 잠깐 보였다 사라지므로, 조회가 끝날 때까지 기다린다.
