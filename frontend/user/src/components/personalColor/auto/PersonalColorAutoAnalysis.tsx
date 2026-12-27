@@ -304,6 +304,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
     setManualWhite({ x, y, px: pixelsAround(imgRef.current, x, y, Math.max(6, imgRef.current.width / 80)) });
   };
 
+  // 시험 화면에서만 고른다 — 상담에서는 항상 흰 케이프 (못 읽으면 분석이 알아서 눈 흰자를 쓴다)
   const modePicker = (
     <div>
       <p className="text-[11px] tracking-[0.2em] text-[#999999]">LIGHT CORRECTION · 조명 보정</p>
@@ -365,7 +366,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
                 </li>
               ))}
             </motion.ul>
-            <motion.div variants={item} className="mt-10">{modePicker}</motion.div>
+            {!inConsult && <motion.div variants={item} className="mt-10">{modePicker}</motion.div>}
             <motion.div variants={item}>
               <button type="button" onClick={pickFile} className={`w-full mt-10 ${btnPrimary}`}>사진 고르기</button>
               <p className="flex items-center justify-center gap-1.5 text-[12px] text-[#777777] mt-6">
@@ -405,7 +406,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
                 <Toggle on={showMarks} onChange={setShowMarks} label="측정 부위 보기" />
                 <button type="button" onClick={pickFile} className={btnSecondarySm}><RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />다른 사진</button>
               </div>
-              <div className="mt-8">{modePicker}</div>
+              {!inConsult && <div className="mt-8">{modePicker}</div>}
               <RegionTable result={result} />
             </motion.aside>
 
