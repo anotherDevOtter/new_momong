@@ -564,7 +564,8 @@ export function intereye(input: MeasureInput): MeasureResult | null {
 
 /**
  * 입 폭 — 얼굴기준표(2026-12-23): 홍채 안쪽 경계에서 내린 수직선과 입꼬리 위치 비교.
- * 표준 = 양쪽 입꼬리가 수직선에 닿음 (입 폭 ÷ 두 홍채 안쪽 경계 사이 = 1). ±5% 안은 N, 좁으면 S, 넓으면 H.
+ * 표준 = 양쪽 입꼬리가 수직선에 닿음 (입 폭 ÷ 두 홍채 안쪽 경계 사이 = 1). 0.90 ~ 1.05 는 N, 좁으면 S, 넓으면 H.
+ * 아래쪽은 원장님 판정(12/27, 휴대폰 사진 23장)에 맞춰 0.95 → 0.90 으로 넓혔다. 선보다 조금 안쪽인 입은 보통으로 보신다.
  * 홍채 안쪽 경계 = 눈동자 가운데(468 / 473)에서 홍채 반지름(469–471 / 474–476 가로의 절반)만큼 안쪽.
  * (예전에는 눈동자 가운데 사이로 나눠 0.723 · 0.779 로 나눴다)
  */
@@ -576,7 +577,7 @@ export function mouthwidth(input: MeasureInput): MeasureResult | null {
   const inner = dist(fp(input, 468), fp(input, 473)) - rad(469, 471) - rad(474, 476);
   if (inner <= 0) return mouthwidthLegacy(input);
   const ratio = dist(l, r) / inner;
-  const grade: PropGrade = ratio < 0.95 ? 'S' : ratio <= 1.05 ? 'N' : 'H';
+  const grade: PropGrade = ratio < 0.9 ? 'S' : ratio <= 1.05 ? 'N' : 'H';
   return {
     name: '입 폭',
     grade,
