@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>퍼스널컬러 순서대로 판정</title>
+<meta name="claude:search" content="퍼스널컬러 전문가가 얼굴마다 두 색씩 비교해 판정하는 페이지. 웜·쿨, 명도, 채도, 청탁, 대비, 교차 검증 순서로 어울리는 쪽을 고르고, 끝나면 결과를 복사해 담당자에게 보낸다. 흰 바탕에 같은 얼굴 두 개와 색 천이 나란히 놓인 화면. 퍼스널컬러 진단, 드레이핑 테스트, 설문.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<style>
+/* 색을 보는 화면이라 어두운 테마에서도 늘 흰 바탕으로 둔다 */
+:root{color-scheme:light;--ink:#111;--sub:#555;--mute:#6f6f6f;--line:#ddd}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+[hidden]{display:none!important}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.15;margin:0;font-weight:700;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 12px}
+p{margin:0}
+button,input,textarea{font:inherit;color:inherit;border-radius:0}
+/* 보는 앱이 다크 모드여도 칸이 검게 바뀌지 않게 */
+:root,:root[data-theme]{color-scheme:light!important}
+input,textarea{color-scheme:light;background:#fff;color:#111}
+::placeholder{color:#6f6f6f;opacity:1}
+button{cursor:pointer;background:#fff;border:1px solid var(--line);min-height:44px;padding:8px 16px}
+button:hover{border-color:var(--ink)}
+button:disabled{opacity:.3;cursor:default}
+button.main{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600;padding:12px 24px}
+:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 20px 64px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sp{flex:1}
+/* 시작 */
+.narrow{max-width:640px;padding-top:56px}
+.narrow>*+*{margin-top:28px}
+.narrow li{margin:6px 0}
+.narrow ul{margin:0;padding-left:20px;color:var(--sub)}
+details{border:1px solid var(--line);margin-top:16px}
+summary{padding:12px 16px;font-weight:600;cursor:pointer}
+details dl{margin:0 16px 14px;border-top:1px solid var(--line)}
+details dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:10px 0;border-bottom:1px solid #eee}
+dd{margin:0;color:var(--sub);font-size:14px}
+details ul{margin:0 16px 14px;padding-left:18px}
+#name{flex:1 1 220px;border:1px solid var(--line);padding:12px 16px;min-height:50px}
+.warn{color:#a11}
+#demo{grid-template-columns:repeat(4,minmax(0,1fr))}#demo canvas{display:block;width:100%;aspect-ratio:2/3}
+/* 판정 */
+.bar{height:3px;background:#eee;margin-top:10px}.bar i{display:block;height:100%;background:var(--ink)}
+.work{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;margin-top:20px}
+.side img{width:100%;display:block;background:#f5f5f5}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:6px;color:var(--mute);font-size:14px}
+.nav button{border:0;padding:8px}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--line)}
+.steps button{border:0;text-align:left;padding:10px 14px}
+.steps small{display:block;font-size:13px;color:var(--mute)}
+.steps b{font-size:17px}
+.steps [aria-pressed=true]{background:var(--ink);color:#fff}.steps [aria-pressed=true] small{color:#bbb}
+.tools{margin:14px 0}
+.cards{display:grid;gap:14px}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:400px}
+.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.c12{grid-template-columns:repeat(6,minmax(0,1fr))}
+/* 사진을 누르면 크게, 고르는 건 아래 버튼 */
+.pic{position:relative;display:block;width:100%;padding:0;border:0;outline:1px solid #e5e5e5;cursor:zoom-in}
+.pic:hover{outline-color:var(--ink)}
+#zoom .pic{cursor:zoom-out}
+.card.on .pic{outline:3px solid var(--ink)}
+.pic:focus-visible{outline:3px solid #3b82f6!important}
+.card.on .pic::after{content:"✓";position:absolute;top:8px;right:8px;width:28px;height:28px;background:var(--ink);color:#fff;display:grid;place-items:center}
+.card canvas{display:block;width:100%;aspect-ratio:2/3}
+.pick{display:block;width:100%;margin-top:10px;padding:8px 4px;min-height:48px;font-weight:600;border-color:var(--ink)}
+.pick:hover,.card.on .pick{background:var(--ink);color:#fff}
+.hint{color:var(--mute);font-size:14px;margin:0 0 10px}
+.foot{border-top:1px solid #eee;margin-top:20px;padding-top:16px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px;margin-top:36px}
+.thumbs button{padding:0;border:0;position:relative;aspect-ratio:3/4;overflow:hidden}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs .ok img{opacity:.35}
+.thumbs .on{outline:3px solid var(--ink)}
+.thumbs b{position:absolute;inset:auto 0 0;background:#ffffffd9;font-size:13px;line-height:1.3;padding:2px 0;font-weight:500}
+/* 크게 비교 */
+#zoom{position:fixed;inset:0;background:#fff;z-index:9;overflow:auto;padding:16px 24px}
+#zoomCards{justify-content:center;margin:16px auto 0;max-width:calc((100vh - 150px)*2/3*var(--n) + 14px*var(--n))}
+/* 완료 */
+.sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-block:1px solid var(--ink)}
+.sum div{padding:14px 4px;text-align:center;font-size:14px;color:var(--sub)}
+.sum b{display:block;font-size:28px;line-height:1.2;color:var(--ink)}
+#code{width:100%;height:120px;border:1px solid var(--line);padding:12px;font-size:16px;word-break:break-all}
+@media(max-width:899px){.work{grid-template-columns:minmax(0,1fr)}.side{display:flex;gap:12px;align-items:center}.side img{width:64px}.nav{flex:1;margin:0}}
+@media(max-width:640px){.wrap{padding-inline:14px}.narrow{padding-top:32px}.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.c12{grid-template-columns:repeat(3,minmax(0,1fr))}.steps button{padding:8px 10px}.steps b{font-size:15px}.cards{gap:10px}.tools .sp{flex:1 0 100%}.foot .main{width:100%}}
+.steps button{border-right:1px solid var(--line)}.steps button:last-child{border-right:0}.steps b{font-size:15px}
+.ask{margin:18px 0 12px}.ask h2{margin:0}.ask p{color:var(--sub)}
+.same{display:block;width:100%;max-width:400px;margin-top:12px;font-weight:600;min-height:52px;border-color:var(--ink)}
+.same:hover,.same[aria-pressed=true]{background:var(--ink);color:#fff}
+#zoom .same{margin-inline:auto}#zoom #zoomCards{max-width:calc((100vh - 230px)*4/3 + 14px)}
+#zoomHint{display:none;text-align:center;margin:10px 0 0}
+/* 휴대폰은 나란히 두면 커지지 않아서 한 장만 크게, 누르면 다른 색으로 */
+@media(max-width:640px){#work .c2,#work .same{max-width:300px;margin-inline:auto}#zoom{padding:10px 14px}#zoom #zoomCards{grid-template-columns:minmax(0,1fr);max-width:calc((100vh - 270px)*2/3);margin-top:8px}#zoomCards .card:not(.cur){display:none}#zoom .pic{cursor:pointer}#zoomHint{display:block}}
+#rest .bar{margin-top:28px}#form+ul{margin-top:14px}
+#demo{max-width:520px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.sum{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sum div{border-bottom:1px solid #eee}
+@media(max-width:899px){.steps{grid-template-columns:repeat(3,minmax(0,1fr))}.steps button:nth-child(3){border-right:0}.steps button:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+@media(max-width:640px){.narrow form button{flex:1 1 100%}}
+</style>
+</head>
+<body>
+
+<main id="start" class="wrap narrow">
+  <h1>퍼스널컬러<br>순서대로 판정</h1>
+  <p>같은 얼굴에 두 색을 대 보고, 얼굴이 더 고르고 생기 있어 보이는 쪽을 골라 주세요. 얼굴 한 장에 8번 골라요.</p>
+  <div id="demo" class="cards" role="img" aria-label="같은 얼굴에 두 가지 핑크를 댄 예시"></div>
+  <form id="form" class="row">
+    <input id="name" maxlength="20" autocomplete="off" aria-label="이름 또는 별명" placeholder="이름 또는 별명 (예: 전문가A)">
+    <button class="main">30장 판정 시작</button>
+  </form>
+  <ul>
+    <li>모두 30장이고, 30분쯤 걸려요.</li>
+    <li>사진을 누르면 크게 볼 수 있어요. 고를 때는 사진 아래 버튼을 눌러 주세요.</li>
+    <li>10장마다 쉬어 가는 화면이 나와요. 창을 닫았다가 나중에 이어서 해도 돼요.</li>
+  </ul>
+  <p id="noSave" class="warn" hidden>이 브라우저에는 저장이 안 돼요. 창을 닫으면 답이 사라지니 창을 닫지 말고 끝까지 해 주세요.</p>
+  <div>
+    <h2>시작하기 전에</h2>
+    <ul>
+      <li>지난번에 판정한 적이 있으면 그때와 같은 이름을 넣어 주세요. 지난번 답은 떠올리지 말고 지금 보이는 대로 골라 주세요.</li>
+      <li>화면이 큰 아이패드나 컴퓨터가 가장 좋아요. 아이폰으로도 할 수 있어요.</li>
+      <li>화면을 노랗게 바꾸는 기능을 끄고, 밝기는 75% 정도로 맞춰 주세요.</li>
+      <li>햇빛이나 노란 조명을 피해 흰 조명이 있는 실내에서 해 주세요.</li>
+      <li>다른 전문가와 답을 이야기하지 말고 혼자 판정해 주세요.</li>
+    </ul>
+    <details id="ios">
+      <summary>아이폰·아이패드 설정 방법</summary>
+      <dl>
+        <div><dt>True Tone, Night Shift <b>끄기</b></dt><dd>설정 → 디스플레이 및 밝기</dd></div>
+        <div><dt>자동 밝기 <b>끄기</b></dt><dd>설정 → 손쉬운 사용 → 디스플레이 및 텍스트 크기</dd></div>
+        <div><dt>저전력 모드 <b>끄기</b></dt><dd>설정 → 배터리</dd></div>
+        <div><dt>자동 잠금 <b>5분</b></dt><dd>설정 → 디스플레이 및 밝기</dd></div>
+      </dl>
+      <ul>
+        <li>카톡에서 바로 하지 말고 사파리로 열어 주세요. 개인정보 보호 탭은 쓰지 마세요. 답이 사라질 수 있어요.</li>
+      </ul>
+    </details>
+  </div>
+  <p style="color:var(--mute);font-size:14px">답은 이 기기에만 저장돼요. 같은 기기에서 같은 이름을 넣으면 이어서 할 수 있어요.</p>
+</main>
+
+<main id="work" class="wrap" hidden>
+  <div class="row"><b id="who"></b><span id="count"></span></div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="work">
+    <div class="side">
+      <img id="face" alt="판정할 얼굴">
+      <div class="nav"><button id="prev" type="button">← 이전</button><span id="pos"></span><button id="next" type="button">다음 →</button></div>
+    </div>
+    <div>
+      <div class="steps" id="steps"></div>
+      <div class="row ask"><div class="sp"><h2 id="goal"></h2><p id="ask"></p></div></div>
+      <p class="hint">사진을 누르면 크게 보여요. 고를 때는 아래 버튼을 눌러 주세요.</p>
+      <div id="cards"></div>
+      <button id="same" type="button" class="same">비슷해요</button>
+      <div class="row foot">
+        <button id="back" type="button">← 앞 질문</button>
+        <span class="sp"></span>
+        <button id="go" type="button" class="main"></button>
+      </div>
+    </div>
+  </div>
+  <div class="thumbs" id="thumbs"></div>
+</main>
+
+<div id="zoom" role="dialog" aria-modal="true" aria-label="크게 비교" hidden>
+  <div class="row"><b class="sp" id="zoomGoal"></b><button id="close" type="button">닫기</button></div>
+  <p id="zoomHint" class="hint">사진을 누르면 다른 색으로 바뀌어요.</p>
+  <div id="zoomCards"></div>
+  <button id="zoomSame" type="button" class="same">비슷해요</button>
+</div>
+
+<main id="rest" class="wrap narrow" hidden>
+  <h1><span id="restDone"></span>장 끝났어요.<br>잠깐 쉬어 가세요</h1>
+  <p>같은 색을 오래 보면 눈이 지쳐서 차이가 잘 안 보여요. 5분쯤 먼 곳을 보며 쉬었다가 이어서 해 주세요.</p>
+  <div class="bar"><i id="restFill"></i></div>
+  <p>남은 얼굴은 <b id="restLeft"></b>장이에요. <span id="restSaved">창을 닫아도 돼요. 같은 기기에서 같은 이름을 넣으면 여기서부터 이어져요.</span></p>
+  <div class="row"><button id="resume" type="button" class="main">이어서 하기</button></div>
+</main>
+
+<main id="done" class="wrap narrow" hidden>
+  <h1>수고하셨어요,<br><span id="total"></span>장 모두 끝났어요</h1>
+  <p><b>한 가지만 더 해 주세요.</b> 아래 버튼을 누르고, 이 링크를 보낸 분께 카톡이나 문자로 붙여넣어 보내 주세요. 보내지 않으면 결과가 전달되지 않아요.</p>
+  <div class="row"><button id="copy" type="button" class="main">결과 복사</button><span id="copied" role="status"></span></div>
+  <textarea id="code" readonly aria-label="판정 결과"></textarea>
+  <div><h2>내가 고른 것</h2><div class="sum" id="sum"></div></div>
+  <div class="row"><button id="edit" type="button">다시 보고 고치기</button><button id="other" type="button">이 기기로 다음 전문가 시작</button></div>
+</main>
+
+<script>
+{
+const DIR = location.pathname.includes('/step-link/') ? '../test-faces/' : 'faces/';
+// 얼굴마다 [얼굴 상자 x, y, 너비, 높이 (사진 크기에 대한 비율), 배경색] — 앱의 자동 분석(collectSamples)으로 미리 잰 값
+const BOX = [
+  [0.0972, 0.0572, 0.8438, 0.8526, "#d2d2d2"],
+  [0.1082, 0.0342, 0.807, 0.8537, "#c7c7c9"],
+  [0.082, 0.0568, 0.8433, 0.8729, "#cac9ce"],
+  [0.082, 0.0442, 0.8548, 0.8683, "#c8c8c8"],
+  [0.0889, 0.0634, 0.8608, 0.8687, "#bdc0c7"],
+  [0.1082, 0.0561, 0.8203, 0.8597, "#c5c5c5"],
+  [0.0991, 0.0731, 0.8305, 0.8285, "#bfbfbf"],
+  [0.0966, 0.0611, 0.8366, 0.8184, "#c6c6c8"],
+  [0.089, 0.0457, 0.8715, 0.9046, "#bcbcbc"],
+  [0.0611, 0.0655, 0.9051, 0.8939, "#cacacc"],
+  [0.1083, 0.0634, 0.8209, 0.8378, "#d9dadc"],
+  [0.1378, 0.108, 0.7438, 0.7298, "#bdbfbe"],
+  [0.1399, 0.1415, 0.7277, 0.7309, "#c6c6c8"],
+  [0.1117, 0.1011, 0.7995, 0.8151, "#c5c5c5"],
+  [0.0894, 0.0645, 0.857, 0.8402, "#c2c1bd"],
+  [0.0503, 0.0339, 0.9131, 0.9268, "#c5c9cc"],
+  [0.1121, 0.0638, 0.8448, 0.8366, "#c9cacf"],
+  [0.088, 0.0662, 0.8667, 0.8773, "#cbcbcb"],
+  [0.0808, 0.0501, 0.8621, 0.8593, "#d6d6d4"],
+  [0.0542, 0.02, 0.9208, 0.9367, "#c4c4c6"],
+  [0.0737, 0.0561, 0.8831, 0.8856, "#d0cfd4"],
+  [0.0573, 0.0376, 0.9213, 0.942, "#bab9be"],
+  [0.1063, 0.0775, 0.8112, 0.8009, "#d3d2d0"],
+  [0.0908, 0.0932, 0.8472, 0.855, "#c6c5cb"],
+  [0.1082, 0.0466, 0.8237, 0.8195, "#b9b9b9"],
+  [0.1214, 0.0641, 0.7747, 0.7664, "#bebec0"],
+  [0.1036, 0.0576, 0.8193, 0.8466, "#d3d4d9"],
+  [0.0521, 0.0389, 0.9154, 0.929, "#d1d1d1"],
+  [0.0694, 0.0478, 0.8795, 0.8801, "#c6c6c6"],
+  [0.0443, 0.0279, 0.95, 0.9611, "#c2c2c2"],
+  [0.0838, 0.049, 0.8585, 0.8694, "#c5c5c5"],
+  [0.0873, 0.0561, 0.8343, 0.8081, "#c5c4c9"],
+  [0.1756, 0.1371, 0.6682, 0.6961, "#c1c1c3"],
+  [0.0984, 0.053, 0.8061, 0.8353, "#c8c8ca"],
+  [0.1026, 0.0457, 0.8091, 0.8525, "#c0c0c2"],
+  [0.0927, 0.0656, 0.8399, 0.8707, "#c7c6cb"],
+  [0.076, 0.0482, 0.854, 0.8304, "#cbcbcd"],
+  [0.1342, 0.0341, 0.7633, 0.8029, "#c5c5c7"],
+  [0.1037, 0.063, 0.8114, 0.7773, "#c6c5ca"],
+  [0.1246, 0.1073, 0.7709, 0.7427, "#cccccc"],
+  [0.1413, 0.0442, 0.7569, 0.7787, "#c6c6c8"],
+  [0.0647, 0.0408, 0.8944, 0.9004, "#cacaca"],
+  [0.0569, 0.0297, 0.9165, 0.9005, "#c4c3c9"],
+  [0.0596, 0.0467, 0.9142, 0.8899, "#c9c9c9"],
+  [0.0616, 0.0501, 0.8941, 0.8973, "#b8b7bc"],
+  [0.1272, 0.0497, 0.7756, 0.7617, "#c1c1c1"],
+  [0.052, 0.0467, 0.9179, 0.9307, "#cbcbcb"],
+  [0.0615, 0.0797, 0.9016, 0.8932, "#bcbfc4"],
+  [0.0679, 0.037, 0.8867, 0.9099, "#c9c9c9"],
+  [0.1405, 0.0678, 0.7295, 0.7426, "#c1c4cb"],
+];
+// 얼굴마다 케이프 목선 — 왼쪽 x, 오른쪽 x, 그 사이를 8칸으로 나눈 높이 9개 (사진 크기의 1/1000). 얼굴 사진을 바꾸면 다시 재야 한다
+const NECK = [
+  [328, 703, 756, 773, 782, 786, 788, 788, 783, 774, 754],
+  [302, 717, 736, 772, 790, 800, 807, 808, 797, 779, 739],
+  [308, 683, 766, 803, 821, 831, 834, 829, 817, 803, 770],
+  [300, 720, 783, 818, 833, 840, 844, 841, 831, 815, 776],
+  [315, 730, 765, 801, 815, 825, 831, 828, 818, 802, 774],
+  [323, 713, 768, 808, 826, 833, 836, 833, 826, 809, 780],
+  [325, 685, 740, 754, 763, 776, 784, 786, 781, 771, 758],
+  [325, 705, 738, 760, 776, 789, 798, 793, 789, 778, 756],
+  [330, 725, 751, 780, 797, 808, 813, 812, 804, 789, 751],
+  [318, 698, 790, 804, 815, 823, 825, 826, 823, 812, 790],
+  [318, 713, 766, 796, 808, 811, 813, 816, 805, 790, 759],
+  [345, 670, 703, 732, 747, 752, 757, 754, 747, 735, 706],
+  [328, 683, 740, 766, 783, 793, 799, 800, 796, 782, 751],
+  [312, 712, 775, 808, 819, 828, 830, 825, 815, 800, 768],
+  [333, 693, 764, 785, 794, 799, 801, 799, 794, 781, 766],
+  [307, 697, 826, 842, 849, 854, 856, 855, 848, 836, 820],
+  [335, 725, 710, 748, 767, 775, 780, 779, 773, 763, 736],
+  [317, 722, 784, 813, 828, 838, 844, 844, 836, 821, 790],
+  [297, 712, 778, 818, 831, 835, 839, 834, 826, 817, 799],
+  [310, 720, 783, 809, 826, 837, 844, 843, 834, 817, 784],
+  [325, 715, 790, 814, 829, 833, 830, 823, 814, 805, 784],
+  [328, 708, 798, 820, 830, 838, 841, 839, 834, 827, 810],
+  [357, 682, 714, 744, 760, 768, 772, 769, 762, 751, 733],
+  [315, 715, 778, 804, 818, 824, 828, 826, 819, 806, 780],
+  [325, 720, 695, 724, 742, 757, 765, 762, 750, 732, 703],
+  [333, 673, 720, 741, 753, 757, 759, 758, 754, 747, 734],
+  [338, 683, 814, 825, 831, 835, 836, 836, 832, 825, 815],
+  [275, 730, 810, 837, 856, 871, 881, 879, 867, 846, 810],
+  [283, 728, 774, 809, 825, 835, 838, 834, 826, 807, 771],
+  [300, 740, 805, 840, 853, 864, 868, 865, 855, 843, 811],
+  [318, 703, 770, 793, 803, 808, 810, 808, 804, 795, 770],
+  [335, 670, 721, 729, 733, 735, 736, 735, 733, 729, 721],
+  [345, 660, 708, 741, 756, 763, 765, 762, 755, 741, 715],
+  [317, 692, 744, 776, 792, 804, 808, 805, 797, 783, 753],
+  [322, 677, 765, 786, 798, 808, 814, 811, 802, 787, 763],
+  [303, 708, 796, 830, 852, 863, 871, 868, 857, 841, 811],
+  [293, 713, 733, 754, 768, 777, 779, 776, 770, 757, 734],
+  [347, 682, 724, 741, 750, 756, 760, 760, 757, 750, 730],
+  [315, 710, 688, 720, 739, 751, 755, 751, 737, 718, 684],
+  [330, 705, 713, 741, 757, 769, 771, 766, 757, 741, 708],
+  [335, 720, 680, 707, 723, 733, 735, 731, 723, 712, 680],
+  [327, 692, 790, 813, 826, 831, 831, 829, 824, 816, 799],
+  [320, 700, 795, 817, 825, 833, 838, 833, 826, 818, 809],
+  [317, 712, 793, 807, 816, 821, 824, 823, 819, 811, 795],
+  [323, 683, 804, 821, 829, 831, 831, 831, 828, 823, 813],
+  [340, 670, 673, 704, 721, 728, 729, 728, 722, 708, 683],
+  [277, 732, 793, 837, 845, 850, 851, 848, 840, 828, 798],
+  [302, 712, 811, 840, 851, 856, 861, 861, 856, 847, 816],
+  [307, 732, 790, 824, 840, 850, 851, 846, 838, 823, 793],
+  [350, 650, 694, 707, 715, 721, 725, 726, 723, 717, 705],
+];
+// 판정할 30장 (사진 번호). 남녀 15명씩, 피부 밝기·머리색·나이가 섞이게 골랐다. 모두 같은 30장을 같은 순서로 본다.
+// 앞 10장은 지난번 '10장 다시 판정'과 같은 얼굴이다
+const FACES = [
+  20, 28, 25, 14, 31, 38, 9, 47, 45, 1,
+  17, 2, 23, 39, 7, 33, 32, 5, 26, 30,
+  13, 42, 36, 12, 37, 16, 24, 44, 34, 19,
+].map(no => no - 1);
+const REST = 10; // 이만큼 끝낼 때마다 쉬는 화면
+const file = i => DIR + 'face-' + String(i + 1).padStart(3, '0') + '.jpg';
+// 질문 8개 — 앱의 PairDraping.tsx(PAIRS)와 순서·색이 같아야 한다. [단계, 이름, 설명, a 이름, a 색, b 이름, b 색]
+const Q = [
+  [1, '웜·쿨', '밝기와 선명함은 같고, 노란 기운과 푸른 기운만 달라요.', '피치 핑크', ['#FAB7A0'], '블루 핑크', ['#F8B3D1']],
+  [2, '명도', '색감과 선명함은 같고, 밝기만 달라요.', '라이트 핑크', ['#FFBABE'], '딥 핑크', ['#9F6165']],
+  [3, '채도', '색감과 밝기는 같고, 색의 진하기만 달라요.', '소프트 핑크', ['#C99395'], '비비드 핑크', ['#FF7383']],
+  [4, '청탁', '맑은 색과 회색이 섞인 색을 비교해요.', '클리어 로즈', ['#E8707D'], '더스티 로즈', ['#AD7D7F']],
+  [5, '대비', '비슷한 밝기의 배색과 밝고 어두운 차이가 큰 배색을 비교해요.', '저대비 배색', ['#DDB8B9', '#CAA1A3', '#B78B8D'], '고대비 배색', ['#F7EFEF', '#D1435B', '#2E2626']],
+  [6, '교차 검증 · 그린', '노란 기운이 있는 그린과 푸른 기운이 있는 그린을 비교해요.', '옐로 그린', ['#9AAE64'], '블루 그린', ['#49B898']],
+  [6, '교차 검증 · 블루', '노란 기운이 있는 블루와 푸른 기운이 있는 블루를 비교해요.', '터콰이즈 블루', ['#229FB0'], '라벤더 블루', ['#7092C8']],
+  [6, '교차 검증 · 레드', '노란 기운이 있는 레드와 푸른 기운이 있는 레드를 비교해요.', '토마토 레드', ['#C45437'], '체리 레드', ['#CF4565']],
+];
+const STEPS = ['웜·쿨', '명도', '채도', '청탁', '대비', '교차 검증'];
+// 한쪽만 계속 누르지 않게 얼굴과 질문마다 왼쪽·오른쪽을 번갈아 바꾼다. 저장하는 답은 자리가 아니라 색(a·b)이다
+const swapped = q => (i + q) % 2 === 1;
+
+const $ = id => document.getElementById(id);
+let view = 'start', name = '', i = FACES[0], q = 0, zoom = false, rested = 0;
+let zoomK = 'a'; // 휴대폰에서 크게 볼 때 보이는 색
+const phone = matchMedia('(max-width:640px)');
+let picks = {}; // 얼굴 번호 → 8글자 (a·b = 고른 색, s = 비슷함, 0 = 아직)
+
+const KEY = () => 'pc-step-link:' + name;
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY()) || '{}') || {}; } catch { return {}; } };
+const store = () => { try { localStorage.setItem(KEY(), JSON.stringify(picks)); } catch { $('noSave').hidden = false; } };
+try { localStorage.setItem('pc-step-link-test', '1'); localStorage.removeItem('pc-step-link-test'); } catch { $('noSave').hidden = false; }
+const ans = j => picks[j] || '00000000';
+const isDone = j => !ans(j).includes('0');
+const doneCount = () => FACES.filter(isDone).length;
+
+const imgs = {};
+const image = n => imgs[n] ||= new Promise((ok, no) => {
+  const im = new Image();
+  im.onload = () => ok(im);
+  im.onerror = () => { delete imgs[n]; no(); };
+  im.src = file(n);
+});
+
+/** 목이 보이게 목선을 따라 둥글게 천을 댄 그림 */
+function drape(canvas, im, face, colors, W) {
+  const box = BOX[face], [l, r, ...ys] = NECK[face];
+  const H = W * 1.5, k = W / 240, x = canvas.getContext('2d');
+  canvas.width = W; canvas.height = H;
+  x.imageSmoothingQuality = 'high';
+  x.fillStyle = box[4]; x.fillRect(0, 0, W, H);
+  const iw = im.naturalWidth, ih = im.naturalHeight;
+  const bx = box[0] * iw, by = box[1] * ih, bw = box[2] * iw;
+  const s = W * .72 / bw, top0 = 6 * k;
+  const ox = W / 2 - (bx + bw / 2) * s, oy = top0 - by * s;
+  x.drawImage(im, ox, oy, iw * s, ih * s);
+  const P = ys.map((y, n) => [ox + (l + (r - l) * n / 8) / 1000 * iw * s, oy + y / 1000 * ih * s]);
+  const top = oy + (Math.min(ys[0], ys[8]) - 12) / 1000 * ih * s;
+  x.beginPath(); x.moveTo(0, top); x.lineTo(P[0][0] - 3 * k, top); x.lineTo(...P[0]);
+  for (let n = 1; n < 8; n++) x.quadraticCurveTo(...P[n], ...(n < 7 ? [(P[n][0] + P[n + 1][0]) / 2, (P[n][1] + P[n + 1][1]) / 2] : P[8]));
+  x.lineTo(P[8][0] + 3 * k, top); x.lineTo(W, top); x.lineTo(W, H); x.lineTo(0, H); x.closePath(); x.clip();
+  const w = W / colors.length;
+  colors.forEach((c, n) => { x.fillStyle = c; x.fillRect(n * w, top, w + 1, H - top); });
+  const g = x.createLinearGradient(0, top, 0, H);
+  g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(0,0,0,.12)');
+  x.fillStyle = g; x.fillRect(0, top, W, H - top);
+}
+
+
+function choose(k) {
+  const was = isDone(i);
+  picks[i] = ans(i).slice(0, q) + k + ans(i).slice(q + 1);
+  store();
+  // 처음 고를 때는 다음 빈 질문으로, 다 고른 얼굴을 고칠 때는 그 자리에
+  const next = ans(i).indexOf('0', q + 1), any = ans(i).indexOf('0');
+  if (!was && any >= 0) q = next >= 0 ? next : any;
+  if (isDone(i)) zoom = false;
+  render();
+}
+function drawCards(host, big) {
+  const at = i, atQ = q, d = Q[q];
+  const list = [['a', d[3], d[4]], ['b', d[5], d[6]]];
+  if (swapped(q)) list.reverse();
+  host.className = 'cards c2';
+  host.replaceChildren(...list.map(([k, title]) => {
+    const on = ans(i)[q] === k, card = document.createElement('div');
+    card.className = 'card' + (on ? ' on' : '') + (k === zoomK ? ' cur' : '');
+    const pic = document.createElement('button'), pick = document.createElement('button');
+    pic.type = pick.type = 'button'; pic.className = 'pic'; pick.className = 'pick';
+    pic.setAttribute('aria-label', title + (!big ? ' 크게 보기' : phone.matches ? ' · 다른 색 보기' : ' · 작게 보기'));
+    pic.append(document.createElement('canvas'));
+    pick.textContent = title; pick.setAttribute('aria-pressed', on);
+    pick.onclick = () => choose(k);
+    pic.onclick = () => {
+      if (!big) { zoom = true; zoomK = k; render(); $('close').focus(); }
+      else if (phone.matches) { zoomK = k === 'a' ? 'b' : 'a'; for (const c of host.children) c.classList.toggle('cur'); }
+      else $('close').click();
+    };
+    card.append(pic, pick);
+    return card;
+  }));
+  image(at).then(im => {
+    if (at !== i || atQ !== q) return;
+    host.querySelectorAll('canvas').forEach((c, n) => drape(c, im, at, list[n][2], big ? 720 : 480));
+  }).catch(() => {
+    if (at !== i || atQ !== q) return;
+    const p = document.createElement('p'), b = document.createElement('button');
+    p.className = 'warn'; p.textContent = '얼굴 사진을 못 불러왔어요. ';
+    b.textContent = '다시 불러오기'; b.onclick = render; p.append(b);
+    host.className = ''; host.replaceChildren(p);
+  });
+}
+$('steps').innerHTML = STEPS.map((t, n) => `<button type="button"><small>${n + 1}. ${t}</small><b></b></button>`).join('');
+
+function render() {
+  for (const v of ['start', 'work', 'rest', 'done']) $(v).hidden = v !== view;
+  $('zoom').hidden = !(view === 'work' && zoom);
+  if (view === 'work') renderWork();
+  if (view === 'rest') renderRest();
+  if (view === 'done') renderDone();
+}
+function renderWork() {
+  const n = doneCount(), list = FACES, N = list.length, at = list.indexOf(i), a = ans(i);
+  $('who').textContent = name;
+  $('count').textContent = `${n} / ${N}장 판정`;
+  $('fill').style.width = n / N * 100 + '%';
+  if ($('face').dataset.i !== String(i)) { $('face').src = file(i); $('face').dataset.i = i; }
+  $('pos').textContent = `${at + 1} / ${N}`;
+  $('prev').disabled = at === 0; $('next').disabled = at === N - 1;
+  [...$('steps').children].forEach((b, s) => {
+    const mine = Q.map((d, k) => d[0] === s + 1 ? k : -1).filter(k => k >= 0), got = mine.filter(k => a[k] !== '0').length;
+    b.setAttribute('aria-pressed', Q[q][0] === s + 1);
+    b.lastChild.textContent = got === mine.length ? '골랐어요' : mine.length > 1 ? `${got} / ${mine.length}` : '–';
+  });
+  $('goal').textContent = $('zoomGoal').textContent = Q[q][1];
+  $('ask').textContent = Q[q][2];
+  for (const id of ['same', 'zoomSame']) $(id).setAttribute('aria-pressed', a[q] === 's');
+  $('back').disabled = q === 0;
+  $('go').hidden = !isDone(i);
+  $('go').textContent = n === N ? '마치기 →' : '다음 얼굴 →';
+  if (!$('thumbs').firstChild) {
+    $('thumbs').innerHTML = list.map((_, n) => `<button type="button" aria-label="${n + 1}번 얼굴"><img loading="lazy" alt=""><b hidden></b></button>`).join('');
+  }
+  [...$('thumbs').children].forEach((b, n) => {
+    const j = list[n], im = b.firstChild, t = b.lastChild, got = 8 - ans(j).split('0').length + 1;
+    if (!im.getAttribute('src')) im.src = file(j);
+    b.className = (isDone(j) ? 'ok ' : '') + (j === i ? 'on' : '');
+    t.hidden = !got; t.textContent = got === 8 ? '완료' : `${got} / 8`;
+  });
+  drawCards($('cards'), false);
+  if (zoom) drawCards($('zoomCards'), true);
+  if (at + 1 < N) image(list[at + 1]).catch(() => {});
+}
+/** 결과 글자 — 얼굴 번호 2자리 + 질문 8개의 답(a·b·s, 안 함 0). 앱 채점 화면이 읽는다 */
+function resultText() {
+  const got = [...FACES].sort((a, b) => a - b).filter(j => picks[j]);
+  return `퍼스널컬러 순서대로 판정 · ${name} · ${got.filter(isDone).length}장\n퍼컬순서1[${name}]${got.map(j => String(j + 1).padStart(2, '0') + ans(j)).join(' ')}`;
+}
+function renderRest() {
+  const n = doneCount();
+  $('restDone').textContent = n;
+  $('restLeft').textContent = FACES.length - n;
+  $('restFill').style.width = n / FACES.length * 100 + '%';
+  $('restSaved').hidden = !$('noSave').hidden;
+}
+function renderDone() {
+  $('total').textContent = FACES.length;
+  $('code').value = resultText();
+  $('copied').textContent = '';
+  $('sum').innerHTML = Q.flatMap((d, k) => [['a', d[3]], ['s', '비슷해요'], ['b', d[5]]].map(([v, t]) => `<div><b>${FACES.filter(j => ans(j)[k] === v).length}</b>${t}</div>`)).join('');
+}
+function goTo(n) { i = n; const e = ans(n).indexOf('0'); q = e < 0 ? 0 : e; zoom = false; render(); }
+function nextUndone() {
+  const n = doneCount();
+  if (n % REST === 0 && n > rested && n < FACES.length) { rested = n; view = 'rest'; render(); return scrollTo(0, 0); }
+  view = 'work';
+  const list = FACES, at = list.indexOf(i);
+  for (let d = 1; d <= list.length; d++) { const j = list[(at + d) % list.length]; if (!isDone(j)) { goTo(j); return scrollTo(0, 0); } }
+  view = 'done'; render(); scrollTo(0, 0);
+}
+function begin() {
+  rested = doneCount(); // 이어서 하러 온 사람에게 바로 쉬라고 하지 않는다
+  const first = FACES.find(j => !isDone(j));
+  view = first === undefined ? 'done' : 'work';
+  goTo(first ?? FACES[0]); scrollTo(0, 0);
+}
+
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const n = $('name').value.replace(/[\[\],\s]+/g, ' ').trim();
+  if (!n) return $('name').focus();
+  name = n; picks = load();
+  begin();
+};
+$('steps').onclick = e => { const b = e.target.closest('button'); if (b) { const s = [...$('steps').children].indexOf(b) + 1; q = Q.findIndex(d => d[0] === s); render(); } };
+$('thumbs').onclick = e => { const b = e.target.closest('button'); if (b) { goTo(FACES[[...$('thumbs').children].indexOf(b)]); scrollTo(0, 0); } };
+$('prev').onclick = () => goTo(FACES[FACES.indexOf(i) - 1]);
+$('next').onclick = () => goTo(FACES[FACES.indexOf(i) + 1]);
+$('back').onclick = () => { q--; render(); };
+$('same').onclick = $('zoomSame').onclick = () => choose('s');
+$('close').onclick = () => { zoom = false; render(); $('cards').querySelector('.pic')?.focus({ preventScroll: true }); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && zoom) $('close').click(); });
+$('go').onclick = nextUndone;
+$('resume').onclick = nextUndone;
+$('copy').onclick = async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText($('code').value); ok = true; }
+  catch { // 카톡 안 브라우저처럼 막힌 곳은 예전 방식으로
+    $('code').focus(); $('code').setSelectionRange(0, 9999);
+    try { ok = document.execCommand('copy'); } catch {}
+  }
+  $('copied').textContent = ok ? '복사했어요. 이제 카톡에 붙여넣어 보내 주세요.' : '자동 복사가 안 돼요. 아래 글자를 길게 눌러 모두 복사해 주세요.';
+};
+$('edit').onclick = () => { view = 'work'; goTo(FACES[0]); };
+$('other').onclick = () => { name = ''; picks = {}; $('name').value = ''; view = 'start'; render(); $('name').focus(); };
+
+// 아이폰·아이패드로 열면 설정 방법을 펼쳐 둔다 (아이패드는 맥으로 보여서 터치로 가린다)
+$('ios').open = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+// 시작 화면 예시 — 어느 쪽이 맞는지는 알려 주지 않는다
+image(9).then(im => $('demo').append(...[Q[0][4], Q[0][6]].map(o => {
+  const c = document.createElement('canvas'); drape(c, im, 9, o, 360); return c;
+}))).catch(() => {});
+
+// 페이지가 새 버전으로 바뀌어도 하던 곳에서 이어진다
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ view, name, i, q, picks, rested, typed: $('name').value }));
+const boot = d => {
+  if (d?.name && d.view !== 'start') {
+    ({ view, name, i, q = 0, picks, rested = 0 } = d);
+    if (!FACES.includes(i)) begin();
+  }
+  else if (d?.typed) $('name').value = d.typed;
+  render();
+};
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+}
+</script>
+</body>
+</html>

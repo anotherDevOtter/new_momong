@@ -13,10 +13,14 @@ import { Consultation } from '../consultations/consultations.entity';
 import { S3Service } from '../storage/s3.service';
 import { OsSyncService } from '../os-sync/os-sync.service';
 
-/** 시술 사진 원본은 관리자 확인용이다. 공유 링크로는 보정본만 나간다 */
-function withoutPhotoOriginals(clientInfo: Record<string, any>) {
+/** 매장 내부용 값은 공유 링크로 내보내지 않는다 — 시술 사진 원본(보정본만 공유), 퍼스널컬러 자동 분석 기록 */
+function withoutInternals(clientInfo: Record<string, any>) {
   if (!clientInfo?.threeWay) return clientInfo;
   const { treatmentPhotoOriginals: _originals, ...threeWay } = clientInfo.threeWay;
+  if (threeWay.personalColor) {
+    const { auto: _auto, ...personalColor } = threeWay.personalColor;
+    threeWay.personalColor = personalColor;
+  }
   return { ...clientInfo, threeWay };
 }
 
@@ -102,7 +106,7 @@ export class SharesService {
       visitDate: c.visit_date,
       designerName: c.designer_name,
       afterNote: c.after_note,
-      clientInfo: await this.s3.refreshOwnUrls(withoutPhotoOriginals(c.client_info)),
+      clientInfo: await this.s3.refreshOwnUrls(withoutInternals(c.client_info)),
       todayKeyword: c.today_keyword,
       fashionStyle: c.fashion_style,
       faceImageType: c.face_image_type,

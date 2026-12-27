@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>천 비교 팔레트</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#fff;color:#111;font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;border-radius:0}
+button:focus-visible{outline:3px solid #111;outline-offset:3px}
+header{display:flex;align-items:center;gap:8px;padding:16px 24px;border-bottom:1px solid #e5e5e5}
+header b{font-size:16px;flex:1}
+.tab,.btn{height:44px;padding:0 16px;border:1px solid #ccc;font-size:14px}
+.tab[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+main{padding:24px;max-width:1280px;margin:auto}
+[hidden]{display:none!important}
+#go{display:flex;flex-direction:column;height:calc(100dvh - 77px);min-height:480px}
+.path{font-size:13px;color:#666;min-height:20px}
+h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin-top:6px}
+.drapes{flex:1;min-height:0;display:flex;gap:16px;margin:20px 0 16px}
+.drape{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left}
+.cloth{flex:1;min-height:0;display:flex;width:100%}
+.cloth i{flex:1}
+.drape:hover .cloth{outline:3px solid #111;outline-offset:3px}
+.drape strong{font-size:18px;margin-top:12px}
+.drape span{font-size:13px;color:#666;margin-top:3px;line-height:1.5}
+.foot{display:flex;gap:8px;min-height:44px}
+section{margin-bottom:44px}
+h2{font-size:18px;font-weight:600;padding-bottom:12px;border-bottom:1px solid #111}
+h3{font-size:14px;font-weight:600;margin:20px 0 10px}
+.g{display:grid;gap:16px}.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}
+.g .cloth{height:110px}.g .cloth.solid{height:80px}
+.g strong{display:block;font-size:14px;margin-top:8px}
+.hex{display:flex;font-size:11px;color:#666;margin-top:4px;font-variant-numeric:tabular-nums}.hex span{flex:1}
+@media(max-width:640px){main{padding:16px}header{padding:12px 16px;flex-wrap:wrap}header b{flex-basis:100%}
+#go{height:calc(100dvh - 105px)}h1{font-size:20px}.drapes{gap:8px}.drape strong{font-size:15px}.drape span{font-size:12px}
+.drapes.n4{display:grid;grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr}.g3 .cloth{height:72px}.g2 .hex:has(span+span){display:none}}
+@media print{header,#go{display:none!important}#all{display:block!important}.cloth i{print-color-adjust:exact;-webkit-print-color-adjust:exact}section{break-inside:avoid}}
+</style></head><body>
+<header><b>천 비교 팔레트</b><button class="tab" id="t1" aria-pressed="true">순서대로 비교</button><button class="tab" id="t2" aria-pressed="false">전체 보기</button></header>
+<main id="go"><p class="path" id="path"></p><h1 id="ask" aria-live="polite"></h1><div class="drapes" id="drapes"></div><div class="foot" id="foot"></div></main>
+<main id="all" hidden></main>
+<script>
+// 색은 앱(pccs.ts)에서 그대로 뽑은 값
+const D={"metal":[{"name":"골드","desc":"따뜻한 쪽(웜)","colors":["#D4AF4F"],"seasons":["spring","autumn"]},{"name":"실버","desc":"차가운 쪽(쿨)","colors":["#C4C8CD"],"seasons":["summer","winter"]}],"seasons":[{"key":"spring","name":"봄","desc":"코랄 · 옐로 · 연두 · 아쿠아","colors":["#FE7B5D","#FFD962","#A7DC68","#00CBC9"]},{"key":"summer","name":"여름","desc":"로즈 · 라벤더 · 스카이블루 · 민트","colors":["#FFBBD3","#D6C0FF","#96D5FF","#74E6D8"]},{"key":"autumn","name":"가을","desc":"오렌지 · 머스터드 · 올리브 · 틸","colors":["#BE6128","#C39930","#9CA938","#008D90"]},{"key":"winter","name":"겨울","desc":"마젠타 · 로열블루 · 에메랄드 · 레드","colors":["#9E1C70","#004787","#007F55","#A71E31"]}],"tones":[{"key":"spring-light","season":"spring","name":"봄 라이트","colors":["#FFC2B2","#F3D896","#C5E19F","#6CE7E4"]},{"key":"spring-true","season":"spring","name":"봄 트루","colors":["#FE7B5D","#FFD962","#A7DC68","#00CBC9"]},{"key":"spring-bright","season":"spring","name":"봄 브라이트","colors":["#F6472A","#FFD645","#89D72D","#00B7B5"]},{"key":"summer-light","season":"summer","name":"여름 라이트","colors":["#F8D5E1","#E2D8F2","#C6E2F7","#C1E8E2"]},{"key":"summer-true","season":"summer","name":"여름 트루","colors":["#FFBBD3","#D6C0FF","#96D5FF","#74E6D8"]},{"key":"summer-mute","season":"summer","name":"여름 뮤트","colors":["#CCA4B2","#B4A9C7","#92B3CC","#8CBAB3"]},{"key":"autumn-mute","season":"autumn","name":"가을 뮤트","colors":["#D69A79","#C5A972","#ADB175","#49B8BB"]},{"key":"autumn-true","season":"autumn","name":"가을 트루","colors":["#BE6128","#C39930","#9CA938","#008D90"]},{"key":"autumn-dark","season":"autumn","name":"가을 다크","colors":["#733D1D","#675016","#515819","#005658"]},{"key":"winter-bright","season":"winter","name":"겨울 브라이트","colors":["#DE009C","#0060B2","#00AF76","#EC003F"]},{"key":"winter-true","season":"winter","name":"겨울 트루","colors":["#9E1C70","#004787","#007F55","#A71E31"]},{"key":"winter-dark","season":"winter","name":"겨울 다크","colors":["#513343","#2F3A53","#254435","#553231"]}]};
+const $=id=>document.getElementById(id);
+const S=k=>D.seasons.find(s=>s.key===k), T=s=>D.tones.filter(t=>t.season===s);
+const cloth=(c,solid)=>`<div class="cloth${solid?' solid':''}">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</div>`;
+let hist=[{step:'metal',path:[]}];
+function draw(){
+  const {step,path,pick}=hist[hist.length-1];let items,ask,extra='';
+  if(step==='metal'){ask='1단계. 골드와 실버, 어느 쪽에서 얼굴이 맑아 보이나요?';items=D.metal.map(m=>({...m,next:{step:'season',pick:m.seasons}}));
+    extra='<button class="btn" id="same">비슷해요 · 4계절 모두 보기</button>'}
+  else if(step==='season'){ask=`2단계. ${pick.length===2?'두':'네'} 계절 중 어디가 가장 맑아 보이나요?`;items=pick.map(S).map(s=>({...s,next:{step:'tone',pick:s.key}}))}
+  else if(step==='tone'){ask=`3단계. ${S(pick).name} 3톤 중 어디가 가장 맑아 보이나요?`;items=T(pick).map(t=>({...t,next:{step:'done',pick:t.key}}))}
+  else{const t=D.tones.find(t=>t.key===pick);ask=`고른 톤은 ${t.name}예요`;items=[t]}
+  $('path').textContent=path.join(' → ');$('ask').textContent=ask;
+  $('drapes').className='drapes n'+items.length;
+  $('drapes').innerHTML=items.map((d,i)=>{const tag=d.next?'button':'div';return `<${tag} class="drape" data-i="${i}">${cloth(d.colors)}<strong>${d.name}</strong>${d.desc?`<span>${d.desc}</span>`:""}</${tag}>`}).join('');
+  $('foot').innerHTML=(hist.length>1?'<button class="btn" id="back">이전</button><button class="btn" id="reset">처음부터</button>':'')+extra;
+  $('drapes').querySelectorAll('button').forEach(b=>b.onclick=()=>{const d=items[b.dataset.i];hist.push({...d.next,path:[...path,d.name]});draw()});
+  if($('back'))$('back').onclick=()=>{hist.pop();draw()};
+  if($('reset'))$('reset').onclick=()=>{hist=[hist[0]];draw()};
+  if($('same'))$('same').onclick=()=>{hist.push({step:'season',pick:['spring','summer','autumn','winter'],path:['골드·실버 비슷함']});draw()};
+}
+const cell=(d,solid)=>`<div>${cloth(d.colors,solid)}<strong>${d.name}</strong><div class="hex">${d.colors.map(c=>`<span>${c}</span>`).join('')}</div></div>`;
+$('all').innerHTML=`<section><h2>1단계 · 골드와 실버</h2><div class="g g2" style="margin-top:16px">${D.metal.map(m=>cell(m,1)).join('')}</div></section>
+<section><h2>2단계 · 계절</h2><h3>골드를 골랐을 때</h3><div class="g g2">${['spring','autumn'].map(k=>cell(S(k))).join('')}</div><h3>실버를 골랐을 때</h3><div class="g g2">${['summer','winter'].map(k=>cell(S(k))).join('')}</div></section>
+<section><h2>3단계 · 고른 계절의 3톤</h2>${['spring','autumn','summer','winter'].map(k=>`<h3>${S(k).name}</h3><div class="g g3">${T(k).map(t=>cell(t)).join('')}</div>`).join('')}</section>`;
+const view=a=>{$('go').hidden=a;$('all').hidden=!a;$('t1').setAttribute('aria-pressed',!a);$('t2').setAttribute('aria-pressed',a)};
+$('t1').onclick=()=>view(false);$('t2').onclick=()=>view(true);
+draw();
+</script></body></html>
