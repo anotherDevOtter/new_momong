@@ -353,7 +353,7 @@ export function guideFor(
 
     case 'noselen': {
       const x1 = P(IDX.eyeInnerL).x, x2 = P(IDX.eyeInnerR).x;
-      const yTop = P(IDX.noseBridge).y, yBot = P(IDX.noseBottom).y;
+      const yTop = (P(55).y + P(285).y) / 2, yBot = P(IDX.noseBottom).y; // 눈썹 시작점 아래 ~ 코밑 (측정과 같은 자리)
       const cx = P(6).x;
       return (
         <g>
