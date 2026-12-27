@@ -97,7 +97,7 @@ export function toneAttributes(tone: ToneKey): ToneAttr[] {
   const chromaL = value === 'light' && chroma === 'low' ? 66 : 60;
   const mixL = clarity === 'deepClear' ? 40 : Math.min(L, 74);
 
-  // 컬러칩 세 개는 그 속성 하나만 바꾼 같은 색이라 차이가 바로 보인다
+  // 컬러바의 세 색은 그 속성 하나만 바꾼 같은 색이라 차이가 바로 보인다
   const all: Record<AttrKey, ToneAttr> = {
     temp: {
       key: 'temp', name: '온도', ...TEMP[season],

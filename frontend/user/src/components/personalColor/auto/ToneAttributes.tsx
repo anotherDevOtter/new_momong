@@ -4,18 +4,21 @@ import { useState } from 'react';
 import { TONES, type ToneKey } from '@/components/personalColor/tones';
 import { RANK_LABEL, toneAttributes, type ToneAttr } from './toneGuide';
 
-/** 선 그래프의 점과 그 아래 네모 컬러칩 — 어울리는 단계에 점을 찍고 칩에 테두리를 두른다 */
+/** 선 그래프의 점과 그 아래 이어진 컬러바 — 어울리는 구간에 점을 찍고 테두리를 두른다 */
 function LevelGraph({ name, levels }: Pick<ToneAttr, 'name' | 'levels'>) {
+  // 색마다 자기 칸 가운데에서 가장 정확하고, 칸 사이는 부드럽게 이어진다
+  const bar = `linear-gradient(to right, ${levels.map((l, i) => `${l.color} ${((i + 0.5) / levels.length) * 100}%`).join(', ')})`;
   return (
     <div role="img" aria-label={`${name} 그래프, 어울리는 쪽은 ${levels.filter((l) => l.on).map((l) => l.name).join(', ')}`} className="relative">
-      <div className="absolute left-7 right-7 top-[7px] h-[2px] bg-[#E5E5E5]" />
-      <div className="relative flex justify-between">
+      <div className="absolute inset-x-0 top-[7px] h-[2px] bg-[#E5E5E5]" />
+      <div className="absolute inset-x-0 top-7 h-10" style={{ background: bar }} />
+      <div className="relative grid grid-cols-3">
         {levels.map((l) => (
-          <div key={l.name} className="w-14 flex flex-col items-center">
+          <div key={l.name} className="flex flex-col items-center">
             <span className="h-4 flex items-center">
               {l.on ? <span className="w-4 h-4 rounded-full bg-[#111111] ring-2 ring-white" /> : <span className="w-px h-2 bg-[#BBBBBB]" />}
             </span>
-            <span className={`w-12 h-12 mt-3 ${l.on ? 'ring-2 ring-[#111111] ring-offset-2' : ''}`} style={{ background: l.color }} />
+            <span className={`w-full h-10 mt-3 ${l.on ? 'outline outline-2 outline-[#111111] outline-offset-2' : ''}`} />
             <span className={`text-[12px] mt-2.5 whitespace-nowrap ${l.on ? 'font-semibold text-[#111111]' : 'text-[#777777]'}`}>{l.name}</span>
           </div>
         ))}
