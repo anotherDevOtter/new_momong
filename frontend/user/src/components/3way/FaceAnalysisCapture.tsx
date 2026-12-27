@@ -126,19 +126,11 @@ function visibleVideoRect(video: HTMLVideoElement, preview: HTMLElement | null) 
 /** 촬영 안내가 필요한 상태. 둘 다면 고개부터 알려준다 (한 번에 하나씩) */
 type FrontIssue = 'headUp' | 'forehead';
 
-/** 촬영 중 화면 안내. 촬영을 막지는 않는다 */
-function FrontLiveNotice({ issue }: { issue: FrontIssue }) {
-  return (
-    <div
-      role="status"
-      className="absolute bottom-5 left-1/2 -translate-x-1/2 z-10 bg-white px-5 py-3 text-center whitespace-nowrap pointer-events-none"
-    >
-      <p className="text-[17px] font-semibold text-[#111111]">
-        {issue === 'headUp' ? '턱을 살짝 내려 주세요' : '앞머리를 올려 이마를 보여 주세요'}
-      </p>
-    </div>
-  );
-}
+/** 촬영 중 안내 글. 위쪽 상태 알림 자리에 같은 모양으로 띄운다. 촬영을 막지는 않는다 */
+const LIVE_ISSUE_TEXT: Record<FrontIssue, string> = {
+  headUp: '턱을 살짝 내려 주세요',
+  forehead: '앞머리를 올려 이마를 보여 주세요',
+};
 
 /** 파일로 올린 사진의 안내. 막지는 않고 알려만 준다 — 그대로 분석할 수도 있다 */
 function FrontNotice({ issue }: { issue: FrontIssue }) {
@@ -988,17 +980,16 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                   <span className="absolute left-2.5 top-2.5 w-5 h-5 border-l-2 border-t-2 border-[#292625] pointer-events-none" />
                   <span className="absolute right-2.5 bottom-2.5 w-5 h-5 border-r-2 border-b-2 border-[#292625] pointer-events-none" />
 
-                  {mode === 'live' && liveIssue && <FrontLiveNotice issue={liveIssue} />}
-
-                  {/* 상태 알림 — 고개 · 이마 안내가 떠 있을 때는 숨긴다 */}
-                  {mode !== 'start' && !cameraError && !uploadIssue && !liveIssue && (
+                  {/* 상태 알림 — 찍는 중 고개 · 이마 안내도 이 자리에 띄운다 */}
+                  {mode !== 'start' && !cameraError && !uploadIssue && (
                     <div
+                      role="status"
                       className="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full border border-white bg-transparent flex items-center gap-2 whitespace-nowrap"
                       style={{ textShadow: '0 1px 3px rgba(0,0,0,.35)' }}
                     >
-                      <span className={`w-2 h-2 rounded-full ${faceInOval ? 'bg-white animate-pulse' : 'border border-white'}`} />
+                      <span className={`w-2 h-2 rounded-full ${faceInOval && !liveIssue ? 'bg-white animate-pulse' : 'border border-white'}`} />
                       <span className="text-[12px] font-medium text-white">
-                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : faceInOval ? '얼굴 위치가 좋아요' : detectionHint}
+                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : liveIssue ? LIVE_ISSUE_TEXT[liveIssue] : faceInOval ? '얼굴 위치가 좋아요' : detectionHint}
                       </span>
                     </div>
                   )}
@@ -1342,11 +1333,9 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                 </button>
               )}
 
-              {isLive && liveIssue && <FrontLiveNotice issue={liveIssue} />}
-
               {/* 상단 상태 뱃지 - 카메라/프리뷰 활성 시에만 */}
-              {(cameraStarted || previewImage) && !uploadIssue && !liveIssue && (
-                <div className="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-black/70 backdrop-blur-sm flex items-center gap-2">
+              {(cameraStarted || previewImage) && !uploadIssue && (
+                <div role="status" className="whitespace-nowrap absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-black/70 backdrop-blur-sm flex items-center gap-2">
                   {imageSource && (
                     <span className="text-[10px] text-white/80 uppercase tracking-wider border border-white/30 rounded-full px-2 py-0.5">
                       {imageSource === 'camera' ? '촬영' : '업로드'}
@@ -1355,11 +1344,13 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                   <p className="text-xs text-white font-normal flex items-center gap-2">
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        faceInOval ? 'bg-green-400 animate-pulse' : 'bg-yellow-400'
+                        faceInOval && !liveIssue ? 'bg-green-400 animate-pulse' : 'bg-yellow-400'
                       }`}
                     />
                     {!faceDetector.ready
                       ? '얼굴 인식 모델 로딩…'
+                      : liveIssue
+                      ? LIVE_ISSUE_TEXT[liveIssue]
                       : faceInOval
                       ? '얼굴 위치가 좋습니다'
                       : detectionHint}
