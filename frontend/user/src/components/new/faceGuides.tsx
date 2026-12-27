@@ -364,7 +364,7 @@ export function guideFor(
     }
 
     case 'philtrum': {
-      const cx = P(IDX.lipTop).x, yA = P(IDX.noseBottom).y, yB = P(IDX.lipTop).y;
+      const cx = P(IDX.lipTop).x, yA = P(IDX.noseBottom).y, yB = (P(37).y + P(267).y) / 2; // 코밑 ~ 윗입술 산 높이 (측정과 같은 자리)
       const hw = 0.055 * W;
       return (
         <g>
