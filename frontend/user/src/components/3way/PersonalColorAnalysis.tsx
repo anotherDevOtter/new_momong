@@ -38,8 +38,8 @@ interface PersonalColorAnalysisProps {
   initial?: PersonalColorData | null;
   /** 상담 앞에서 찍은 얼굴 사진 — 있으면 들어오자마자 AI 가 퍼스널컬러를 읽어 참고로 보여 준다 (톤은 디자이너가 고른다) */
   facePhotoUrl?: string | null;
-  /** 이 화면에서 직접 찍은 사진 — 뒤로 갔다 와도 남도록 상담 화면이 들고 있는다 (저장하지 않는다) */
-  onFacePhoto?: (url: string) => void;
+  /** 이 화면에서 직접 찍은 사진 — 상담 화면이 들고 있다가 뒤의 얼굴 분석에도 쓴다 */
+  onFacePhoto?: (photo: { file: File; url: string }) => void;
 }
 
 type AiState = { status: 'idle' | 'running' | 'fail' } | { status: 'done'; result: Analysis };
@@ -379,11 +379,11 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
         />
       </div>
 
-      {/* 퍼스널컬러 촬영 — 찍은 사진은 이 기기 안에서만 읽는다 */}
+      {/* 퍼스널컬러 촬영 — 색은 이 기기 안에서만 읽는다 */}
       {cameraOpen && (
         <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
           <FaceAnalysisCapture layout="editorial" askSide={false} capeGuide onBack={() => setCameraOpen(false)}
-            onPhoto={(file) => { const url = URL.createObjectURL(file); setShotUrl(url); onFacePhoto?.(url); setCameraOpen(false); }} />
+            onPhoto={(file) => { const url = URL.createObjectURL(file); setShotUrl(url); onFacePhoto?.({ file, url }); setCameraOpen(false); }} />
         </div>
       )}
 

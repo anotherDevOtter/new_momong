@@ -4,18 +4,15 @@ import { Camera, Eye, Sun, Minus, Circle, Lock, MoveLeft, SwitchCamera, Upload, 
 import { NavigationButtons } from './NavigationButtons';
 import { useFaceDetector, isFaceInsideOval, type FaceDelegate } from './useFaceDetector';
 import {
-  requestUploadUrl,
-  uploadToS3,
-  analyzeFace,
   dataUrlToFile,
   AnalyzeResponse,
 } from '@/utils/face-analysis-api';
 import { prepareImageForAnalysis } from '@/utils/image-resize';
-import { measureFaceFromFile, checkFrontFromCanvas, checkFrontFromUrl, type SideShot } from '@/lib/face-measure/browser';
+import { analyzeFaceFile } from './analyzeFaceFile';
+import { checkFrontFromCanvas, checkFrontFromUrl, type SideShot } from '@/lib/face-measure/browser';
 import { HEAD_UP_MAX } from '@/lib/face-measure/form';
 import { SideNoseCapture } from './SideNoseCapture';
 import { CapeDim, CapeLines } from './CapeGuide';
-import { ENGINE } from '@/lib/face-measure';
 
 /** 촬영 영역 배경 — 기존 회색(#F6F6F4) 대신 밝은 단색 (2026-09-06) */
 const CAPTURE_BG = '#F7F7F5';
@@ -25,6 +22,8 @@ interface FaceAnalysisCaptureProps {
   onNext?: (result: AnalyzeResponse, faceImageUrl: string) => void;
   /** 사진만 받는다 (퍼스널컬러용) — 주면 얼굴 측정·업로드·저장 없이 찍은 사진만 넘기고 끝난다 */
   onPhoto?: (file: File) => void;
+  /** 앞 단계(퍼스널컬러)에서 이미 찍은 정면 사진 — 주면 다시 찍지 않고 열자마자 이 사진으로 분석한다 (45도 사진도 묻지 않는다) */
+  initialPhoto?: File | null;
   /**
    * 화면 배치. 'classic' 은 기존 3WAY 화면 그대로, 'editorial' 은 1WAY 신규 코스용
    * (가운데 정렬 · 큰 사진 · 사진 아래 체크 줄 · 다른 신규 화면과 같은 폭과 버튼). 촬영·분석 동작은 같다.
@@ -163,7 +162,7 @@ function FrontNotice({ issue }: { issue: FrontIssue }) {
   );
 }
 
-export function FaceAnalysisCapture({ onBack, onNext, onPhoto, layout = 'classic', gender, askSide = layout === 'classic', capeGuide = false }: FaceAnalysisCaptureProps) {
+export function FaceAnalysisCapture({ onBack, onNext, onPhoto, initialPhoto, layout = 'classic', gender, askSide = layout === 'classic', capeGuide = false }: FaceAnalysisCaptureProps) {
   // 정면 사진을 고른 뒤 45도 옆모습 단계로 넘어가면 여기에 정면 파일을 맡겨 둔다
   const [frontFile, setFrontFile] = useState<File | null>(null);
   const [cameraStarted, setCameraStarted] = useState(false);
@@ -176,7 +175,7 @@ export function FaceAnalysisCapture({ onBack, onNext, onPhoto, layout = 'classic
   const [detectionHint, setDetectionHint] = useState<string>('얼굴을 원 안에 맞춰주세요');
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [imageSource, setImageSource] = useState<'upload' | 'camera' | null>(null);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(!!initialPhoto);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   // 업로드 시 원본 파일 (camera 일 땐 null — dataURL 변환해서 사용)
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
@@ -646,32 +645,10 @@ export function FaceAnalysisCapture({ onBack, onNext, onPhoto, layout = 'classic
 
       if (onPhoto) { onPhoto(file); return; }
 
-      // 2) 브라우저에서 얼굴 자동 측정 — 업로드할 파일 그대로 (2026-10-10, 예전에는 서버 Python)
-      //    얼굴을 못 찾으면 올리지 않고 바로 다시 찍게 한다
-      const sex = gender === 'male' || gender === '남자' ? 'male' : gender === 'female' || gender === '여자' ? 'female' : undefined;
-      const measured = await measureFaceFromFile(
-        file,
-        sex,
-        side ? { landmarks: side.landmarks, width: side.width, height: side.height } : undefined,
-      );
-      if (!measured) throw new Error('얼굴을 감지할 수 없습니다');
+      // 2) 측정 → 업로드 → 저장
+      const { result, publicUrl } = await analyzeFaceFile(file, gender, side);
 
-      // 3) S3 presigned URL 발급 (백엔드가 3MB 한도 확인)
-      const { uploadUrl, publicUrl } = await requestUploadUrl(file.type, undefined, file.size);
-
-      // 4) S3 에 직접 업로드
-      await uploadToS3(uploadUrl, file, file.type);
-
-      // 5) 측정 결과 저장 (서버는 검증 후 저장만 한다)
-      const result = await analyzeFace({
-        faceImageUrl: publicUrl,
-        wnc: measured.result.wnc,
-        snh: measured.result.snh,
-        engine: ENGINE,
-      });
-      result.clientTiming = { landmarkMs: measured.landmarkMs, measureMs: measured.measureMs };
-
-      // 6) 결과 + 업로드된 S3 URL 을 상위로 전달 → consultation 저장 시 함께 보관
+      // 3) 결과 + 업로드된 S3 URL 을 상위로 전달 → consultation 저장 시 함께 보관
       onNext?.(result, publicUrl);
     } catch (e) {
       // 서버·라이브러리 원문(OpenCV assertion 등)을 그대로 띄우면 고객 앞에서 보게 된다.
@@ -683,6 +660,21 @@ export function FaceAnalysisCapture({ onBack, onNext, onPhoto, layout = 'classic
       setIsAnalyzing(false);
     }
   };
+
+  // 앞 단계 사진이 있으면 바로 분석. 실패하면 사진과 안내가 남아 다시 찍거나 다시 분석할 수 있다
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!initialPhoto || autoStarted.current) return;
+    autoStarted.current = true;
+    void fileToDataUrl(initialPhoto)
+      .then((url) => {
+        setPreviewImage(url);
+        setImageSource('camera');
+        return runAnalysis(initialPhoto);
+      })
+      .catch((e) => { console.error('[face-analysis] 앞 단계 사진을 읽지 못했어요', e); setIsAnalyzing(false); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPhoto]);
 
   /** 찍는 중 '이전' — 화면을 나가지 않고 촬영 안내로 돌아간다 (퍼스널컬러용) */
   const closeCamera = () => {
@@ -830,8 +822,8 @@ export function FaceAnalysisCapture({ onBack, onNext, onPhoto, layout = 'classic
       live: { label: 'Face · Live', title: '얼굴을 타원에 맞춰주세요', lead: '이마와 귀가 보이게, 타원 안에 얼굴을 맞춰 주세요.' },
       check: {
         label: 'Check',
-        title: '이 사진으로 분석할까요?',
-        lead: imageSource === 'upload'
+        title: initialPhoto && isAnalyzing ? '얼굴을 분석하고 있어요' : '이 사진으로 분석할까요?',
+        lead: initialPhoto && isAnalyzing ? '앞에서 찍은 사진으로 바로 분석해요. 다시 찍지 않아도 돼요.' : imageSource === 'upload'
           ? '사진을 끌어서 얼굴 위치를 맞출 수 있어요.'
           : '마음에 들지 않으면 다시 찍을 수 있어요.',
       },
