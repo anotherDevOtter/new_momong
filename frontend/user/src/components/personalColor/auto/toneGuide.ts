@@ -54,8 +54,8 @@ export interface ToneAttr {
   avoid: string;
   /** 옷 · 메이크업에 쓰는 법 */
   use: string;
-  fitColors: string[];
-  avoidColors: string[];
+  /** 그래프 — 왼쪽부터 단계 순서. on 이 어울리는 단계 */
+  levels: { name: string; on: boolean; colors: string[] }[];
 }
 
 type Text = Pick<ToneAttr, 'fit' | 'avoid' | 'use'>;
@@ -83,37 +83,57 @@ const CLARITY: Record<Clarity, Text> = {
   muted: { fit: '회색이 살짝 섞인 차분한 색', avoid: '맑고 쨍한 색', use: '무광 소재, 톤 다운된 메이크업' },
 };
 
-const BASE_L: Record<Value, number> = { light: 82, mid: 68, deep: 40, contrast: 50 };
-const BASE_C: Record<Chroma, number> = { high: 72, mid: 40, low: 22 };
-const HUE = { warm: 48, cool: 352 };
+const BASE_L: Record<Value, number> = { light: 82, mid: 66, deep: 42, contrast: 56 };
+const BASE_C: Record<Chroma, number> = { high: 70, mid: 42, low: 26 };
+/** 온도 그래프의 색상 — 노랑·주황·빨강 / 분홍·보라·파랑 */
+const WARM_HUES = [88, 74, 60, 46, 32], COOL_HUES = [350, 325, 300, 275, 250];
+/** 청탁 그래프의 색상 — 같은 색에 회색을 섞기 전과 후를 나란히 */
+const MIX_HUES = { warm: [30, 55, 85, 130, 200], cool: [0, 325, 290, 255, 190] };
 
-/** 중요한 순서대로 네 가지 속성. 색칸은 그 속성 하나만 바꿔서 비교하게 만든다 */
+const ramp = (from: number, to: number, n = 4) => Array.from({ length: n }, (_, i) => from + ((to - from) * i) / (n - 1));
+
+/** 중요한 순서대로 네 가지 속성과 그래프 */
 export function toneAttributes(tone: ToneKey): ToneAttr[] {
   const [season, kind] = tone.split('-');
   const temp = season === 'spring' || season === 'autumn' ? 'warm' : 'cool';
   const { value, chroma } = LEVELS[tone];
   const clarity = PCCS_CLARITY[TONE_DRAPES.find((t) => t.key === tone)!.pccs];
+  const h = temp === 'warm' ? 48 : 352;
   // 아주 밝으면 선명한 색을 화면에 못 내므로 선명한 톤은 조금 낮춘 밝기로 보여 준다
-  const L = chroma === 'high' ? Math.min(BASE_L[value], 66) : BASE_L[value], C = BASE_C[chroma], h = HUE[temp];
-  const base = lchHex(L, C, h);
+  const L = chroma === 'high' ? Math.min(BASE_L[value], 66) : BASE_L[value], C = BASE_C[chroma];
+  const chromaL = value === 'light' && chroma === 'low' ? 66 : 60;
+  const mixL = clarity === 'deepClear' ? 40 : Math.min(L, 74);
 
   const all: Record<AttrKey, ToneAttr> = {
     temp: {
       key: 'temp', name: '온도', ...TEMP[season],
-      fitColors: [base], avoidColors: [lchHex(L, C, temp === 'warm' ? HUE.cool : HUE.warm + 20)],
+      levels: [
+        { name: '웜', on: temp === 'warm', colors: WARM_HUES.map((x) => lchHex(L, C, x)) },
+        { name: '쿨', on: temp === 'cool', colors: COOL_HUES.map((x) => lchHex(L, C, x)) },
+      ],
     },
     value: {
       key: 'value', name: '명도', ...VALUE[value],
-      fitColors: value === 'contrast' ? [lchHex(96, 2, h), lchHex(18, 4, h)] : [base],
-      avoidColors: value === 'contrast' ? [lchHex(72, 18, h), lchHex(64, 18, h)] : [lchHex(value === 'deep' ? 86 : 26, Math.min(C, 26), h)],
+      levels: [
+        { name: '고명도', on: value === 'light' || value === 'contrast', colors: ramp(94, 79).map((x) => lchHex(x, 24, h)) },
+        { name: '중명도', on: value === 'mid', colors: ramp(73, 55).map((x) => lchHex(x, 32, h)) },
+        { name: '저명도', on: value === 'deep' || value === 'contrast', colors: ramp(48, 22).map((x) => lchHex(x, 28, h)) },
+      ],
     },
     chroma: {
       key: 'chroma', name: '채도', ...CHROMA[chroma],
-      fitColors: [base], avoidColors: [chroma === 'high' ? lchHex(78, 12, h) : lchHex(58, 85, h)],
+      levels: [
+        { name: '고채도', on: chroma === 'high', colors: ramp(80, 62).map((x) => lchHex(chromaL, x, h)) },
+        { name: '중채도', on: chroma === 'mid', colors: ramp(52, 36).map((x) => lchHex(chromaL, x, h)) },
+        { name: '저채도', on: chroma === 'low', colors: ramp(27, 8).map((x) => lchHex(chromaL, x, h)) },
+      ],
     },
     clarity: {
       key: 'clarity', name: '청탁', ...CLARITY[clarity],
-      fitColors: [base], avoidColors: [clarity === 'muted' ? lchHex(66, 62, h) : lchHex(L - (value === 'deep' ? -14 : 14), 9, h)],
+      levels: [
+        { name: '맑은 색', on: clarity !== 'muted', colors: MIX_HUES[temp].map((x) => lchHex(mixL, 48, x)) },
+        { name: '탁한 색', on: clarity === 'muted', colors: MIX_HUES[temp].map((x) => lchHex(mixL - 4, 15, x)) },
+      ],
     },
   };
   return ORDER[kind].map((k) => all[k]);

@@ -2,16 +2,27 @@
 
 import { useState } from 'react';
 import { TONES, type ToneKey } from '@/components/personalColor/tones';
-import { RANK_LABEL, toneAttributes } from './toneGuide';
+import { RANK_LABEL, toneAttributes, type ToneAttr } from './toneGuide';
 
-const Swatch = ({ colors, label }: { colors: string[]; label: string }) => (
-  <span className="block text-center">
-    <span className="flex w-14 h-10 ring-1 ring-black/5">
-      {colors.map((c) => <span key={c} className="flex-1" style={{ background: c }} />)}
-    </span>
-    <span className="block text-[11px] text-[#777777] mt-1.5 whitespace-nowrap">{label}</span>
-  </span>
-);
+/** 단계별 색 그래프 — 어울리는 단계만 높게, 검은 줄과 굵은 이름으로 */
+function LevelGraph({ name, levels }: Pick<ToneAttr, 'name' | 'levels'>) {
+  return (
+    <div role="img" aria-label={`${name} 그래프, 어울리는 쪽은 ${levels.filter((l) => l.on).map((l) => l.name).join(', ')}`} className="flex gap-1.5">
+      {levels.map((l) => (
+        <div key={l.name} className="flex-1 min-w-0">
+          <div className="h-14 flex items-end">
+            <div className={`flex w-full transition-all duration-300 ${l.on ? 'h-14' : 'h-6'}`}>
+              {l.colors.map((c, i) => <span key={i} className="flex-1" style={{ background: c }} />)}
+            </div>
+          </div>
+          <div className={`h-[3px] mt-1.5 ${l.on ? 'bg-[#111111]' : 'bg-[#E5E5E5]'}`} />
+          <p className={`text-center text-[13px] mt-2 whitespace-nowrap ${l.on ? 'font-semibold text-[#111111]' : 'text-[#777777]'}`}>{l.name}</p>
+          <p className="text-center text-[11px] text-[#111111] h-4">{l.on ? '어울려요' : ''}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /** 톤마다 어울리는 색의 속성을 중요한 순서대로 — 후보 두 톤을 바로 바꿔 보고, 드레이핑으로 정한 다른 톤도 고를 수 있다 */
 export function ToneAttributes({ candidates, clear, toneName }: { candidates: ToneKey[]; clear: boolean; toneName: (k: ToneKey) => string }) {
@@ -38,20 +49,15 @@ export function ToneAttributes({ candidates, clear, toneName }: { candidates: To
 
       <ol className="border-t border-[#111111] mt-5">
         {toneAttributes(picked).map((a, i) => (
-          <li key={a.key} className="flex flex-wrap sm:flex-nowrap items-start gap-x-5 gap-y-4 border-b border-[#E5E5E5] py-5">
-            <div className="w-20 shrink-0">
+          <li key={a.key} className="border-b border-[#E5E5E5] py-7">
+            <div className="flex items-center gap-3">
               <p className="text-[15px] font-semibold text-[#111111]"><span className="text-[#999999] font-normal mr-1.5 tabular-nums">{i + 1}</span>{a.name}</p>
-              <p className={`inline-block text-[11px] mt-2 px-2 py-0.5 border whitespace-nowrap ${i === 0 ? 'border-[#111111] bg-[#111111] text-white' : i === 1 ? 'border-[#111111] text-[#111111]' : 'border-[#E5E5E5] text-[#777777]'}`}>{RANK_LABEL[i]}</p>
+              <p className={`text-[11px] px-2 py-0.5 border whitespace-nowrap ${i === 0 ? 'border-[#111111] bg-[#111111] text-white' : i === 1 ? 'border-[#111111] text-[#111111]' : 'border-[#E5E5E5] text-[#777777]'}`}>{RANK_LABEL[i]}</p>
             </div>
-            <div className="flex-1 min-w-[180px] break-keep">
-              <p className={`text-[#111111] tracking-[-0.01em] ${i === 0 ? 'text-[20px] font-semibold' : 'text-[16px] font-medium'}`}>{a.fit}</p>
-              <p className="text-[13px] text-[#555555] leading-[170%] mt-1.5">{a.use}</p>
-              <p className="text-[12px] text-[#777777] leading-[170%]">줄이면 좋아요 · {a.avoid}</p>
-            </div>
-            <div className="flex gap-3 shrink-0">
-              <Swatch colors={a.fitColors} label="어울림" />
-              <Swatch colors={a.avoidColors} label="줄이기" />
-            </div>
+            <p className={`text-[#111111] tracking-[-0.01em] break-keep mt-3 mb-4 ${i === 0 ? 'text-[20px] font-semibold' : 'text-[17px] font-medium'}`}>{a.fit}</p>
+            <LevelGraph name={a.name} levels={a.levels} />
+            <p className="text-[13px] text-[#555555] leading-[170%] mt-3 break-keep">{a.use}</p>
+            <p className="text-[12px] text-[#777777] leading-[170%] break-keep">줄이면 좋아요 · {a.avoid}</p>
           </li>
         ))}
       </ol>

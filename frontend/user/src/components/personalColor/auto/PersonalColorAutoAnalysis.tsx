@@ -436,7 +436,8 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
               <motion.div variants={item} className="mt-14">
                 <ToneAttributes key={result.verdict.seasons.map((x) => x.tone).join()} candidates={result.verdict.seasons.map((x) => x.tone)} clear={result.verdict.clear} toneName={toneShort} />
               </motion.div>
-              <motion.div variants={item} className="mt-14"><Metrics result={result} inConsult={inConsult} /></motion.div>
+              {/* 잰 값은 시험 화면에서만 — 고객에게는 어울리는 속성만 보여 준다 */}
+              {!inConsult && <motion.div variants={item} className="mt-14"><Metrics result={result} /></motion.div>}
               {/* 두 방식 비교는 시험 화면에서만 — 상담(inConsult)에서는 결과 하나만 보여 준다 */}
               {!inConsult && <motion.div variants={item} className="mt-16"><MethodCompare result={result} /></motion.div>}
             </motion.div>
@@ -580,7 +581,7 @@ function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean 
 }
 
 /** 색온도·명도·채도·대비감 + 피부 Lab */
-function Metrics({ result, inConsult }: { result: Analysis; inConsult: boolean }) {
+function Metrics({ result }: { result: Analysis }) {
   const { axes, labels, skin } = result;
   const { iris } = result.regions;
   const rows = [
@@ -589,30 +590,26 @@ function Metrics({ result, inConsult }: { result: Analysis; inConsult: boolean }
     { en: 'Chroma', name: '채도', label: labels.chroma, v: axes.soft, left: '선명', right: '부드러움', how: `피부 C* ${chroma(skin.lab).toFixed(1)}${iris ? ` · 눈동자 C* ${chroma(iris.lab).toFixed(1)}` : ''}` },
     { en: 'Contrast', name: '대비감', label: labels.contrast, v: axes.contrast, left: '낮음', right: '높음', how: iris ? `피부와 눈동자 밝기 차 ${(skin.lab.L - iris.lab.L).toFixed(1)} · 톤 판정에는 안 써요` : '눈동자를 못 읽어 재지 못했어요' },
   ];
-  const soft = (t: string) => (inConsult && t === '어두움' ? '깊음' : t);
-  // 고객 화면에는 숫자 대신 무엇을 본 것인지 적는다
-  const plain = ['피부와 눈동자에 따뜻한 기운이 도는지 봐요', '피부와 눈동자가 밝은지 깊은지 봐요', '피부와 눈동자 색이 진한지 옅은지 봐요', '피부와 눈동자의 밝기 차이를 봐요'];
   return (
     <section>
-      <SectionHead en="Analysis" ko="분석 항목" desc={inConsult ? '지금 얼굴색이 어떤지 피부와 눈동자로 살펴본 거예요. 어울리는 색은 드레이프를 대어 보며 찾아요.' : '얼굴 전체 피부 70%와 눈동자 30%로 재요. 시험 얼굴로 맞춘 임시 기준이에요.'} />
+      <SectionHead en="Analysis" ko="분석 항목" desc="얼굴 전체 피부 70%와 눈동자 30%로 재요. 시험 얼굴로 맞춘 임시 기준이에요." />
       <div className="grid md:grid-cols-2 gap-3 mt-6">
         {rows.map((r, i) => (
           <div key={r.name} className="border border-[#E5E5E5] px-6 py-5">
             <p className="text-[11px] tracking-[0.2em] text-[#999999] uppercase">{r.en} · {r.name}</p>
             <p className="mt-2 flex items-baseline gap-2">
-              <span className="text-[22px] font-semibold tracking-[-0.01em]">{soft(LABEL_KO[r.label] ?? r.label)}</span>
-              {!inConsult && <span className="text-[12px] text-[#999999]">{r.label}</span>}
+              <span className="text-[22px] font-semibold tracking-[-0.01em]">{LABEL_KO[r.label] ?? r.label}</span>
+              <span className="text-[12px] text-[#999999]">{r.label}</span>
             </p>
             <div className="flex items-center gap-3 mt-4">
               <span className="text-[11px] text-[#999999] w-10">{r.left}</span>
               <Scale v={r.v} delay={0.2 + i * 0.08} />
-              <span className="text-[11px] text-[#999999] w-12 text-right">{soft(r.right)}</span>
+              <span className="text-[11px] text-[#999999] w-12 text-right">{r.right}</span>
             </div>
-            <p className="text-[12px] text-[#999999] mt-3 tabular-nums">{inConsult ? plain[i] : r.how}</p>
+            <p className="text-[12px] text-[#999999] mt-3 tabular-nums">{r.how}</p>
           </div>
         ))}
       </div>
-      {!inConsult && (
       <div className="border border-[#E5E5E5] px-6 py-5 mt-3 flex items-center gap-5">
         <span className="w-14 h-14 shrink-0 ring-1 ring-[#E5E5E5]" style={{ background: skin.hex }} />
         <div className="min-w-0">
@@ -623,7 +620,6 @@ function Metrics({ result, inConsult }: { result: Analysis; inConsult: boolean }
           <p className="text-[12px] text-[#999999] mt-1">ITA {result.ita.toFixed(1)}° ({itaClass(result.ita)}) · {skin.hex.toUpperCase()} · 얼굴 전체 {skin.n.toLocaleString()}개 점</p>
         </div>
       </div>
-      )}
     </section>
   );
 }
