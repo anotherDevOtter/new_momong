@@ -21,9 +21,11 @@ interface FaceAnalysisCaptureProps {
   onBack: () => void;
   onNext?: (result: AnalyzeResponse, faceImageUrl: string) => void;
   /** 사진만 받는다 (퍼스널컬러용) — 주면 얼굴 측정·업로드·저장 없이 찍은 사진만 넘기고 끝난다 */
-  onPhoto?: (file: File) => void;
+  onPhoto?: (file: File, side?: SideShot | null) => void;
   /** 앞 단계(퍼스널컬러)에서 이미 찍은 정면 사진 — 주면 다시 찍지 않고 열자마자 이 사진으로 분석한다 (45도 사진도 묻지 않는다) */
   initialPhoto?: File | null;
+  /** initialPhoto 와 함께 찍어 둔 45도 사진 (없으면 정면만 잰다) */
+  initialSide?: SideShot | null;
   /**
    * 화면 배치. 'classic' 은 기존 3WAY 화면 그대로, 'editorial' 은 1WAY 신규 코스용
    * (가운데 정렬 · 큰 사진 · 사진 아래 체크 줄 · 다른 신규 화면과 같은 폭과 버튼). 촬영·분석 동작은 같다.
@@ -162,7 +164,7 @@ function FrontNotice({ issue }: { issue: FrontIssue }) {
   );
 }
 
-export function FaceAnalysisCapture({ onBack, onNext, onPhoto, initialPhoto, layout = 'classic', gender, askSide = layout === 'classic', capeGuide = false }: FaceAnalysisCaptureProps) {
+export function FaceAnalysisCapture({ onBack, onNext, onPhoto, initialPhoto, initialSide, layout = 'classic', gender, askSide = layout === 'classic', capeGuide = false }: FaceAnalysisCaptureProps) {
   // 정면 사진을 고른 뒤 45도 옆모습 단계로 넘어가면 여기에 정면 파일을 맡겨 둔다
   const [frontFile, setFrontFile] = useState<File | null>(null);
   const [cameraStarted, setCameraStarted] = useState(false);
@@ -643,7 +645,7 @@ export function FaceAnalysisCapture({ onBack, onNext, onPhoto, initialPhoto, lay
           : dataUrlToFile(previewImage as string, `face-${Date.now()}.jpg`),
       )).file;
 
-      if (onPhoto) { onPhoto(file); return; }
+      if (onPhoto) { onPhoto(file, side); return; }
 
       // 2) 측정 → 업로드 → 저장
       const { result, publicUrl } = await analyzeFaceFile(file, gender, side);
@@ -670,7 +672,7 @@ export function FaceAnalysisCapture({ onBack, onNext, onPhoto, initialPhoto, lay
       .then((url) => {
         setPreviewImage(url);
         setImageSource('camera');
-        return runAnalysis(initialPhoto);
+        return runAnalysis(initialPhoto, initialSide);
       })
       .catch((e) => { console.error('[face-analysis] 앞 단계 사진을 읽지 못했어요', e); setIsAnalyzing(false); });
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -13,7 +13,7 @@ import { FaceAnalysisProcessing } from '@/components/3way/FaceAnalysisProcessing
 import { FaceAnalysisResult, type FaceResultData } from '@/components/3way/FaceAnalysisResult';
 import { requestUploadUrl, uploadToS3, type AnalyzeResponse } from '@/utils/face-analysis-api';
 import { prepareImageForAnalysis } from '@/utils/image-resize';
-import { PersonalColorAnalysis, type PersonalColorData } from '@/components/3way/PersonalColorAnalysis';
+import { PersonalColorAnalysis, type FacePhoto, type PersonalColorData } from '@/components/3way/PersonalColorAnalysis';
 import { SkeletonImageAnalysis, type SkeletonData } from '@/components/3way/SkeletonImageAnalysis';
 import { ImageDirectionSetting, type ImageDirectionData } from '@/components/3way/ImageDirectionSetting';
 import { HairDesignProposal, type HairDesignData } from '@/components/3way/HairDesignProposal';
@@ -377,7 +377,7 @@ function Inner() {
   // 고객 화면도 보정 없이 원본을 보여 준다 (2026-11-09 현장 요청).
   const displayFaceUrl = faceLocalCopy ?? faceImageUrl;
   // 퍼스널컬러 단계에서 찍은 사진 (흰 케이프) — 그 뒤에 얼굴 촬영이 오는 코스는 이 한 장으로 얼굴 분석까지 한다
-  const [colorPhoto, setColorPhoto] = useState<{ file: File; url: string } | null>(null);
+  const [colorPhoto, setColorPhoto] = useState<FacePhoto | null>(null);
   // 얼굴 분석을 마친 사진 — 뒤로 돌아왔을 때 같은 사진으로 또 자동 분석하지 않고 다시 찍을 수 있게 한다
   const [analyzedPhoto, setAnalyzedPhoto] = useState<File | null>(null);
   const photoForFace = colorPhoto && colorPhoto.file !== analyzedPhoto ? colorPhoto.file : null;
@@ -828,7 +828,7 @@ function Inner() {
     setFaceResultPosMap({});
     goNext('faceAnalysis');
   };
-  const handleColorPhoto = (photo: { file: File; url: string }) => {
+  const handleColorPhoto = (photo: FacePhoto) => {
     setColorPhoto(photo);
     // 얼굴 촬영을 이미 마친 코스(기존 2WAY·3WAY)는 앞의 얼굴 분석을 그대로 둔다
     const steps = stepsFor(selectedCourse);
@@ -837,7 +837,7 @@ function Inner() {
     setPreMotionDone(false);
     setPreFace({ file, status: 'running' });
     // 그사이 다시 찍었으면 앞 사진의 결과는 버린다
-    analyzeFaceFile(file, customerData?.gender)
+    analyzeFaceFile(file, customerData?.gender, photo.side)
       .then(({ result, publicUrl }) => setPreFace((p) => (p?.file === file ? { file, status: 'done', result, publicUrl } : p)))
       .catch((e) => {
         console.error('얼굴 미리 분석 실패', e);
@@ -942,7 +942,7 @@ function Inner() {
     if (currentPage === 'faceAnalysis') {
       return (
         <>
-          <FaceAnalysisCapture layout="editorial" initialPhoto={photoForFace} askSide={selectedCourse === 'new3'} capeGuide={stepsFor(selectedCourse).includes('personalColor')} gender={customerData.gender} onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />
+          <FaceAnalysisCapture layout="editorial" initialPhoto={photoForFace} initialSide={photoForFace ? colorPhoto?.side : null} askSide={selectedCourse === 'new3'} capeGuide={stepsFor(selectedCourse).includes('personalColor')} gender={customerData.gender} onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />
           {/* 실제 얼굴이 타원 안에 잡혀야 촬영 버튼이 풀린다. 확인 작업에서는 통과가 어려워
               개발 모드에서만 건너뛰기를 둔다. 운영 빌드에서는 렌더되지 않는다. */}
           {devJump && (
@@ -991,7 +991,7 @@ function Inner() {
     }
     // 2WAY(신규) 의 두 번째 진단 축 — 기존 화면을 그대로 쓴다
     if (currentPage === 'personalColor') {
-      return <PersonalColorAnalysis initial={personalColorData} facePhotoUrl={colorPhoto?.url ?? displayFaceUrl} onFacePhoto={handleColorPhoto} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} showToneTable isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
+      return <PersonalColorAnalysis initial={personalColorData} facePhotoUrl={colorPhoto?.url ?? displayFaceUrl} onFacePhoto={handleColorPhoto} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} askSide={selectedCourse === 'new3'} showToneTable isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     }
     if (currentPage === 'skeletonImage') {
       return <SkeletonImageAnalysis initial={skeletonData} onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} showChart isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
