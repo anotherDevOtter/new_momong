@@ -13,6 +13,7 @@ import {
 import { prepareImageForAnalysis } from '@/utils/image-resize';
 import { measureFaceFromFile, type SideShot } from '@/lib/face-measure/browser';
 import { SideNoseCapture } from './SideNoseCapture';
+import { CapeDim, CapeLines } from './CapeGuide';
 import { ENGINE } from '@/lib/face-measure';
 
 /** 촬영 영역 배경 — 기존 회색(#F6F6F4) 대신 밝은 단색 (2026-09-06) */
@@ -33,11 +34,21 @@ interface FaceAnalysisCaptureProps {
    * 기본: classic 화면만 켠다. 새 3WAY 코스(editorial · new3)는 상담 화면이 켜서 넘긴다.
    */
   askSide?: boolean;
+  /** 이 사진으로 퍼스널컬러도 분석할지 — 목선·어깨선을 보여 주고 케이프가 담기는 거리에서 찍게 한다 */
+  capeGuide?: boolean;
 }
 
 type CameraFacing = 'user' | 'environment';
 
 const OVAL_RATIO = { cx: 0.5, cy: 0.44, rx: 0.3, ry: 0.32 };
+
+/** 케이프 가이드일 때 — 얼굴이 타원의 이만큼만 되어도 찍을 수 있다 (기본 0.4) */
+const CAPE_MIN_FACE = 0.22;
+/** 화면에 보이는 얼굴 너비가 사진 너비의 이 비율을 넘으면 어깨 케이프가 잘린다 */
+const CAPE_MAX_FACE_W = 0.6;
+const CAPE_CUT_TEXT = '조금 더 멀리서, 어깨까지 보이게';
+/** 촬영 화면 <video> 의 scale 과 같은 값 — 화면에 보이는 얼굴 크기를 구할 때 쓴다 */
+const CAPE_VIEW_ZOOM = 1.5;
 
 // 검출된 얼굴 박스를 중심으로 4:5 portrait 영역 자동 크롭. 헤어/이마 여유 위해 얼굴 중심을 세로 45% 지점에.
 async function cropAroundFace(
@@ -109,7 +120,7 @@ function friendlyAnalyzeError(raw: string): string {
   return '분석에 실패했습니다. 다시 시도해주세요. 계속되면 담당자에게 알려주세요.';
 }
 
-export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender, askSide = layout === 'classic' }: FaceAnalysisCaptureProps) {
+export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender, askSide = layout === 'classic', capeGuide = false }: FaceAnalysisCaptureProps) {
   // 정면 사진을 고른 뒤 45도 옆모습 단계로 넘어가면 여기에 정면 파일을 맡겨 둔다
   const [frontFile, setFrontFile] = useState<File | null>(null);
   const [cameraStarted, setCameraStarted] = useState(false);
@@ -245,7 +256,8 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
 
     try {
       const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: nextFacing, width: 1280, height: 720 },
+        // 케이프까지 담으면 얼굴이 작아지므로 더 선명하게 받는다 (안 되는 카메라는 가능한 크기로 열린다)
+        video: capeGuide ? { facingMode: nextFacing, width: 1920, height: 1080 } : { facingMode: nextFacing, width: 1280, height: 720 },
       });
 
       if (requestId !== cameraRequestRef.current) {
@@ -336,14 +348,14 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
         st.lastFaces = detections.length;
         if (detections.length > 0) st.withFace += 1;
         const rect = preview.getBoundingClientRect();
-        evaluateDetections(detections, rect, video.videoWidth, video.videoHeight, facingRef.current === 'user');
+        evaluateDetections(detections, rect, video.videoWidth, video.videoHeight, facingRef.current === 'user', true);
       } catch (e) {
         // ignore transient errors (진단 모드에서는 마지막 오류를 보여준다)
         statsRef.current.lastError = e instanceof Error ? e.message : String(e);
       }
     }
     rafRef.current = requestAnimationFrame(detectLoop);
-  }, [faceDetector, previewImage]);
+  }, [faceDetector, previewImage, capeGuide]);
 
   useEffect(() => {
     if (isCameraReady && !cameraError && !previewImage && faceDetector.ready) {
@@ -361,6 +373,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
     sourceW: number,
     sourceH: number,
     mirrored: boolean,
+    live = false,
   ) => {
     setFaceFound(detections.length > 0);
     if (detections.length === 0) {
@@ -392,10 +405,14 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
       { originX: mappedX, originY: mappedY, width: mappedW, height: mappedH },
       { width: container.width, height: container.height },
       OVAL_RATIO,
+      // 어깨까지 담으려면 얼굴이 타원보다 작아야 하므로 조금 떨어져도 찍을 수 있게 한다
+      capeGuide ? CAPE_MIN_FACE : undefined,
     );
 
     setFaceInOval(result.inside);
-    setDetectionHint(result.inside ? '얼굴 위치가 좋습니다' : result.reason || '얼굴을 맞춰주세요');
+    // 너무 가까우면 케이프가 잘린다 — 촬영은 막지 않고 알려만 준다
+    const capeCut = capeGuide && live && mappedW * CAPE_VIEW_ZOOM > container.width * CAPE_MAX_FACE_W;
+    setDetectionHint(capeCut ? CAPE_CUT_TEXT : result.inside ? '얼굴 위치가 좋습니다' : result.reason || '얼굴을 맞춰주세요');
   };
 
   // 업로드 이미지 검출 (첫 검출에서 얼굴 검출되면 자동 크롭 → 재로드 후 일반 oval 검사)
@@ -831,13 +848,14 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                   {/* 타원 가이드 (OVAL_RATIO 와 같은 자리). 찍는 중에는 바깥을 살짝 어둡게 */}
                   {!cameraError && (
                     <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">
-                      {mode === 'start' && (
+                      {mode === 'start' && !capeGuide && (
                         <>
                           <path d="M40 520c6-74 70-112 160-112s154 38 160 112" fill="none" stroke="#D6D0C8" strokeWidth="1.2" />
                           <ellipse cx="200" cy="220" rx="96" ry="128" fill="none" stroke="#D6D0C8" strokeWidth="1.2" />
                         </>
                       )}
-                      {mode === 'live' && (
+                      {mode === 'live' && capeGuide && <CapeDim />}
+                      {mode === 'live' && !capeGuide && (
                         <path
                           fillRule="evenodd"
                           fill="rgba(20,18,17,0.38)"
@@ -858,6 +876,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                           transition={{ strokeDashoffset: { duration: 1.4, repeat: Infinity, ease: 'linear' }, strokeWidth: { duration: 0.25 } }}
                         />
                       )}
+                      {mode !== 'check' && capeGuide && <CapeLines live={mode === 'live'} />}
                     </svg>
                   )}
 
@@ -884,7 +903,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                     >
                       <span className={`w-2 h-2 rounded-full ${faceInOval ? 'bg-white animate-pulse' : 'border border-white'}`} />
                       <span className="text-[12px] font-medium text-white">
-                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : faceInOval ? '얼굴 위치가 좋아요' : detectionHint}
+                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : faceInOval && detectionHint !== CAPE_CUT_TEXT ? '얼굴 위치가 좋아요' : detectionHint}
                       </span>
                     </div>
                   )}
@@ -1213,6 +1232,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                   stroke="rgba(255, 255, 255, 0.2)"
                   strokeWidth="0.5"
                 />
+                {capeGuide && !previewImage && <CapeLines live />}
               </svg>
               )}
 
