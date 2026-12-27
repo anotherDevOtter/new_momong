@@ -756,7 +756,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
     { icon: Sun, text: '자연광에서 촬영' },
     { icon: Minus, text: '무표정 유지' },
     { icon: Circle, text: '앞머리 올려 이마 보이기' },
-    { icon: Circle, text: '윤곽을 가리지 않기' },
+    { icon: Circle, text: '옆머리 귀 뒤로 넘기기' },
   ];
 
   // ── 진단 패널 (?debug=1) — 두 배치가 같이 쓴다 ─────────────────────────
@@ -802,8 +802,8 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
   if (layout === 'editorial') {
     const mode: 'start' | 'live' | 'check' = previewImage ? 'check' : cameraStarted ? 'live' : 'start';
     const head = {
-      start: { label: 'Face', title: '얼굴 촬영', lead: '앞머리를 올리고 이마가 보이게 찍어 주세요.' },
-      live: { label: 'Face · Live', title: '얼굴을 타원에 맞춰주세요', lead: '타원 안에 얼굴이 들어오면 촬영할 수 있어요.' },
+      start: { label: 'Face', title: '얼굴 촬영', lead: '앞머리는 올리고, 옆머리는 귀 뒤로 넘겨 주세요.' },
+      live: { label: 'Face · Live', title: '얼굴을 타원에 맞춰주세요', lead: '이마와 귀가 보이게, 타원 안에 얼굴을 맞춰 주세요.' },
       check: {
         label: 'Check',
         title: '이 사진으로 분석할까요?',
@@ -820,7 +820,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
         ? [
             { title: '정면', sub: '눈높이 맞추기' },
             { title: '무표정', sub: '입 다물고 편하게' },
-            { title: '이마', sub: '앞머리 올리기' },
+            { title: '이마 · 귀', sub: '머리 넘기기' },
             { title: '밝은 곳', sub: '그림자 없이' },
           ]
         : mode === 'live'
