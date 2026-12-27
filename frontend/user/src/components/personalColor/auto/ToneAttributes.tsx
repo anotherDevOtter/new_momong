@@ -4,22 +4,22 @@ import { useState } from 'react';
 import { TONES, type ToneKey } from '@/components/personalColor/tones';
 import { RANK_LABEL, toneAttributes, type ToneAttr } from './toneGuide';
 
-/** 단계별 색 그래프 — 어울리는 단계만 높게, 검은 줄과 굵은 이름으로 */
+/** 선 그래프의 점과 그 아래 네모 컬러칩 — 어울리는 단계에 점을 찍고 칩에 테두리를 두른다 */
 function LevelGraph({ name, levels }: Pick<ToneAttr, 'name' | 'levels'>) {
   return (
-    <div role="img" aria-label={`${name} 그래프, 어울리는 쪽은 ${levels.filter((l) => l.on).map((l) => l.name).join(', ')}`} className="flex gap-1.5">
-      {levels.map((l) => (
-        <div key={l.name} className="flex-1 min-w-0">
-          <div className="h-14 flex items-end">
-            <div className={`flex w-full transition-all duration-300 ${l.on ? 'h-14' : 'h-6'}`}>
-              {l.colors.map((c, i) => <span key={i} className="flex-1" style={{ background: c }} />)}
-            </div>
+    <div role="img" aria-label={`${name} 그래프, 어울리는 쪽은 ${levels.filter((l) => l.on).map((l) => l.name).join(', ')}`} className="relative">
+      <div className="absolute left-7 right-7 top-[7px] h-[2px] bg-[#E5E5E5]" />
+      <div className="relative flex justify-between">
+        {levels.map((l) => (
+          <div key={l.name} className="w-14 flex flex-col items-center">
+            <span className="h-4 flex items-center">
+              {l.on ? <span className="w-4 h-4 rounded-full bg-[#111111] ring-2 ring-white" /> : <span className="w-px h-2 bg-[#BBBBBB]" />}
+            </span>
+            <span className={`w-12 h-12 mt-3 ${l.on ? 'ring-2 ring-[#111111] ring-offset-2' : ''}`} style={{ background: l.color }} />
+            <span className={`text-[12px] mt-2.5 whitespace-nowrap ${l.on ? 'font-semibold text-[#111111]' : 'text-[#777777]'}`}>{l.name}</span>
           </div>
-          <div className={`h-[3px] mt-1.5 ${l.on ? 'bg-[#111111]' : 'bg-[#E5E5E5]'}`} />
-          <p className={`text-center text-[13px] mt-2 whitespace-nowrap ${l.on ? 'font-semibold text-[#111111]' : 'text-[#777777]'}`}>{l.name}</p>
-          <p className="text-center text-[11px] text-[#111111] h-4">{l.on ? '어울려요' : ''}</p>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
@@ -34,7 +34,7 @@ export function ToneAttributes({ candidates, clear, toneName }: { candidates: To
     <section>
       <p className="text-[11px] tracking-[0.2em] text-[#999999] uppercase">How to use</p>
       <h2 className="text-lg font-semibold text-[#111111] tracking-[-0.01em] mt-2">어울리는 색의 속성</h2>
-      <p className="text-[13px] text-[#555555] leading-[170%] mt-2 break-keep">위에서부터 중요한 순서예요. 색을 고를 때 1번부터 맞춰 보세요.</p>
+      <p className="text-[13px] text-[#555555] leading-[170%] mt-2 break-keep">번호가 중요한 순서예요. 색을 고를 때 1번부터 맞춰 보세요.</p>
 
       <div className="flex flex-wrap gap-2 mt-5">
         {candidates.map((k) => (
@@ -47,16 +47,16 @@ export function ToneAttributes({ candidates, clear, toneName }: { candidates: To
         </select>
       </div>
 
-      <ol className="border-t border-[#111111] mt-5">
+      <ol className="grid sm:grid-cols-2 gap-3 mt-5">
         {toneAttributes(picked).map((a, i) => (
-          <li key={a.key} className="border-b border-[#E5E5E5] py-7">
-            <div className="flex items-center gap-3">
-              <p className="text-[15px] font-semibold text-[#111111]"><span className="text-[#999999] font-normal mr-1.5 tabular-nums">{i + 1}</span>{a.name}</p>
+          <li key={a.key} className={`border px-6 py-6 ${i === 0 ? 'border-[#111111]' : 'border-[#E5E5E5]'}`}>
+            <div className="flex items-center justify-between">
+              <p className="text-[13px] text-[#555555]"><span className="text-[#999999] mr-1.5 tabular-nums">{i + 1}</span>{a.name}</p>
               <p className={`text-[11px] px-2 py-0.5 border whitespace-nowrap ${i === 0 ? 'border-[#111111] bg-[#111111] text-white' : i === 1 ? 'border-[#111111] text-[#111111]' : 'border-[#E5E5E5] text-[#777777]'}`}>{RANK_LABEL[i]}</p>
             </div>
-            <p className={`text-[#111111] tracking-[-0.01em] break-keep mt-3 mb-4 ${i === 0 ? 'text-[20px] font-semibold' : 'text-[17px] font-medium'}`}>{a.fit}</p>
+            <p className="text-[19px] font-semibold text-[#111111] tracking-[-0.02em] break-keep mt-2 mb-5">{a.fit}</p>
             <LevelGraph name={a.name} levels={a.levels} />
-            <p className="text-[13px] text-[#555555] leading-[170%] mt-3 break-keep">{a.use}</p>
+            <p className="text-[13px] text-[#555555] leading-[170%] mt-5 break-keep">{a.use}</p>
             <p className="text-[12px] text-[#777777] leading-[170%] break-keep">줄이면 좋아요 · {a.avoid}</p>
           </li>
         ))}

@@ -55,7 +55,7 @@ export interface ToneAttr {
   /** 옷 · 메이크업에 쓰는 법 */
   use: string;
   /** 그래프 — 왼쪽부터 단계 순서. on 이 어울리는 단계 */
-  levels: { name: string; on: boolean; colors: string[] }[];
+  levels: { name: string; on: boolean; color: string }[];
 }
 
 type Text = Pick<ToneAttr, 'fit' | 'avoid' | 'use'>;
@@ -85,13 +85,6 @@ const CLARITY: Record<Clarity, Text> = {
 
 const BASE_L: Record<Value, number> = { light: 82, mid: 66, deep: 42, contrast: 56 };
 const BASE_C: Record<Chroma, number> = { high: 70, mid: 42, low: 26 };
-/** 온도 그래프의 색상 — 노랑·주황·빨강 / 분홍·보라·파랑 */
-const WARM_HUES = [88, 74, 60, 46, 32], COOL_HUES = [350, 325, 300, 275, 250];
-/** 청탁 그래프의 색상 — 같은 색에 회색을 섞기 전과 후를 나란히 */
-const MIX_HUES = { warm: [30, 55, 85, 130, 200], cool: [0, 325, 290, 255, 190] };
-
-const ramp = (from: number, to: number, n = 4) => Array.from({ length: n }, (_, i) => from + ((to - from) * i) / (n - 1));
-
 /** 중요한 순서대로 네 가지 속성과 그래프 */
 export function toneAttributes(tone: ToneKey): ToneAttr[] {
   const [season, kind] = tone.split('-');
@@ -104,35 +97,38 @@ export function toneAttributes(tone: ToneKey): ToneAttr[] {
   const chromaL = value === 'light' && chroma === 'low' ? 66 : 60;
   const mixL = clarity === 'deepClear' ? 40 : Math.min(L, 74);
 
+  // 컬러칩 세 개는 그 속성 하나만 바꾼 같은 색이라 차이가 바로 보인다
   const all: Record<AttrKey, ToneAttr> = {
     temp: {
       key: 'temp', name: '온도', ...TEMP[season],
       levels: [
-        { name: '웜', on: temp === 'warm', colors: WARM_HUES.map((x) => lchHex(L, C, x)) },
-        { name: '쿨', on: temp === 'cool', colors: COOL_HUES.map((x) => lchHex(L, C, x)) },
+        { name: '웜', on: temp === 'warm', color: lchHex(L, C, 62) },
+        { name: '중간', on: false, color: lchHex(L, C * 0.6, 18) },
+        { name: '쿨', on: temp === 'cool', color: lchHex(L, C, 335) },
       ],
     },
     value: {
       key: 'value', name: '명도', ...VALUE[value],
       levels: [
-        { name: '고명도', on: value === 'light' || value === 'contrast', colors: ramp(94, 79).map((x) => lchHex(x, 24, h)) },
-        { name: '중명도', on: value === 'mid', colors: ramp(73, 55).map((x) => lchHex(x, 32, h)) },
-        { name: '저명도', on: value === 'deep' || value === 'contrast', colors: ramp(48, 22).map((x) => lchHex(x, 28, h)) },
+        { name: '고명도', on: value === 'light' || value === 'contrast', color: lchHex(87, 24, h) },
+        { name: '중명도', on: value === 'mid', color: lchHex(63, 32, h) },
+        { name: '저명도', on: value === 'deep' || value === 'contrast', color: lchHex(32, 28, h) },
       ],
     },
     chroma: {
       key: 'chroma', name: '채도', ...CHROMA[chroma],
       levels: [
-        { name: '고채도', on: chroma === 'high', colors: ramp(80, 62).map((x) => lchHex(chromaL, x, h)) },
-        { name: '중채도', on: chroma === 'mid', colors: ramp(52, 36).map((x) => lchHex(chromaL, x, h)) },
-        { name: '저채도', on: chroma === 'low', colors: ramp(27, 8).map((x) => lchHex(chromaL, x, h)) },
+        { name: '고채도', on: chroma === 'high', color: lchHex(chromaL, 76, h) },
+        { name: '중채도', on: chroma === 'mid', color: lchHex(chromaL, 44, h) },
+        { name: '저채도', on: chroma === 'low', color: lchHex(chromaL, 18, h) },
       ],
     },
     clarity: {
       key: 'clarity', name: '청탁', ...CLARITY[clarity],
       levels: [
-        { name: '맑은 색', on: clarity !== 'muted', colors: MIX_HUES[temp].map((x) => lchHex(mixL, 48, x)) },
-        { name: '탁한 색', on: clarity === 'muted', colors: MIX_HUES[temp].map((x) => lchHex(mixL - 4, 15, x)) },
+        { name: '맑음', on: clarity !== 'muted', color: lchHex(mixL, 54, h) },
+        { name: '중간', on: false, color: lchHex(mixL - 2, 32, h) },
+        { name: '탁함', on: clarity === 'muted', color: lchHex(mixL - 4, 13, h) },
       ],
     },
   };
