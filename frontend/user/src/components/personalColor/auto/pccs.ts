@@ -95,9 +95,8 @@ export function pccsColors(pccs: string, key: string): string[] {
   return SEASON_HUES[key.split('-')[0]].map((h) => lchHex(Math.min(95, t.L(peakL(h))), t.C, h));
 }
 
-/** 고객 화면의 드레이프 색. 여름 트루(lt)·라이트(p)는 너무 밝아 보여 같은 톤 안에서 조금 낮추고,
- * 뮤트(ltg)는 채도를 소프트(sf) 쪽으로 조금 올린다 (대표님, 2026-12-27) */
-const SUMMER_ADJUST: Record<string, { L: number; C: number }> = { lt: { L: -2.5, C: -1 }, p: { L: -2.5, C: 2 }, ltg: { L: -2, C: 6 } };
+/** 고객 화면의 드레이프 색. 여름 트루(lt)·라이트(p)는 너무 밝아 보여 같은 톤 안에서 조금 낮춘다. 뮤트는 그대로 (대표님, 2026-12-27) */
+const SUMMER_ADJUST: Record<string, { L: number; C: number }> = { lt: { L: -2.5, C: -1 }, p: { L: -2.5, C: 2 } };
 export function drapeColors(pccs: string, key: string): string[] {
   const adj = key.startsWith('summer') ? SUMMER_ADJUST[pccs] : undefined;
   if (!adj) return pccsColors(pccs, key);
