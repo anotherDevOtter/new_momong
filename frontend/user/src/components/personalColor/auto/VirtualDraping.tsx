@@ -13,6 +13,7 @@ import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { btnPrimarySm, btnSecondarySm } from '@/components/ui/buttonTone';
 import type { Samples } from '@/lib/personal-color/analyze';
 import type { Analysis } from '@/lib/personal-color/skinIris';
+import { findNeckline } from '@/lib/personal-color/neckline';
 import { GOLD, SILVER, SEASON_DRAPES, TONE_DRAPES, pccsColors, type DrapeFill } from './pccs';
 
 type DrapeItem = { id: string; title: string; note?: string; fill: DrapeFill; pick: boolean };
@@ -140,7 +141,18 @@ export function VirtualDraping({ photo, samples, result }: { photo: HTMLCanvasEl
   );
 }
 
-/** 얼굴 아래 턱선부터 드레이프 천을 댄 카드 (전문가 판정 화면도 쓴다) */
+/** 같은 사진의 카드가 여러 장이라 목선은 사진마다 한 번만 찾는다 */
+const neckCache = new WeakMap<HTMLCanvasElement, { key: string; line: [number, number][] }>();
+function necklineOf(photo: HTMLCanvasElement, box: Samples['faceBox']) {
+  const key = `${box.x},${box.y},${box.w},${box.h}`;
+  const hit = neckCache.get(photo);
+  if (hit?.key === key) return hit.line;
+  const line = findNeckline(photo.getContext('2d')!.getImageData(0, 0, photo.width, photo.height), box);
+  neckCache.set(photo, { key, line });
+  return line;
+}
+
+/** 목이 보이게 목선을 따라 둥글게 드레이프 천을 댄 카드 (전문가 판정 화면도 쓴다) */
 export function DrapeCard({ photo, samples, fill, title, note, pick, order = 0, mark, onClick, big, scale }: {
   photo: HTMLCanvasElement | null; samples: Pick<Samples, 'faceBox'>; fill: DrapeFill; title: string; note?: string; pick?: boolean;
   /** 고른 순서 (0 = 안 고름) */ order?: number; onClick?: () => void; /** 확대 비교용 큰 그림 */ big?: boolean;
@@ -161,13 +173,30 @@ export function DrapeCard({ photo, samples, fill, title, note, pick, order = 0, 
     const bg = photo.getContext('2d')?.getImageData(4, 4, 1, 1).data;
     ctx.fillStyle = bg ? `rgb(${bg[0]},${bg[1]},${bg[2]})` : '#EFEFEF';
     ctx.fillRect(0, 0, W, H);
-    const { x, y, w, h } = samples.faceBox;
+    const { x, y, w } = samples.faceBox;
     // 상반신이 보이게 얼굴 상자를 카드 너비의 72%로 줄여 가운데·위쪽에 둔다 (턱은 상자 높이의 80% 지점)
     const s = (W * 0.72) / w;
     const top0 = 6 * k;
     ctx.drawImage(photo, x + w / 2 - W / 2 / s, y - top0 / s, W / s, H / s, 0, 0, W, H);
-    const fw = (w / 1.6) * s; // 얼굴 너비 (카드 위)
-    const top = top0 + h * 0.8 * s + fw * 0.04; // 턱 바로 아래
+    // 목선 — 사진에서 찾은 점을 카드 자리로 옮겨 부드럽게 잇고, 그 아래만 천을 칠한다
+    const P = necklineOf(photo, samples.faceBox).map(([px, py]) => [W / 2 + (px - x - w / 2) * s, top0 + (py - y) * s]);
+    const last = P.length - 1;
+    const top = Math.min(P[0][1], P[last][1]) - 3 * k;
+    ctx.beginPath();
+    ctx.moveTo(0, top);
+    ctx.lineTo(P[0][0] - 3 * k, top);
+    ctx.lineTo(P[0][0], P[0][1]);
+    for (let i = 1; i < last; i++) {
+      const [ex, ey] = i < last - 1 ? [(P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2] : P[last];
+      ctx.quadraticCurveTo(P[i][0], P[i][1], ex, ey);
+    }
+    ctx.lineTo(P[last][0] + 3 * k, top);
+    ctx.lineTo(W, top);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.save();
+    ctx.clip();
     const D = H - top;
     if (f.kind === 'solid') {
       ctx.fillStyle = f.hex;
@@ -182,6 +211,7 @@ export function DrapeCard({ photo, samples, fill, title, note, pick, order = 0, 
     v.addColorStop(1, 'rgba(0,0,0,0.12)');
     ctx.fillStyle = v;
     ctx.fillRect(0, top, W, D);
+    ctx.restore();
   }, [photo, samples, fillKey, big, scale]);
 
   const on = order > 0;
