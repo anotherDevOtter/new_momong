@@ -46,6 +46,8 @@ const OVAL_RATIO = { cx: 0.5, cy: 0.44, rx: 0.3, ry: 0.32 };
 const CAPE_MIN_FACE = 0.22;
 /** 화면에 보이는 얼굴 너비가 사진 너비의 이 비율을 넘으면 어깨 케이프가 잘린다 */
 const CAPE_MAX_FACE_W = 0.6;
+/** 위쪽 안내 자리에 띄우는 글 */
+const CAPE_TEXT = '흰 케이프가 어깨까지 보이게 해 주세요';
 const CAPE_CUT_TEXT = '조금 더 멀리서, 어깨까지 보이게';
 /** 촬영 화면 <video> 의 scale 과 같은 값 — 화면에 보이는 얼굴 크기를 구할 때 쓴다 */
 const CAPE_VIEW_ZOOM = 1.5;
@@ -412,7 +414,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
     setFaceInOval(result.inside);
     // 너무 가까우면 케이프가 잘린다 — 촬영은 막지 않고 알려만 준다
     const capeCut = capeGuide && live && mappedW * CAPE_VIEW_ZOOM > container.width * CAPE_MAX_FACE_W;
-    setDetectionHint(capeCut ? CAPE_CUT_TEXT : result.inside ? '얼굴 위치가 좋습니다' : result.reason || '얼굴을 맞춰주세요');
+    setDetectionHint(capeCut ? CAPE_CUT_TEXT : result.inside ? (capeGuide && live ? CAPE_TEXT : '얼굴 위치가 좋습니다') : result.reason || '얼굴을 맞춰주세요');
   };
 
   // 업로드 이미지 검출 (첫 검출에서 얼굴 검출되면 자동 크롭 → 재로드 후 일반 oval 검사)
@@ -895,6 +897,13 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                   <span className="absolute left-2.5 top-2.5 w-5 h-5 border-l-2 border-t-2 border-[#292625] pointer-events-none" />
                   <span className="absolute right-2.5 bottom-2.5 w-5 h-5 border-r-2 border-b-2 border-[#292625] pointer-events-none" />
 
+                  {/* 찍기 전 케이프 안내 — 찍는 중 상태 알림과 같은 자리 */}
+                  {mode === 'start' && capeGuide && (
+                    <p className="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full border border-[#292625] text-[12px] font-medium text-[#292625] whitespace-nowrap">
+                      {CAPE_TEXT}
+                    </p>
+                  )}
+
                   {/* 상태 알림 */}
                   {mode !== 'start' && !cameraError && (
                     <div
@@ -903,7 +912,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                     >
                       <span className={`w-2 h-2 rounded-full ${faceInOval ? 'bg-white animate-pulse' : 'border border-white'}`} />
                       <span className="text-[12px] font-medium text-white">
-                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : faceInOval && detectionHint !== CAPE_CUT_TEXT ? '얼굴 위치가 좋아요' : detectionHint}
+                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : faceInOval && !(capeGuide && mode === 'live') ? '얼굴 위치가 좋아요' : detectionHint}
                       </span>
                     </div>
                   )}

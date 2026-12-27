@@ -34,8 +34,6 @@ export function CapeLines({ live }: { live: boolean }) {
     <>
       {live && lines('rgba(20,18,17,0.45)', 3.4)}
       {lines(color, 1.6)}
-      {live && <rect x="108" y="423" width="184" height="26" rx="13" fill="rgba(20,18,17,0.6)" />}
-      <text x="200" y="441" textAnchor="middle" fontSize="14" fontWeight="600" fill={color}>흰 케이프가 어깨까지 보이게</text>
     </>
   );
 }
