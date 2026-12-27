@@ -400,19 +400,19 @@ export function philtrum(input: MeasureInput): MeasureResult | null {
   const lip: typeof tip = [(peakL[0] + peakR[0]) / 2, (peakL[1] + peakR[1]) / 2];
   const chin = fp(input, 152);
   // 얼굴기준표(2026-12-23): 코밑점(2)~인중 끝을 하안부(코밑점~턱끝 152)와 비교.
-  // 인중 1 : 하안부 4.1~4.5 는 N, 4.5 보다 크면(인중이 짧으면) S, 4.1 보다 작으면(길면) H (원장님 결정 2026-12-27).
+  // 인중 1 : 하안부 4.1~4.7 은 N, 4.7 보다 크면(인중이 짧으면) S, 4.1 보다 작으면(길면) H (원장님 결정 2026-12-27).
   // (예전에는 눈동자 지름으로 cm 를 구해 1.4 · 1.8cm 로 나눴다. cm 값은 설명에만 남긴다)
   const lower = chin[1] - tip[1];
   if (lower <= 0) return null;
   const ratio = (lip[1] - tip[1]) / lower;
-  const grade: PropGrade = ratio < 1 / 4.5 ? 'S' : ratio <= 1 / 4.1 ? 'N' : 'H';
+  const grade: PropGrade = ratio < 1 / 4.7 ? 'S' : ratio <= 1 / 4.1 ? 'N' : 'H';
   const cm = dist(lip, tip) / pxPerCm(input, w, h);
 
   return {
     name: '인중 길이',
     grade,
     value: round(ratio, 3),
-    description: `인중 1 : 하안부 ${fmt(1 / ratio, 2)} (보통 4.1~4.5 · 약 ${fmt(cm, 1)}cm) (${grade})`,
+    description: `인중 1 : 하안부 ${fmt(1 / ratio, 2)} (보통 4.1~4.7 · 약 ${fmt(cm, 1)}cm) (${grade})`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
