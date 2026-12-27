@@ -26,6 +26,7 @@ import { LIGHT_FIX_LABEL, SEASON_KO, analyze, verdictOf, type Analysis } from '@
 import { AnalyzingMotion } from './AnalyzingMotion';
 import { PairDraping } from './PairDraping';
 import { VirtualDraping } from './VirtualDraping';
+import { customerNotices } from './customerNotices';
 import { toneColors } from './pccs';
 
 const MAX_SIDE = 1600;
@@ -64,7 +65,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
   onResult?: (result: Analysis) => void;
   /** 상담에서 이미 찍은 얼굴 사진 — 주면 열자마자 그 사진으로 분석한다 */
   initialPhotoUrl?: string | null;
-  /** 상담 중에 연 화면 — 시험용 비교 칸을 숨긴다 */
+  /** 상담 중에 연 화면 — 고객이 함께 보므로 시험용 칸·측정 숫자·내부 말을 숨긴다 */
   inConsult?: boolean;
   /** 오른쪽 위 닫기 버튼 */
   onClose?: () => void;
@@ -304,6 +305,8 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
     setManualWhite({ x, y, px: pixelsAround(imgRef.current, x, y, Math.max(6, imgRef.current.width / 80)) });
   };
 
+  const notices = !result ? [] : inConsult ? customerNotices(result.warnings) : result.warnings;
+
   // 시험 화면에서만 고른다 — 상담에서는 항상 흰 케이프 (못 읽으면 분석이 알아서 눈 흰자를 쓴다)
   const modePicker = (
     <div>
@@ -338,7 +341,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
           <div className="w-10 h-px bg-[#111111] mx-auto mb-4" />
           <p className="text-[13px] text-[#555555] leading-[170%]">
             {phase === 'analyzing' ? '보통 5초 안에 끝나요. 화면을 그대로 두세요.'
-              : phase === 'done' ? '자동 결과를 보고, 가상 드레이핑으로 한 번 더 확인해 주세요.'
+              : phase === 'done' ? (inConsult ? '어울리는 색을 얼굴에 대어 보며 함께 비교해 볼게요.' : '자동 결과를 보고, 가상 드레이핑으로 한 번 더 확인해 주세요.')
                 : '얼굴 사진 한 장으로 웜톤인지 쿨톤인지 보고, 어울리는 계절 후보를 찾아요.'}
           </p>
         </motion.header>
@@ -379,7 +382,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
         {/* 2. 분석 중 */}
         {phase === 'analyzing' && photoUrl && size.w > 0 && (
           <div className="max-w-lg mx-auto">
-            <AnalyzingMotion photoUrl={photoUrl} size={size} points={points} samples={samples} result={result} onFinish={onFinish} />
+            <AnalyzingMotion photoUrl={photoUrl} size={size} points={points} samples={samples} result={result} onFinish={onFinish} simple={inConsult} />
           </div>
         )}
 
@@ -402,27 +405,29 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
                 <span className="absolute left-3 top-3 w-5 h-5 border-l-2 border-t-2 border-white pointer-events-none" />
               </div>
               {mode === 'manual' && <p className="text-[12px] text-[#111111] mt-3 font-semibold">사진에서 흰 종이 · 흰 옷 · 흰 벽을 눌러 주세요.</p>}
+              {!inConsult && (
               <div className="flex items-center justify-between mt-4">
                 <Toggle on={showMarks} onChange={setShowMarks} label="측정 부위 보기" />
                 <button type="button" onClick={pickFile} className={btnSecondarySm}><RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />다른 사진</button>
               </div>
+              )}
               {!inConsult && <div className="mt-8">{modePicker}</div>}
-              <RegionTable result={result} />
+              {!inConsult && <RegionTable result={result} />}
             </motion.aside>
 
             <motion.div variants={list} initial="hidden" animate="show" className="min-w-0">
-              {result.warnings.length > 0 && (
+              {notices.length > 0 && (
                 <motion.div variants={item} className="border-l-2 border-[#111111] bg-[#FAFAFA] px-5 py-4 mb-8">
-                  {result.warnings.map((w) => <p key={w} className="text-[13px] text-[#555555] leading-[170%]">· {w}</p>)}
+                  {notices.map((w) => <p key={w} className="text-[13px] text-[#555555] leading-[170%]">· {w}</p>)}
                 </motion.div>
               )}
               <motion.div variants={item}><ToneHero result={result} inConsult={inConsult} /></motion.div>
-              <motion.div variants={item} className="mt-14"><Metrics result={result} /></motion.div>
+              <motion.div variants={item} className="mt-14"><Metrics result={result} inConsult={inConsult} /></motion.div>
               {/* 두 방식 비교는 시험 화면에서만 — 상담(inConsult)에서는 결과 하나만 보여 준다 */}
               {!inConsult && <motion.div variants={item} className="mt-16"><MethodCompare result={result} /></motion.div>}
-              <motion.div variants={item} className="mt-16"><VirtualDraping photo={photo} samples={samples} result={result} /></motion.div>
+              <motion.div variants={item} className="mt-16"><VirtualDraping photo={photo} samples={samples} result={result} simple={inConsult} /></motion.div>
               {!inConsult && <motion.div variants={item} className="mt-16"><PairDraping key={photoUrl} photo={photo} samples={samples} result={result} /></motion.div>}
-              <motion.div variants={item} className="mt-16"><HairFit result={result} /></motion.div>
+              <motion.div variants={item} className="mt-16"><HairFit result={result} inConsult={inConsult} /></motion.div>
             </motion.div>
           </div>
         )}
@@ -498,7 +503,7 @@ function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean 
   const { warm, clear, seasons } = result.verdict;
   return (
     <section className="border border-[#111111] p-8 md:p-10">
-      <p className="text-[11px] tracking-[0.2em] text-[#999999]">WARM · COOL 자동 판정</p>
+      <p className="text-[11px] tracking-[0.2em] text-[#999999]">{inConsult ? 'YOUR COLOR · 어울리는 색' : 'WARM · COOL 자동 판정'}</p>
       <p className="text-[40px] leading-[1.1] tracking-[-0.03em] mt-3" style={{ fontWeight: 300 }}>{warm ? '웜톤' : '쿨톤'}{clear ? ' 쪽' : '에 조금 가까움'}</p>
       <div className="flex items-center gap-3 mt-6">
         <span className="text-[12px] text-[#777777]">웜</span>
@@ -507,7 +512,9 @@ function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean 
       </div>
       <p className="flex items-start gap-2 text-[13px] mt-5 text-[#111111] leading-[170%]">
         {clear ? <Check className="w-4 h-4 mt-[3px] shrink-0" strokeWidth={2} /> : <AlertCircle className="w-4 h-4 mt-[3px] shrink-0" strokeWidth={1.8} />}
-        {clear
+        {inConsult
+          ? (clear ? `${warm ? '따뜻한' : '시원한'} 색이 잘 어울려 보여요. 아래 두 계절의 색을 함께 비교해 볼게요.` : '따뜻한 색과 시원한 색의 가운데에 가까워요. 골드와 실버부터 함께 비교해 볼게요.')
+          : clear
           ? `${warm ? '웜' : '쿨'} 쪽이 뚜렷해요. 아래 두 계절부터 드레이프로 비교해 주세요.`
           : '웜과 쿨의 가운데에 가까워 애매해요. 골드·실버 천부터 직접 확인해 주세요.'}
       </p>
@@ -532,10 +539,12 @@ function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean 
         </p>
       )}
 
+      {!inConsult && (
       <button type="button" onClick={() => setOpen(!open)} className="mt-6 h-9 text-[12.5px] text-[#777777] hover:text-[#111111] inline-flex items-center gap-1 transition-colors">
         {open ? '12톤 순서 접기' : '12톤 가까운 순서 보기'}
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.6} />
       </button>
+      )}
       {open && (
         <div className="mt-2 pt-4 border-t border-[#E5E5E5]">
           {result.tones.map((t, i) => (
@@ -555,7 +564,7 @@ function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean 
 }
 
 /** 색온도·명도·채도·대비감 + 피부 Lab */
-function Metrics({ result }: { result: Analysis }) {
+function Metrics({ result, inConsult }: { result: Analysis; inConsult: boolean }) {
   const { axes, labels, skin } = result;
   const { iris } = result.regions;
   const rows = [
@@ -564,26 +573,30 @@ function Metrics({ result }: { result: Analysis }) {
     { en: 'Chroma', name: '채도', label: labels.chroma, v: axes.soft, left: '선명', right: '부드러움', how: `피부 C* ${chroma(skin.lab).toFixed(1)}${iris ? ` · 눈동자 C* ${chroma(iris.lab).toFixed(1)}` : ''}` },
     { en: 'Contrast', name: '대비감', label: labels.contrast, v: axes.contrast, left: '낮음', right: '높음', how: iris ? `피부와 눈동자 밝기 차 ${(skin.lab.L - iris.lab.L).toFixed(1)} · 톤 판정에는 안 써요` : '눈동자를 못 읽어 재지 못했어요' },
   ];
+  const soft = (t: string) => (inConsult && t === '어두움' ? '깊음' : t);
+  // 고객 화면에는 숫자 대신 무엇을 본 것인지 적는다
+  const plain = ['피부와 눈동자에 따뜻한 기운이 도는지 봐요', '피부와 눈동자가 밝은지 깊은지 봐요', '피부와 눈동자 색이 맑은지 차분한지 봐요', '피부와 눈동자의 밝기 차이를 봐요'];
   return (
     <section>
-      <SectionHead en="Analysis" ko="분석 항목" desc="얼굴 전체 피부 70%와 눈동자 30%로 재요. 시험 얼굴로 맞춘 임시 기준이에요." />
+      <SectionHead en="Analysis" ko="분석 항목" desc={inConsult ? '얼굴 피부색과 눈동자 색을 함께 살펴봤어요.' : '얼굴 전체 피부 70%와 눈동자 30%로 재요. 시험 얼굴로 맞춘 임시 기준이에요.'} />
       <div className="grid md:grid-cols-2 gap-3 mt-6">
         {rows.map((r, i) => (
           <div key={r.name} className="border border-[#E5E5E5] px-6 py-5">
             <p className="text-[11px] tracking-[0.2em] text-[#999999] uppercase">{r.en} · {r.name}</p>
             <p className="mt-2 flex items-baseline gap-2">
-              <span className="text-[22px] font-semibold tracking-[-0.01em]">{LABEL_KO[r.label] ?? r.label}</span>
-              <span className="text-[12px] text-[#999999]">{r.label}</span>
+              <span className="text-[22px] font-semibold tracking-[-0.01em]">{soft(LABEL_KO[r.label] ?? r.label)}</span>
+              {!inConsult && <span className="text-[12px] text-[#999999]">{r.label}</span>}
             </p>
             <div className="flex items-center gap-3 mt-4">
               <span className="text-[11px] text-[#999999] w-10">{r.left}</span>
               <Scale v={r.v} delay={0.2 + i * 0.08} />
-              <span className="text-[11px] text-[#999999] w-12 text-right">{r.right}</span>
+              <span className="text-[11px] text-[#999999] w-12 text-right">{soft(r.right)}</span>
             </div>
-            <p className="text-[12px] text-[#999999] mt-3 tabular-nums">{r.how}</p>
+            <p className="text-[12px] text-[#999999] mt-3 tabular-nums">{inConsult ? plain[i] : r.how}</p>
           </div>
         ))}
       </div>
+      {!inConsult && (
       <div className="border border-[#E5E5E5] px-6 py-5 mt-3 flex items-center gap-5">
         <span className="w-14 h-14 shrink-0 ring-1 ring-[#E5E5E5]" style={{ background: skin.hex }} />
         <div className="min-w-0">
@@ -594,6 +607,7 @@ function Metrics({ result }: { result: Analysis }) {
           <p className="text-[12px] text-[#999999] mt-1">ITA {result.ita.toFixed(1)}° ({itaClass(result.ita)}) · {skin.hex.toUpperCase()} · 얼굴 전체 {skin.n.toLocaleString()}개 점</p>
         </div>
       </div>
+      )}
     </section>
   );
 }
@@ -612,12 +626,12 @@ function Scale({ v, delay = 0, marks = [38, 62] }: { v: number; delay?: number; 
 }
 
 /** 헤어컬러 적합도 */
-function HairFit({ result }: { result: Analysis }) {
+function HairFit({ result, inConsult }: { result: Analysis; inConsult: boolean }) {
   const top = result.tones[0].key;
   const groups: [string, string, FitRow[]][] = [['Level', '명도', result.hair.value], ['Hue', '색상', result.hair.hue], ['Chroma', '채도', result.hair.chroma]];
   return (
     <section>
-      <SectionHead en="Hair Color" ko="헤어컬러 적합도" />
+      <SectionHead en="Hair Color" ko={inConsult ? '어울리는 헤어컬러' : '헤어컬러 적합도'} desc={inConsult ? '막대가 길수록 잘 어울려요.' : undefined} />
       <div className="grid md:grid-cols-3 gap-3 mt-6">
         {groups.map(([en, name, rows]) => {
           const max = Math.max(...rows.map((x) => x.pct));
@@ -632,7 +646,7 @@ function HairFit({ result }: { result: Analysis }) {
                       <span className={best ? 'font-semibold text-[#111111]' : 'text-[#555555]'}>
                         {r.label} <span className="text-[#AAAAAA] font-normal text-[11px]">{r.detail}</span>
                       </span>
-                      <span className="text-[#555555] tabular-nums">{r.pct}</span>
+                      {!inConsult && <span className="text-[#555555] tabular-nums">{r.pct}</span>}
                     </div>
                     <div className="relative h-[2px] bg-[#EEEEEE] mt-2">
                       <motion.div className="absolute left-0 top-0 h-full" style={{ background: best ? '#111111' : '#BBBBBB' }}

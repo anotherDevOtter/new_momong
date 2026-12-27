@@ -15,7 +15,7 @@ import { motion } from 'motion/react';
 import { Check } from 'lucide-react';
 import { TONES, TONE_BY_KEY } from '@/components/personalColor/tones';
 import type { LandmarkPoint } from '@/components/new/useFaceLandmarks';
-import type { Samples } from '@/lib/personal-color/analyze';
+import { REGION_LABEL, type Samples } from '@/lib/personal-color/analyze';
 import type { Analysis } from '@/lib/personal-color/skinIris';
 import { toneColors } from './pccs';
 
@@ -29,7 +29,7 @@ const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 39
 /** 얼굴 안쪽에 흩뿌릴 점 — 눈·코·입·광대 위주 */
 const MESH = [33, 133, 159, 145, 362, 263, 386, 374, 1, 4, 98, 327, 61, 291, 0, 17, 13, 14, 50, 280, 205, 425, 105, 334, 70, 300, 9, 151, 168, 6, 197, 195, 5, 234, 454, 152];
 
-export function AnalyzingMotion({ photoUrl, size, points, samples, result, onFinish }: {
+export function AnalyzingMotion({ photoUrl, size, points, samples, result, onFinish, simple = false }: {
   photoUrl: string;
   /** 분석에 쓴 사진 크기(px) — 점·원 좌표가 이 크기 기준 */
   size: { w: number; h: number };
@@ -37,7 +37,10 @@ export function AnalyzingMotion({ photoUrl, size, points, samples, result, onFin
   samples: Samples | null;
   result: Analysis | null;
   onFinish: () => void;
+  /** 고객이 보는 화면 — 색 코드·보정 숫자 대신 쉬운 말 */
+  simple?: boolean;
 }) {
+  const steps = simple ? STEPS.map((t) => (t === '조명 보정' ? '조명 맞추기' : t)) : STEPS;
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     const start = performance.now();
@@ -156,18 +159,18 @@ export function AnalyzingMotion({ photoUrl, size, points, samples, result, onFin
               style={{ left: `${pos.x}%`, top: `${pos.y}%`, transform: 'translate(-50%, calc(-100% - 18px))' }}
               initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.3 + k * 0.18 }}>
               <span className="w-3.5 h-3.5" style={{ background: c.hex }} />
-              <span className="text-[10px] tracking-[0.06em] text-[#111111] font-medium">{c.hex.toUpperCase()}</span>
+              <span className="text-[10px] tracking-[0.06em] text-[#111111] font-medium">{simple ? REGION_LABEL[m.key] : c.hex.toUpperCase()}</span>
             </motion.div>
           );
         })}
 
         {/* 03 보정값 */}
         {step >= 2 && result && result.whiteUsed !== 'none' && (
-          <motion.div className="absolute top-4 right-4 bg-white px-2.5 py-1.5 pointer-events-none"
+          <motion.div className="absolute top-4 right-4 bg-white/70 backdrop-blur-sm px-2.5 py-1.5 pointer-events-none"
             initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35 }}>
-            <p className="text-[9px] tracking-[0.18em] text-[#999999]">WHITE BALANCE</p>
+            <p className="text-[9px] tracking-[0.18em] text-[#555555]">{simple ? 'LIGHT' : 'WHITE BALANCE'}</p>
             <p className="text-[11px] text-[#111111] font-medium mt-0.5 tabular-nums">
-              R {result.gains[0].toFixed(2)} · G {result.gains[1].toFixed(2)} · B {result.gains[2].toFixed(2)}
+              {simple ? '조명 색을 맞추고 있어요' : `R ${result.gains[0].toFixed(2)} · G ${result.gains[1].toFixed(2)} · B ${result.gains[2].toFixed(2)}`}
             </p>
           </motion.div>
         )}
@@ -190,7 +193,7 @@ export function AnalyzingMotion({ photoUrl, size, points, samples, result, onFin
               {percent}<span className="text-[16px] ml-1">%</span>
             </p>
             <p className="text-[13px] tracking-[0.02em] pb-1 text-right">
-              {step === 3 && hot >= 0 ? TONE_BY_KEY[TONES[hot].key].subtitle.split(' · ')[0] : STEPS[step]}
+              {step === 3 && hot >= 0 ? TONE_BY_KEY[TONES[hot].key].subtitle.split(' · ')[0] : steps[step]}
             </p>
           </div>
           <div className="relative h-px bg-white/30 mt-3">
@@ -201,7 +204,7 @@ export function AnalyzingMotion({ photoUrl, size, points, samples, result, onFin
 
       {/* 단계 줄 */}
       <ul className="grid grid-cols-4 border-t-2 border-[#111111] mt-5">
-        {STEPS.map((label, i) => {
+        {steps.map((label, i) => {
           const ok = i < step || done;
           const now = i === step && !ok;
           return (

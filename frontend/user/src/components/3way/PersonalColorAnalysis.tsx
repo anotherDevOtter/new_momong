@@ -203,14 +203,14 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
                   찍은 얼굴로 피부색을 읽고 있어요
                 </p>
               )}
-              {ai.status === 'fail' && <p className="text-[14px] text-[#777777] mt-1">얼굴 사진에서 피부색을 읽지 못했어요. 아래에서 직접 골라 주세요.</p>}
+              {ai.status === 'fail' && <p className="text-[14px] text-[#777777] mt-1">사진에서 피부색을 읽지 못했어요. 드레이프를 대어 보며 함께 찾아요.</p>}
               {ai.status === 'done' && (
                 <>
                 <p className="text-[14px] text-[#111111] mt-1 truncate">
-                  <span className="font-semibold">{ai.result.verdict.clear ? '' : '애매하지만 '}{ai.result.verdict.warm ? '웜톤' : '쿨톤'} 쪽</span>
+                  <span className="font-semibold">{ai.result.verdict.warm ? '웜톤' : '쿨톤'}{ai.result.verdict.clear ? ' 쪽' : '에 조금 가까움'}</span>
                   <span className="text-[#777777]"> · {ai.result.verdict.seasons.map(s => SEASON_KO[s.season]).join('과 ')} 중에서 비교</span>
                 </p>
-                <p className="text-[12px] text-[#777777] mt-0.5">{ai.result.verdict.clear ? '' : '웜·쿨부터 '}드레이프로 확인한 뒤 아래에서 직접 골라 주세요.</p>
+                <p className="text-[12px] text-[#777777] mt-0.5">{ai.result.verdict.clear ? '드레이프를 대어 보며 어울리는 톤을 함께 찾아요.' : '골드와 실버부터 대어 보며 어울리는 톤을 함께 찾아요.'}</p>
                 </>
               )}
             </div>

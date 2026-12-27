@@ -22,7 +22,7 @@ const GROUP_NAME: Record<string, string> = { metal: '골드·실버', season: '4
 const group = (id: string) => id.split(':')[0];
 const toneShort = (key: keyof typeof TONE_BY_KEY) => TONE_BY_KEY[key].subtitle.split(' · ')[0];
 
-export function VirtualDraping({ photo, samples, result }: { photo: HTMLCanvasElement | null; samples: Samples; result: Analysis }) {
+export function VirtualDraping({ photo, samples, result, simple = false }: { photo: HTMLCanvasElement | null; samples: Samples; result: Analysis; /** 고객이 보는 화면 — PCCS 기호를 숨긴다 */ simple?: boolean }) {
   const top = result.tones[0].key;
   const topSeason = TONE_BY_KEY[top].season;
   const warm = result.verdict.warm;
@@ -34,11 +34,11 @@ export function VirtualDraping({ photo, samples, result }: { photo: HTMLCanvasEl
     { id: 'metal:silver', title: '실버', note: '쿨', fill: { kind: 'solid', hex: SILVER }, pick: !warm },
   ];
   const seasons: DrapeItem[] = SEASON_DRAPES.map((d) => ({
-    id: `season:${d.season}`, title: d.name, note: `PCCS ${d.pccs} · ${d.desc}`,
+    id: `season:${d.season}`, title: d.name, note: simple ? d.desc : `PCCS ${d.pccs} · ${d.desc}`,
     fill: { kind: 'stripes', colors: pccsColors(d.pccs, d.season) }, pick: d.season === topSeason,
   }));
   const tones: DrapeItem[] = TONE_DRAPES.map((d) => ({
-    id: `tone:${d.key}`, title: toneShort(d.key), note: `PCCS ${d.pccs}`,
+    id: `tone:${d.key}`, title: toneShort(d.key), note: simple ? undefined : `PCCS ${d.pccs}`,
     fill: { kind: 'stripes', colors: pccsColors(d.pccs, d.key) }, pick: d.key === top,
   }));
   const byId = new Map([...metal, ...seasons, ...tones].map((d) => [d.id, d]));
@@ -84,14 +84,14 @@ export function VirtualDraping({ photo, samples, result }: { photo: HTMLCanvasEl
       <p className="text-[11px] tracking-[0.2em] text-[#999999] uppercase">Virtual Draping</p>
       <h2 className="text-lg font-semibold text-[#111111] tracking-[-0.01em] mt-2">가상 드레이핑</h2>
       <p className="text-[13px] text-[#555555] leading-[170%] mt-2">
-        얼굴이 맑고 화사해지는 쪽이 어울리는 색이에요. 검은 테두리가 분석 추천이에요.
-        같은 단계 카드를 눌러 고른 뒤 확대해서 비교해 주세요.
+        얼굴이 맑고 화사해지는 쪽이 어울리는 색이에요. 검은 테두리가 분석 추천이에요.{' '}
+        {simple ? '카드를 골라 크게 비교해 볼 수 있어요.' : '같은 단계 카드를 눌러 고른 뒤 확대해서 비교해 주세요.'}
       </p>
 
       {/* 고른 카드 막대 — 내려도 따라온다 */}
       <div className="sticky top-0 z-10 bg-white/95 backdrop-blur flex items-center gap-2 py-3 mt-4 border-b border-[#E5E5E5]">
         <p className={`text-[13px] flex-1 min-w-0 truncate ${picked.length ? 'text-[#111111] font-semibold' : 'text-[#999999]'}`}>
-          {picked.length ? `${GROUP_NAME[group(picked[0])]} ${picked.length} · ${chosen.map((d) => d.title).join(' · ')}` : '비교할 카드를 같은 단계에서 골라 주세요'}
+          {picked.length ? `${GROUP_NAME[group(picked[0])]} ${picked.length} · ${chosen.map((d) => d.title).join(' · ')}` : simple ? '비교할 색을 골라 주세요' : '비교할 카드를 같은 단계에서 골라 주세요'}
         </p>
         <button type="button" className={btnSecondarySm} onClick={() => setPicked(result.tones.slice(0, 3).map((t) => `tone:${t.key}`))}>추천 3톤</button>
         {picked.length > 0 && <button type="button" className={btnSecondarySm} onClick={() => setPicked([])}>해제</button>}
@@ -101,8 +101,8 @@ export function VirtualDraping({ photo, samples, result }: { photo: HTMLCanvasEl
       </div>
 
       {stage('01', '골드 vs 실버', metal, 'grid-cols-4', '바로 비교')}
-      {stage('02', '4계절 · PCCS 대표 톤', seasons, 'grid-cols-4', '4계절 모두 비교')}
-      {stage('03', '12톤 · PCCS 톤', tones, 'grid-cols-4 md:grid-cols-6')}
+      {stage('02', simple ? '4계절' : '4계절 · PCCS 대표 톤', seasons, 'grid-cols-4', '4계절 모두 비교')}
+      {stage('03', simple ? '12톤' : '12톤 · PCCS 톤', tones, 'grid-cols-4 md:grid-cols-6')}
 
       <AnimatePresence>
         {zoom && chosen.length > 0 && (
@@ -226,9 +226,9 @@ export function DrapeCard({ photo, samples, fill, title, note, pick, order = 0, 
           </span>
         )}
       </div>
-      <p className={`${big ? 'text-[17px] mt-3' : 'text-[13px] mt-2'} font-semibold text-[#111111] flex items-center gap-1.5`}>
-        {title}
-        {pick && <span className={`${big ? 'text-[11px]' : 'text-[10px]'} tracking-[0.14em] text-white bg-[#111111] px-1.5 py-0.5 font-medium`}>추천</span>}
+      <p className={`${big ? 'text-[17px] mt-3' : 'text-[13px] mt-2'} font-semibold text-[#111111] flex flex-wrap items-center gap-x-1.5 gap-y-0.5`}>
+        <span className="whitespace-nowrap">{title}</span>
+        {pick && <span className={`${big ? 'text-[11px]' : 'text-[10px]'} tracking-[0.14em] text-white bg-[#111111] px-1.5 py-0.5 font-medium whitespace-nowrap`}>추천</span>}
       </p>
       {note && <p className={`${big ? 'text-[13px]' : 'text-[11px]'} text-[#999999] mt-0.5 leading-[150%]`}>{note}</p>}
     </div>
