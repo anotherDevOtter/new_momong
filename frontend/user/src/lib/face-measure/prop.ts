@@ -76,9 +76,11 @@ const median = (a: number[]): number => {
  * 피부색 기준은 양 볼(50 · 280번)에서 잡는다 — 앞머리가 이마를 덮어도 기준이 머리카락이 되지 않게.
  * 눈썹 위에서부터 위로 올라가며 한 줄을 5px 조각으로 나눠 '밝기가 피부의 75% 아래' 또는
  * '붉은 기가 피부의 60% 아래'인 조각을 머리카락으로 센다. 한 줄의 80% 이상이 머리카락인 줄이 4줄 이어지면 거기가 머리선.
- * (앞머리가 있으면 앞머리 끝이 머리선 — 사진에서 이마가 끝나는 곳)
+ * 붉은 기는 '피부보다 어두울 때'(밝기 90% 아래)만 본다 — 조명에 하얗게 빛나는 이마도 붉은 기가 적어서 머리카락으로 잘못 셌다.
+ * 그렇게 해서 못 찾으면(금발 · 흰머리처럼 밝은 머리) 밝기 조건 없이 한 번 더 찾는다.
+ * (앞머리가 있으면 앞머리 끝이 나온다 — 그 처리는 faceTop 에서 한다)
  */
-export function hairlineY(input: MeasureInput): number | null {
+function hairlineY(input: MeasureInput): number | null {
   const { width, height } = input.image;
   const p10 = fp(input, 10);
   const fw = fp(input, 454)[0] - fp(input, 234)[0];
@@ -100,20 +102,56 @@ export function hairlineY(input: MeasureInput): number | null {
 
   const browTop = Math.min(...[70, 63, 105, 66, 107, 300, 293, 334, 296, 336].map((i) => fp(input, i)[1]));
   const start = Math.min(height - 1, Math.round(browTop - 0.03 * fw));
-  let run = 0;
-  for (let y = start; y > 2; y--) {
-    const b = rowBlocks(input, x0, x1, y);
-    const hair = b.filter((c) => (c[0] + c[1] + c[2]) / 3 < 0.75 * skinL || (c[0] - c[2]) / Math.max(1, c[0] + c[1] + c[2]) < 0.6 * skinRed).length;
-    if (b.length && hair / b.length >= 0.8) {
-      if (++run >= 4) return y + 3;
-    } else run = 0;
-  }
-  return null;
+  const scan = (paleMaxL: number): number | null => {
+    let run = 0;
+    for (let y = start; y > 2; y--) {
+      const b = rowBlocks(input, x0, x1, y);
+      const hair = b.filter((c) => {
+        const l = (c[0] + c[1] + c[2]) / 3;
+        return l < 0.75 * skinL || (l < paleMaxL && (c[0] - c[2]) / Math.max(1, c[0] + c[1] + c[2]) < 0.6 * skinRed);
+      }).length;
+      if (b.length && hair / b.length >= 0.8) {
+        if (++run >= 4) return y + 3;
+      } else run = 0;
+    }
+    return null;
+  };
+  return scan(0.9 * skinL) ?? scan(Infinity);
 }
+
+/** 이마(머리선~눈썹 아래)가 눈썹 아래~턱끝의 이 비율보다 짧으면 앞머리 · 모자로 가려진 것으로 본다 */
+const COVERED_FOREHEAD = 0.22;
+/** 가려진 이마의 머리선 짐작 — 이마 위 점(10번)에서 (10번~턱끝)의 이 비율만큼 더 위. 이마가 보이는 사진 239장의 가운데 값 */
+const HAIRLINE_ABOVE_10 = 0.151;
+
+/**
+ * 얼굴 맨 위(머리선) y. 이마가 가려졌으면 앞머리 끝 대신 얼굴 점으로 짐작한 자리를 주고 covered = true.
+ * 앞머리 끝을 그대로 쓰면 얼굴이 짧게 재져서 누구나 얼굴 길이 '짧음' · 코 길이 '김' 이 된다.
+ */
+function faceTop(input: MeasureInput): { y: number; covered: boolean } | null {
+  const y = hairlineY(input);
+  if (y === null) return null;
+  const yb = browBottomY(input), yc = fp(input, 152)[1], y10 = fp(input, 10)[1];
+  if (yb - y >= COVERED_FOREHEAD * (yc - yb)) return { y, covered: false };
+  return { y: y10 - HAIRLINE_ABOVE_10 * (yc - y10), covered: true };
+}
+
+/** 앞머리 · 모자가 이마를 가렸는지 (촬영 화면 안내용). 머리선을 못 찾으면 false */
+export function isForeheadCovered(input: MeasureInput): boolean {
+  return faceTop(input)?.covered ?? false;
+}
+
+/** 이마가 가려진 사진의 설명 뒤에 붙이는 말 */
+const coveredNote = (covered: boolean) => (covered ? ' · 이마가 가려져 머리선은 짐작' : '');
 
 /** 눈썹 아래선 y — 양쪽 눈썹 아래쪽 점 6개의 평균 */
 function browBottomY(input: MeasureInput): number {
   return [53, 52, 65, 283, 282, 295].reduce((s, i) => s + fp(input, i)[1], 0) / 6;
+}
+
+/** 눈썹이 시작하는 앞머리의 바로 아래 y — 왼쪽 55 · 오른쪽 285 평균 */
+function browHeadBottomY(input: MeasureInput): number {
+  return (fp(input, 55)[1] + fp(input, 285)[1]) / 2;
 }
 
 /** 얼굴 가로 — 양쪽 광대 옆(234–454) */
@@ -291,33 +329,36 @@ export function eyeouter(input: MeasureInput): MeasureResult | null {
   };
 }
 
+/** 얼굴 길이의 1/3(0.333)과 비슷한 '보통' 코의 범위 — 이보다 짧으면 '짧음', 길면(1/3 보다 5% 넘게) '김' */
+const NOSE_SHORT = 0.31;
+const NOSE_LONG = 0.35;
+
 /**
- * 코 길이 — 얼굴기준표(2026-12-23): 눈썹 아래 선(상중하안부와 같은 선)~코밑점(2)을 얼굴 길이(머리선~턱끝)와 비교.
- * 기준표의 이상 비율 얼굴의 1/3 을 보통으로 둔다(±5%). 짧으면 S, 길면 H.
+ * 코 길이 — 눈썹 시작점(앞머리) 바로 아래 ~ 코밑점(2)을 얼굴 길이(머리선~턱끝)의 1/3 과 비교.
+ * 1/3 보다 확실히 길면 H(김), 확실히 짧으면 S(짧음), 1/3 과 비슷하면 N(보통) (원장님 결정 2026-12-27).
  * 머리선을 못 찾으면 예전 계산(코 뿌리 8 ~ 코끝, 0.27 · 0.303)으로 돌아간다.
  */
 export function noselen(input: MeasureInput): MeasureResult | null {
-  const yh = hairlineY(input);
-  if (yh === null) return noselenLegacy(input);
+  const top = faceTop(input);
+  if (top === null) return noselenLegacy(input);
+  const yh = top.y;
   const { w, h } = size(input);
-  const yb = browBottomY(input), ys = fp(input, 2)[1], yc = fp(input, 152)[1];
+  const yb = browHeadBottomY(input), ys = fp(input, 2)[1], yc = fp(input, 152)[1];
   const face = yc - yh;
   if (face <= 0 || ys <= yb) return noselenLegacy(input);
   const ratio = (ys - yb) / face;
-  // 기준표 이상 비율 1/3을 보통으로 둔다. 실제 얼굴은 코가 1/3보다 긴 쪽으로 몰려서,
-  // 아래는 1/3 −5%(0.317)까지, 위는 0.37까지 보통 (원장님 결정 2026-12-26).
-  const std = 1 / 3;
-  const grade: PropGrade = ratio < std * 0.95 ? 'S' : ratio <= 0.37 ? 'N' : 'H';
+  const grade: PropGrade = ratio > NOSE_LONG ? 'H' : ratio < NOSE_SHORT ? 'S' : 'N';
+  const versus = grade === 'H' ? '보다 김' : grade === 'S' ? '보다 짧음' : '과 비슷';
   const x0 = fp(input, 234)[0], x1 = fp(input, 454)[0];
   return {
     name: '코 길이',
     grade,
     value: round(ratio, 3),
-    description: `얼굴 길이 1 : 코 길이 ${fmt(ratio, 2)} (보통 0.32~0.37) (${grade})`,
+    description: `코 길이가 얼굴 길이의 1/3${versus} (얼굴 길이 1 : 코 길이 ${fmt(ratio, 3)} · 보통 0.31~0.35) (${grade})${coveredNote(top.covered)}`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
-        line(xy(x0, yb), xy(x1, yb), '눈썹 아래', true),
+        line(xy(x0, yb), xy(x1, yb), '눈썹 시작점 아래', true),
         line(xy(x0, ys), xy(x1, ys), '코밑', true),
         text(xy(x1 + 8, (yb + ys) / 2), fmt(ratio, 2), 16),
       ],
@@ -354,24 +395,26 @@ function pxPerCm(input: MeasureInput, w: number, h: number): number {
 /** 인중 길이 ← SNH_TYPE_12_philtrum_length */
 export function philtrum(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
-  const tip = pt(input.landmarks, 2, w, h);
-  const lip = pt(input.landmarks, 0, w, h);
-  const chin = pt(input.landmarks, 152, w, h);
-  // 얼굴기준표(2026-12-23): 코밑점(2)~윗입술 붉은 부분 위 경계(0)를 하안부(코밑점~턱끝 152)와 비교.
-  // 표준 인중 1 : 하안부 4.5. ±5% 안은 N, 짧으면 S, 길면 H.
+  // 인중은 짧아서 1px 만 어긋나도 판정이 바뀐다 → 정수로 자르지 않은 좌표(fp)로 잰다
+  const tip = fp(input, 2);
+  // 인중 끝 = 윗입술 산(뾰족한 두 곳 37 · 267) 높이 (원장님 결정 2026-12-27, 예전에는 가운데 움푹한 곳 0)
+  const peakL = fp(input, 37), peakR = fp(input, 267);
+  const lip: typeof tip = [(peakL[0] + peakR[0]) / 2, (peakL[1] + peakR[1]) / 2];
+  const chin = fp(input, 152);
+  // 얼굴기준표(2026-12-23): 코밑점(2)~인중 끝을 하안부(코밑점~턱끝 152)와 비교.
+  // 인중 1 : 하안부 4.1~4.7 은 N, 4.7 보다 크면(인중이 짧으면) S, 4.1 보다 작으면(길면) H (원장님 결정 2026-12-27).
   // (예전에는 눈동자 지름으로 cm 를 구해 1.4 · 1.8cm 로 나눴다. cm 값은 설명에만 남긴다)
   const lower = chin[1] - tip[1];
   if (lower <= 0) return null;
   const ratio = (lip[1] - tip[1]) / lower;
-  const std = 1 / 4.5;
-  const grade: PropGrade = ratio < std * 0.95 ? 'S' : ratio <= std * 1.05 ? 'N' : 'H';
+  const grade: PropGrade = ratio < 1 / 4.7 ? 'S' : ratio <= 1 / 4.1 ? 'N' : 'H';
   const cm = dist(lip, tip) / pxPerCm(input, w, h);
 
   return {
     name: '인중 길이',
     grade,
     value: round(ratio, 3),
-    description: `인중 1 : 하안부 ${fmt(1 / ratio, 2)} (약 ${fmt(cm, 1)}cm) (${grade})`,
+    description: `인중 1 : 하안부 ${fmt(1 / ratio, 2)} (보통 4.1~4.7 · 약 ${fmt(cm, 1)}cm) (${grade})`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
@@ -437,8 +480,9 @@ function chinlenLegacy(input: MeasureInput): MeasureResult | null {
 
 /** 얼굴 길이 — (턱끝 − 머리선) ÷ 얼굴 가로(234–454). 1.377 미만 짧음(S) · 1.417 이상 긺(H) */
 export function facelen(input: MeasureInput): MeasureResult | null {
-  const yh = hairlineY(input);
-  if (yh === null) return facelenLegacy(input);
+  const top = faceTop(input);
+  if (top === null) return facelenLegacy(input);
+  const yh = top.y;
   const { w, h } = size(input);
   const l = fp(input, 234), r = fp(input, 454), yc = fp(input, 152)[1];
   const ratio = (yc - yh) / cheekWidth(input);
@@ -447,7 +491,7 @@ export function facelen(input: MeasureInput): MeasureResult | null {
     name: '얼굴 길이',
     grade,
     value: round(ratio, 3),
-    description: `가로 1 : 세로 ${fmt(ratio, 2)} (${grade})`,
+    description: `가로 1 : 세로 ${fmt(ratio, 2)} (${grade})${coveredNote(top.covered)}`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
@@ -461,26 +505,28 @@ export function facelen(input: MeasureInput): MeasureResult | null {
 /**
  * 상중하안부 — 상안부(머리선~눈썹 아래)를 1로 놓고, 중안부(~코밑)와 하안부(~턱끝) 중 큰 쪽의 배수.
  * 1.003 미만 상안부가 큼(S) · 1.014 이상 중·하안부가 큼(H)
+ * 이마가 가려졌으면 상안부를 잴 수 없으니 어느 쪽으로도 치우치지 않게 보통(N)으로 둔다.
  */
 export function thirds(input: MeasureInput): MeasureResult | null {
-  const yh = hairlineY(input);
-  if (yh === null) return thirdsLegacy(input);
+  const top = faceTop(input);
+  if (top === null) return thirdsLegacy(input);
+  const yh = top.y;
   const { w, h } = size(input);
   const yb = browBottomY(input), ys = fp(input, 2)[1], yc = fp(input, 152)[1];
   const up = yb - yh, mid = ys - yb, low = yc - ys;
   if (up <= 0) return thirdsLegacy(input);
   const ratio = Math.max(mid, low) / up;
-  const grade = lowS(ratio, 1.003, 1.014);
+  const grade = top.covered ? 'N' : lowS(ratio, 1.003, 1.014);
   const x0 = fp(input, 234)[0], x1 = fp(input, 454)[0];
   return {
     name: '상중하안부 비율',
     grade,
     value: round(ratio, 3),
-    description: `상 1 : 중 ${fmt(mid / up, 2)} : 하 ${fmt(low / up, 2)} (${grade})`,
+    description: `상 1 : 중 ${fmt(mid / up, 2)} : 하 ${fmt(low / up, 2)} (${grade})${top.covered ? ' · 이마가 가려져 보통으로 둠' : ''}`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
-        line(xy(x0, yh), xy(x1, yh), '머리선', true),
+        line(xy(x0, yh), xy(x1, yh), top.covered ? '머리선 (짐작)' : '머리선', true),
         line(xy(x0, yb), xy(x1, yb), '눈썹 아래', true),
         line(xy(x0, ys), xy(x1, ys), '코밑', true),
         line(xy(x0, yc), xy(x1, yc), '턱끝', true),
@@ -598,25 +644,28 @@ export function mouthwidth(input: MeasureInput): MeasureResult | null {
 }
 
 /**
- * 턱 길이 — 얼굴기준표(2026-12-23): 아랫입술 붉은 부분 아래 경계(17)~턱끝(152)을 하안부(코밑점 2~턱끝)와 비교.
- * 표준 턱 1 : 하안부 2. ±5% 안은 N, 짧으면 S, 길면 H.
- * (예전에는 머리선~턱끝으로 나눠 0.135 · 0.159 로 나눴다. 이제 머리선이 필요 없다)
+ * 턱 길이 — 아랫입술 붉은 부분 아래 경계(17)~턱끝(152)을 얼굴 폭(234~454)과 비교.
+ * 원장님 판정(63명)은 턱이 하안부에서 차지하는 몫이 아니라 얼굴 폭에 견준 길이를 따른다 (12/27).
+ * 0.19 ~ 0.235 는 N, 짧으면 S, 길면 H.
+ * (예전에는 얼굴기준표대로 하안부(코밑점 2~턱끝)로 나눠 0.5 ±5% 를 보통으로 뒀다. 28/63 → 46/63)
  */
 export function chinlen(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
-  const below = fp(input, 17), chin = fp(input, 152), sub = fp(input, 2);
-  const lower = chin[1] - sub[1];
-  if (lower <= 0) return chinlenLegacy(input);
-  const ratio = (chin[1] - below[1]) / lower;
-  const grade: PropGrade = ratio < 0.5 * 0.95 ? 'S' : ratio <= 0.5 * 1.05 ? 'N' : 'H';
+  const below = fp(input, 17), chin = fp(input, 152);
+  const fl = fp(input, 234), fr = fp(input, 454);
+  const faceW = dist(fl, fr);
+  if (faceW <= 0) return chinlenLegacy(input);
+  const ratio = dist(below, chin) / faceW;
+  const grade: PropGrade = ratio < 0.19 ? 'S' : ratio <= 0.235 ? 'N' : 'H';
   return {
     name: '턱 길이',
     grade,
     value: round(ratio, 3),
-    description: `하안부 1 : 턱 ${fmt(ratio, 2)} (${grade})`,
+    description: `얼굴 폭 1 : 턱 ${fmt(ratio, 2)} (${grade})`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
+        line(xy(fl[0], fl[1]), xy(fr[0], fr[1]), '얼굴 폭'),
         line(xy(below[0], below[1]), xy(chin[0], chin[1]), '턱 길이', true),
         text(xy(chin[0] + 10, (below[1] + chin[1]) / 2), fmt(ratio, 3), 16),
       ],
