@@ -76,9 +76,11 @@ const median = (a: number[]): number => {
  * 피부색 기준은 양 볼(50 · 280번)에서 잡는다 — 앞머리가 이마를 덮어도 기준이 머리카락이 되지 않게.
  * 눈썹 위에서부터 위로 올라가며 한 줄을 5px 조각으로 나눠 '밝기가 피부의 75% 아래' 또는
  * '붉은 기가 피부의 60% 아래'인 조각을 머리카락으로 센다. 한 줄의 80% 이상이 머리카락인 줄이 4줄 이어지면 거기가 머리선.
- * (앞머리가 있으면 앞머리 끝이 머리선 — 사진에서 이마가 끝나는 곳)
+ * 붉은 기는 '피부보다 어두울 때'(밝기 90% 아래)만 본다 — 조명에 하얗게 빛나는 이마도 붉은 기가 적어서 머리카락으로 잘못 셌다.
+ * 그렇게 해서 못 찾으면(금발 · 흰머리처럼 밝은 머리) 밝기 조건 없이 한 번 더 찾는다.
+ * (앞머리가 있으면 앞머리 끝이 나온다 — 그 처리는 faceTop 에서 한다)
  */
-export function hairlineY(input: MeasureInput): number | null {
+function hairlineY(input: MeasureInput): number | null {
   const { width, height } = input.image;
   const p10 = fp(input, 10);
   const fw = fp(input, 454)[0] - fp(input, 234)[0];
@@ -100,16 +102,42 @@ export function hairlineY(input: MeasureInput): number | null {
 
   const browTop = Math.min(...[70, 63, 105, 66, 107, 300, 293, 334, 296, 336].map((i) => fp(input, i)[1]));
   const start = Math.min(height - 1, Math.round(browTop - 0.03 * fw));
-  let run = 0;
-  for (let y = start; y > 2; y--) {
-    const b = rowBlocks(input, x0, x1, y);
-    const hair = b.filter((c) => (c[0] + c[1] + c[2]) / 3 < 0.75 * skinL || (c[0] - c[2]) / Math.max(1, c[0] + c[1] + c[2]) < 0.6 * skinRed).length;
-    if (b.length && hair / b.length >= 0.8) {
-      if (++run >= 4) return y + 3;
-    } else run = 0;
-  }
-  return null;
+  const scan = (paleMaxL: number): number | null => {
+    let run = 0;
+    for (let y = start; y > 2; y--) {
+      const b = rowBlocks(input, x0, x1, y);
+      const hair = b.filter((c) => {
+        const l = (c[0] + c[1] + c[2]) / 3;
+        return l < 0.75 * skinL || (l < paleMaxL && (c[0] - c[2]) / Math.max(1, c[0] + c[1] + c[2]) < 0.6 * skinRed);
+      }).length;
+      if (b.length && hair / b.length >= 0.8) {
+        if (++run >= 4) return y + 3;
+      } else run = 0;
+    }
+    return null;
+  };
+  return scan(0.9 * skinL) ?? scan(Infinity);
 }
+
+/** 이마(머리선~눈썹 아래)가 눈썹 아래~턱끝의 이 비율보다 짧으면 앞머리 · 모자로 가려진 것으로 본다 */
+const COVERED_FOREHEAD = 0.22;
+/** 가려진 이마의 머리선 짐작 — 이마 위 점(10번)에서 (10번~턱끝)의 이 비율만큼 더 위. 이마가 보이는 사진 239장의 가운데 값 */
+const HAIRLINE_ABOVE_10 = 0.151;
+
+/**
+ * 얼굴 맨 위(머리선) y. 이마가 가려졌으면 앞머리 끝 대신 얼굴 점으로 짐작한 자리를 주고 covered = true.
+ * 앞머리 끝을 그대로 쓰면 얼굴이 짧게 재져서 누구나 얼굴 길이 '짧음' · 코 길이 '김' 이 된다.
+ */
+function faceTop(input: MeasureInput): { y: number; covered: boolean } | null {
+  const y = hairlineY(input);
+  if (y === null) return null;
+  const yb = browBottomY(input), yc = fp(input, 152)[1], y10 = fp(input, 10)[1];
+  if (yb - y >= COVERED_FOREHEAD * (yc - yb)) return { y, covered: false };
+  return { y: y10 - HAIRLINE_ABOVE_10 * (yc - y10), covered: true };
+}
+
+/** 이마가 가려진 사진의 설명 뒤에 붙이는 말 */
+const coveredNote = (covered: boolean) => (covered ? ' · 이마가 가려져 머리선은 짐작' : '');
 
 /** 눈썹 아래선 y — 양쪽 눈썹 아래쪽 점 6개의 평균 */
 function browBottomY(input: MeasureInput): number {
@@ -295,8 +323,9 @@ export function eyeouter(input: MeasureInput): MeasureResult | null {
  * 머리선을 못 찾으면 예전 계산(코 뿌리 8 ~ 코끝, 0.27 · 0.303)으로 돌아간다.
  */
 export function noselen(input: MeasureInput): MeasureResult | null {
-  const yh = hairlineY(input);
-  if (yh === null) return noselenLegacy(input);
+  const top = faceTop(input);
+  if (top === null) return noselenLegacy(input);
+  const yh = top.y;
   const { w, h } = size(input);
   const yb = browBottomY(input), ys = fp(input, 2)[1], yc = fp(input, 152)[1];
   const face = yc - yh;
@@ -311,7 +340,7 @@ export function noselen(input: MeasureInput): MeasureResult | null {
     name: '코 길이',
     grade,
     value: round(ratio, 3),
-    description: `얼굴 길이 1 : 코 길이 ${fmt(ratio, 2)} (보통 0.32~0.37) (${grade})`,
+    description: `얼굴 길이 1 : 코 길이 ${fmt(ratio, 2)} (보통 0.32~0.37) (${grade})${coveredNote(top.covered)}`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
@@ -435,8 +464,9 @@ function chinlenLegacy(input: MeasureInput): MeasureResult | null {
 
 /** 얼굴 길이 — (턱끝 − 머리선) ÷ 얼굴 가로(234–454). 1.377 미만 짧음(S) · 1.417 이상 긺(H) */
 export function facelen(input: MeasureInput): MeasureResult | null {
-  const yh = hairlineY(input);
-  if (yh === null) return facelenLegacy(input);
+  const top = faceTop(input);
+  if (top === null) return facelenLegacy(input);
+  const yh = top.y;
   const { w, h } = size(input);
   const l = fp(input, 234), r = fp(input, 454), yc = fp(input, 152)[1];
   const ratio = (yc - yh) / cheekWidth(input);
@@ -445,7 +475,7 @@ export function facelen(input: MeasureInput): MeasureResult | null {
     name: '얼굴 길이',
     grade,
     value: round(ratio, 3),
-    description: `가로 1 : 세로 ${fmt(ratio, 2)} (${grade})`,
+    description: `가로 1 : 세로 ${fmt(ratio, 2)} (${grade})${coveredNote(top.covered)}`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
@@ -459,26 +489,28 @@ export function facelen(input: MeasureInput): MeasureResult | null {
 /**
  * 상중하안부 — 상안부(머리선~눈썹 아래)를 1로 놓고, 중안부(~코밑)와 하안부(~턱끝) 중 큰 쪽의 배수.
  * 1.003 미만 상안부가 큼(S) · 1.014 이상 중·하안부가 큼(H)
+ * 이마가 가려졌으면 상안부를 잴 수 없으니 어느 쪽으로도 치우치지 않게 보통(N)으로 둔다.
  */
 export function thirds(input: MeasureInput): MeasureResult | null {
-  const yh = hairlineY(input);
-  if (yh === null) return thirdsLegacy(input);
+  const top = faceTop(input);
+  if (top === null) return thirdsLegacy(input);
+  const yh = top.y;
   const { w, h } = size(input);
   const yb = browBottomY(input), ys = fp(input, 2)[1], yc = fp(input, 152)[1];
   const up = yb - yh, mid = ys - yb, low = yc - ys;
   if (up <= 0) return thirdsLegacy(input);
   const ratio = Math.max(mid, low) / up;
-  const grade = lowS(ratio, 1.003, 1.014);
+  const grade = top.covered ? 'N' : lowS(ratio, 1.003, 1.014);
   const x0 = fp(input, 234)[0], x1 = fp(input, 454)[0];
   return {
     name: '상중하안부 비율',
     grade,
     value: round(ratio, 3),
-    description: `상 1 : 중 ${fmt(mid / up, 2)} : 하 ${fmt(low / up, 2)} (${grade})`,
+    description: `상 1 : 중 ${fmt(mid / up, 2)} : 하 ${fmt(low / up, 2)} (${grade})${top.covered ? ' · 이마가 가려져 보통으로 둠' : ''}`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
-        line(xy(x0, yh), xy(x1, yh), '머리선', true),
+        line(xy(x0, yh), xy(x1, yh), top.covered ? '머리선 (짐작)' : '머리선', true),
         line(xy(x0, yb), xy(x1, yb), '눈썹 아래', true),
         line(xy(x0, ys), xy(x1, ys), '코밑', true),
         line(xy(x0, yc), xy(x1, yc), '턱끝', true),
