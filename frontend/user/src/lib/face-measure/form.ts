@@ -529,39 +529,6 @@ export function eyeshape(input: MeasureInput): MeasureResult | null {
   };
 }
 
-/** 눈꼬리 ← WNC_TYPE_07_eye_tail_angle */
-export function eyetail(input: MeasureInput): MeasureResult | null {
-  const { w, h } = size(input);
-  const lm = input.landmarks;
-  // 얼굴기준표(2026-12-23): 눈 앞머리(133)의 수평선과 눈꼬리(33, 눈 바깥 끝) 연결선 사이 각도.
-  // 0° 미만 내려간 눈(W) · 0~10° 표준(N) · 10° 초과 올라간 눈(C).
-  // (예전에는 아래 눈꺼풀 바깥 점 226 과 −10° · 10° 기준을 썼다)
-  const p226 = pt(lm, 33, w, h);
-  const p133 = pt(lm, 133, w, h);
-
-  const hd = p133[0] - p226[0];
-  const vd = p133[1] - p226[1];
-  const slope = hd !== 0 ? deg(Math.atan(vd / hd)) : vd > 0 ? 90 : -90;
-  const grade: FormGrade = slope < 0 ? 'W' : slope <= 10 ? 'N' : 'C';
-
-  return {
-    name: '눈꼬리',
-    grade,
-    value: round(slope, 2),
-    description: `눈꼬리 기울기 ${fmt(slope, 1)}° (${grade})`,
-    measurement: {
-      image_size: imageSize(w, h),
-      shapes: [
-        line(xy(Math.max(0, p133[0] - 140), p133[1]), toPt(p133), '수평 기준선', true),
-        line(toPt(p226), toPt(p133), '눈꼬리→눈 앞머리'),
-        dot(toPt(p226), '눈꼬리'),
-        dot(toPt(p133), '눈 앞머리'),
-        text(xy(p226[0], Math.min(p226[1], p133[1]) - 10), `${fmt(slope, 1)}°`, 18),
-      ],
-    },
-  };
-}
-
 /**
  * 코 너비 — 얼굴기준표(2026-12-23): 양쪽 눈 앞머리(133 · 362)에서 내린 수직선과 콧볼 폭(64 · 294) 비교.
  * 표준 = 눈 앞머리 간격 1 : 콧볼 폭 1. ±5% 안은 N, 콧볼이 선 바깥(넓음) W, 선 안쪽(좁음) C.
