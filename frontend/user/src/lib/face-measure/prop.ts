@@ -136,6 +136,11 @@ function faceTop(input: MeasureInput): { y: number; covered: boolean } | null {
   return { y: y10 - HAIRLINE_ABOVE_10 * (yc - y10), covered: true };
 }
 
+/** 앞머리 · 모자가 이마를 가렸는지 (촬영 화면 안내용). 머리선을 못 찾으면 false */
+export function isForeheadCovered(input: MeasureInput): boolean {
+  return faceTop(input)?.covered ?? false;
+}
+
 /** 이마가 가려진 사진의 설명 뒤에 붙이는 말 */
 const coveredNote = (covered: boolean) => (covered ? ' · 이마가 가려져 머리선은 짐작' : '');
 

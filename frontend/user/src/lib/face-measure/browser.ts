@@ -6,6 +6,7 @@
 import { detectLandmarks, detectLandmarksInCanvas } from '@/components/new/useFaceLandmarks';
 import { analyzeFace, type FaceMeasureResult } from './index';
 import { headUpDeg, yawDeg } from './form';
+import { isForeheadCovered } from './prop';
 import type { LandmarkPoint, MeasureInput, RgbImage } from './types';
 
 /** 사진 픽셀을 읽는다. 촬영본이 S3 presigned URL 이라 CORS 를 켜야 캔버스로 읽힌다 */
@@ -53,24 +54,34 @@ export async function measureSideFromFile(file: Blob): Promise<SideShot | null> 
   }
 }
 
-/** 정면 사진에서 고개를 든 각도(도, 양수 = 들림). 얼굴을 못 찾으면 null */
-export async function measureHeadUpFromUrl(url: string): Promise<number | null> {
-  const [landmarks, size] = await Promise.all([
-    detectLandmarks(url),
-    new Promise<{ w: number; h: number }>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve({ w: el.naturalWidth, h: el.naturalHeight });
-      el.onerror = () => reject(new Error('이미지를 불러오지 못했습니다'));
-      el.src = url;
-    }),
-  ]);
-  return landmarks ? headUpDeg(landmarks, size.w, size.h) : null;
+/** 촬영 안내에 쓰는 정면 사진 상태 */
+export interface FrontCheck {
+  /** 고개를 든 각도(도, 양수 = 들림). 못 재면 null */
+  headUp: number | null;
+  /** 앞머리 · 모자가 이마를 가렸는지 */
+  foreheadCovered: boolean;
 }
 
-/** 촬영 중인 화면에서 고개를 든 각도(도, 양수 = 들림). 얼굴을 못 찾으면 null */
-export async function measureHeadUpFromCanvas(canvas: HTMLCanvasElement): Promise<number | null> {
+/** 정면 사진의 고개 각도와 이마 가림. 얼굴을 못 찾으면 null */
+export async function checkFrontFromUrl(url: string): Promise<FrontCheck | null> {
+  const [landmarks, image] = await Promise.all([detectLandmarks(url), loadPixels(url)]);
+  return landmarks ? frontCheck(landmarks, image) : null;
+}
+
+/** 촬영 중인 화면의 고개 각도와 이마 가림. 얼굴을 못 찾으면 null */
+export async function checkFrontFromCanvas(canvas: HTMLCanvasElement): Promise<FrontCheck | null> {
   const landmarks = await detectLandmarksInCanvas(canvas);
-  return landmarks ? headUpDeg(landmarks, canvas.width, canvas.height) : null;
+  const ctx = canvas.getContext('2d');
+  if (!landmarks || !ctx) return null;
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  return frontCheck(landmarks, { width: canvas.width, height: canvas.height, channels: 4, data });
+}
+
+function frontCheck(landmarks: LandmarkPoint[], image: RgbImage): FrontCheck {
+  return {
+    headUp: headUpDeg(landmarks, image.width, image.height),
+    foreheadCovered: isForeheadCovered({ landmarks, image }),
+  };
 }
 
 /** 업로드 전 파일(촬영본)을 그대로 측정한다. 얼굴을 못 찾으면 null. side 가 있으면 코 높이를 45도 사진으로 잰다 */
