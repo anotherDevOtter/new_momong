@@ -97,7 +97,10 @@ export function pccsColors(pccs: string, key: string): string[] {
 
 /** 고객 화면의 드레이프 색. 여름 트루(lt)·라이트(p)는 너무 밝아 보여 같은 톤 안에서 조금 낮춘다. 뮤트는 그대로 (대표님, 2026-12-27) */
 const SUMMER_ADJUST: Record<string, { L: number; C: number }> = { lt: { L: -2.5, C: -1 }, p: { L: -2.5, C: 2 } };
+/** 가을 트루(s)만 PCCS 색표 5:O · 7:rY · 10:YG · 15:BG 의 스트롱 대표색 (대표님, 2026-12-27). 사계절의 가을도 트루라 같은 색 */
+const AUTUMN_TRUE = ['#CD6D1C', '#CC9900', '#99AA00', '#006972'];
 export function drapeColors(pccs: string, key: string): string[] {
+  if (key === 'autumn' || key === 'autumn-true') return AUTUMN_TRUE;
   const adj = key.startsWith('summer') ? SUMMER_ADJUST[pccs] : undefined;
   if (!adj) return pccsColors(pccs, key);
   const t = PCCS_TONE[pccs];
