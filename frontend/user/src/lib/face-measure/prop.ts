@@ -295,7 +295,8 @@ export function eyeouter(input: MeasureInput): MeasureResult | null {
   const fh = faceHeight(input);
   // 눈으로 보이는 눈꼬리 끝부터 얼굴 바깥선(127 / 356)까지 수평 거리를 눈 폭(눈 앞머리 ~ 눈꼬리 끝)과 비교.
   // 눈 사이 거리와 같은 눈꼬리 끝을 쓴다 (원장님 12/27: '측정선 시작 눈꼬리끝').
-  // 눈꼬리 끝에서 재면 원장님이 '보통'으로 본 얼굴의 가운데 값이 0.55 → 0.43 ~ 0.66 을 보통.
+  // 눈꼬리 끝에서 재면 원장님이 '보통'으로 본 얼굴의 가운데 값이 0.55 → 0.38 ~ 0.66 을 보통.
+  // 거의 보통이고 '좁음'은 드물다 (원장님 2026-12-27) → 아래 경계를 0.43 에서 0.38 로 낮췄다.
   // 넓으면 S, 좁으면 H. (예전에는 눈꺼풀이 만나는 점(33 / 263)에서 재고 1 ±5% 를 보통으로 뒀다)
   const le = eyeTailEnd(input, 33, 133);
   const lf = pt(lm, 127, w, h);
@@ -307,7 +308,7 @@ export function eyeouter(input: MeasureInput): MeasureResult | null {
   const lm_ = Math.abs(lf[0] - le[0]);
   const rm = Math.abs(rf[0] - re[0]);
   const avg = (lm_ + rm) / 2 / eyeW;
-  const grade: PropGrade = avg > 0.66 ? 'S' : avg >= 0.43 ? 'N' : 'H';
+  const grade: PropGrade = avg > 0.66 ? 'S' : avg >= 0.38 ? 'N' : 'H';
 
   const vl = Math.trunc(fh * 0.4);
   return {
