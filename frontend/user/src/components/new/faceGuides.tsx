@@ -347,13 +347,18 @@ export function guideFor(
 
     case 'eyeouter': {
       // 얼굴 폭을 눈 기준으로 가르는 세로 5줄(양끝 포함 6선)
-      const xs = [faceL, P(IDX.eyeOuterL).x, P(IDX.eyeInnerL).x, P(IDX.eyeInnerR).x, P(IDX.eyeOuterR).x, faceR];
+      // 바깥 눈 선은 눈으로 보이는 눈꼬리 끝에 둔다. 측정(prop.ts eyeTailEnd)은 눈꼬리 점에서 눈 가로의 25~32% 나간 곳이라 30% 로 그린다.
+      const tail = (outer: number, inner: number) => P(outer).x + (P(outer).x - P(inner).x) * 0.3;
+      const xs = [
+        faceL, tail(IDX.eyeOuterL, IDX.eyeInnerL), P(IDX.eyeInnerL).x,
+        P(IDX.eyeInnerR).x, tail(IDX.eyeOuterR, IDX.eyeInnerR), faceR,
+      ];
       return <g>{xs.map((x, i) => <g key={i}>{V(x, hairline.y, chin.y)}</g>)}</g>;
     }
 
     case 'noselen': {
       const x1 = P(IDX.eyeInnerL).x, x2 = P(IDX.eyeInnerR).x;
-      const yTop = P(IDX.noseBridge).y, yBot = P(IDX.noseBottom).y;
+      const yTop = (P(55).y + P(285).y) / 2, yBot = P(IDX.noseBottom).y; // 눈썹 시작점 아래 ~ 코밑 (측정과 같은 자리)
       const cx = P(6).x;
       return (
         <g>
@@ -364,7 +369,7 @@ export function guideFor(
     }
 
     case 'philtrum': {
-      const cx = P(IDX.lipTop).x, yA = P(IDX.noseBottom).y, yB = P(IDX.lipTop).y;
+      const cx = P(IDX.lipTop).x, yA = P(IDX.noseBottom).y, yB = (P(37).y + P(267).y) / 2; // 코밑 ~ 윗입술 산 높이 (측정과 같은 자리)
       const hw = 0.055 * W;
       return (
         <g>
@@ -779,15 +784,6 @@ function IdealFrame({ pts, w, h, ratio, hairY }: { pts: LandmarkPoint[]; w: numb
         strokeDasharray="3 4" strokeLinecap="round" {...STROKE} />
     </g>
   );
-  const fs = 11 * k;
-  // 흰 배경·흰 피부 위에서도 읽히게 글자에 짙은 테두리를 두른다
-  const label = (x: number, y: number, t: string, key: string, anchor: 'start' | 'end' | 'middle' = 'start') => (
-    <text key={key} x={x} y={y} fill="#FFFFFF" fontSize={fs} fontWeight={600}
-      textAnchor={anchor} dominantBaseline="middle"
-      style={{ fontFamily: 'ui-monospace, monospace', letterSpacing: '0.05em', paintOrder: 'stroke', stroke: 'rgba(17,17,17,0.6)', strokeWidth: 3 * k, strokeLinejoin: 'round' }}>
-      {t}
-    </text>
-  );
   const els: React.ReactNode[] = [];
   // 바깥 틀 (폭 1 : 길이 ratio)
   els.push(line({ x: x1, y: yTop }, { x: x2, y: yTop }, 't', true));
@@ -796,16 +792,14 @@ function IdealFrame({ pts, w, h, ratio, hairY }: { pts: LandmarkPoint[]; w: numb
   els.push(line({ x: x2, y: yTop }, { x: x2, y: yBot }, 'r', true));
   // 상·중·하안부 1:1:1
   for (let i = 1; i < 3; i++) els.push(line({ x: x1, y: yTop + third * i }, { x: x2, y: yTop + third * i }, `h${i}`));
-  // 이름표 — 틀 오른쪽 바깥에 상/중/하, 위에 비율
-  const lx = x2 + 6 * k;
-  // 고객 얼굴의 실제 상·중·하 길이 비율 (이마 시작선~눈썹 / 눈썹~코끝 아래 / 코끝 아래~턱끝).
-  // 이상 1:1:1 과 바로 비교되게 셋의 합이 3 이 되도록 맞춰 적는다.
-  const brow = (toPx(pts, 107, w, h).y + toPx(pts, 336, w, h).y) / 2;
-  const nose = toPx(pts, IDX.noseBottom, w, h).y;
-  const segs = [brow - yTop, nose - brow, yBot - nose];
-  const tot = segs.reduce((a, b) => a + b, 0) || 1;
-  segs.forEach((s, i) => els.push(label(lx, yTop + third * (i + 0.5), (s / tot * 3).toFixed(2), `lt${i}`)));
-  els.push(label((x1 + x2) / 2, yTop - 9 * k, `1 : ${ratio}`, 'ratio', 'middle'));
+  // 이상 비율(1 : ratio)만 적는다. 고객 얼굴에서 잰 상·중·하 숫자는 적지 않는다 (원장님 결정 2026-12-27, 측정 기준 보호)
+  els.push(
+    <text key="ratio" x={(x1 + x2) / 2} y={yTop - 9 * k} fill="#FFFFFF" fontSize={11 * k} fontWeight={600}
+      textAnchor="middle" dominantBaseline="middle"
+      style={{ fontFamily: 'ui-monospace, monospace', letterSpacing: '0.05em', paintOrder: 'stroke', stroke: 'rgba(17,17,17,0.6)', strokeWidth: 3 * k, strokeLinejoin: 'round' }}>
+      {`1 : ${ratio}`}
+    </text>,
+  );
   return <g>{els}</g>;
 }
 

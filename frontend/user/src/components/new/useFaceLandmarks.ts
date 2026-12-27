@@ -84,7 +84,13 @@ export async function detectLandmarks(imageUrl: string): Promise<LandmarkPoint[]
   }
 }
 
-function detectFrom(img: HTMLImageElement): LandmarkPoint[] | null {
+/** 촬영 중인 카메라 화면 한 장면에서 468점을 뽑는다. 얼굴을 못 찾으면 null */
+export async function detectLandmarksInCanvas(canvas: HTMLCanvasElement): Promise<LandmarkPoint[] | null> {
+  await loadLandmarker();
+  return detectFrom(canvas);
+}
+
+function detectFrom(img: HTMLImageElement | HTMLCanvasElement): LandmarkPoint[] | null {
   if (!landmarker) return null;
   const result = landmarker.detect(img);
   const face = result.faceLandmarks?.[0];
