@@ -375,6 +375,8 @@ function Inner() {
   }, [faceImageUrl]);
   // 고객 화면도 보정 없이 원본을 보여 준다 (2026-11-09 현장 요청).
   const displayFaceUrl = faceLocalCopy ?? faceImageUrl;
+  // 퍼스널컬러 단계에서 직접 찍은 사진 (흰 케이프) — 화면을 오가도 남게만 두고 저장하지 않는다
+  const [colorPhotoUrl, setColorPhotoUrl] = useState<string | null>(null);
   // 사진이 정해지면 얼굴 점 찾기를 바로 시작해 둔다. 분석 중 화면(약 6초) 동안 끝나서
   // 이목구비 화면에 들어오자마자 실제 얼굴에 맞춘 가이드선이 그려진다. (2026-12-10)
   useEffect(() => { prefetchLandmarks(displayFaceUrl); }, [displayFaceUrl]);
@@ -950,7 +952,7 @@ function Inner() {
     }
     // 2WAY(신규) 의 두 번째 진단 축 — 기존 화면을 그대로 쓴다
     if (currentPage === 'personalColor') {
-      return <PersonalColorAnalysis initial={personalColorData} facePhotoUrl={displayFaceUrl} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} showToneTable isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
+      return <PersonalColorAnalysis initial={personalColorData} facePhotoUrl={colorPhotoUrl ?? displayFaceUrl} onFacePhoto={setColorPhotoUrl} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} showToneTable isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     }
     if (currentPage === 'skeletonImage') {
       return <SkeletonImageAnalysis initial={skeletonData} onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} showChart isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
@@ -1119,7 +1121,7 @@ function Inner() {
     if (currentPage === 'faceAnalysis') return <FaceAnalysisCapture capeGuide={stepsFor(selectedCourse).includes('personalColor')} gender={customerData.gender} onBack={handleFaceAnalysisBack} onNext={handleFaceAnalysisNext} />;
     if (currentPage === 'faceProcessing') return <FaceAnalysisProcessing onComplete={handleFaceProcessingComplete} />;
     if (currentPage === 'faceResult') return <FaceAnalysisResult analysisResult={faceAnalysisResult} onBack={handleFaceResultBack} onNext={handleFaceResultNext} />;
-    if (currentPage === 'personalColor') return <PersonalColorAnalysis initial={personalColorData} facePhotoUrl={displayFaceUrl} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
+    if (currentPage === 'personalColor') return <PersonalColorAnalysis initial={personalColorData} facePhotoUrl={colorPhotoUrl ?? displayFaceUrl} onFacePhoto={setColorPhotoUrl} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     if (currentPage === 'skeletonImage') return <SkeletonImageAnalysis initial={skeletonData} onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     if (currentPage === 'imageDirection') return <ImageDirectionSetting onBack={handleImageDirectionBack} onNext={handleImageDirectionNext} currentType={currentImageType} onChange={setImageDirectionData} />;
     if (currentPage === 'hairDesign') return <HairDesignProposal onBack={handleHairDesignBack} onNext={handleHairDesignNext} imageTypeLabel={imageTypeLabel} onChange={setHairDesignData} />;

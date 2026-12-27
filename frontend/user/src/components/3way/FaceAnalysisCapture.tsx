@@ -22,7 +22,9 @@ const CAPTURE_BG = '#F7F7F5';
 
 interface FaceAnalysisCaptureProps {
   onBack: () => void;
-  onNext: (result: AnalyzeResponse, faceImageUrl: string) => void;
+  onNext?: (result: AnalyzeResponse, faceImageUrl: string) => void;
+  /** 사진만 받는다 (퍼스널컬러용) — 주면 얼굴 측정·업로드·저장 없이 찍은 사진만 넘기고 끝난다 */
+  onPhoto?: (file: File) => void;
   /**
    * 화면 배치. 'classic' 은 기존 3WAY 화면 그대로, 'editorial' 은 1WAY 신규 코스용
    * (가운데 정렬 · 큰 사진 · 사진 아래 체크 줄 · 다른 신규 화면과 같은 폭과 버튼). 촬영·분석 동작은 같다.
@@ -161,7 +163,7 @@ function FrontNotice({ issue }: { issue: FrontIssue }) {
   );
 }
 
-export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender, askSide = layout === 'classic', capeGuide = false }: FaceAnalysisCaptureProps) {
+export function FaceAnalysisCapture({ onBack, onNext, onPhoto, layout = 'classic', gender, askSide = layout === 'classic', capeGuide = false }: FaceAnalysisCaptureProps) {
   // 정면 사진을 고른 뒤 45도 옆모습 단계로 넘어가면 여기에 정면 파일을 맡겨 둔다
   const [frontFile, setFrontFile] = useState<File | null>(null);
   const [cameraStarted, setCameraStarted] = useState(false);
@@ -642,6 +644,8 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
           : dataUrlToFile(previewImage as string, `face-${Date.now()}.jpg`),
       )).file;
 
+      if (onPhoto) { onPhoto(file); return; }
+
       // 2) 브라우저에서 얼굴 자동 측정 — 업로드할 파일 그대로 (2026-10-10, 예전에는 서버 Python)
       //    얼굴을 못 찾으면 올리지 않고 바로 다시 찍게 한다
       const sex = gender === 'male' || gender === '남자' ? 'male' : gender === 'female' || gender === '여자' ? 'female' : undefined;
@@ -668,7 +672,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
       result.clientTiming = { landmarkMs: measured.landmarkMs, measureMs: measured.measureMs };
 
       // 6) 결과 + 업로드된 S3 URL 을 상위로 전달 → consultation 저장 시 함께 보관
-      onNext(result, publicUrl);
+      onNext?.(result, publicUrl);
     } catch (e) {
       // 서버·라이브러리 원문(OpenCV assertion 등)을 그대로 띄우면 고객 앞에서 보게 된다.
       // 사람이 읽을 수 있는 안내로 바꾸고, 원문은 콘솔에만 남긴다.
@@ -678,6 +682,15 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
     } finally {
       setIsAnalyzing(false);
     }
+  };
+
+  /** 찍는 중 '이전' — 화면을 나가지 않고 촬영 안내로 돌아간다 (퍼스널컬러용) */
+  const closeCamera = () => {
+    stopCamera();
+    setCameraStarted(false);
+    setCameraError(false);
+    setFaceInOval(false);
+    setFaceFound(false);
   };
 
   const handleRetake = () => {
@@ -813,7 +826,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
   if (layout === 'editorial') {
     const mode: 'start' | 'live' | 'check' = previewImage ? 'check' : cameraStarted ? 'live' : 'start';
     const head = {
-      start: { label: 'Face', title: '얼굴 촬영', lead: '앞머리는 올리고, 옆머리는 귀 뒤로 넘겨 주세요.' },
+      start: { label: onPhoto ? 'Personal Color' : 'Face', title: onPhoto ? '퍼스널컬러 촬영' : '얼굴 촬영', lead: '앞머리는 올리고, 옆머리는 귀 뒤로 넘겨 주세요.' },
       live: { label: 'Face · Live', title: '얼굴을 타원에 맞춰주세요', lead: '이마와 귀가 보이게, 타원 안에 얼굴을 맞춰 주세요.' },
       check: {
         label: 'Check',
@@ -830,7 +843,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
       mode === 'start'
         ? [
             { title: '정면', sub: '눈높이 맞추기' },
-            { title: '무표정', sub: '입 다물고 편하게' },
+            onPhoto ? { title: '민낯', sub: '화장 · 필터 없이' } : { title: '무표정', sub: '입 다물고 편하게' },
             { title: '이마 · 귀', sub: '머리 넘기기' },
             { title: '밝은 곳', sub: '그림자 없이' },
           ]
@@ -1082,7 +1095,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
 
               {mode === 'live' && (
                 <div className="flex items-center justify-between">
-                  <button onClick={onBack} className={`w-32 justify-start ${btnGhost}`}>이전</button>
+                  <button onClick={onPhoto ? closeCamera : onBack} className={`w-32 justify-start ${btnGhost}`}>이전</button>
                   <button
                     onClick={handleCapture}
                     disabled={!faceInOval}
@@ -1094,7 +1107,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                   </button>
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className={`w-32 justify-end ${btnGhost}`}
+                    className={`w-32 justify-end whitespace-nowrap ${btnGhost}`}
                   >
                     <Upload className="w-4 h-4" strokeWidth={1.8} /> 파일 선택
                   </button>

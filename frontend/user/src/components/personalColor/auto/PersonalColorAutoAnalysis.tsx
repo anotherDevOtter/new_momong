@@ -23,6 +23,7 @@ import {
   DEFAULT_WHITE_MODE, type Axes, type FitRow, type Img, type RGB, type RegionKey, type Samples, type WhiteMode,
 } from '@/lib/personal-color/analyze';
 import { LIGHT_FIX_LABEL, SEASON_KO, analyze, verdictOf, type Analysis } from '@/lib/personal-color/skinIris';
+import { FaceAnalysisCapture } from '@/components/3way/FaceAnalysisCapture';
 import { AnalyzingMotion } from './AnalyzingMotion';
 import { PairDraping } from './PairDraping';
 import { VirtualDraping } from './VirtualDraping';
@@ -132,7 +133,10 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
       setPhase('fail');
     }
   };
-  const pickFile = () => fileRef.current?.click();
+  // 고객 화면에서 사진 없이 열면 촬영 화면부터 보여 준다 (직원용은 파일 올리기 칸)
+  const useCamera = inConsult && !initialPhotoUrl;
+  const pickFile = () => { if (useCamera) setPhase('idle'); else fileRef.current?.click(); };
+  const pickLabel = useCamera ? '다시 찍기' : '다른 사진';
 
   // 상담에서 찍은 사진이 있으면 바로 분석
   const started = useRef(false);
@@ -142,7 +146,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
     fetch(initialPhotoUrl)
       .then((r) => r.blob())
       .then((b) => onFile(new File([b], 'face.jpg', { type: b.type || 'image/jpeg' })))
-      .catch((e) => console.error('촬영 사진을 불러오지 못했어요', e));
+      .catch((e) => { console.error('촬영 사진을 불러오지 못했어요', e); setFailMsg('사진을 열지 못했어요. 다른 사진으로 다시 해 주세요.'); setPhase('fail'); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialPhotoUrl]);
   const onFinish = useCallback(() => setPhase('done'), []);
@@ -322,6 +326,10 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
     </div>
   );
 
+  if (useCamera && phase === 'idle') {
+    return <FaceAnalysisCapture layout="editorial" askSide={false} capeGuide onBack={onClose ?? (() => history.back())} onPhoto={(file) => void onFile(file)} />;
+  }
+
   return (
     <div className="min-h-screen bg-white text-[#111111]">
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
@@ -347,7 +355,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
         </motion.header>
 
         {/* 1. 사진 올리기 */}
-        {phase === 'idle' && (
+        {phase === 'idle' && !initialPhotoUrl && (
           <motion.div variants={list} initial="hidden" animate="show" className="max-w-lg mx-auto">
             <motion.button variants={item} type="button" onClick={pickFile}
               className="group relative w-full aspect-[4/5] border border-dashed border-[#CCCCCC] hover:border-[#111111] bg-[#FAFAFA] flex flex-col items-center justify-center gap-4 transition-colors">
@@ -392,7 +400,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
             <AlertCircle className="w-6 h-6 mx-auto" strokeWidth={1.4} />
             <p className="text-[15px] font-semibold mt-4">{failMsg}</p>
             <p className="text-[13px] text-[#777777] mt-2 leading-[170%]">정면 · 민낯 · 밝은 곳에서 얼굴이 크게 나온 사진이 좋아요.</p>
-            <button type="button" onClick={pickFile} className={`w-full mt-8 ${btnPrimary}`}>다른 사진 고르기</button>
+            <button type="button" onClick={pickFile} className={`w-full mt-8 ${btnPrimary}`}>{useCamera ? '다시 찍기' : '다른 사진 고르기'}</button>
           </motion.div>
         )}
 
@@ -410,7 +418,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
               {(!inConsult || !initialPhotoUrl) && (
               <div className="flex items-center justify-between mt-4">
                 {inConsult ? <span /> : <Toggle on={showMarks} onChange={setShowMarks} label="측정 부위 보기" />}
-                <button type="button" onClick={pickFile} className={btnSecondarySm}><RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />다른 사진</button>
+                <button type="button" onClick={pickFile} className={btnSecondarySm}><RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />{pickLabel}</button>
               </div>
               )}
               {!inConsult && <div className="mt-8">{modePicker}</div>}
