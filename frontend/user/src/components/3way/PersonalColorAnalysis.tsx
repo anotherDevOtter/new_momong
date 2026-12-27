@@ -19,7 +19,7 @@ export interface PersonalColorData {
   undertone: 'warm' | 'neutral' | 'cool';
   /** 톤 슬라이더 위치 0(웜)~1(쿨) */
   tonePosition: number;
-  /** 실제 드레이프로 확인하고 골랐는지. 없으면 자동 결과를 미리 골라 두던 때(2026-12-26 이전)의 기록 */
+  /** 실제 드레이프로 확인했다는 표시. 2026-12-27 에 화면에서 뺐다 — 그 전에 저장된 값만 남아 있다 */
   draped?: boolean;
   /** 자동 분석 결과 — 위의 값(디자이너가 고른 답)과 따로 둔다 */
   auto?: AutoRecord | null;
@@ -111,9 +111,9 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
   const [ai, setAi] = useState<AiState>({ status: 'idle' });
   const [aiOpen, setAiOpen] = useState(false);
   const [auto, setAuto] = useState<AutoRecord | null>(initial?.auto ?? null);
-  const [draped, setDraped] = useState(initial?.draped);
+  const draped = initial?.draped; // 예전에 저장된 값은 그대로 돌려준다
   // 자동 결과를 미리 골라 두던 때의 기록 — 저장된 톤이 디자이너의 답인지 알 수 없어 자동 결과를 새로 붙이지 않는다
-  const [legacy] = useState((initial?.tones?.length ?? 0) > 0 && initial?.draped === undefined);
+  const [legacy] = useState((initial?.tones?.length ?? 0) > 0 && initial?.draped === undefined && initial?.auto === undefined);
   useEffect(() => {
     if (!facePhotoUrl) return;
     let alive = true;
@@ -176,7 +176,8 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
       season,
       seasonName: name ? name[0] + name.slice(1).toLowerCase() : '',
       tones, metal, undertone, tonePosition: Math.round(tonePos * 100) / 100,
-      ...(legacy && draped === undefined ? {} : { draped: draped ?? false, auto }),
+      ...(draped === undefined ? {} : { draped }),
+      ...(legacy ? {} : { auto }),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tones, seasons, metal, tonePos, draped, auto]);
@@ -320,17 +321,6 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
               );
             }))}
           </div>
-          {/* 드레이프 확인 표시 — 자동 분석이 맞았는지 셀 때 믿을 수 있는 답을 가려낸다 */}
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={!!draped}
-            onClick={() => setDraped(d => !d)}
-            className="mt-4 h-11 flex items-center gap-3 text-[13px] text-[#111111]"
-          >
-            <span className={`w-5 h-5 border border-[#111111] flex items-center justify-center text-[12px] leading-none ${draped ? 'bg-[#111111] text-white' : 'bg-white'}`}>{draped ? '✓' : ''}</span>
-            실제 드레이프로 확인했어요
-          </button>
         </div>
 
         {tones.length > 0 && (

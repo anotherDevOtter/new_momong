@@ -398,6 +398,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
 
         {/* 3. 결과 */}
         {phase === 'done' && samples && result && (
+          <>
           <div className="grid lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] gap-12">
             <motion.aside initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }} className="lg:sticky lg:top-6 self-start">
               <div className="relative ring-1 ring-[#E5E5E5]">
@@ -425,11 +426,14 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
               <motion.div variants={item} className="mt-14"><Metrics result={result} inConsult={inConsult} /></motion.div>
               {/* 두 방식 비교는 시험 화면에서만 — 상담(inConsult)에서는 결과 하나만 보여 준다 */}
               {!inConsult && <motion.div variants={item} className="mt-16"><MethodCompare result={result} /></motion.div>}
-              <motion.div variants={item} className="mt-16"><VirtualDraping photo={photo} samples={samples} result={result} simple={inConsult} /></motion.div>
-              {!inConsult && <motion.div variants={item} className="mt-16"><PairDraping key={photoUrl} photo={photo} samples={samples} result={result} /></motion.div>}
-              <motion.div variants={item} className="mt-16"><HairFit result={result} inConsult={inConsult} /></motion.div>
             </motion.div>
           </div>
+          <motion.div variants={list} initial="hidden" animate="show" className="mt-28">
+            <motion.div variants={item} ><VirtualDraping photo={photo} samples={samples} result={result} simple={inConsult} /></motion.div>
+            {!inConsult && <motion.div variants={item} className="mt-16 max-w-[660px]"><PairDraping key={photoUrl} photo={photo} samples={samples} result={result} /></motion.div>}
+            <motion.div variants={item} className="mt-24"><HairFit result={result} inConsult={inConsult} /></motion.div>
+          </motion.div>
+          </>
         )}
       </div>
     </div>
