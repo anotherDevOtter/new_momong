@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 퍼스널컬러 자동 분석 화면 — 얼굴 사진 한 장으로 색온도·명도·채도·대비감·피부 Lab·12톤·헤어컬러 적합도를 내고
+ * 퍼스널컬러 자동 분석 화면 — 얼굴 사진 한 장으로 색온도·명도·채도·대비감·피부 Lab·12톤을 내고
  * 가상 드레이핑으로 디자이너가 다시 확인한다.
  *
  * 앱 톤앤매너(3WAY 가이드 화면과 같은 결)로 만든 컴포넌트라 상담 화면에 그대로 끼울 수 있다.
@@ -20,7 +20,7 @@ import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { btnPrimary, btnSecondarySm } from '@/components/ui/buttonTone';
 import {
   REGION_LABEL, chroma, collectSamples, itaClass, pixelsAround,
-  DEFAULT_WHITE_MODE, type Axes, type FitRow, type Img, type RGB, type RegionKey, type Samples, type WhiteMode,
+  DEFAULT_WHITE_MODE, type Axes, type Img, type RGB, type RegionKey, type Samples, type WhiteMode,
 } from '@/lib/personal-color/analyze';
 import { LIGHT_FIX_LABEL, SEASON_KO, analyze, verdictOf, type Analysis } from '@/lib/personal-color/skinIris';
 import { FaceAnalysisCapture } from '@/components/3way/FaceAnalysisCapture';
@@ -440,7 +440,6 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
           <motion.div variants={list} initial="hidden" animate="show" className="mt-28">
             <motion.div variants={item} ><VirtualDraping photo={photo} samples={samples} result={result} simple={inConsult} /></motion.div>
             {!inConsult && <motion.div variants={item} className="mt-16 max-w-[660px]"><PairDraping key={photoUrl} photo={photo} samples={samples} result={result} /></motion.div>}
-            <motion.div variants={item} className="mt-24"><HairFit result={result} inConsult={inConsult} /></motion.div>
           </motion.div>
           </>
         )}
@@ -635,54 +634,6 @@ function Scale({ v, delay = 0, marks = [38, 62] }: { v: number; delay?: number; 
         initial={{ left: 'calc(50% - 6px)', opacity: 0 }} animate={{ left: `calc(${Math.round(v * 100)}% - 6px)`, opacity: 1 }}
         transition={{ duration: 0.9, delay, ease: [0.22, 1, 0.36, 1] }} />
     </div>
-  );
-}
-
-/** 헤어컬러 적합도 */
-function HairFit({ result, inConsult }: { result: Analysis; inConsult: boolean }) {
-  const top = result.tones[0].key;
-  const groups: [string, string, FitRow[]][] = [['Level', '명도', result.hair.value], ['Hue', '색상', result.hair.hue], ['Chroma', '채도', result.hair.chroma]];
-  return (
-    <section>
-      <SectionHead en="Hair Color" ko={inConsult ? '어울리는 헤어컬러' : '헤어컬러 적합도'} desc={inConsult ? '막대가 길수록 잘 어울려요.' : undefined} />
-      <div className="grid md:grid-cols-3 gap-3 mt-6">
-        {groups.map(([en, name, rows]) => {
-          const max = Math.max(...rows.map((x) => x.pct));
-          return (
-            <div key={name} className="border border-[#E5E5E5] px-5 py-5">
-              <p className="text-[11px] tracking-[0.2em] text-[#999999] uppercase">{en} · {name}</p>
-              {rows.map((r, i) => {
-                const best = r.pct === max;
-                return (
-                  <div key={r.label} className="mt-4">
-                    <div className="flex justify-between gap-2 text-[12.5px]">
-                      <span className={best ? 'font-semibold text-[#111111]' : 'text-[#555555]'}>
-                        {r.label} <span className="text-[#AAAAAA] font-normal text-[11px]">{r.detail}</span>
-                      </span>
-                      {!inConsult && <span className="text-[#555555] tabular-nums">{r.pct}</span>}
-                    </div>
-                    <div className="relative h-[2px] bg-[#EEEEEE] mt-2">
-                      <motion.div className="absolute left-0 top-0 h-full" style={{ background: best ? '#111111' : '#BBBBBB' }}
-                        initial={{ width: 0 }} whileInView={{ width: `${r.pct}%` }} viewport={{ once: true }} transition={{ duration: 0.8, delay: i * 0.05 }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-      <p className="text-[11px] tracking-[0.2em] text-[#999999] mt-10">RECOMMENDED · {toneShort(top)} 추천 헤어</p>
-      <div className="grid grid-cols-4 gap-3 mt-3">
-        {TONE_BY_KEY[top].hair.map((h) => (
-          <div key={h.src}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={h.src} alt={h.label} className="w-full aspect-square object-cover ring-1 ring-[#E5E5E5]" />
-            <p className="text-[12.5px] mt-2 text-[#111111]">{h.label}</p>
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }
 
