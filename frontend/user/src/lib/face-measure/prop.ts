@@ -393,24 +393,26 @@ function pxPerCm(input: MeasureInput, w: number, h: number): number {
 /** 인중 길이 ← SNH_TYPE_12_philtrum_length */
 export function philtrum(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
-  const tip = pt(input.landmarks, 2, w, h);
-  const lip = pt(input.landmarks, 0, w, h);
-  const chin = pt(input.landmarks, 152, w, h);
-  // 얼굴기준표(2026-12-23): 코밑점(2)~윗입술 붉은 부분 위 경계(0)를 하안부(코밑점~턱끝 152)와 비교.
-  // 표준 인중 1 : 하안부 4.5. ±5% 안은 N, 짧으면 S, 길면 H.
+  // 인중은 짧아서 1px 만 어긋나도 판정이 바뀐다 → 정수로 자르지 않은 좌표(fp)로 잰다
+  const tip = fp(input, 2);
+  // 인중 끝 = 윗입술 산(뾰족한 두 곳 37 · 267) 높이 (원장님 결정 2026-12-27, 예전에는 가운데 움푹한 곳 0)
+  const peakL = fp(input, 37), peakR = fp(input, 267);
+  const lip: typeof tip = [(peakL[0] + peakR[0]) / 2, (peakL[1] + peakR[1]) / 2];
+  const chin = fp(input, 152);
+  // 얼굴기준표(2026-12-23): 코밑점(2)~인중 끝을 하안부(코밑점~턱끝 152)와 비교.
+  // 인중 1 : 하안부 4.1~4.7 은 N, 4.7 보다 크면(인중이 짧으면) S, 4.1 보다 작으면(길면) H (원장님 결정 2026-12-27).
   // (예전에는 눈동자 지름으로 cm 를 구해 1.4 · 1.8cm 로 나눴다. cm 값은 설명에만 남긴다)
   const lower = chin[1] - tip[1];
   if (lower <= 0) return null;
   const ratio = (lip[1] - tip[1]) / lower;
-  const std = 1 / 4.5;
-  const grade: PropGrade = ratio < std * 0.95 ? 'S' : ratio <= std * 1.05 ? 'N' : 'H';
+  const grade: PropGrade = ratio < 1 / 4.7 ? 'S' : ratio <= 1 / 4.1 ? 'N' : 'H';
   const cm = dist(lip, tip) / pxPerCm(input, w, h);
 
   return {
     name: '인중 길이',
     grade,
     value: round(ratio, 3),
-    description: `인중 1 : 하안부 ${fmt(1 / ratio, 2)} (약 ${fmt(cm, 1)}cm) (${grade})`,
+    description: `인중 1 : 하안부 ${fmt(1 / ratio, 2)} (보통 4.1~4.7 · 약 ${fmt(cm, 1)}cm) (${grade})`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
