@@ -347,7 +347,12 @@ export function guideFor(
 
     case 'eyeouter': {
       // 얼굴 폭을 눈 기준으로 가르는 세로 5줄(양끝 포함 6선)
-      const xs = [faceL, P(IDX.eyeOuterL).x, P(IDX.eyeInnerL).x, P(IDX.eyeInnerR).x, P(IDX.eyeOuterR).x, faceR];
+      // 바깥 눈 선은 눈으로 보이는 눈꼬리 끝에 둔다. 측정(prop.ts eyeTailEnd)은 눈꼬리 점에서 눈 가로의 25~32% 나간 곳이라 30% 로 그린다.
+      const tail = (outer: number, inner: number) => P(outer).x + (P(outer).x - P(inner).x) * 0.3;
+      const xs = [
+        faceL, tail(IDX.eyeOuterL, IDX.eyeInnerL), P(IDX.eyeInnerL).x,
+        P(IDX.eyeInnerR).x, tail(IDX.eyeOuterR, IDX.eyeInnerR), faceR,
+      ];
       return <g>{xs.map((x, i) => <g key={i}>{V(x, hairline.y, chin.y)}</g>)}</g>;
     }
 
