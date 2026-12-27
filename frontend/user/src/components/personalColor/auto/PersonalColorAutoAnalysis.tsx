@@ -191,54 +191,57 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
     // 그릴 순서표 — 각 항목은 시작 시각(ms)·길이(ms)·그리기(0~1)
     const steps: { t0: number; dur: number; draw: (t: number) => void }[] = [];
     if (showMarks) {
-      // 판정에 쓰는 것만 그린다 — 머리·눈썹·입술은 재기만 하고 판정에는 쓰지 않는다
-      const rects = samples.markers.filter((m) => m.key === 'cape' && m.r === undefined);
-      const { outline, holes } = samples.detail;
+      // 대표님과 정한 측정 표시 — 점선 네모(머리) → 동그라미(이마·볼·입술) → 지시선(눈썹·눈동자·흰자).
+      // 판정에는 피부와 눈동자만 쓰지만, 이 그림은 잰 자리를 모두 보여 준다. 계산식을 바꿔도 이 효과는 유지한다.
+      const POINTED: RegionKey[] = ['brow', 'iris', 'sclera'];
+      const rects = samples.markers.filter((m) => !POINTED.includes(m.key) && m.r === undefined);
+      const ORDER: RegionKey[] = ['forehead', 'cheekL', 'cheekR', 'lip'];
+      const rank = (k: RegionKey) => (ORDER.includes(k) ? ORDER.indexOf(k) : ORDER.length);
+      const circles = samples.markers.filter((m) => !POINTED.includes(m.key) && m.r !== undefined)
+        .sort((p, q) => rank(p.key) - rank(q.key));
       const named = new Set<RegionKey>();
-      const NAMED: RegionKey[] = ['cape'];
+      const NAMED: RegionKey[] = ['cheekL', 'cheekR', 'forehead', 'hair'];
 
-      // 1) 네모 (케이프)
+      // 1) 점선 네모 (머리카락)
       rects.forEach((m, i) => {
         const t0 = i * 120, needName = NAMED.includes(m.key) && !named.has(m.key);
         if (needName) named.add(m.key);
         steps.push({ t0, dur: 500, draw: (t) => {
           ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4 * u;
+          ctx.setLineDash(m.key === 'hair' ? [5 * u, 4 * u] : []);
           rectPart(m.x, m.y, m.w ?? 0, m.h ?? 0, ease(t));
+          ctx.setLineDash([]);
         } });
-        if (needName) steps.push({ t0: t0 + 420, dur: 260, draw: (t) => tag(REGION_LABEL[m.key], Math.max(4 * u, m.x), m.y - 11 * u, 'left', undefined, ease(t)) });
+        if (needName) steps.push({ t0: t0 + 420, dur: 260, draw: (t) => tag(REGION_LABEL[m.key], m.x, m.y - 11 * u, 'left', undefined, ease(t)) });
       });
-      // 2) 피부를 읽은 자리 — 얼굴 테두리, 그다음 뺀 자리(눈·눈썹, 입, 코끝)는 점선
+      // 2) 동그라미 (이마·볼·입술)
       const c0 = rects.length ? 450 + rects.length * 120 : 0;
-      const polyPart = (pts: { x: number; y: number }[], t: number) => {
-        const n = Math.max(1, Math.round(pts.length * t));
-        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i <= n; i++) ctx.lineTo(pts[i % pts.length].x, pts[i % pts.length].y);
-        ctx.stroke();
-      };
-      steps.push({ t0: c0, dur: 800, draw: (t) => { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4 * u; polyPart(outline, ease(t)); } });
-      steps.push({ t0: c0 + 500, dur: 500, draw: (t) => {
-        ctx.save(); ctx.globalAlpha = 0.85 * t; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1 * u; ctx.setLineDash([4 * u, 3 * u]);
-        holes.forEach((h) => polyPart(h, 1));
-        ctx.restore();
-      } });
-      const side = outline.reduce((a, p) => (p.x > a.x ? p : a));
-      steps.push({ t0: c0 + 700, dur: 260, draw: (t) => tag('얼굴 피부', Math.min(side.x + 6 * u, photo.width - 70 * u), side.y, 'left', result?.skin.hex, ease(t)) });
+      circles.forEach((m, i) => {
+        const t0 = c0 + i * 150, needName = NAMED.includes(m.key) && !named.has(m.key);
+        if (needName) named.add(m.key);
+        steps.push({ t0, dur: 520, draw: (t) => {
+          ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4 * u;
+          ctx.beginPath(); ctx.arc(m.x, m.y, m.r ?? 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ease(t)); ctx.stroke();
+        } });
+        if (needName) steps.push({ t0: t0 + 420, dur: 260, draw: (t) => tag(REGION_LABEL[m.key], m.x + (m.r ?? 0) + 4 * u, m.y, 'left', undefined, ease(t)) });
+      });
 
-      // 3) 눈동자·흰자 — 점이 찍히고 → 선이 비스듬히 뻗고 → 이름표 (작은 원 여러 개는 물고기처럼 보여서 안 씀)
+      // 3) 눈썹·눈동자·흰자 — 점이 찍히고 → 선이 비스듬히 뻗고 → 이름표 (작은 원 여러 개는 물고기처럼 보여서 안 씀)
       const faceMidX = photo.width / 2;
       const centerOf = (key: RegionKey, side: 'L' | 'R') => {
         const ms = samples.markers.filter((m) => m.key === key && (side === 'L' ? m.x < faceMidX : m.x >= faceMidX));
         if (!ms.length) return null;
         return { x: ms.reduce((a, m) => a + m.x, 0) / ms.length, y: ms.reduce((a, m) => a + m.y, 0) / ms.length };
       };
-      // 선 방향 — 얼굴 폭(두 볼 사이) 기준으로 비스듬히 얼굴 바깥으로 (눈동자: 왼쪽 아래, 흰자: 오른쪽 위)
+      // 선 방향 — 얼굴 폭(두 볼 사이) 기준으로 비스듬히 얼굴 바깥으로 (눈썹: 왼쪽 위, 눈동자: 왼쪽 아래, 흰자: 오른쪽 위)
       const cheekL = centerOf('cheekL', 'L'), cheekR = centerOf('cheekR', 'R');
       const fw = cheekL && cheekR ? Math.abs(cheekR.x - cheekL.x) : photo.width * 0.42;
       const leaders: { key: RegionKey; side: 'L' | 'R'; dx: number; dy: number }[] = [
+        { key: 'brow', side: 'L', dx: -0.35, dy: -0.37 },
         { key: 'iris', side: 'L', dx: -0.6, dy: 0.21 },
-        ...(result?.whiteUsed === 'sclera' ? [{ key: 'sclera' as const, side: 'R' as const, dx: 0.35, dy: -0.5 }] : []),
+        { key: 'sclera', side: 'R', dx: 0.35, dy: -0.5 },
       ];
-      const l0 = c0 + 900;
+      const l0 = c0 + Math.max(0, circles.length - 1) * 150 + 450;
       leaders.forEach(({ key, side, dx, dy }, i) => {
         const c = centerOf(key, side) ?? centerOf(key, side === 'L' ? 'R' : 'L');
         if (!c) return;
