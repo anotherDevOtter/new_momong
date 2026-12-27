@@ -149,6 +149,11 @@ function browBottomY(input: MeasureInput): number {
   return [53, 52, 65, 283, 282, 295].reduce((s, i) => s + fp(input, i)[1], 0) / 6;
 }
 
+/** 눈썹이 시작하는 앞머리의 바로 아래 y — 왼쪽 55 · 오른쪽 285 평균 */
+function browHeadBottomY(input: MeasureInput): number {
+  return (fp(input, 55)[1] + fp(input, 285)[1]) / 2;
+}
+
 /** 얼굴 가로 — 양쪽 광대 옆(234–454) */
 function cheekWidth(input: MeasureInput): number {
   return dist(fp(input, 234), fp(input, 454));
@@ -322,9 +327,13 @@ export function eyeouter(input: MeasureInput): MeasureResult | null {
   };
 }
 
+/** 얼굴 길이의 1/3(0.333)과 비슷한 '보통' 코의 범위 — 이보다 짧으면 '짧음', 길면(1/3 보다 5% 넘게) '김' */
+const NOSE_SHORT = 0.31;
+const NOSE_LONG = 0.35;
+
 /**
- * 코 길이 — 얼굴기준표(2026-12-23): 눈썹 아래 선(상중하안부와 같은 선)~코밑점(2)을 얼굴 길이(머리선~턱끝)와 비교.
- * 기준표의 이상 비율 얼굴의 1/3 을 보통으로 둔다(±5%). 짧으면 S, 길면 H.
+ * 코 길이 — 눈썹 시작점(앞머리) 바로 아래 ~ 코밑점(2)을 얼굴 길이(머리선~턱끝)의 1/3 과 비교.
+ * 1/3 보다 확실히 길면 H(김), 확실히 짧으면 S(짧음), 1/3 과 비슷하면 N(보통) (원장님 결정 2026-12-27).
  * 머리선을 못 찾으면 예전 계산(코 뿌리 8 ~ 코끝, 0.27 · 0.303)으로 돌아간다.
  */
 export function noselen(input: MeasureInput): MeasureResult | null {
@@ -332,24 +341,22 @@ export function noselen(input: MeasureInput): MeasureResult | null {
   if (top === null) return noselenLegacy(input);
   const yh = top.y;
   const { w, h } = size(input);
-  const yb = browBottomY(input), ys = fp(input, 2)[1], yc = fp(input, 152)[1];
+  const yb = browHeadBottomY(input), ys = fp(input, 2)[1], yc = fp(input, 152)[1];
   const face = yc - yh;
   if (face <= 0 || ys <= yb) return noselenLegacy(input);
   const ratio = (ys - yb) / face;
-  // 기준표 이상 비율 1/3을 보통으로 둔다. 실제 얼굴은 코가 1/3보다 긴 쪽으로 몰려서,
-  // 아래는 1/3 −5%(0.317)까지, 위는 0.37까지 보통 (원장님 결정 2026-12-26).
-  const std = 1 / 3;
-  const grade: PropGrade = ratio < std * 0.95 ? 'S' : ratio <= 0.37 ? 'N' : 'H';
+  const grade: PropGrade = ratio > NOSE_LONG ? 'H' : ratio < NOSE_SHORT ? 'S' : 'N';
+  const versus = grade === 'H' ? '보다 김' : grade === 'S' ? '보다 짧음' : '과 비슷';
   const x0 = fp(input, 234)[0], x1 = fp(input, 454)[0];
   return {
     name: '코 길이',
     grade,
     value: round(ratio, 3),
-    description: `얼굴 길이 1 : 코 길이 ${fmt(ratio, 2)} (보통 0.32~0.37) (${grade})${coveredNote(top.covered)}`,
+    description: `코 길이가 얼굴 길이의 1/3${versus} (얼굴 길이 1 : 코 길이 ${fmt(ratio, 3)} · 보통 0.31~0.35) (${grade})${coveredNote(top.covered)}`,
     measurement: {
       image_size: imageSize(w, h),
       shapes: [
-        line(xy(x0, yb), xy(x1, yb), '눈썹 아래', true),
+        line(xy(x0, yb), xy(x1, yb), '눈썹 시작점 아래', true),
         line(xy(x0, ys), xy(x1, ys), '코밑', true),
         text(xy(x1 + 8, (yb + ys) / 2), fmt(ratio, 2), 16),
       ],
