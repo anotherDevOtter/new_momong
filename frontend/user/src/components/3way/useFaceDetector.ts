@@ -119,6 +119,8 @@ export function isFaceInsideOval(
   box: DetectedBox,
   container: { width: number; height: number },
   ovalRatio = { cx: 0.5, cy: 0.44, rx: 0.3, ry: 0.32 },
+  /** 얼굴이 타원 넓이의 이만큼은 되어야 한다 */
+  minArea = 0.4,
 ): { inside: boolean; reason?: string } {
   const cx = ovalRatio.cx * container.width;
   const cy = ovalRatio.cy * container.height;
@@ -139,7 +141,7 @@ export function isFaceInsideOval(
   // 2. 얼굴이 너무 작은지 (가이드 타원의 50% 미만)
   const faceArea = box.width * box.height;
   const ovalArea = Math.PI * rx * ry;
-  if (faceArea < ovalArea * 0.4) {
+  if (faceArea < ovalArea * minArea) {
     return { inside: false, reason: '조금 더 가까이서 촬영해주세요' };
   }
 
