@@ -271,18 +271,17 @@ export function guideFor(
     }
 
     case 'eyefront': {
-      // 눈 앞머리에서 윗 · 아랫눈꺼풀로 벌어지는 각도 — 두 눈. 측정점이 눈 폭의 10% 자리라 짧아서, 보이도록 늘여 그린다.
+      // 측정(eyefront.ts)이 사진에서 찾은 눈 앞머리 쪽 눈꺼풀 테두리 — 두 눈
       const iw = measurement?.image_size.width, ih = measurement?.image_size.height;
-      const angles = iw && ih
-        ? measurement.shapes.flatMap(s => s.type === 'polyline' && s.label === '눈 앞머리 각도' && s.points.length === 3
+      const lids = iw && ih
+        ? measurement.shapes.flatMap(s => s.type === 'polyline' && s.label === '눈 앞머리 테두리'
           ? [s.points.map(q => ({ x: q.x * w / iw, y: q.y * h / ih }))] : [])
         : [];
-      if (angles.length) return (
+      if (lids.length) return (
         <g>
-          {angles.map(([up, tip, low], i) => (
+          {lids.map((pts, i) => (
             <g key={i}>
-              <DLine a={tip} b={lerp(tip, up, 2.2)} solid />
-              <DLine a={tip} b={lerp(tip, low, 2.2)} solid />
+              {pts.slice(1).map((q, j) => <DLine key={j} a={pts[j]} b={q} solid />)}
             </g>
           ))}
         </g>
