@@ -271,6 +271,22 @@ export function guideFor(
     }
 
     case 'eyefront': {
+      // 눈 앞머리에서 윗 · 아랫눈꺼풀로 벌어지는 각도 — 두 눈. 측정점이 눈 폭의 10% 자리라 짧아서, 보이도록 늘여 그린다.
+      const iw = measurement?.image_size.width, ih = measurement?.image_size.height;
+      const angles = iw && ih
+        ? measurement.shapes.flatMap(s => s.type === 'polyline' && s.label === '눈 앞머리 각도' && s.points.length === 3
+          ? [s.points.map(q => ({ x: q.x * w / iw, y: q.y * h / ih }))] : [])
+        : [];
+      if (angles.length) return (
+        <g>
+          {angles.map(([up, tip, low], i) => (
+            <g key={i}>
+              <DLine a={tip} b={lerp(tip, up, 2.2)} solid />
+              <DLine a={tip} b={lerp(tip, low, 2.2)} solid />
+            </g>
+          ))}
+        </g>
+      );
       const l = P(IDX.eyeInnerL), r = P(IDX.eyeInnerR);
       const y0 = P(107).y, y1 = P(IDX.noseBottom).y + 0.04 * W;
       return (

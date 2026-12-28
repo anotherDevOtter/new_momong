@@ -341,36 +341,61 @@ export function browdir(input: MeasureInput): MeasureResult | null {
   };
 }
 
+/** 눈꺼풀 점 — 눈 앞머리 쪽부터 눈꼬리(33 / 263)까지 */
+const LID_UP = { L: [173, 157, 158, 159, 160, 161, 246, 33], R: [398, 384, 385, 386, 387, 388, 466, 263] };
+const LID_LO = { L: [155, 154, 153, 145, 144, 163, 7, 33], R: [382, 381, 380, 374, 373, 390, 249, 263] };
+const FRONT_AT = 0.1; // 눈 앞머리에서 눈 폭의 10% 들어간 곳에서 잰다
+
 /**
- * 눈 앞머리 — 눈 안쪽 끝(133 / 362)에서 윗눈꺼풀(173 / 398)과 아랫눈꺼풀(155 / 382)이 벌어지는 각도.
- * 각도가 크면 둥근 끝(부드러운 눈매, W), 작으면 뾰족한 끝(날카로운 눈매, C). 남녀 같은 기준.
+ * 눈 앞머리 — A = 눈 앞머리 끝(133 / 362), B · C = 눈 폭의 10% 지점에서 만나는 윗 · 아랫눈꺼풀. ∠BAC (원장님 12/28).
+ * 45° 미만 뾰족형(C) · 45~65° 기본형(N) · 65° 초과 둥근형(W). 좌우 평균, 남녀 같은 기준.
+ * 10% 는 작은 사진에서 몇 픽셀뿐이라, 좌표를 정수로 자르지 않고 그대로 쓴다.
  */
 export function eyefront(input: MeasureInput): MeasureResult | null {
   const { w, h } = size(input);
   const lm = input.landmarks;
-  const side = (c: number, u: number, l: number) => {
-    const C = pt(lm, c, w, h);
-    const U = pt(lm, u, w, h);
-    const Lo = pt(lm, l, w, h);
-    return { C, U, Lo, a: angleAt(U, C, Lo) };
-  };
+  const p = (i: number): P => [lm[i].x * w, lm[i].y * h];
   // 눈을 감았거나 거의 감은 사진은 눈머리 모양이 안 보인다 — 재지 않는다 (휴대폰 300장 중 6장)
   const open = (t: number, b: number, o: number, i: number) => {
     const eyeW = Math.abs(pt(lm, o, w, h)[0] - pt(lm, i, w, h)[0]);
     return eyeW > 0 ? Math.abs(pt(lm, t, w, h)[1] - pt(lm, b, w, h)[1]) / eyeW : 0;
   };
   if (Math.min(open(159, 145, 33, 133), open(386, 374, 263, 362)) < 0.15) return null;
-  const L = side(133, 173, 155);
-  const R = side(362, 398, 382);
-  if (!Number.isFinite(L.a) || !Number.isFinite(R.a)) return null;
-  const a = (L.a + R.a) / 2;
-  const grade: FormGrade = a > 66 ? 'W' : a < 61 ? 'C' : 'N';
 
+  const side = (key: 'L' | 'R', inner: number, outer: number) => {
+    const A = p(inner), O = p(outer);
+    const len = dist(A, O);
+    const ux = (O[0] - A[0]) / len, uy = (O[1] - A[1]) / len;
+    // 눈꺼풀 점을 이은 선이 10% 지점을 지나는 곳
+    const cross = (ids: number[]): P | null => {
+      const at = len * FRONT_AT;
+      let q = A, dq = 0;
+      for (const i of ids) {
+        const r = p(i), dr = (r[0] - A[0]) * ux + (r[1] - A[1]) * uy;
+        if (dq <= at && at <= dr && dr > dq) {
+          const t = (at - dq) / (dr - dq);
+          return [q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t];
+        }
+        q = r;
+        dq = dr;
+      }
+      return null;
+    };
+    const B = cross(LID_UP[key]), C = cross(LID_LO[key]);
+    return B && C ? { A, B, C, a: angleAt(B, A, C) } : null;
+  };
+  const L = side('L', 133, 33);
+  const R = side('R', 362, 263);
+  if (!L || !R || !Number.isFinite(L.a) || !Number.isFinite(R.a)) return null;
+  const a = (L.a + R.a) / 2;
+  const grade: FormGrade = a > 65 ? 'W' : a < 45 ? 'C' : 'N';
+
+  const exact = (q: P) => ({ x: round(q[0], 1), y: round(q[1], 1) });
   const shapes: MeasurementShape[] = [L, R].flatMap((s) => [
-    polyline([toPt(s.U), toPt(s.C), toPt(s.Lo)], '눈 앞머리 각도'),
-    dot(toPt(s.C), '눈 앞머리'),
+    polyline([exact(s.B), exact(s.A), exact(s.C)], '눈 앞머리 각도'),
+    dot(exact(s.A), '눈 앞머리'),
   ]);
-  shapes.push(text(xy(L.C[0] + 6, L.C[1] + 22), `${fmt(a, 0)}°`, 14));
+  shapes.push(text(xy(L.A[0] + 6, L.A[1] + 22), `${fmt(a, 0)}°`, 14));
   return {
     name: '눈 앞머리',
     grade,
