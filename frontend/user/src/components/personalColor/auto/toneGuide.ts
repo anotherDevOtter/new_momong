@@ -79,15 +79,17 @@ const CLARITY: Record<Clarity, Text> = {
   muted: { fit: '회색이 살짝 섞인 차분한 색', mod: '회색이 살짝 섞인', join: '차분하고' },
 };
 
+/** 컬러바의 바탕 색상 — 계절마다 그 계절다운 색 (봄 코랄 · 여름 라벤더 · 가을 머스터드 · 겨울 마젠타) */
+const SEASON_HUE: Record<string, number> = { spring: 42, summer: 300, autumn: 72, winter: 352 };
 const BASE_L: Record<Value, number> = { light: 82, mid: 66, deep: 42, contrast: 56 };
 const BASE_C: Record<Chroma, number> = { high: 70, mid: 42, low: 26 };
-/** 중요한 순서대로 네 가지 속성과 그래프 */
+/** (문장용) 중요한 순서대로 네 가지 속성과 그래프 */
 export function toneAttributes(tone: ToneKey): ToneAttr[] {
   const [season, kind] = tone.split('-');
   const temp = season === 'spring' || season === 'autumn' ? 'warm' : 'cool';
   const { value, chroma } = LEVELS[tone];
   const clarity = PCCS_CLARITY[TONE_DRAPES.find((t) => t.key === tone)!.pccs];
-  const h = temp === 'warm' ? 48 : 352;
+  const h = SEASON_HUE[season];
   // 아주 밝으면 선명한 색을 화면에 못 내므로 선명한 톤은 조금 낮춘 밝기로 보여 준다
   const L = chroma === 'high' ? Math.min(BASE_L[value], 66) : BASE_L[value], C = BASE_C[chroma];
   const chromaL = value === 'light' && chroma === 'low' ? 66 : 60;
@@ -98,9 +100,9 @@ export function toneAttributes(tone: ToneKey): ToneAttr[] {
     temp: {
       key: 'temp', name: '온도', ...TEMP[temp],
       levels: [
-        { name: '웜', on: temp === 'warm', color: lchHex(L, C, 62) },
+        { name: '웜', on: temp === 'warm', color: lchHex(L, C, temp === 'warm' ? h : 62) },
         { name: '중간', on: false, color: lchHex(L, C * 0.6, 18) },
-        { name: '쿨', on: temp === 'cool', color: lchHex(L, C, 335) },
+        { name: '쿨', on: temp === 'cool', color: lchHex(L, C, temp === 'cool' ? h : 290) },
       ],
     },
     value: {
@@ -130,6 +132,9 @@ export function toneAttributes(tone: ToneKey): ToneAttr[] {
   };
   return ORDER[kind].map((k) => all[k]);
 }
+
+/** 화면의 표는 톤이 바뀌어도 늘 같은 자리에 — 온도 · 명도 · 채도 · 청탁 */
+export const ATTR_ROWS: AttrKey[] = ['temp', 'value', 'chroma', 'clarity'];
 
 /** 네 속성을 중요한 순서로 이은 한 문장 — 첫 줄은 가장 중요한 속성 하나 */
 export function toneSentence([a, b, c, d]: ToneAttr[]): [string, string] {

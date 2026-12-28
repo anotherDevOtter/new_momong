@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { TONES, type ToneKey } from '@/components/personalColor/tones';
 import { toneColors } from './pccs';
-import { toneAttributes, toneSentence, type ToneAttr } from './toneGuide';
+import { ATTR_ROWS, toneAttributes, toneSentence, type ToneAttr } from './toneGuide';
 
 /** 이어진 컬러바 — 어울리는 구간에 테두리를 두른다 */
 function LevelBar({ name, levels }: Pick<ToneAttr, 'name' | 'levels'>) {
@@ -15,7 +15,7 @@ function LevelBar({ name, levels }: Pick<ToneAttr, 'name' | 'levels'>) {
       <div className="relative grid grid-cols-3">
         {levels.map((l) => (
           <div key={l.name} className="text-center">
-            <span className={`block h-4 ${l.on ? 'outline outline-2 outline-[#111111] outline-offset-2' : ''}`} />
+            <span className={`block h-4 ${l.on ? 'outline outline-1 outline-[#111111] outline-offset-2' : ''}`} />
             <span className={`block text-[13px] mt-2 whitespace-nowrap ${l.on ? 'font-semibold text-[#111111]' : 'text-[#666666]'}`}>{l.name}</span>
           </div>
         ))}
@@ -57,17 +57,16 @@ export function ToneAttributes({ candidates, clear, toneName }: { candidates: To
       </div>
       <p className="text-[13px] text-[#666666] mt-2.5">{toneName(picked)}에 어울리는 색</p>
 
-      <p className="text-[13px] text-[#555555] mt-9">번호가 중요한 순서예요. 1번부터 맞춰 보세요.</p>
-      <ol className="border-b border-[#E5E5E5] mt-3">
-        {attrs.map((a, i) => (
-          <li key={a.key} className="grid grid-cols-[20px_40px_1fr] sm:grid-cols-[20px_44px_1fr_250px] items-center gap-x-3 gap-y-4 border-t border-[#E5E5E5] py-5">
-            <span className="text-[13px] text-[#666666] tabular-nums">{i + 1}</span>
+      <p className="text-[13px] text-[#666666] mt-9">{toneName(picked)}에 어울리는 속성</p>
+      <ul className="border-b border-[#E5E5E5] mt-3">
+        {ATTR_ROWS.map((k) => attrs.find((a) => a.key === k)!).map((a) => (
+          <li key={a.key} className="grid grid-cols-[44px_1fr] sm:grid-cols-[52px_1fr_250px] items-center gap-x-3 gap-y-4 border-t border-[#E5E5E5] py-5">
             <span className="text-[15px] font-semibold text-[#111111]">{a.name}</span>
             <span className="text-[15px] text-[#111111] break-keep">{a.fit}</span>
-            <div className="col-span-3 sm:col-span-1"><LevelBar name={a.name} levels={a.levels} /></div>
+            <div className="col-span-2 sm:col-span-1"><LevelBar name={a.name} levels={a.levels} /></div>
           </li>
         ))}
-      </ol>
+      </ul>
       <p className="text-[12px] text-[#777777] leading-[170%] mt-3 break-keep">
         {clear ? '' : '따뜻한 색과 시원한 색의 가운데에 가까워서, 온도는 골드와 실버로 먼저 확인해 주세요. '}
         자동 분석으로 고른 톤이라 참고용이에요. 드레이핑에서 다른 톤이 더 어울리면 그 톤으로 바꿔 보세요.
