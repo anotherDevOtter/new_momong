@@ -29,8 +29,8 @@ export function VirtualDraping({ photo, samples, result, simple = false }: { pho
   const [zoom, setZoom] = useState(false);
 
   const metal: DrapeItem[] = [
-    { id: 'metal:gold', title: '골드', note: '따뜻한 색', fill: { kind: 'solid', hex: GOLD }, pick: warm },
-    { id: 'metal:silver', title: '실버', note: '시원한 색', fill: { kind: 'solid', hex: SILVER }, pick: !warm },
+    { id: 'metal:gold', title: '골드', fill: { kind: 'solid', hex: GOLD }, pick: warm },
+    { id: 'metal:silver', title: '실버', fill: { kind: 'solid', hex: SILVER }, pick: !warm },
   ];
   const seasons: DrapeItem[] = SEASON_DRAPES.map((d) => ({
     id: `season:${d.season}`, title: d.name, note: simple ? undefined : `PCCS ${d.pccs} · ${d.desc}`,
@@ -52,9 +52,9 @@ export function VirtualDraping({ photo, samples, result, simple = false }: { pho
 
   const stage = (title: string, items: DrapeItem[], cols: string, action: string, ids: string[], width = '') => (
     <div className={`mt-16 ${width}`}>
-      <div className="flex items-baseline justify-between gap-4 mb-6">
+      <div className="flex flex-col items-center gap-1 mb-6 text-center">
         <h3 className="text-[17px] font-medium tracking-[-0.01em] text-[#111111]">{title}</h3>
-        <button type="button" onClick={() => compare(ids)} className="h-9 text-[13px] text-[#555555] underline underline-offset-[6px] decoration-[#CCCCCC] hover:text-[#111111] hover:decoration-[#111111] transition-colors">
+        <button type="button" onClick={() => compare(ids)} className="self-end h-9 text-[13px] text-[#555555] underline underline-offset-[6px] decoration-[#CCCCCC] hover:text-[#111111] hover:decoration-[#111111] transition-colors">
           {action}
         </button>
       </div>
@@ -70,10 +70,7 @@ export function VirtualDraping({ photo, samples, result, simple = false }: { pho
   return (
     <section className="relative">
       <div className="text-center">
-        <h2 className="text-[26px] tracking-[-0.03em] text-[#111111]" style={{ fontWeight: 300 }}>가상 드레이핑</h2>
-        <p className="text-[14px] text-[#555555] leading-[170%] mt-3">
-          얼굴이 맑고 화사해 보이는 쪽이 어울리는 색이에요.<br />마음에 드는 색을 눌러 나란히 비교해 보세요.
-        </p>
+        <h2 className="text-[26px] tracking-[-0.03em] text-[#111111]" style={{ fontWeight: 300 }}>컬러 드레이핑</h2>
       </div>
 
       {stage('골드와 실버', metal, 'grid-cols-2 gap-5', '크게 비교', metal.map((d) => d.id), 'max-w-[660px] mx-auto')}
@@ -85,10 +82,10 @@ export function VirtualDraping({ photo, samples, result, simple = false }: { pho
         <AnimatePresence>
           {chosen.length > 0 && !zoom && (
             <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.25 }}
-              className="pointer-events-auto max-w-full h-14 pl-6 pr-2 bg-[#111111] text-white flex items-center gap-5">
+              className="pointer-events-auto max-w-full h-14 pl-6 pr-2 rounded-[16px] border border-[#111111] bg-white/70 backdrop-blur-md text-[#111111] flex items-center gap-5">
               <p className="min-w-0 truncate text-[14px]">{chosen.map((d) => d.title).join('  ·  ')}</p>
-              <button type="button" onClick={() => setPicked([])} className="shrink-0 h-10 text-[13px] text-white/70 hover:text-white transition-colors">지우기</button>
-              <button type="button" onClick={() => setZoom(true)} className="shrink-0 h-10 px-5 bg-white text-[#111111] text-[13px] font-medium hover:bg-[#EDEDED] transition-colors">크게 비교</button>
+              <button type="button" onClick={() => setPicked([])} className="shrink-0 h-10 text-[13px] text-[#555555] hover:text-[#111111] transition-colors">지우기</button>
+              <button type="button" onClick={() => setZoom(true)} className="shrink-0 h-10 px-5 rounded-[10px] bg-[#111111] text-white text-[13px] font-medium hover:bg-[#333333] transition-colors">크게 비교</button>
             </motion.div>
           )}
         </AnimatePresence>
@@ -107,14 +104,14 @@ function FabricCard({ photo, samples, item, order, dim, onClick }: {
 }) {
   const on = order > 0;
   return (
-    <button type="button" onClick={onClick} aria-pressed={on} className={`group block w-full text-left transition-opacity duration-300 ${dim ? 'opacity-45 hover:opacity-80' : ''}`}>
+    <button type="button" onClick={onClick} aria-pressed={on} className={`group block w-full text-center transition-opacity duration-300 ${dim ? 'opacity-45 hover:opacity-80' : ''}`}>
       <span className={`block overflow-hidden outline outline-1 outline-offset-[5px] transition-[outline-color] duration-300 ${on ? 'outline-[#111111]' : 'outline-transparent group-hover:outline-[#CCCCCC]'}`}>
         <DrapeCanvas photo={photo} samples={samples} fill={item.fill} fabric scale={2} className="block w-full h-auto" />
       </span>
-      <span className="mt-4 flex items-baseline gap-2">
-        <span className="text-[14px] font-medium text-[#111111] whitespace-nowrap">{item.title}</span>
+      <span className="mt-4 flex items-baseline justify-center gap-2">
+        <span className={`${group(item.id) === 'metal' ? 'text-[20px]' : 'text-[14px]'} font-medium text-[#111111] whitespace-nowrap`}>{item.title}</span>
         {item.pick && <span className="text-[12px] text-[#777777] whitespace-nowrap">추천</span>}
-        {on && <span className="ml-auto text-[13px] text-[#111111] tabular-nums">{order}</span>}
+        {on && <span className="text-[13px] text-[#111111] tabular-nums">{order}</span>}
       </span>
       {item.note && <span className="mt-1 block text-[12px] leading-[150%] text-[#777777]">{item.note}</span>}
     </button>
