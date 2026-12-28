@@ -9,11 +9,10 @@ import { saveConsultation, updateConsultation } from '@/utils/api';
 import { describeApiError } from '@/utils/api-error';
 import { useAuth } from '@/contexts/AuthContext';
 import { ShareLinkModal } from '@/components/ShareLinkModal';
-import { SixMonthPlanReport } from '@/components/fit-new/SixMonthPlan';
+import { SixMonthPlanReport, visitMonthOf } from '@/components/fit-new/SixMonthPlan';
 import { FitNewReport } from '@/components/fit-new/FitNewReport';
 import { imageTypeLabel, styleRows } from '@/components/fit-new/fitNewData';
 import { btnPrimary, btnSecondary } from '@/components/ui/buttonTone';
-import { MONO } from '@/components/new/faceAnalysisData';
 
 // ─────────────────────────────────────────────────────────────────────────
 // FIT-NEW 9단계 '컨설팅 내용 확인' — 1WAY 신규 코스 톤으로 다시 그린 화면 (2026-12-12).
@@ -41,7 +40,6 @@ interface Props {
 interface Section {
   key: string;
   title: string;
-  en: string;
   step: number;
   body: ReactNode;
 }
@@ -90,7 +88,6 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     {
       key: 'client',
       title: '고객 기본 정보',
-      en: 'CUSTOMER',
       step: 1,
       body: (
         <RowGrid>
@@ -104,7 +101,6 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     {
       key: 'keyword',
       title: '오늘의 키워드',
-      en: 'TODAY KEYWORD',
       step: 2,
       body: (
         <div className="space-y-5">
@@ -117,14 +113,12 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     {
       key: 'fashion',
       title: '패션 스타일',
-      en: 'FASHION STYLE',
       step: 3,
       body: <ChipList label="선택 스타일" values={fashionStyle.selected} />,
     },
     {
       key: 'face',
       title: '페이스 이미지 타입',
-      en: 'FACE IMAGE TYPE',
       step: 6,
       body: (
         <RowGrid>
@@ -140,7 +134,6 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     {
       key: 'hair',
       title: '헤어 컨디션',
-      en: 'HAIR CONDITION',
       step: 7,
       body: (
         <RowGrid>
@@ -155,7 +148,6 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     {
       key: 'style',
       title: '스타일 제안',
-      en: 'STYLE CONSULTING',
       step: 7,
       body: (
         <RowGrid>
@@ -168,8 +160,7 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
   if (hasNextDirection) {
     sections.push({
       key: 'next',
-      title: 'NEXT DIRECTION',
-      en: 'NEXT DIRECTION',
+      title: '다음 디자인 방향',
       step: 7, // 다음 디자인 방향은 헤어스타일 제안 화면 아래로 옮김 (2026-12-13),
       body: (
         <ul>
@@ -187,9 +178,8 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
     sections.push({
       key: 'six',
       title: '방문 후 6개월 관리 플랜',
-      en: 'CARE CYCLE',
       step: 10,
-      body: <SixMonthPlanReport cycle={sixMonth} hideTitle />,
+      body: <SixMonthPlanReport cycle={sixMonth} visitMonth={visitMonthOf(data)} hideTitle />,
     });
   }
 
@@ -228,7 +218,6 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
               >
                 <Block
                   title={s.title}
-                  en={s.en}
                   last={i === sections.length - 1}
                   aside={
                     !completed && (
@@ -296,7 +285,6 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
         <div className="fixed inset-0 z-50 overflow-y-auto bg-white" role="dialog" aria-modal="true" aria-label="고객 리포트 미리보기">
           <div className="sticky top-0 z-10 flex items-center justify-between px-6 h-14 bg-white/95 backdrop-blur border-b border-[#E5E5E5]">
             <div className="flex items-baseline gap-3">
-              <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.22em', color: '#999999' }}>PREVIEW</span>
               <span className="text-sm font-semibold text-[#111111]">고객 리포트 미리보기</span>
               <span className="hidden sm:inline text-xs text-[#999999]">고객이 링크로 받는 화면이에요</span>
             </div>
@@ -327,14 +315,13 @@ export function ReviewEditorial({ data, saveStatus, onSaveStatusChange, onGoToSt
 }
 
 // 항목 한 칸 — 작은 영문 라벨 · 큰 한글 제목을 위에, 오른쪽 끝에 '수정', 아래 내용 (1WAY Block 과 같은 모양)
-function Block({ title, en, aside, last, children }: {
-  title: string; en: string; aside?: ReactNode; last?: boolean; children: ReactNode;
+function Block({ title, aside, last, children }: {
+  title: string; aside?: ReactNode; last?: boolean; children: ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : '1px solid #E5E5E5' }}>
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <div>
-          <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
           <h2 style={{ fontSize: 24, fontWeight: 600, color: '#111111', letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
         </div>
         {aside && <div className="ml-auto">{aside}</div>}

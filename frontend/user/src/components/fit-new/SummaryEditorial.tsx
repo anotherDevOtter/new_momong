@@ -2,7 +2,6 @@
 
 import { motion } from 'motion/react';
 import { NavigationButtons } from '@/components/new/NavigationButtons';
-import { MONO } from '@/components/new/faceAnalysisData';
 import type { ConsultationData } from '@/types';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -52,7 +51,7 @@ export function SummaryEditorial({ data, onNext, onBack }: Props) {
         </motion.div>
 
         <div style={{ borderTop: '1px solid #111111' }}>
-          <Block title="고객 정보" en="CUSTOMER" delay={0.1}>
+          <Block title="고객 정보" delay={0.1}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
               <InfoRow label="이름" value={clientInfo.name} />
               <InfoRow label="연락처" value={clientInfo.phone} />
@@ -61,13 +60,13 @@ export function SummaryEditorial({ data, onNext, onBack }: Props) {
             </div>
           </Block>
 
-          <Block title="오늘의 키워드" en="TODAY KEYWORD" delay={0.18}>
+          <Block title="오늘의 키워드" delay={0.18}>
             <ChipRow label="얼굴 고민" items={todayKeyword.faceConcerns} />
             <ChipRow label="헤어 고민" items={todayKeyword.hairConcerns} />
             <ChipRow label="이미지 키워드" items={todayKeyword.imageKeywords} />
           </Block>
 
-          <Block title="패션 스타일" en="FASHION STYLE" delay={0.26} last>
+          <Block title="패션 스타일" delay={0.26} last>
             <ChipRow label="선택한 스타일" items={fashionStyle.selected} />
           </Block>
         </div>
@@ -83,14 +82,12 @@ export function SummaryEditorial({ data, onNext, onBack }: Props) {
 // 1WAY 최신 모양 — 작은 영문 라벨 + 큰 제목을 위에, 내용은 아래 (섹션 사이 연한 선)
 function Block({
   title,
-  en,
   aside,
   last,
   delay,
   children,
 }: {
   title: string;
-  en: string;
   aside?: React.ReactNode;
   last?: boolean;
   delay: number;
@@ -106,7 +103,6 @@ function Block({
     >
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <div>
-          <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
           <h2 style={{ fontSize: 24, fontWeight: 600, color: '#111111', letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
         </div>
         {aside && <div className="ml-auto">{aside}</div>}

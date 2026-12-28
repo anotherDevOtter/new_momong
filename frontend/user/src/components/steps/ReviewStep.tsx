@@ -9,7 +9,7 @@ import { ShareLinkModal } from '@/components/ShareLinkModal';
 import { Pencil, Link } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
-import { SixMonthPlanReport } from '@/components/fit-new/SixMonthPlan';
+import { SixMonthPlanReport, visitMonthOf } from '@/components/fit-new/SixMonthPlan';
 import { imageTypeLabel, styleRows } from '@/components/fit-new/fitNewData';
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'failed';
@@ -213,7 +213,7 @@ export const ReviewStep = ({ data, saveStatus, onSaveStatusChange, onGoToStep, o
           {sixMonth && sixMonth.todayServices.length > 0 && (
             <div className="pb-6 border-b border-[#EAEAEA]">
               <SectionTitle title="방문 후 6개월 관리 플랜" onEdit={!completed ? () => onGoToStep(10) : undefined} />
-              <SixMonthPlanReport cycle={sixMonth} hideTitle />
+              <SixMonthPlanReport cycle={sixMonth} visitMonth={visitMonthOf(data)} hideTitle />
             </div>
           )}
 

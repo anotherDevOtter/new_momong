@@ -348,7 +348,7 @@ export function SilhouettePicker({ type, value, onChange, compact = false, male 
 
 // ── 리포트 본문 ──────────────────────────────────────────────────────
 // 퍼스널컬러 장(PersonalColorTonePage)과 같은 짜임 — 위에 큰 이름 + 설명 두 칸,
-// 아래로 '01 · 영문 라벨 + 한글 제목' 칸이 이어지고, 팁은 연회색 상자에 담는다.
+// 아래로 한글 제목이 달린 칸이 이어지고, 팁은 연회색 상자에 담는다.
 
 const G8 = '#F2F2EE';
 
@@ -356,11 +356,10 @@ function Label({ children }: { children: React.ReactNode }) {
   return <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.24em', color: G4, marginBottom: 8 }}>{children}</p>;
 }
 
-/** 번호 라벨 + 한글 제목이 달린 칸 */
-function Section({ no, en, title, children }: { no: number; en: string; title: string; children: React.ReactNode }) {
+/** 한글 제목이 달린 칸 */
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section style={{ paddingTop: 44 }}>
-      <Label>{`${String(no).padStart(2, '0')} · ${en}`}</Label>
       <h3 style={{ fontSize: 20, fontWeight: 400, color: G1, marginBottom: 16 }}>{title}</h3>
       {children}
     </section>
@@ -385,7 +384,7 @@ export function BodyTypeHeadline({ data }: { data: BodyTypeData }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-8 sm:gap-10" style={{ paddingBottom: 32, borderBottom: `1px solid ${G7}`, alignItems: 'center' }}>
       <div>
-        <Label>BODY TYPE</Label>
+        <Label>체형 타입</Label>
         <p style={{ fontSize: 44, fontWeight: 200, letterSpacing: '-0.01em', lineHeight: 1.1, color: G1 }}>
           {info.en}{sh && <b style={{ fontWeight: 600 }}> {sh.label}</b>}
         </p>
@@ -487,8 +486,7 @@ function CelebBlock({ data }: { data: BodyTypeData }) {
   const celebN = PHOTOS[sel.id] ?? 0;
   return celebN ? (
         <div style={{ background: G9, padding: '14px 18px 16px', marginTop: 14 }}>
-          <b style={{ fontSize: 12.5, color: G1 }}>CELEB</b>
-          <span style={{ fontSize: 12, color: G4 }}>&nbsp;&nbsp;{sel.label} 실루엣의 대표 연예인</span>
+          <b style={{ fontSize: 12.5, color: G1 }}>{sel.label} 실루엣의 대표 연예인</b>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${PHOTOS[sel.id]}, 1fr)`, gap: 8, margin: '12px auto 0', maxWidth: `${(PHOTOS[sel.id] ?? 4) * 25}%` }}>
             {sel.celebs.slice(0, PHOTOS[sel.id]).map((name, i) => (
               <div key={name}>
@@ -505,7 +503,7 @@ function CelebBlock({ data }: { data: BodyTypeData }) {
           )}
         </div>
       ) : sel.celebs.length > 0 && (
-        <Note head="CELEB">{sel.celebs.join(' · ')}</Note>
+        <Note head="대표 연예인">{sel.celebs.join(' · ')}</Note>
       );
 }
 
@@ -665,25 +663,22 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
   const hasBalance = Object.keys(data.balance).length > 0;
   const guide = guideOf(data);
   const sh = silOf(data);
-  let no = 0;
-  const next = () => ++no;
   return (
     <motion.div key="body" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
       <div className="max-w-3xl mx-auto px-5 lg:px-10" style={{ paddingTop: 64, paddingBottom: 80, background: '#FFFFFF', color: G1 }}>
         <BodyTypeHeadline data={data} />
 
-        <Section no={next()} en="FEATURES" title="골격 특징">
+        <Section title="골격 특징">
           <TraitRows traits={guide.traits.slice(1)} />
           <Note head="TIP">{BODY_TAGLINE}</Note>
         </Section>
 
-        <Section no={next()} en="SILHOUETTE" title="나의 실루엣">
+        <Section title="나의 실루엣">
           <SilhouetteRow data={data}>
             {/* 부위별 밸런스 — 실루엣 카드와 셀럽 사이 */}
             {hasBalance && (
               <div style={{ marginTop: 28 }}>
-                <b style={{ fontSize: 12.5, color: G1 }}>BALANCE</b>
-                <span style={{ fontSize: 12, color: G4 }}>&nbsp;&nbsp;부위별 밸런스</span>
+                <b style={{ fontSize: 12.5, color: G1 }}>부위별 밸런스</b>
                 <div style={{ marginTop: 10 }}>
                   <BalanceProfile balance={data.balance} type={data.type} male={data.male} />
                 </div>
@@ -693,12 +688,12 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
         </Section>
 
         {sh && (
-          <Section no={next()} en="ITEM" title="어울리는 아이템">
+          <Section title="어울리는 아이템">
             <BestWorst best={sh.best} worst={sh.worst} tiles photos={(n) => (data.male ? maleItemPhotos : itemPhotos)(sh.id, n)} />
           </Section>
         )}
 
-        <Section no={next()} en="FABRIC" title="어울리는 소재">
+        <Section title="어울리는 소재">
           <BestWorst
             best={guide.fabric.best} worst={guide.fabric.worst}
             bestNote={guide.fabric.bestNote} worstNote={guide.fabric.worstNote}
@@ -709,7 +704,7 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
           <Note head="MOOD">{guide.fabric.mood}</Note>
         </Section>
 
-        <Section no={next()} en="FIT GUIDE" title="핏 가이드">
+        <Section title="핏 가이드">
           <FitGuide type={data.type} male={data.male} />
         </Section>
       </div>
@@ -725,19 +720,17 @@ export function SilhouetteResultPreview({ data }: { data: BodyTypeData }) {
   const guide = guideOf(data);
   const sh = silOf(data);
   if (!sh) return null;
-  let no = 0;
-  const next = () => ++no;
   return (
     <div style={{ color: G1 }}>
       {sh.celebs.length > 0 && (
-        <Section no={next()} en="CELEB" title={`${sh.label} 실루엣 셀럽`}>
+        <Section title={`${sh.label} 실루엣 셀럽`}>
           <CelebBlock data={data} />
         </Section>
       )}
-      <Section no={next()} en="ITEM" title="어울리는 아이템">
+      <Section title="어울리는 아이템">
         <BestWorst best={sh.best} worst={sh.worst} tiles photos={(n) => (data.male ? maleItemPhotos : itemPhotos)(sh.id, n)} />
       </Section>
-      <Section no={next()} en="FABRIC" title="어울리는 소재">
+      <Section title="어울리는 소재">
         <BestWorst
           best={guide.fabric.best} worst={guide.fabric.worst}
           bestNote={guide.fabric.bestNote} worstNote={guide.fabric.worstNote}
@@ -747,7 +740,7 @@ export function SilhouetteResultPreview({ data }: { data: BodyTypeData }) {
         />
         <Note head="MOOD">{guide.fabric.mood}</Note>
       </Section>
-      <Section no={next()} en="FIT GUIDE" title="핏 가이드">
+      <Section title="핏 가이드">
         <FitGuide type={data.type} male={data.male} />
       </Section>
     </div>
