@@ -659,6 +659,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                           imageUrl={facePhotoUrl || FALLBACK_PHOTO}
                           points={landmarks}
                           itemId={overlayOn && current ? current.id : null}
+                          measurement={currentMeasurement}
                           maxWidth={300}
                         />
                         {guideline && <GuideLines />}
