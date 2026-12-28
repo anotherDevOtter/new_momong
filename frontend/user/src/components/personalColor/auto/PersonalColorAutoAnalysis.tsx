@@ -165,20 +165,22 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
     const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
     // 이름표 — 반투명 흰 박스 + 검정 글씨 (읽은 색 칩은 있을 때만)
-    const font = `600 ${10.5 * u}px -apple-system, 'Noto Sans KR', sans-serif`;
+    const k = u * Math.min(1.45, Math.max(1, 460 / (view.clientWidth || 460))); // 사진이 작게 보여도 글씨는 읽히는 크기로
+    const font = `600 ${10.5 * k}px -apple-system, 'Noto Sans KR', sans-serif`;
     ctx.font = font;
     const tag = (text: string, x: number, y: number, align: 'left' | 'right', swatch: string | undefined, a: number) => {
       ctx.save();
       ctx.globalAlpha = a; ctx.font = font; ctx.textBaseline = 'middle';
-      const pad = 5 * u, sw = swatch ? 12 * u : 0;
-      const w = ctx.measureText(text).width + pad * 2 + sw, h = 17 * u;
-      const x0 = (align === 'left' ? x : x - w) + (align === 'left' ? -1 : 1) * (1 - a) * 6 * u;
+      const pad = 5 * k, sw = swatch ? 12 * k : 0;
+      const w = ctx.measureText(text).width + pad * 2 + sw, h = 17 * k;
+      let x0 = (align === 'left' ? x : x - w) + (align === 'left' ? -1 : 1) * (1 - a) * 6 * k;
+      x0 = Math.min(Math.max(x0, 2 * k), view.width - w - 2 * k); // 사진 밖으로 잘리지 않게
       ctx.fillStyle = 'rgba(255,255,255,0.82)'; ctx.fillRect(x0, y - h / 2, w, h);
       if (swatch) {
-        ctx.fillStyle = swatch; ctx.fillRect(x0 + pad, y - 4 * u, 8 * u, 8 * u);
-        ctx.strokeStyle = 'rgba(17,17,17,0.25)'; ctx.lineWidth = 0.8 * u; ctx.strokeRect(x0 + pad, y - 4 * u, 8 * u, 8 * u);
+        ctx.fillStyle = swatch; ctx.fillRect(x0 + pad, y - 4 * k, 8 * k, 8 * k);
+        ctx.strokeStyle = 'rgba(17,17,17,0.25)'; ctx.lineWidth = 0.8 * k; ctx.strokeRect(x0 + pad, y - 4 * k, 8 * k, 8 * k);
       }
-      ctx.fillStyle = '#111111'; ctx.fillText(text, x0 + pad + sw, y + 0.5 * u);
+      ctx.fillStyle = '#111111'; ctx.fillText(text, x0 + pad + sw, y + 0.5 * k);
       ctx.restore();
     };
     // 네모 테두리를 왼쪽 위부터 시계 방향으로 t 만큼만 그림
@@ -340,7 +342,9 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
           <X className="w-4 h-4" strokeWidth={1.5} />
         </button>
       )}
-      <div className="max-w-6xl mx-auto px-6 md:px-10 pt-20 pb-32">
+      {/* 고객 화면은 다른 상담 화면과 같은 폭(px-8 안의 max-w-3xl), 표가 많은 직원 화면만 넓게 */}
+      <div className="px-8 pt-20 pb-32">
+      <div className={`${inConsult ? 'max-w-3xl' : 'max-w-6xl'} mx-auto`}>
         {/* 머리말 */}
         <motion.header initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-center mb-12">
           <p className="text-xs tracking-[0.2em] text-[#999999] uppercase mb-3">{phase === 'analyzing' ? 'Analyzing' : phase === 'done' ? 'Result' : 'AI Personal Color'}</p>
@@ -408,7 +412,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
         {/* 3. 결과 */}
         {phase === 'done' && samples && result && (
           <>
-          <div className="grid lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] gap-12">
+          <div className={`grid gap-10 ${inConsult ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.75fr)]' : 'lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]'}`}>
             <motion.aside initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }} className="lg:sticky lg:top-6 self-start">
               <div className="relative ring-1 ring-[#E5E5E5]">
                 <canvas ref={viewRef} onClick={onPhotoClick} className={`block w-full h-auto ${mode === 'manual' ? 'cursor-crosshair' : ''}`} />
@@ -448,6 +452,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
           </motion.div>
           </>
         )}
+      </div>
       </div>
     </div>
   );
@@ -527,7 +532,7 @@ function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean 
         <Scale v={result.axes.cool} delay={0.3} marks={[30, 70]} />
         <span className="text-[12px] text-[#777777]">쿨</span>
       </div>
-      <p className="flex items-start gap-2 text-[13px] mt-5 text-[#111111] leading-[170%]">
+      <p className="flex items-start gap-2 text-[13px] mt-5 text-[#111111] leading-[170%] break-keep">
         {clear ? <Check className="w-4 h-4 mt-[3px] shrink-0" strokeWidth={2} /> : <AlertCircle className="w-4 h-4 mt-[3px] shrink-0" strokeWidth={1.8} />}
         {inConsult
           ? (clear ? `${warm ? '따뜻한' : '시원한'} 색이 잘 어울려 보여요. 아래 두 계절의 색을 함께 비교해 볼게요.` : '따뜻한 색과 시원한 색의 가운데에 가까워요. 골드와 실버부터 함께 비교해 볼게요.')
@@ -546,7 +551,7 @@ function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean 
                 <motion.span key={c + k} style={{ background: c, originY: 1 }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.5, delay: 0.3 + k * 0.04, ease: [0.22, 1, 0.36, 1] }} />
               ))}
             </div>
-            <p className="text-[13px] text-[#555555] mt-3">이 계절에서 가까운 톤 · {toneShort(tone)}</p>
+            <p className="text-[13px] text-[#555555] mt-3 leading-[160%] break-keep">이 계절에서 가까운 톤 <span className="whitespace-nowrap">· {toneShort(tone)}</span></p>
           </div>
         ))}
       </div>
