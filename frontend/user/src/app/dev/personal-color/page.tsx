@@ -11,7 +11,7 @@
  * 운영 빌드에서는 열리지 않는다.
  */
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { notFound, useSearchParams } from 'next/navigation';
 import { PersonalColorAutoAnalysis } from '@/components/personalColor/auto/PersonalColorAutoAnalysis';
 import { PersonalColorAnalysis } from '@/components/3way/PersonalColorAnalysis';
@@ -22,9 +22,14 @@ import { PersonalColorExpertLabel } from '@/components/personalColor/auto/Person
 const SAMPLE_FACE = '/new/face-photo.jpg';
 
 export default function PersonalColorTestPage() {
+  if (process.env.NODE_ENV !== 'development') notFound();
+  // 주소의 ?step= 을 읽는 화면은 Suspense 안에 있어야 운영 빌드가 된다
+  return <Suspense fallback={null}><TestScreens /></Suspense>;
+}
+
+function TestScreens() {
   const params = useSearchParams();
   const [, setPicked] = useState<unknown>(null);
-  if (process.env.NODE_ENV !== 'development') notFound();
   if (params.get('step') === 'consult') {
     return <PersonalColorAnalysis facePhotoUrl={params.get('photo') === '0' ? null : SAMPLE_FACE} onBack={() => history.back()} onNext={() => {}} onChange={setPicked} />;
   }
