@@ -541,10 +541,10 @@ function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean 
         <Scale v={result.axes.cool} delay={0.3} marks={[30, 70]} />
         <span className="text-[12px] text-[#777777]">쿨</span>
       </div>
-      <p className="flex items-start gap-2 text-[13px] mt-5 text-[#111111] leading-[170%] break-keep">
+      <p className="flex items-start gap-2 text-[13px] mt-5 text-[#111111] leading-[170%] break-keep md:tracking-[-0.01em]">
         {clear ? <Check className="w-4 h-4 mt-[3px] shrink-0" strokeWidth={2} /> : <AlertCircle className="w-4 h-4 mt-[3px] shrink-0" strokeWidth={1.8} />}
         {inConsult
-          ? (clear ? `${warm ? '따뜻한' : '시원한'} 색이 잘 어울려 보여요. 아래 두 계절의 색을 함께 비교해 볼게요.` : '따뜻한 색과 시원한 색의 가운데에 가까워요. 골드와 실버부터 함께 비교해 볼게요.')
+          ? (clear ? `${warm ? '따뜻한' : '시원한'} 색이 잘 어울려 보여요. 두 계절을 비교해 볼게요.` : '웜과 쿨의 가운데예요. 골드와 실버부터 비교해 볼게요.')
           : clear
           ? `${warm ? '웜' : '쿨'} 쪽이 뚜렷해요. 아래 두 계절부터 드레이프로 비교해 주세요.`
           : '웜과 쿨의 가운데에 가까워 애매해요. 골드·실버 천부터 직접 확인해 주세요.'}
