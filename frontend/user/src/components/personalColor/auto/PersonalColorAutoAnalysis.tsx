@@ -369,7 +369,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
               <div className="w-10 h-px bg-[#111111] mx-auto mb-4" />
               <p className="text-[13px] text-[#555555] leading-[170%]">
                 {phase === 'analyzing' ? '보통 5초 안에 끝나요. 화면을 그대로 두세요.'
-                  : phase === 'done' ? '자동 결과를 보고, 가상 드레이핑으로 한 번 더 확인해 주세요.'
+                  : phase === 'done' ? '자동 결과를 보고, 컬러 드레이핑으로 한 번 더 확인해 주세요.'
                     : '얼굴 사진 한 장으로 웜톤인지 쿨톤인지 보고, 어울리는 계절 후보를 찾아요.'}
               </p>
             </>
