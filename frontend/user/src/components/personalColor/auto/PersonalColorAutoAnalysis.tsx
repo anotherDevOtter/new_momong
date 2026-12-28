@@ -426,7 +426,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
           <>
           {inConsult && noticeBox}
           {/* 고객 화면: 사진과 결과 칸의 위아래를 맞추고, 속성은 그 아래 전체 폭으로. 직원 화면: 표가 길어 사진을 옆에 고정 */}
-          <div className={`grid ${inConsult ? 'gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6.5fr)]' : 'gap-10 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]'}`}>
+          <div className={`grid ${inConsult ? 'gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : 'gap-10 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]'}`}>
             <motion.aside initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }} className={inConsult ? 'flex flex-col' : 'lg:sticky lg:top-6 self-start'}>
               <div className={`relative ring-1 ring-[#E5E5E5] ${inConsult ? 'flex-1' : ''}`}>
                 <canvas ref={viewRef} onClick={onPhotoClick} className={`block w-full h-auto ${inConsult ? 'md:absolute md:inset-0 md:h-full md:object-cover' : ''} ${mode === 'manual' ? 'cursor-crosshair' : ''}`} />
@@ -550,18 +550,16 @@ function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean 
           : '웜과 쿨의 가운데에 가까워 애매해요. 골드·실버 천부터 직접 확인해 주세요.'}
       </p>
 
-      <div className={`grid sm:grid-cols-2 gap-3 ${inConsult ? 'pt-7 mt-auto' : 'mt-7'}`}>
+      <div className={`grid gap-3 ${inConsult ? 'pt-7 mt-auto' : 'mt-7'}`}>
         {seasons.map(({ season, tone }, i) => (
-          <div key={season} className={`border px-5 py-5 ${i === 0 ? 'border-[#111111]' : 'border-[#E5E5E5]'}`}>
+          <div key={season} className={`border px-5 py-4 ${i === 0 ? 'border-[#111111]' : 'border-[#E5E5E5]'}`}>
             <p className="text-[12px] text-[#777777]">{i === 0 ? '먼저 볼 계절' : '함께 비교할 계절'}</p>
-            <p className="text-[22px] font-semibold tracking-[-0.01em] mt-1">{SEASON_KO[season]}</p>
-            <div className="grid grid-cols-4 h-7 mt-4">
+            <p className="text-[22px] font-semibold tracking-[-0.01em] mt-0.5">{SEASON_KO[season]} <span className="text-[15px] font-normal text-[#333333]">({toneShort(tone).split(' ').pop()})</span></p>
+            <div className="grid grid-cols-4 h-7 mt-2.5">
               {toneColors(tone).map((c, k) => (
                 <motion.span key={c + k} style={{ background: c, originY: 1 }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.5, delay: 0.3 + k * 0.04, ease: [0.22, 1, 0.36, 1] }} />
               ))}
             </div>
-            <p className="text-[13px] text-[#555555] mt-4 break-keep">이 계절에서 가까운 톤</p>
-            <p className="text-[14px] font-semibold text-[#111111] mt-1">{toneShort(tone)}</p>
           </div>
         ))}
       </div>
