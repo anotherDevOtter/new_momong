@@ -348,7 +348,7 @@ export function SilhouettePicker({ type, value, onChange, compact = false, male 
 
 // ── 리포트 본문 ──────────────────────────────────────────────────────
 // 퍼스널컬러 장(PersonalColorTonePage)과 같은 짜임 — 위에 큰 이름 + 설명 두 칸,
-// 아래로 '01 · 영문 라벨 + 한글 제목' 칸이 이어지고, 팁은 연회색 상자에 담는다.
+// 아래로 한글 제목이 달린 칸이 이어지고, 팁은 연회색 상자에 담는다.
 
 const G8 = '#F2F2EE';
 
@@ -356,11 +356,10 @@ function Label({ children }: { children: React.ReactNode }) {
   return <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.24em', color: G4, marginBottom: 8 }}>{children}</p>;
 }
 
-/** 번호 라벨 + 한글 제목이 달린 칸 */
-function Section({ no, title, children }: { no: number; title: string; children: React.ReactNode }) {
+/** 한글 제목이 달린 칸 */
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section style={{ paddingTop: 44 }}>
-      <Label>{String(no).padStart(2, '0')}</Label>
       <h3 style={{ fontSize: 20, fontWeight: 400, color: G1, marginBottom: 16 }}>{title}</h3>
       {children}
     </section>
@@ -664,19 +663,17 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
   const hasBalance = Object.keys(data.balance).length > 0;
   const guide = guideOf(data);
   const sh = silOf(data);
-  let no = 0;
-  const next = () => ++no;
   return (
     <motion.div key="body" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
       <div className="max-w-3xl mx-auto px-5 lg:px-10" style={{ paddingTop: 64, paddingBottom: 80, background: '#FFFFFF', color: G1 }}>
         <BodyTypeHeadline data={data} />
 
-        <Section no={next()} title="골격 특징">
+        <Section title="골격 특징">
           <TraitRows traits={guide.traits.slice(1)} />
           <Note head="TIP">{BODY_TAGLINE}</Note>
         </Section>
 
-        <Section no={next()} title="나의 실루엣">
+        <Section title="나의 실루엣">
           <SilhouetteRow data={data}>
             {/* 부위별 밸런스 — 실루엣 카드와 셀럽 사이 */}
             {hasBalance && (
@@ -691,12 +688,12 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
         </Section>
 
         {sh && (
-          <Section no={next()} title="어울리는 아이템">
+          <Section title="어울리는 아이템">
             <BestWorst best={sh.best} worst={sh.worst} tiles photos={(n) => (data.male ? maleItemPhotos : itemPhotos)(sh.id, n)} />
           </Section>
         )}
 
-        <Section no={next()} title="어울리는 소재">
+        <Section title="어울리는 소재">
           <BestWorst
             best={guide.fabric.best} worst={guide.fabric.worst}
             bestNote={guide.fabric.bestNote} worstNote={guide.fabric.worstNote}
@@ -707,7 +704,7 @@ export function BodyTypeReportPage({ data }: { data: BodyTypeData }) {
           <Note head="MOOD">{guide.fabric.mood}</Note>
         </Section>
 
-        <Section no={next()} title="핏 가이드">
+        <Section title="핏 가이드">
           <FitGuide type={data.type} male={data.male} />
         </Section>
       </div>
@@ -723,19 +720,17 @@ export function SilhouetteResultPreview({ data }: { data: BodyTypeData }) {
   const guide = guideOf(data);
   const sh = silOf(data);
   if (!sh) return null;
-  let no = 0;
-  const next = () => ++no;
   return (
     <div style={{ color: G1 }}>
       {sh.celebs.length > 0 && (
-        <Section no={next()} title={`${sh.label} 실루엣 셀럽`}>
+        <Section title={`${sh.label} 실루엣 셀럽`}>
           <CelebBlock data={data} />
         </Section>
       )}
-      <Section no={next()} title="어울리는 아이템">
+      <Section title="어울리는 아이템">
         <BestWorst best={sh.best} worst={sh.worst} tiles photos={(n) => (data.male ? maleItemPhotos : itemPhotos)(sh.id, n)} />
       </Section>
-      <Section no={next()} title="어울리는 소재">
+      <Section title="어울리는 소재">
         <BestWorst
           best={guide.fabric.best} worst={guide.fabric.worst}
           bestNote={guide.fabric.bestNote} worstNote={guide.fabric.worstNote}
@@ -745,7 +740,7 @@ export function SilhouetteResultPreview({ data }: { data: BodyTypeData }) {
         />
         <Note head="MOOD">{guide.fabric.mood}</Note>
       </Section>
-      <Section no={next()} title="핏 가이드">
+      <Section title="핏 가이드">
         <FitGuide type={data.type} male={data.male} />
       </Section>
     </div>

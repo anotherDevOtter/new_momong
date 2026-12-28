@@ -48,7 +48,6 @@ export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender
       {/* 톤 이름 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10" style={{ paddingBottom: 28, borderBottom: `1px solid ${G7}`, alignItems: 'center' }}>
         <div>
-          <Label>퍼스널 컬러</Label>
           <p style={{ fontSize: 44, fontWeight: 200, letterSpacing: '-0.02em', lineHeight: 1.1 }}>
             {first} <b style={{ fontWeight: 600 }}>{rest.join(' ')}</b>
           </p>
@@ -68,7 +67,7 @@ export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender
       <section style={{ paddingTop: 36 }}>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 14 }}>
           <div>
-            <Label>01</Label>
+            <Label>01 · BEST PALETTE</Label>
             <h3 style={{ fontSize: 20, fontWeight: 400 }}>나에게 어울리는 컬러</h3>
           </div>
           <span style={{ fontSize: 11, color: G4 }}>밝은 색 → 깊은 색</span>
@@ -89,7 +88,7 @@ export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender
 
       {/* 02 스타일링 무드 — 남자 고객이면 남자 코디 사진 */}
       <section style={{ paddingTop: 40 }}>
-        <Label>02</Label>
+        <Label>02 · STYLE MOOD</Label>
         <h3 style={{ fontSize: 20, fontWeight: 400, marginBottom: 14 }}>스타일링 무드</h3>
         <div className="grid grid-cols-3 md:grid-cols-5" style={{ gap: 8 }}>
           {style.map(s => (
@@ -109,7 +108,7 @@ export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender
 
       {/* 03 추천 헤어 컬러 */}
       <section style={{ paddingTop: 40 }}>
-        <Label>03</Label>
+        <Label>03 · HAIR COLOR</Label>
         <h3 style={{ fontSize: 20, fontWeight: 400, marginBottom: 14 }}>추천 헤어 컬러</h3>
         <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: 10 }}>
           {tone.hair.map(h => (

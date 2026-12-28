@@ -41,7 +41,7 @@ export function toCycleMonths(events: SixMonthCycle['cycleEvents']): CycleMonth[
   return [...byMonth.values()];
 }
 
-/** 섹션 — 작은 영문 라벨 위, 굵은 한글 제목 아래, 그 밑에 내용 (1WAY NextDirection 과 같은 모양).
+/** 섹션 — 굵은 한글 제목, 그 밑에 내용 (1WAY NextDirection 과 같은 모양).
  *  AfterNoteEditorial 도 이것을 가져다 쓴다. */
 export function Block({ title, aside, last, children }: {
   title: string; aside?: React.ReactNode; last?: boolean; children: React.ReactNode;
@@ -265,6 +265,7 @@ export function SixMonthPlanReport({ cycle, visitMonth, hideTitle }: { cycle: Si
     <div>
       {!hideTitle && (
         <div className="mb-8">
+          <p className="text-[11px] tracking-[0.15em] text-[#999999] uppercase mb-3">6 Month Design Cycle</p>
           <h3 className="text-[20px] font-semibold text-[#111111] tracking-[-0.02em]">방문 후 6개월 관리 플랜</h3>
         </div>
       )}

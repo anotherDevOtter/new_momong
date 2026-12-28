@@ -1,5 +1,6 @@
 'use client';
 
+import { MONO } from './faceAnalysisData';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
@@ -744,6 +745,7 @@ export function NextDirection({
         {/* Page header — 시안 D: 왼쪽 제목, 아래 검정 한 줄 */}
         <div style={{ paddingBottom: 26, borderBottom: `1px solid ${INK}` }}>
           {/* 영문은 앞 화면(헤어컨설팅)과 같게, 한글 제목은 굵게 (2026-12-10) */}
+          <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 6 }}>PERSONAL REPORT</p>
           <h1 style={{ fontSize: 28, fontWeight: 600, color: INK, letterSpacing: '-0.02em', lineHeight: 1.3 }}>퍼스널 리포트</h1>
         </div>
 

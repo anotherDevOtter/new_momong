@@ -111,6 +111,7 @@ export function SideNoseCapture({ onDone, onBack, isAnalyzing, analyzeError }: S
   return (
     <div className="min-h-screen bg-white">
       <div className="max-w-md mx-auto px-6 py-10">
+        <p className="text-[11px] tracking-[0.2em] uppercase text-gray-400 mb-2">Side · 45°</p>
         <h2 className="text-2xl font-semibold text-black mb-2">45도 옆모습도 찍어 주세요</h2>
         <p className="text-sm text-gray-500 mb-6 leading-relaxed">
           코 높이를 옆에서 재요. 몸은 그대로 두고 <b className="text-black">고개만 45도</b> 돌려 주세요.

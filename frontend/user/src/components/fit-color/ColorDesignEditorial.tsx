@@ -92,6 +92,7 @@ export function ColorDesignEditorial({
           transition={{ duration: 0.5 }}
           className="text-center mb-16"
         >
+          <p className="text-xs tracking-[0.2em] text-[#777777] uppercase mb-3">Today Color Design</p>
           <h1 className="font-semibold text-[#111111] tracking-[-0.02em] mb-4" style={{ fontSize: 28, lineHeight: 1.3 }}>
             오늘의 컬러 디자인
           </h1>

@@ -125,16 +125,16 @@ const TL_DEFAULT = [
 // Hair style guide options (CURRENT vs DESIRED per category)
 
 export const CHAPTERS = [
-  { num: '01', ko: '이미지 분석',    items: ['최종 이미지 타입', '이미지를 결정짓는 요소', '핵심 해석'] },
-  { num: '02', ko: '헤어 방향',      items: ['현재 이미지 & 원하는 이미지', '이미지 차이', '모질 분석'] },
-  { num: '03', ko: '퍼스널 디자인',  items: ['앞머리 · 가르마 · 길이', '컬감 · 컬러', '오늘의 시술 · 홈케어'] },
-  { num: '04', ko: '다음 방향 & 결과', items: ['다음 방향 선택', '6개월 방문 주기 플랜', '시술 전 · 후 기록'] },
+  { num: '01', title: 'YOUR IMAGE',      ko: '이미지 분석',    items: ['최종 이미지 타입', '이미지를 결정짓는 요소', '핵심 해석'] },
+  { num: '02', title: 'HAIR DIRECTION',  ko: '헤어 방향',      items: ['현재 이미지 & 원하는 이미지', '이미지 차이', '모질 분석'] },
+  { num: '03', title: 'PERSONAL DESIGN', ko: '퍼스널 디자인',  items: ['앞머리 · 가르마 · 길이', '컬감 · 컬러', '오늘의 시술 · 홈케어'] },
+  { num: '04', title: 'NEXT & RESULT',   ko: '다음 방향 & 결과', items: ['다음 방향 선택', '6개월 방문 주기 플랜', '시술 전 · 후 기록'] },
 ];
 
 /** 골격 진단이 있는 코스(2WAY 골격·3WAY)의 표지 목차 — 체형 장이 다음 방향 앞에 들어간다 */
-const BODY_CHAPTER = { ko: '체형 & 핏', items: ['체형 타입 · 밸런스', '핏 가이드', '스타일링 · 소재'] };
+const BODY_CHAPTER = { title: 'BODY TYPE', ko: '체형 & 핏', items: ['체형 타입 · 밸런스', '핏 가이드', '스타일링 · 소재'] };
 /** 퍼스널 컬러 진단이 있는 코스(2WAY 퍼스널 컬러·3WAY)의 표지 목차 — 체형 장 앞에 들어간다 */
-const COLOR_CHAPTER = { ko: '퍼스널 컬러', items: ['어울리는 톤 · 팔레트', '스타일링 무드', '추천 헤어 컬러'] };
+const COLOR_CHAPTER = { title: 'PERSONAL COLOR', ko: '퍼스널 컬러', items: ['어울리는 톤 · 팔레트', '스타일링 무드', '추천 헤어 컬러'] };
 function chaptersFor(hasBody: boolean, hasColor = false) {
   if (!hasBody && !hasColor) return CHAPTERS;
   const list = [...CHAPTERS.slice(0, 3), ...(hasColor ? [COLOR_CHAPTER] : []), ...(hasBody ? [BODY_CHAPTER] : []), CHAPTERS[3]];
@@ -423,10 +423,10 @@ const PAPER = '#F7F7F7';
 const RADIUS = 4;
 
 /** 장 머리말 — CHAPTER 01 · YOUR IMAGE / 제목 / 한 줄 설명 */
-function ChapterHead({ no, title, desc, children }: { no: string; title: string; desc: string; children?: React.ReactNode }) {
+function ChapterHead({ no, en, title, desc, children }: { no: string; en: string; title: string; desc: string; children?: React.ReactNode }) {
   return (
     <div style={{ paddingBottom: 22, borderBottom: `1px solid ${INK}` }}>
-      <p style={{ fontFamily: MONO, fontSize: 13, color: MUTE, marginBottom: 6 }}>{no}</p>
+      <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.22em', color: MUTE, marginBottom: 8 }}>CHAPTER {no} · {en}</p>
       <h1 style={{ fontSize: 28, fontWeight: 700, color: INK, letterSpacing: '-0.02em', lineHeight: 1.25, marginBottom: 8 }}>{title}</h1>
       <p style={{ fontSize: 13, color: SUB, lineHeight: 1.6, wordBreak: 'keep-all' }}>{desc}</p>
       {children}
@@ -569,7 +569,8 @@ function Cover({ onStart, session, male = false, chapters = CHAPTERS }: { onStar
             {chapters.map(ch => (
               <div key={ch.num} style={{ paddingTop: 12, paddingBottom: 6 }}>
                 <p style={{ fontFamily: MONO, fontSize: 10, color: G5 }}>{ch.num}</p>
-                <p style={{ fontSize: 13, fontWeight: 600, color: G1, marginTop: 4 }}>{ch.ko}</p>
+                <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.12em', fontWeight: 600, color: G1, marginTop: 4 }}>{ch.title}</p>
+                <p style={{ fontSize: 12, color: G3, marginTop: 3 }}>{ch.ko}</p>
               </div>
             ))}
           </div>
@@ -720,7 +721,7 @@ const HAIR_COLOR: Record<string, { en: string; ko: string }> = {
 };
 
 /** 계절 → 톤 3개(봄 라이트·웜·브라이트 / 여름 라이트·뮤트·쿨 / 가을 뮤트·웜·다크 / 겨울 브라이트·쿨·딥) → 추천 컬러 4개 [이름, 색] */
-type HairTone = { key: string; ko: string; colors: [string, string][] };
+type HairTone = { key: string; en: string; ko: string; colors: [string, string][] };
 const HAIR_TONES = HAIR_COLOR_PIECES as unknown as Record<string, HairTone[]>;
 
 /** 퍼스널 컬러에서 고른 계절 중 추천 헤어 컬러 표가 있는 것 (고른 순서) */
@@ -827,7 +828,7 @@ function Page02({ session, IMAP, hairStyle, male = false, personalColor = null }
   return (
     <motion.div key="p2" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
       <Wrap>
-        <ChapterHead no="02" title="헤어 방향 & 디자인" desc="지금 이미지와 원하는 이미지의 차이, 그 차이를 메울 모질 상태와 세부 디자인" />
+        <ChapterHead no="02" en="HAIR DIRECTION" title="헤어 방향 & 디자인" desc="지금 이미지와 원하는 이미지의 차이, 그 차이를 메울 모질 상태와 세부 디자인" />
 
         <Block no="01" title="이미지 지도">
           {/* 글로 된 3×3 — 지금(실선) · 원하는(점선) */}
@@ -1108,7 +1109,7 @@ function Page03({ session, chapterNo = '03', cycleData = null, subSel, setSubSel
   return (
     <motion.div key="p3" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
       <Wrap>
-        <ChapterHead no={chapterNo} title="다음 방향 & 결과" desc="오늘의 시술 기록, 다음 방문 때 바꿔볼 방향, 6개월 동안의 방문 계획" />
+        <ChapterHead no={chapterNo} en="NEXT & RESULT" title="다음 방향 & 결과" desc="오늘의 시술 기록, 다음 방문 때 바꿔볼 방향, 6개월 동안의 방문 계획" />
 
         <Block no="01" title="오늘의 시술">
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>

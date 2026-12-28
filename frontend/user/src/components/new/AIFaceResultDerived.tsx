@@ -52,6 +52,9 @@ export function areaShares(posMap: Record<string, number>) {
   return raw.map(r => ({ area: r.area, pct: total ? Math.round((r.value / total) * 100) : 0 }));
 }
 
+/** 선택한 부위의 작은 영문 표기 (에디토리얼 톤) */
+const AREA_EN: Record<string, string> = { 눈: 'EYES', 코: 'NOSE', 입술: 'LIPS', 페이스라인: 'FACELINE', 눈썹: 'BROWS' };
+
 const ALL_ITEMS: MItem[] = [...FORM, ...PROP];
 
 const INK = '#111111';
@@ -198,7 +201,8 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
         {/* ── 제목 ─────────────────────────────────────────────── */}
         <div className="flex items-end justify-between pb-6">
           <div>
-            <h1 className="text-[28px] font-semibold tracking-[-0.02em]">최종 이미지 타입</h1>
+            <Eyebrow>FINAL IMAGE TYPE</Eyebrow>
+            <h1 className="mt-2 text-[28px] font-semibold tracking-[-0.02em]">최종 이미지 타입</h1>
           </div>
           <span className="text-[12px]" style={{ color: MUTE }}>칸을 누르면 설명이 바뀌어요</span>
         </div>
@@ -263,7 +267,8 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
         {/* ── 이미지를 결정짓는 요소 ───────────────────────────────── */}
         <div className="flex items-end justify-between pb-3" style={{ borderBottom: `1px solid ${INK}` }}>
           <div>
-            <h2 className="text-[24px] font-semibold tracking-[-0.02em]">이미지를 결정짓는 요소</h2>
+            <Eyebrow>IMAGE DECISION FACTORS</Eyebrow>
+            <h2 className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em]">이미지를 결정짓는 요소</h2>
           </div>
           <span className="text-[12px]" style={{ color: MUTE }}>차트의 이름을 눌러 보세요</span>
         </div>
@@ -288,7 +293,7 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
                   className="grid items-start gap-4 py-4 pl-4 text-left"
                   style={{ gridTemplateColumns: '84px 1fr', borderTop: rank ? `1px solid ${LINE}` : 'none', boxShadow: on ? `inset 2px 0 0 ${INK}` : 'none', cursor: 'pointer', transition: 'box-shadow .2s' }}>
                   <div>
-                    <Eyebrow>{String(rank + 1).padStart(2, '0')}</Eyebrow>
+                    <Eyebrow>{String(rank + 1).padStart(2, '0')} — {AREA_EN[s.area] ?? ''}</Eyebrow>
                     <p className="mt-1.5 text-[36px] font-extralight tracking-[-0.04em] leading-[0.9]" style={{ color: INK }}>
                       {s.pct}<span className="ml-0.5 text-[14px]">%</span>
                     </p>

@@ -77,6 +77,9 @@ export function FaceAnalysisProcessing({ facePhotoUrl, onComplete }: FaceAnalysi
             transition={{ duration: 0.5 }}
             className="text-center mb-8"
           >
+            <p className="text-xs tracking-[0.2em] text-[#777777] uppercase mb-3">
+              Analyzing
+            </p>
             <h1 className="font-semibold text-[#292625] tracking-[-0.02em] mb-4" style={{ fontSize: 28, lineHeight: 1.3 }}>
               얼굴 정밀 분석 하고 있어요
             </h1>

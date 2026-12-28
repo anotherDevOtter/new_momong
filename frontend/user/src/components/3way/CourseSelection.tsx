@@ -100,6 +100,7 @@ export function CourseSelection({ onNext }: CourseSelectionProps) {
       <div className="w-full max-w-xl mx-auto flex-1 flex flex-col">
         {/* 상담 탭 — 3WAY / FIT */}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}>
+          <p className="text-center text-[10px] tracking-[0.3em] text-[#999999] mb-4">SELECT COURSE</p>
           <div role="tablist" className="grid grid-cols-2 border-b border-[#E5E5E5]">
             {(['3way', 'fit'] as const).map((t) => (
               <button
