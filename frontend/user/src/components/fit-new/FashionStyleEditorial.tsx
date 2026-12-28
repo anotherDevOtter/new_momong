@@ -44,7 +44,6 @@ export function FashionStyleEditorial({ data, gender, onChange, onNext, onBack }
           transition={{ duration: 0.5 }}
           className="text-center mb-16"
         >
-          <p className="text-xs tracking-[0.2em] text-[#777777] uppercase mb-3">Fashion Style</p>
           <h1
             className="font-semibold text-[#111111] tracking-[-0.02em] mb-4"
             style={{ fontSize: 28, lineHeight: 1.3 }}
@@ -59,7 +58,7 @@ export function FashionStyleEditorial({ data, gender, onChange, onNext, onBack }
 
         {/* 머리줄 — 검정 선, 고른 개수 */}
         <div className="flex items-baseline justify-between pb-3 border-b border-[#111111] mb-8">
-          <span className="text-xs tracking-[0.15em] text-[#777777]">STYLE · {keys.length}</span>
+          <span className="text-xs text-[#777777]">스타일 {keys.length}가지</span>
           <span className="text-xs text-[#999999]">
             {data.selected.length > 0 ? `${data.selected.length}개 선택` : '복수 선택'}
           </span>

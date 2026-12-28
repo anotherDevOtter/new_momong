@@ -92,7 +92,8 @@ export function sideText(item: MItem, pos: number): SideText {
   return pos < 0.5 ? t.L : t.R;
 }
 
-export const MONO ="'JetBrains Mono', ui-monospace, monospace";
+// 영문·숫자 라벨 글꼴. 예전 값(JetBrains Mono)은 불러온 적이 없어 윈도우에서 굴림체로 깨져 보였다 (2026-12-28)
+export const MONO = "'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,sans-serif";
 
 // 3×3 image type map
 export const IMAP = [

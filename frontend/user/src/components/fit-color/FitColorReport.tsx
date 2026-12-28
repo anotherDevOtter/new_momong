@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { MONO } from '@/components/new/faceAnalysisData';
-import { SixMonthPlanReport } from '@/components/fit-new/SixMonthPlan';
+import { SixMonthPlanReport, visitMonthOf } from '@/components/fit-new/SixMonthPlan';
 import { PersonalColorTonePage } from '@/components/personalColor/PersonalColorTonePage';
 import { METAL_LABEL, UNDERTONE_LABEL, hairColorSrc, tonesOf, toneNames } from '@/components/fit-color/fitColorData';
 import type { ConsultationData } from '@/types';
@@ -26,11 +26,10 @@ const MUTE = '#999999';
 const LINE = '#E5E5E5';
 const PAPER = '#F7F7F7';
 
-function Block({ title, en, children, last }: { title: string; en: string; children: ReactNode; last?: boolean }) {
+function Block({ title, children, last }: { title: string; children: ReactNode; last?: boolean }) {
   return (
     <section className="flex flex-col gap-5" style={{ padding: '32px 0', borderBottom: last ? 'none' : `1px solid ${LINE}` }}>
       <div>
-        <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
         <h2 style={{ fontSize: 22, fontWeight: 600, color: INK, letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
       </div>
       <div style={{ minWidth: 0 }}>{children}</div>
@@ -72,7 +71,6 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
       <div className="max-w-3xl mx-auto px-6 pt-16 pb-20">
         {/* 표지 */}
         <header className="text-left" style={{ paddingBottom: 36, borderBottom: `1px solid ${INK}` }}>
-          <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.3em', color: SUB, marginBottom: 14 }}>FIT COLOR REPORT</p>
           <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.35 }}>
             {name ? `${name} 님의` : ''}
             <br />
@@ -85,7 +83,7 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
         </header>
 
         {/* 퍼스널 컬러 진단 */}
-        <Block title="퍼스널 컬러 진단" en="PERSONAL COLOR">
+        <Block title="퍼스널 컬러 진단">
           {tones.length === 0 ? (
             <p style={{ fontSize: 13, color: '#BBBBBB' }}>—</p>
           ) : (
@@ -98,7 +96,7 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6" style={{ marginTop: 28 }}>
                 <div>
-                  <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: MUTE, marginBottom: 10 }}>BEST METAL</p>
+                  <p style={{ fontFamily: MONO, fontSize: 12, color: SUB, marginBottom: 10 }}>어울리는 금속</p>
                   <div className="flex flex-wrap gap-2">
                     {(['gold', 'silver'] as const).map((m) => (
                       <Pill key={m} on={pc?.metal === m}>{METAL_LABEL[m]}</Pill>
@@ -106,7 +104,7 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
                   </div>
                 </div>
                 <div>
-                  <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: MUTE, marginBottom: 10 }}>UNDERTONE</p>
+                  <p style={{ fontFamily: MONO, fontSize: 12, color: SUB, marginBottom: 10 }}>언더톤</p>
                   <div className="flex flex-wrap gap-2">
                     {(['warm', 'neutral', 'cool'] as const).map((u) => (
                       <Pill key={u} on={pc?.undertone === u}>{UNDERTONE_LABEL[u]}</Pill>
@@ -132,7 +130,7 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
         </Block>
 
         {/* 오늘의 컬러 */}
-        <Block title="오늘의 컬러" en="TODAY COLOR">
+        <Block title="오늘의 컬러">
           {picks.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-6">
               {picks.map((p) => {
@@ -148,7 +146,7 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
                     </div>
                     <figcaption style={{ marginTop: 10 }}>
                       <p style={{ fontSize: 15, fontWeight: 600, color: INK }}>{p.label}</p>
-                      {tone && <p style={{ marginTop: 2, fontFamily: MONO, fontSize: 9, letterSpacing: '0.16em', color: MUTE }}>{tone.name.toUpperCase()}</p>}
+                      {tone && <p style={{ marginTop: 2, fontSize: 12, color: MUTE }}>{tone.subtitle.split(' · ')[0]}</p>}
                     </figcaption>
                   </figure>
                 );
@@ -181,7 +179,7 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
 
         {/* 다음 컬러 방향 */}
         {directions.length > 0 && (
-          <Block title="다음 컬러 방향" en="NEXT DIRECTION">
+          <Block title="다음 컬러 방향">
             <div className="flex flex-wrap gap-2">
               {directions.map((d) => (
                 <span key={d} style={{ display: 'inline-flex', alignItems: 'center', height: 36, padding: '0 14px', borderRadius: 4, border: `1px solid ${INK}`, background: PAPER, fontSize: 13, fontWeight: 600 }}>
@@ -194,13 +192,13 @@ export function FitColorReport({ data }: { data: ConsultationData }) {
 
         {/* 6개월 관리 플랜 — 오늘의 시술에서 자동 계산 */}
         {cycle && cycle.todayServices.length > 0 && (
-          <Block title="방문 후 6개월 관리 플랜" en="CARE CYCLE">
-            <SixMonthPlanReport cycle={cycle} hideTitle />
+          <Block title="방문 후 6개월 관리 플랜">
+            <SixMonthPlanReport cycle={cycle} visitMonth={visitMonthOf(data)} hideTitle />
           </Block>
         )}
 
         {/* 디자이너 노트 */}
-        <Block title="디자이너 노트" en="PROFESSIONAL NOTE" last={tones.length === 0}>
+        <Block title="디자이너 노트" last={tones.length === 0}>
           <p style={{ fontSize: 15, color: data.afterNote ? INK : '#BBBBBB', lineHeight: 1.8, whiteSpace: 'pre-line' }}>{data.afterNote || '—'}</p>
         </Block>
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { motion } from 'motion/react';
 import { NavigationButtons } from '@/components/new/NavigationButtons';
 import type { TodayKeyword } from '@/types';
@@ -11,7 +12,7 @@ import type { TodayKeyword } from '@/types';
 //   담는 값(TodayKeyword)과 선택지는 기존과 같다.
 //
 //   1WAY 톤: 작은 영문 라벨 → 큰 한글 제목 → 짧은 선 → 회색 안내문,
-//            왼쪽 열에 큰 번호 + 질문(위 검정 선), 오른쪽에 테두리 없는 한 줄 목록(고르면 진한 글씨 + 검정 점),
+//            왼쪽 열에 큰 번호 + 질문(위 검정 선), 오른쪽에 테두리 없는 한 줄 목록(고르면 진한 글씨 + 네모 체크),
 //            아래 '이전 / 다음 →' 버튼(NavigationButtons).
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -58,7 +59,6 @@ export function TodayKeywordEditorial({ data, gender, onChange, onNext, onBack }
           transition={{ duration: 0.5 }}
           className="text-center mb-16"
         >
-          <p className="text-xs tracking-[0.2em] text-[#777777] uppercase mb-3">Today Keyword</p>
           <h1
             className="font-semibold text-[#111111] tracking-[-0.02em] mb-4"
             style={{ fontSize: 28, lineHeight: 1.3 }}
@@ -140,7 +140,7 @@ function Question({ title, options, selected, onChange, memo, memoPlaceholder, o
         </p>
       </div>
 
-      {/* 오른쪽 — 한 줄 목록: 칸 테두리 없이 가는 밑줄, 오른쪽 동그라미(고르면 검정 점) */}
+      {/* 오른쪽 — 한 줄 목록: 칸 테두리 없이 가는 밑줄, 오른쪽 네모(고르면 검정 체크) */}
       <div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
           {options.map((opt) => {
@@ -160,11 +160,11 @@ function Question({ title, options, selected, onChange, memo, memoPlaceholder, o
                 <span
                   aria-hidden
                   className={
-                    'relative flex-none w-[18px] h-[18px] rounded-full border transition-colors duration-200 ' +
-                    (on ? 'border-[#111111]' : 'border-[#D5D5D2] group-hover:border-[#111111]')
+                    'relative flex-none w-[18px] h-[18px] rounded-[3px] border flex items-center justify-center transition-colors duration-200 ' +
+                    (on ? 'border-[#111111] bg-[#111111]' : 'border-[#D5D5D2] group-hover:border-[#111111]')
                   }
                 >
-                  {on && <span className="absolute inset-[4px] rounded-full bg-[#111111]" />}
+                  {on && <Check size={12} color="#FFFFFF" strokeWidth={3} />}
                 </span>
               </button>
             );

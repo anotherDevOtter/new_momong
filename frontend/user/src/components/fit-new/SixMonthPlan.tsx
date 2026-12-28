@@ -4,11 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   SERVICES, serviceOrderFor, keepServicesFor, SERVICE_DETAILS, SERVICE_KO, serviceDetailsFor,
-  computeNextCare, computeNextDesign, computeCycleEvents, weekToMonthHint,
+  computeNextCare, computeNextDesign, computeCycleEvents, weekToMonthHint, nextServicesText,
   type ServiceKey,
 } from '@/components/new/NextDirection';
-import { MONO } from '@/components/new/faceAnalysisData';
-import type { CycleMonth, SixMonthCycle } from '@/types';
+import type { ConsultationData, CycleMonth, SixMonthCycle } from '@/types';
 
 // ─────────────────────────────────────────────────────────────────────────
 // FIT-NEW 6개월 관리 플랜 (2026-10-28)
@@ -44,14 +43,13 @@ export function toCycleMonths(events: SixMonthCycle['cycleEvents']): CycleMonth[
 
 /** 섹션 — 작은 영문 라벨 위, 굵은 한글 제목 아래, 그 밑에 내용 (1WAY NextDirection 과 같은 모양).
  *  AfterNoteEditorial 도 이것을 가져다 쓴다. */
-export function Block({ title, en, aside, last, children }: {
-  title: string; en: string; aside?: React.ReactNode; last?: boolean; children: React.ReactNode;
+export function Block({ title, aside, last, children }: {
+  title: string; aside?: React.ReactNode; last?: boolean; children: React.ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : '1px solid #E5E5E5' }}>
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <div>
-          <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
           <h2 style={{ fontSize: 24, fontWeight: 600, color: '#111111', letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
         </div>
         {aside && <div className="ml-auto">{aside}</div>}
@@ -115,7 +113,6 @@ export function SixMonthPlanInput({ initial, gender: clientGender, onChange }: S
       {/* ── 오늘의 시술 ── */}
       <Block
         title="오늘의 시술"
-        en="TODAY SERVICE"
         aside={
           <span className="text-xs text-[#999999]">
             {todayServices.length > 0 ? `${todayServices.length}개 선택` : '진행한 시술을 모두 선택해주세요'}
@@ -153,7 +150,6 @@ export function SixMonthPlanInput({ initial, gender: clientGender, onChange }: S
                 aria-pressed={isOn}
                 className={`flex flex-col items-center gap-1 px-1.5 py-3 text-center ${tileClass(isOn)}`}
               >
-                <span className="text-[10px] tracking-[0.15em]">{meta.label}</span>
                 <span className="text-[14px] tracking-[-0.01em] break-keep">{meta.ko}</span>
               </button>
             );
@@ -166,7 +162,7 @@ export function SixMonthPlanInput({ initial, gender: clientGender, onChange }: S
             return (
               <motion.div key={key} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.18 }} style={{ overflow: 'hidden' }}>
                 <div className="flex items-center flex-wrap gap-3 py-3 mt-3 border-t border-[#F0F0EE]">
-                  <span className="flex-none min-w-[72px] text-[11px] tracking-[0.15em] text-[#999999]">{SERVICES[key].label}</span>
+                  <span className="flex-none min-w-[72px] text-[12px] text-[#777777]">{SERVICES[key].ko}</span>
                   <div className="flex flex-wrap gap-1.5">
                     {serviceDetailsFor(key, gender)!.map(opt => {
                       const active = selected.includes(opt);
@@ -191,7 +187,6 @@ export function SixMonthPlanInput({ initial, gender: clientGender, onChange }: S
       {/* ── 6개월 관리 플랜 — 시술을 고르면 자동으로 생긴다 ── */}
       <Block
         title="6개월 관리 플랜"
-        en="CARE CYCLE"
         aside={<span className="text-xs text-[#999999]">방문일 기준 자동 계산 — 결과 페이지에 반영됩니다</span>}
       >
         {todayServices.length === 0 ? (
@@ -239,13 +234,29 @@ export function SixMonthPlanInput({ initial, gender: clientGender, onChange }: S
 
 // ── 리포트 — 결과 페이지의 '방문 후 6개월 관리 플랜' ───────────────────
 
-/** hideTitle — 결과 페이지처럼 바깥에 이미 제목이 있을 때 */
-export function SixMonthPlanReport({ cycle, hideTitle }: { cycle: SixMonthCycle; hideTitle?: boolean }) {
+/** 상담한 달. 리포트는 나중에 링크로도 열어 보므로, 여는 날이 아니라 방문일로 적는다 */
+export function visitMonthOf(data: Pick<ConsultationData, 'visitDate' | 'createdAt'>): string {
+  const m = (data.visitDate || '').match(/\d{4}\D+(\d{1,2})/);   // '2026. 12. 29.' · '2026-12-29'
+  if (m) return `${Number(m[1])}월`;
+  if (data.createdAt) return `${new Date(data.createdAt).getMonth() + 1}월`;
+  return weekToMonthHint(0);
+}
+
+// 다음 방문 안내 문장 — 오늘 받은 시술만 적는다 (커트만 했는데 '컬러 균형' 이라고 나오던 것 수정, 2026-12-29)
+const CHECK_POINT: Record<ServiceKey, string> = {
+  CUT: '커트', BANG: '앞머리', PERM: '컬', DOWN_PERM: '다운펌', ROOT_PERM: '뿌리 볼륨', STRAIGHT: '스트레이트',
+  COLOR: '컬러', ROOT_COLOR: '뿌리 컬러', BLEACH: '탈색 후 모발', CLINIC: '모발 회복', SCALP: '두피',
+};
+const checkPoints = (cycle: SixMonthCycle, type: 'CARE' | 'DESIGN') =>
+  (cycle.todayServices as ServiceKey[]).filter(k => SERVICES[k]?.type === type).map(k => CHECK_POINT[k]).join(' · ');
+
+/** visitMonth — '오늘' 칸에 적을 달 (visitMonthOf). hideTitle — 결과 페이지처럼 바깥에 이미 제목이 있을 때 */
+export function SixMonthPlanReport({ cycle, visitMonth, hideTitle }: { cycle: SixMonthCycle; visitMonth: string; hideTitle?: boolean }) {
   if (cycle.todayServices.length === 0) return null;
 
-  const todayLabel = cycle.todayServices.map(k => SERVICES[k as ServiceKey]?.label ?? k).join(' · ');
+  const todayLabel = cycle.todayServices.map(k => SERVICE_KO[k as ServiceKey] ?? k).join(' · ');
   const plan = [
-    { label: '오늘', monthHint: weekToMonthHint(0), title: todayLabel, sub: '오늘 진행한 시술' },
+    { label: '오늘', monthHint: visitMonth, title: todayLabel, sub: '오늘 진행한 시술' },
     ...cycle.cycleEvents.map(ev => ({ label: ev.label, monthHint: ev.monthHint, title: ev.services.join(' · '), sub: ev.purpose })),
   ];
   const fmtWeeks = (min: number, max: number) => (min === max ? `약 ${min}주 후` : `${min}–${max}주 후`);
@@ -254,7 +265,6 @@ export function SixMonthPlanReport({ cycle, hideTitle }: { cycle: SixMonthCycle;
     <div>
       {!hideTitle && (
         <div className="mb-8">
-          <p className="text-[11px] tracking-[0.15em] text-[#999999] uppercase mb-3">6 Month Design Cycle</p>
           <h3 className="text-[20px] font-semibold text-[#111111] tracking-[-0.02em]">방문 후 6개월 관리 플랜</h3>
         </div>
       )}
@@ -288,18 +298,18 @@ export function SixMonthPlanReport({ cycle, hideTitle }: { cycle: SixMonthCycle;
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-8">
           {cycle.nextCare && (
             <div className="rounded-lg border border-[#E5E5E5] px-5 py-6">
-              <p className="text-[11px] tracking-[0.15em] text-[#999999] mb-3.5">NEXT CARE</p>
+              <p className="text-[12px] text-[#777777] mb-3">다음 관리</p>
               <p className="text-[28px] font-extralight text-[#111111] leading-[1.1] mb-2.5">{fmtWeeks(cycle.nextCare.minWeeks, cycle.nextCare.maxWeeks)}</p>
-              <p className="text-[12px] font-semibold text-[#111111] mb-2.5">{cycle.nextCare.services.join(' · ')}</p>
-              <p className="text-[12px] text-[#888888] leading-[1.7]">손상 상태와 컬러 후 컨디션을 확인하는 관리 방문입니다.</p>
+              <p className="text-[12px] font-semibold text-[#111111] mb-2.5">{nextServicesText(cycle.nextCare.services)}</p>
+              <p className="text-[12px] text-[#888888] leading-[1.7]">{checkPoints(cycle, 'CARE')} 상태를 확인하는 관리 방문이에요.</p>
             </div>
           )}
           {cycle.nextDesign && (
             <div className="rounded-lg border border-[#111111] px-5 py-6">
-              <p className="text-[11px] tracking-[0.15em] text-[#111111] font-semibold mb-3.5">NEXT DESIGN</p>
+              <p className="text-[12px] text-[#111111] font-semibold mb-3">다음 디자인</p>
               <p className="text-[28px] font-extralight text-[#111111] leading-[1.1] mb-2.5">{fmtWeeks(cycle.nextDesign.minWeeks, cycle.nextDesign.maxWeeks)}</p>
-              <p className="text-[12px] font-semibold text-[#111111] mb-2.5">{cycle.nextDesign.services.join(' · ')}</p>
-              <p className="text-[12px] text-[#888888] leading-[1.7]">현재 디자인과 컬러 균형을 다시 확인하는 다음 디자인 시점입니다.</p>
+              <p className="text-[12px] font-semibold text-[#111111] mb-2.5">{nextServicesText(cycle.nextDesign.services)}</p>
+              <p className="text-[12px] text-[#888888] leading-[1.7]">{checkPoints(cycle, 'DESIGN')} 상태를 다시 확인하는 시점이에요.</p>
             </div>
           )}
         </div>

@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
 import { BrandHeader } from './BrandHeader';
 import { TreatmentPhotoCamera } from './TreatmentPhotoCamera';
-import { MONO } from './faceAnalysisData';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -77,7 +76,6 @@ interface DirectionItem {
   label: string;
   sublabel: string;
   impact: number;
-  en: string;
   options: string[];
 }
 
@@ -95,17 +93,17 @@ type ServiceMeta = {
 };
 
 export const SERVICES: Record<ServiceKey, ServiceMeta> = {
-  CUT:        { label: 'CUT',        ko: '커트',           type: 'DESIGN', femaleWeeks: [7, 9],   maleWeeks: [3, 4],   nextLabel: 'CUT CHECK' },
-  BANG:       { label: 'BANG',       ko: '앞머리',          type: 'DESIGN', weeks: [3, 4],                               nextLabel: 'BANG CHECK' },
-  PERM:       { label: 'PERM',       ko: '펌',              type: 'DESIGN', femaleWeeks: [18, 22], maleWeeks: [12, 14], nextLabel: 'PERM CHECK' },
-  DOWN_PERM:  { label: 'DOWN PERM',  ko: '다운펌',          type: 'DESIGN', weeks: [4, 6],                               nextLabel: 'DOWN PERM CHECK' },
-  ROOT_PERM:  { label: 'ROOT PERM',  ko: '뿌리펌',          type: 'DESIGN', weeks: [7, 9],                               nextLabel: 'ROOT VOLUME CHECK' },
-  STRAIGHT:   { label: 'STRAIGHT',   ko: '매직/스트레이트', type: 'DESIGN', weeks: [20, 22],                             nextLabel: 'STRAIGHT CHECK' },
-  COLOR:      { label: 'COLOR',      ko: '전체 염색',       type: 'DESIGN', weeks: [7, 9],                               nextLabel: 'COLOR CHECK' },
-  ROOT_COLOR: { label: 'ROOT COLOR', ko: '뿌리 염색',       type: 'DESIGN', weeks: [5, 7],                               nextLabel: 'ROOT COLOR CHECK' },
-  BLEACH:     { label: 'BLEACH',     ko: '탈색',            type: 'CARE',   weeks: [3, 4],                               nextLabel: 'CONDITION CHECK', noAutoRepeat: true },
-  CLINIC:     { label: 'CLINIC',     ko: '클리닉',          type: 'CARE',   weeks: [3, 4],                               nextLabel: 'CLINIC' },
-  SCALP:      { label: 'SCALP',      ko: '두피 관리',       type: 'CARE',   weeks: [0, 0],                               nextLabel: 'SCALP CHECK' },
+  CUT:        { label: 'CUT',        ko: '커트',           type: 'DESIGN', femaleWeeks: [7, 9],   maleWeeks: [3, 4],   nextLabel: '커트 점검' },
+  BANG:       { label: 'BANG',       ko: '앞머리',          type: 'DESIGN', weeks: [3, 4],                               nextLabel: '앞머리 점검' },
+  PERM:       { label: 'PERM',       ko: '펌',              type: 'DESIGN', femaleWeeks: [18, 22], maleWeeks: [12, 14], nextLabel: '펌 점검' },
+  DOWN_PERM:  { label: 'DOWN PERM',  ko: '다운펌',          type: 'DESIGN', weeks: [4, 6],                               nextLabel: '다운펌 점검' },
+  ROOT_PERM:  { label: 'ROOT PERM',  ko: '뿌리펌',          type: 'DESIGN', weeks: [7, 9],                               nextLabel: '뿌리볼륨 점검' },
+  STRAIGHT:   { label: 'STRAIGHT',   ko: '매직/스트레이트', type: 'DESIGN', weeks: [20, 22],                             nextLabel: '매직/스트레이트 점검' },
+  COLOR:      { label: 'COLOR',      ko: '전체 염색',       type: 'DESIGN', weeks: [7, 9],                               nextLabel: '컬러 점검' },
+  ROOT_COLOR: { label: 'ROOT COLOR', ko: '뿌리 염색',       type: 'DESIGN', weeks: [5, 7],                               nextLabel: '뿌리염색 점검' },
+  BLEACH:     { label: 'BLEACH',     ko: '탈색',            type: 'CARE',   weeks: [3, 4],                               nextLabel: '모발 상태 점검', noAutoRepeat: true },
+  CLINIC:     { label: 'CLINIC',     ko: '클리닉',          type: 'CARE',   weeks: [3, 4],                               nextLabel: '클리닉' },
+  SCALP:      { label: 'SCALP',      ko: '두피 관리',       type: 'CARE',   weeks: [0, 0],                               nextLabel: '두피 점검' },
 };
 
 export const SERVICE_ORDER: ServiceKey[] = [
@@ -128,6 +126,22 @@ export function keepServicesFor(services: ServiceKey[], gender: 'female' | 'male
 }
 
 // ── Korean labels & visit-purpose copy ────────────────────────────────────
+
+// 2026-12-29 이전 상담에는 다음 방문 이름이 영어로 저장돼 있다. 화면에 보일 때 한글로 바꾼다
+const OLD_NEXT_LABEL: Record<string, string> = {
+  'CUT CHECK': '커트 점검',
+  'BANG CHECK': '앞머리 점검',
+  'PERM CHECK': '펌 점검',
+  'DOWN PERM CHECK': '다운펌 점검',
+  'ROOT VOLUME CHECK': '뿌리볼륨 점검',
+  'STRAIGHT CHECK': '매직/스트레이트 점검',
+  'COLOR CHECK': '컬러 점검',
+  'ROOT COLOR CHECK': '뿌리염색 점검',
+  'CONDITION CHECK': '모발 상태 점검',
+  'CLINIC': '클리닉',
+  'SCALP CHECK': '두피 점검',
+};
+export const nextServicesText = (services?: string[]) => (services ?? []).map(s => OLD_NEXT_LABEL[s] ?? s).join(' · ');
 
 export const SERVICE_KO: Record<ServiceKey, string> = {
   CUT:        '커트',
@@ -206,106 +220,95 @@ export function serviceDetailsFor(key: ServiceKey, gender: 'female' | 'male'): s
 
 type CareTip = { label: string; text: string };
 export type { CareTip };
-export const AFTER_CARE: Record<ServiceKey, { title: string; tips: CareTip[] }> = {
+export const AFTER_CARE: Record<ServiceKey, { tips: CareTip[] }> = {
   CUT: {
-    title: 'CUT CARE',
     tips: [
-      { label: 'DRYING',      text: '뿌리부터 먼저 말린 뒤 디자인된 방향에 맞춰 결을 정리합니다.' },
-      { label: 'STYLING',     text: '무거운 제품보다 가벼운 크림이나 에센스를 소량 사용합니다.' },
-      { label: 'VOLUME',      text: '볼륨이 필요한 부위는 완전히 마르기 전에 방향을 잡아주세요.' },
-      { label: 'NEXT CHECK',  text: '남성: 3–4주 / 여성: 약 8주 후 점검' },
+      { label: '말리기', text: '뿌리부터 먼저 말린 뒤 디자인된 방향에 맞춰 결을 정리합니다.' },
+      { label: '스타일링', text: '무거운 제품보다 가벼운 크림이나 에센스를 소량 사용합니다.' },
+      { label: '볼륨', text: '볼륨이 필요한 부위는 완전히 마르기 전에 방향을 잡아주세요.' },
+      { label: '다음 점검', text: '남성: 3–4주 / 여성: 약 8주 후 점검' },
     ],
   },
   BANG: {
-    title: 'BANG CARE',
     tips: [
-      { label: 'DRYING',     text: '세안이나 샴푸 후 앞머리 뿌리를 바로 말립니다.' },
-      { label: 'DIRECTION',  text: '원하는 방향 반대로 먼저 말린 뒤 최종 방향으로 정리합니다.' },
-      { label: 'PRODUCT',    text: '뿌리에 무거운 제품 사용을 줄입니다.' },
-      { label: 'NEXT CHECK', text: '3–4주 후 형태 점검 권장' },
+      { label: '말리기', text: '세안이나 샴푸 후 앞머리 뿌리를 바로 말립니다.' },
+      { label: '방향', text: '원하는 방향 반대로 먼저 말린 뒤 최종 방향으로 정리합니다.' },
+      { label: '제품', text: '뿌리에 무거운 제품 사용을 줄입니다.' },
+      { label: '다음 점검', text: '3–4주 후 형태 점검 권장' },
     ],
   },
   PERM: {
-    title: 'PERM CARE',
     tips: [
-      { label: 'FIRST WASH', text: '첫 샴푸 시점은 담당 디자이너 안내에 따릅니다.' },
-      { label: 'DRYING',     text: '젖은 머리를 강하게 비비지 않고 컬 방향대로 손으로 말립니다.' },
-      { label: 'CURL',       text: '필요 시 디퓨저를 사용하고 컬을 손으로 감아 형태를 유지합니다.' },
-      { label: 'HEAT',       text: '고열 아이론 사용을 줄이고 열 보호 제품을 사용합니다.' },
-      { label: 'NEXT CHECK', text: '남성: 약 3개월 / 여성: 약 4–5개월' },
+      { label: '첫 샴푸', text: '첫 샴푸 시점은 담당 디자이너 안내에 따릅니다.' },
+      { label: '말리기', text: '젖은 머리를 강하게 비비지 않고 컬 방향대로 손으로 말립니다.' },
+      { label: '컬', text: '필요 시 디퓨저를 사용하고 컬을 손으로 감아 형태를 유지합니다.' },
+      { label: '열기구', text: '고열 아이론 사용을 줄이고 열 보호 제품을 사용합니다.' },
+      { label: '다음 점검', text: '남성: 약 3개월 / 여성: 약 4–5개월' },
     ],
   },
   DOWN_PERM: {
-    title: 'DOWN PERM CARE',
     tips: [
-      { label: 'FIRST WASH', text: '시술 당일은 샴푸를 피하고, 다음 날부터 감습니다.' },
-      { label: 'DRYING',     text: '옆·뒷머리는 위에서 아래로 눌러주듯 말려 뜨지 않게 합니다.' },
-      { label: 'SLEEP',      text: '완전히 말린 뒤 잠자리에 들어 눌림 방향이 흐트러지지 않게 합니다.' },
-      { label: 'NEXT CHECK', text: '약 4–6주 후 옆머리 뜸 상태 점검' },
+      { label: '첫 샴푸', text: '시술 당일은 샴푸를 피하고, 다음 날부터 감습니다.' },
+      { label: '말리기', text: '옆·뒷머리는 위에서 아래로 눌러주듯 말려 뜨지 않게 합니다.' },
+      { label: '잠잘 때', text: '완전히 말린 뒤 잠자리에 들어 눌림 방향이 흐트러지지 않게 합니다.' },
+      { label: '다음 점검', text: '약 4–6주 후 옆머리 뜸 상태 점검' },
     ],
   },
   ROOT_PERM: {
-    title: 'ROOT PERM CARE',
     tips: [
-      { label: 'DRYING',     text: '뿌리를 눌러 말리지 않습니다.' },
-      { label: 'VOLUME',     text: '원하는 볼륨 방향 반대쪽으로 먼저 건조한 후 최종 방향으로 정리합니다.' },
-      { label: 'PRODUCT',    text: '두피 가까이에 무거운 오일이나 크림을 많이 사용하지 않습니다.' },
-      { label: 'NEXT CHECK', text: '약 2개월 후 볼륨 상태 점검' },
+      { label: '말리기', text: '뿌리를 눌러 말리지 않습니다.' },
+      { label: '볼륨', text: '원하는 볼륨 방향 반대쪽으로 먼저 건조한 후 최종 방향으로 정리합니다.' },
+      { label: '제품', text: '두피 가까이에 무거운 오일이나 크림을 많이 사용하지 않습니다.' },
+      { label: '다음 점검', text: '약 2개월 후 볼륨 상태 점검' },
     ],
   },
   STRAIGHT: {
-    title: 'STRAIGHT CARE',
     tips: [
-      { label: 'SHAPE',      text: '시술 직후 모발이 심하게 접히거나 강하게 묶이는 행동을 주의합니다.' },
-      { label: 'HEAT',       text: '고열 사용을 줄입니다.' },
-      { label: 'MOISTURE',   text: '건조한 부위에 트리트먼트 또는 컨디셔닝 제품을 사용합니다.' },
-      { label: 'NEXT CHECK', text: '약 5개월 전후 전체 상태 재점검' },
+      { label: '모양', text: '시술 직후 모발이 심하게 접히거나 강하게 묶이는 행동을 주의합니다.' },
+      { label: '열기구', text: '고열 사용을 줄입니다.' },
+      { label: '수분', text: '건조한 부위에 트리트먼트 또는 컨디셔닝 제품을 사용합니다.' },
+      { label: '다음 점검', text: '약 5개월 전후 전체 상태 재점검' },
     ],
   },
   COLOR: {
-    title: 'COLOR CARE',
     tips: [
-      { label: 'WATER',      text: '지나치게 뜨거운 물보다 미지근한 물을 사용합니다.' },
-      { label: 'SHAMPOO',    text: '컬러 모발용 샴푸 또는 세정력이 강하지 않은 제품을 사용합니다.' },
-      { label: 'HEAT',       text: '열기구 사용 시 열 보호 제품을 사용합니다.' },
-      { label: 'UV',         text: '강한 자외선과 고열 노출을 줄입니다.' },
-      { label: 'NEXT CHECK', text: 'Full Color: 약 2개월 후 컬러 상태 점검' },
+      { label: '물 온도', text: '지나치게 뜨거운 물보다 미지근한 물을 사용합니다.' },
+      { label: '샴푸', text: '컬러 모발용 샴푸 또는 세정력이 강하지 않은 제품을 사용합니다.' },
+      { label: '열기구', text: '열기구 사용 시 열 보호 제품을 사용합니다.' },
+      { label: '자외선', text: '강한 자외선과 고열 노출을 줄입니다.' },
+      { label: '다음 점검', text: 'Full Color: 약 2개월 후 컬러 상태 점검' },
     ],
   },
   ROOT_COLOR: {
-    title: 'ROOT COLOR CARE',
     tips: [
-      { label: 'SCALP',       text: '염색 직후 두피를 강하게 긁거나 문지르지 않습니다.' },
-      { label: 'IRRITATION',  text: '자극이나 불편감이 지속되면 전문가 상담을 권장합니다.' },
-      { label: 'NEXT CHECK',  text: '약 6주 후 뿌리 자람 상태 점검' },
+      { label: '두피', text: '염색 직후 두피를 강하게 긁거나 문지르지 않습니다.' },
+      { label: '자극', text: '자극이나 불편감이 지속되면 전문가 상담을 권장합니다.' },
+      { label: '다음 점검', text: '약 6주 후 뿌리 자람 상태 점검' },
     ],
   },
   BLEACH: {
-    title: 'BLEACH CARE',
     tips: [
-      { label: 'MOISTURE / PROTEIN', text: '수분과 단백질 밸런스 관리를 병행합니다.' },
-      { label: 'HEAT',               text: '고열 아이론 사용을 최소화합니다.' },
-      { label: 'WET HAIR',           text: '젖은 상태에서 강한 빗질이나 당김을 피합니다.' },
-      { label: 'TREATMENT',          text: '컨디셔너 또는 트리트먼트를 사용합니다.' },
-      { label: 'NEXT CHECK',         text: '3–4주 내 손상 상태 점검 권장. 재탈색 일정은 상태 확인 후 결정합니다.' },
+      { label: '수분 · 단백질', text: '수분과 단백질 밸런스 관리를 병행합니다.' },
+      { label: '열기구', text: '고열 아이론 사용을 최소화합니다.' },
+      { label: '젖은 머리', text: '젖은 상태에서 강한 빗질이나 당김을 피합니다.' },
+      { label: '트리트먼트', text: '컨디셔너 또는 트리트먼트를 사용합니다.' },
+      { label: '다음 점검', text: '3–4주 내 손상 상태 점검 권장. 재탈색 일정은 상태 확인 후 결정합니다.' },
     ],
   },
   CLINIC: {
-    title: 'CLINIC CARE',
     tips: [
-      { label: 'HOME CARE',  text: '홈케어 트리트먼트를 병행합니다.' },
-      { label: 'HEAT',       text: '고열 사용을 줄입니다.' },
-      { label: 'DAMAGE',     text: '반복 손상 부위를 집중 관리합니다.' },
-      { label: 'NEXT CHECK', text: '3–4주 후 모발 상태 점검' },
+      { label: '홈케어', text: '홈케어 트리트먼트를 병행합니다.' },
+      { label: '열기구', text: '고열 사용을 줄입니다.' },
+      { label: '손상 부위', text: '반복 손상 부위를 집중 관리합니다.' },
+      { label: '다음 점검', text: '3–4주 후 모발 상태 점검' },
     ],
   },
   SCALP: {
-    title: 'SCALP CARE',
     tips: [
-      { label: 'CONDITION',  text: '두피 상태에 따라 전문적인 관리를 진행합니다.' },
-      { label: 'SHAMPOO',    text: '두피 유형에 맞는 샴푸를 선택합니다.' },
-      { label: 'RINSE',      text: '샴푸 후 충분히 헹궈줍니다.' },
-      { label: 'NOTE',       text: '이상 반응이 지속되면 의료 전문가 상담을 권장합니다.' },
+      { label: '두피 상태', text: '두피 상태에 따라 전문적인 관리를 진행합니다.' },
+      { label: '샴푸', text: '두피 유형에 맞는 샴푸를 선택합니다.' },
+      { label: '헹구기', text: '샴푸 후 충분히 헹궈줍니다.' },
+      { label: '참고', text: '이상 반응이 지속되면 의료 전문가 상담을 권장합니다.' },
     ],
   },
 };
@@ -475,12 +478,12 @@ function getHomeCare(services: ServiceKey[]): string[] {
 
 /** 이동 방향 6개. 화면과 리포트가 같은 표를 본다. */
 export const DIRECTION_ITEMS: DirectionItem[] = [
-  { id: 'length',   label: '길이 변화',   sublabel: '롱 / 미디움 / 단발 / 숏',             en: 'LENGTH',   impact: 3, options: ['유지', '롱', '미디움', '단발', '숏'] },
-  { id: 'bangs',    label: '앞머리 변화', sublabel: '시스루 / 풀뱅 / 처피뱅 / 사이드뱅',  en: 'BANG',     impact: 2, options: ['유지', '시스루뱅', '풀뱅', '처피뱅', '사이드뱅', '스틱뱅'] },
-  { id: 'color',    label: '컬러 변화',   sublabel: '톤업 / 톤다운 / 컬러변경 / 탈색',    en: 'COLOR',    impact: 2, options: ['유지', '톤업', '톤다운', '컬러변경', '탈색'] },
-  { id: 'perm',     label: '컬 / 볼륨',   sublabel: '스트레이트 / 웨이브 / C컬 / S컬 / CS컬 / 뿌리펌', en: 'PERM', impact: 3, options: ['유지', '스트레이트', '웨이브', 'C컬', 'S컬', 'CS컬', '뿌리펌'] },
-  { id: 'recovery', label: '손상 회복',   sublabel: '홈케어 / 클리닉 진행',               en: 'RECOVERY', impact: 1, options: ['홈케어', '클리닉 진행'] },
-  { id: 'image',    label: '이미지 변화', sublabel: '새로운 디자인 / 이미지 재분석',       en: 'IMAGE',    impact: 4, options: ['새로운 디자인', '이미지 재분석'] },
+  { id: 'length',   label: '길이 변화',   sublabel: '롱 / 미디움 / 단발 / 숏',             impact: 3, options: ['유지', '롱', '미디움', '단발', '숏'] },
+  { id: 'bangs',    label: '앞머리 변화', sublabel: '시스루 / 풀뱅 / 처피뱅 / 사이드뱅',  impact: 2, options: ['유지', '시스루뱅', '풀뱅', '처피뱅', '사이드뱅', '스틱뱅'] },
+  { id: 'color',    label: '컬러 변화',   sublabel: '톤업 / 톤다운 / 컬러변경 / 탈색',    impact: 2, options: ['유지', '톤업', '톤다운', '컬러변경', '탈색'] },
+  { id: 'perm',     label: '컬 / 볼륨',   sublabel: '스트레이트 / 웨이브 / C컬 / S컬 / CS컬 / 뿌리펌', impact: 3, options: ['유지', '스트레이트', '웨이브', 'C컬', 'S컬', 'CS컬', '뿌리펌'] },
+  { id: 'recovery', label: '손상 회복',   sublabel: '홈케어 / 클리닉 진행',               impact: 1, options: ['홈케어', '클리닉 진행'] },
+  { id: 'image',    label: '이미지 변화', sublabel: '새로운 디자인 / 이미지 재분석',       impact: 4, options: ['새로운 디자인', '이미지 재분석'] },
   ];
 
 /**
@@ -558,8 +561,8 @@ function boxStyle(on: boolean): React.CSSProperties {
 }
 
 /** 섹션 제목(한글 + 영문) 한 줄, 그 아래 내용. */
-function Block({ title, en, aside, last, children }: {
-  title: string; en: string; aside?: React.ReactNode; last?: boolean; children: React.ReactNode;
+function Block({ title, aside, last, children }: {
+  title: string; aside?: React.ReactNode; last?: boolean; children: React.ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : `1px solid ${LINE}` }}>
@@ -567,7 +570,6 @@ function Block({ title, en, aside, last, children }: {
           글씨는 앞 화면(헤어컨설팅)의 섹션 제목과 같게 — 작은 영문 위, 한글 아래. 한글은 굵게 (2026-12-10) */}
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <div>
-          <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
           <h2 style={{ fontSize: 24, fontWeight: 600, color: INK, letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
         </div>
         {aside && <div className="ml-auto">{aside}</div>}
@@ -597,7 +599,7 @@ function PlanCard({ label, empty, cycles, onSave, onReset }: {
   const save = (key: ServiceKey) => { const w = parseInt(input); if (w > 0) onSave(key, w); setEditing(null); };
   return (
     <div style={{ border: `1px solid ${LINE}`, borderRadius: 4, padding: 18 }}>
-      <p style={{ fontSize: 11, letterSpacing: '0.2em', color: MUTE }}>{label}</p>
+      <p style={{ fontSize: 12, color: SUB }}>{label}</p>
       {!cycles.length ? (
         <p style={{ fontSize: 13, color: MUTE, marginTop: 12 }}>{empty}</p>
       ) : (
@@ -742,12 +744,11 @@ export function NextDirection({
         {/* Page header — 시안 D: 왼쪽 제목, 아래 검정 한 줄 */}
         <div style={{ paddingBottom: 26, borderBottom: `1px solid ${INK}` }}>
           {/* 영문은 앞 화면(헤어컨설팅)과 같게, 한글 제목은 굵게 (2026-12-10) */}
-          <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 6 }}>PERSONAL REPORT</p>
           <h1 style={{ fontSize: 28, fontWeight: 600, color: INK, letterSpacing: '-0.02em', lineHeight: 1.3 }}>퍼스널 리포트</h1>
         </div>
 
         {/* ── 01 다음 방향 — 표 한 장, 줄마다 선택지 ─────────────────── */}
-        <Block title="다음 방향" en="NEXT DIRECTION">
+        <Block title="다음 방향">
           <div>
             {directions.map(dir => {
               const selectedOpt = dirSubSel[dir.id];
@@ -756,7 +757,6 @@ export function NextDirection({
                 <div key={dir.id} style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: `1px solid ${SOFT}` }}>
                   <div style={{ width: 84, flexShrink: 0, paddingTop: 4 }}>
                     <p style={{ fontSize: 13, fontWeight: 600, color: INK }}>{dir.label.replace(' 변화', '')}</p>
-                    <p style={{ fontSize: 10, letterSpacing: '0.16em', color: MUTE, marginTop: 2 }}>{dir.en}</p>
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
@@ -794,7 +794,7 @@ export function NextDirection({
         </Block>
 
         {/* ── 02 시술 전 · 후 사진 ─────────────────────────────────── */}
-        <Block title="전 · 후 사진" en="BEFORE / AFTER">
+        <Block title="전 · 후 사진">
           <input type="file" accept="image/*" ref={beforeInputRef} style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) onBeforePhotoChange?.(URL.createObjectURL(f)); e.target.value = ''; }} />
           <input type="file" accept="image/*" ref={afterInputRef} style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) onAfterPhotoChange?.(URL.createObjectURL(f)); e.target.value = ''; }} />
 
@@ -815,10 +815,10 @@ export function NextDirection({
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             {([
-              { label: 'BEFORE', sub: '시술 전', photo: beforePhoto ?? null, onClick: () => setCameraSlot('before'), onRemove: () => onBeforePhotoChange?.(null) },
-              { label: 'AFTER',  sub: '시술 후', photo: afterPhoto ?? null,  onClick: () => setCameraSlot('after'),  onRemove: () => onAfterPhotoChange?.(null) },
-            ] as const).map(({ label, sub, photo, onClick, onRemove }) => (
-              <div key={label} style={{ position: 'relative' }}>
+              { sub: '시술 전', photo: beforePhoto ?? null, onClick: () => setCameraSlot('before'), onRemove: () => onBeforePhotoChange?.(null) },
+              { sub: '시술 후', photo: afterPhoto ?? null,  onClick: () => setCameraSlot('after'),  onRemove: () => onAfterPhotoChange?.(null) },
+            ] as const).map(({ sub, photo, onClick, onRemove }) => (
+              <div key={sub} style={{ position: 'relative' }}>
                 <button
                   type="button"
                   onClick={onClick}
@@ -829,8 +829,8 @@ export function NextDirection({
                 >
                   {photo ? (
                     <>
-                      <img src={photo} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%', display: 'block' }} />
-                      <span style={{ position: 'absolute', top: 10, left: 10, fontSize: 10, letterSpacing: '0.16em', fontWeight: 600, color: INK, background: '#FFFFFF', padding: '3px 8px', borderRadius: 4 }}>{label}</span>
+                      <img src={photo} alt={sub} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%', display: 'block' }} />
+                      <span style={{ position: 'absolute', top: 10, left: 10, fontSize: 11, fontWeight: 600, color: INK, background: '#FFFFFF', padding: '3px 8px', borderRadius: 4 }}>{sub}</span>
                     </>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: 8 }}>
@@ -849,7 +849,7 @@ export function NextDirection({
 
         {/* ── 03 오늘의 시술 — 다 끝난 뒤 마지막에 체크 ─────────────── */}
         <Block
-          title="오늘의 시술" en="TODAY SERVICE"
+          title="오늘의 시술"
           aside={(
             <div style={{ display: 'flex', gap: 6 }}>
               {(['female', 'male'] as const).map(g => (
@@ -878,7 +878,6 @@ export function NextDirection({
                     display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
                   }}
                 >
-                  <span style={{ fontSize: 9.5, letterSpacing: '0.16em', color: MUTE }}>{meta.label}</span>
                   <span style={{ fontSize: 13.5, fontWeight: isOn ? 600 : 400, color: isOn ? INK : SUB }}>{meta.ko}</span>
                 </button>
               );
@@ -893,7 +892,7 @@ export function NextDirection({
               return (
                 <motion.div key={key} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.18 }} style={{ overflow: 'hidden' }}>
                   <div style={{ marginTop: 12, paddingTop: 14, borderTop: `1px solid ${SOFT}`, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 10.5, letterSpacing: '0.16em', color: SUB, width: 62, flexShrink: 0 }}>{SERVICES[key].label}</span>
+                    <span style={{ fontSize: 12, color: SUB, width: 76, flexShrink: 0 }}>{SERVICES[key].ko}</span>
                     {opts.map(opt => (
                       <button key={opt} type="button" onClick={() => toggleDetail(key, opt)} style={boxStyle(selected.includes(opt))}>{opt}</button>
                     ))}
@@ -905,7 +904,7 @@ export function NextDirection({
         </Block>
 
         {/* ── 04 관리 · 다음 방문 — 오늘의 시술로 자동 계산 ───────────── */}
-        <Block title="관리 · 다음 방문" en="CARE & CYCLE" last>
+        <Block title="관리 · 다음 방문" last>
           {todayServices.length === 0 ? (
             <p style={{ fontSize: 13, color: MUTE, paddingTop: 6 }}>오늘의 시술을 고르면 다음 방문과 6개월 주기가 자동으로 계산돼요</p>
           ) : (
@@ -914,7 +913,7 @@ export function NextDirection({
                 {(['CARE', 'DESIGN'] as const).map(t => (
                   <PlanCard
                     key={t}
-                    label={t === 'CARE' ? 'NEXT CARE' : 'NEXT DESIGN'}
+                    label={t === 'CARE' ? '다음 관리' : '다음 디자인'}
                     empty={t === 'CARE' ? '케어 시술 없음' : '디자인 시술 없음'}
                     cycles={serviceCycles.filter(c => c.type === t)}
                     onSave={(key, w) => setCycleOverrides(o => ({ ...o, [key]: w }))}
@@ -960,7 +959,7 @@ export function NextDirection({
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
                     {homeCare.length > 0 && (
                       <div style={{ background: PAPER, borderRadius: 4, padding: 18, marginTop: 12 }}>
-                        <p style={{ fontSize: 10.5, letterSpacing: '0.18em', color: MUTE, marginBottom: 12 }}>HOME CARE SUMMARY</p>
+                        <p style={{ fontSize: 12, color: SUB, marginBottom: 12 }}>홈케어 요약</p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                           {homeCare.map((tip, i) => (
                             <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
@@ -983,18 +982,17 @@ export function NextDirection({
                               style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 2px', textAlign: 'left' }}
                             >
                               <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                <span style={{ fontSize: 10.5, letterSpacing: '0.14em', color: MUTE, width: 70, flexShrink: 0 }}>{SERVICES[key].label}</span>
-                                <span style={{ fontSize: 14, color: INK }}>{care.title}</span>
+                                <span style={{ fontSize: 14, color: INK }}>{SERVICES[key].ko} 관리방법</span>
                               </span>
                               <ChevronDown size={14} color={MUTE} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', flexShrink: 0 }} />
                             </button>
                             <AnimatePresence>
                               {isOpen && (
                                 <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
-                                  <div style={{ padding: '2px 2px 18px 84px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                  <div style={{ padding: '2px 2px 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
                                     {care.tips.map((tip, ti) => (
                                       <div key={ti} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                                        <span style={{ fontSize: 10.5, letterSpacing: '0.12em', color: MUTE, flexShrink: 0, paddingTop: 3, minWidth: 90 }}>{tip.label}</span>
+                                        <span style={{ fontSize: 12, color: SUB, flexShrink: 0, paddingTop: 2, minWidth: 84 }}>{tip.label}</span>
                                         <span style={{ fontSize: 13, color: BODY, lineHeight: 1.7 }}>{tip.text}</span>
                                       </div>
                                     ))}

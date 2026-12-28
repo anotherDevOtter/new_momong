@@ -33,7 +33,7 @@ export const AREA_ITEMS: { area: string; ids: string[] }[] = [
 
 /**
  * 부위별 영향도 — 그 부위 항목들이 중립(0.5)에서 얼마나 벗어났는지의 평균.
- * 벗어날수록 그 부위가 인상을 끌고 간다는 뜻이다. (리포트 PremiumReportV2 도 같이 쓴다)
+ * 벗어날수록 그 부위가 인상을 끌고 간다는 뜻이다. (화면에는 areaShares 로 나눈 몫을 보여 준다)
  */
 export function areaScores(posMap: Record<string, number>) {
   return AREA_ITEMS.map(({ area, ids }) => {
@@ -45,8 +45,12 @@ export function areaScores(posMap: Record<string, number>) {
   });
 }
 
-/** 선택한 부위의 작은 영문 표기 (에디토리얼 톤) */
-const AREA_EN: Record<string, string> = { 눈: 'EYES', 코: 'NOSE', 입술: 'LIPS', 페이스라인: 'FACELINE', 눈썹: 'BROWS' };
+/** 부위별 영향도를 합이 100 이 되게 나눈 몫(%). 결과 화면과 리포트가 같은 숫자를 쓴다 */
+export function areaShares(posMap: Record<string, number>) {
+  const raw = areaScores(posMap);
+  const total = raw.reduce((s, r) => s + r.value, 0);
+  return raw.map(r => ({ area: r.area, pct: total ? Math.round((r.value / total) * 100) : 0 }));
+}
 
 const ALL_ITEMS: MItem[] = [...FORM, ...PROP];
 
@@ -157,9 +161,7 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
   const viewingOther = viewKey != null && viewKey !== meKey;
 
   // 부위별 영향도 → 합이 100 이 되는 몫
-  const raw = areaScores(posMap);
-  const total = raw.reduce((s, r) => s + r.value, 0);
-  const shares = raw.map(r => ({ area: r.area, pct: total ? Math.round((r.value / total) * 100) : 0 }));
+  const shares = areaShares(posMap);
   const topIdx = shares.reduce((best, s, i) => (s.pct > shares[best].pct ? i : best), 0);
   const [areaIdx, setAreaIdx] = useState(topIdx);
   // 부위마다 중립에서 가장 많이 벗어난 항목 하나로 이유를 설명한다
@@ -196,8 +198,7 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
         {/* ── 제목 ─────────────────────────────────────────────── */}
         <div className="flex items-end justify-between pb-6">
           <div>
-            <Eyebrow>STEP 03 — FINAL IMAGE TYPE</Eyebrow>
-            <h1 className="mt-2 text-[28px] font-semibold tracking-[-0.02em]">최종 이미지 타입</h1>
+            <h1 className="text-[28px] font-semibold tracking-[-0.02em]">최종 이미지 타입</h1>
           </div>
           <span className="text-[12px]" style={{ color: MUTE }}>칸을 누르면 설명이 바뀌어요</span>
         </div>
@@ -262,8 +263,7 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
         {/* ── 이미지를 결정짓는 요소 ───────────────────────────────── */}
         <div className="flex items-end justify-between pb-3" style={{ borderBottom: `1px solid ${INK}` }}>
           <div>
-            <Eyebrow>IMAGE DECISION FACTORS</Eyebrow>
-            <h2 className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em]">이미지를 결정짓는 요소</h2>
+            <h2 className="text-[24px] font-semibold tracking-[-0.02em]">이미지를 결정짓는 요소</h2>
           </div>
           <span className="text-[12px]" style={{ color: MUTE }}>차트의 이름을 눌러 보세요</span>
         </div>
@@ -288,7 +288,7 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
                   className="grid items-start gap-4 py-4 pl-4 text-left"
                   style={{ gridTemplateColumns: '84px 1fr', borderTop: rank ? `1px solid ${LINE}` : 'none', boxShadow: on ? `inset 2px 0 0 ${INK}` : 'none', cursor: 'pointer', transition: 'box-shadow .2s' }}>
                   <div>
-                    <Eyebrow>{String(rank + 1).padStart(2, '0')} — {AREA_EN[s.area] ?? ''}</Eyebrow>
+                    <Eyebrow>{String(rank + 1).padStart(2, '0')}</Eyebrow>
                     <p className="mt-1.5 text-[36px] font-extralight tracking-[-0.04em] leading-[0.9]" style={{ color: INK }}>
                       {s.pct}<span className="ml-0.5 text-[14px]">%</span>
                     </p>

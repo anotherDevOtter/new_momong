@@ -55,12 +55,9 @@ export function ConsultingSummary({
             transition={{ duration: 0.5 }}
             className="text-center mb-10"
           >
-            <h1 className="text-[1.6rem] tracking-[0.08em] text-[#111111] mb-2" style={{ fontWeight: 700 }}>
-              INFO
-            </h1>
-            <p className="text-[13px] text-[#AAAAAA]" style={{ fontWeight: 300 }}>
+            <h1 className="text-[1.6rem] tracking-[-0.02em] text-[#111111] mb-2" style={{ fontWeight: 700 }}>
               컨설팅 전 정보 요약
-            </p>
+            </h1>
           </motion.div>
 
           {/* 카드 1: TODAY KEYWORD */}
@@ -70,8 +67,8 @@ export function ConsultingSummary({
             transition={{ delay: 0.1, duration: 0.5 }}
             className="border border-[#DDDDDD] p-6 mb-4"
           >
-            <p className="text-[11px] tracking-[0.15em] text-[#AAAAAA] mb-5 uppercase" style={{ fontWeight: 400 }}>
-              Today Keyword
+            <p className="text-[15px] text-[#111111] mb-5" style={{ fontWeight: 600 }}>
+              오늘의 키워드
             </p>
             <div className="space-y-3 text-[13px]">
               <div>
@@ -111,8 +108,8 @@ export function ConsultingSummary({
             transition={{ delay: 0.2, duration: 0.5 }}
             className="border border-[#DDDDDD] p-6 mb-4"
           >
-            <p className="text-[11px] tracking-[0.15em] text-[#AAAAAA] mb-6 uppercase" style={{ fontWeight: 400 }}>
-              Image Keyword
+            <p className="text-[15px] text-[#111111] mb-6" style={{ fontWeight: 600 }}>
+              이미지 키워드
             </p>
 
             {/* 사전인터뷰와 같은 카드 그리드. 예전엔 칸이 맞붙은 표라 답답하고
@@ -183,8 +180,8 @@ export function ConsultingSummary({
             transition={{ delay: 0.3, duration: 0.5 }}
             className="border border-[#DDDDDD] p-6 mb-8"
           >
-            <p className="text-[11px] tracking-[0.15em] text-[#AAAAAA] mb-5 uppercase" style={{ fontWeight: 400 }}>
-              Fashion Style
+            <p className="text-[15px] text-[#111111] mb-5" style={{ fontWeight: 600 }}>
+              패션 스타일
             </p>
             <div className="space-y-4 text-[13px]">
               <div>

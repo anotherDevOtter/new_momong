@@ -65,7 +65,6 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
           transition={{ duration: 0.5 }}
           className="text-center mb-16"
         >
-          <p className="text-xs tracking-[0.2em] text-[#777777] uppercase mb-3">After Note</p>
           <h1
             className="font-semibold text-[#111111] tracking-[-0.02em] mb-4"
             style={{ fontSize: 28, lineHeight: 1.3 }}
@@ -80,7 +79,6 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
           {/* 기본 정보 */}
           <Block
             title="기본 정보"
-            en="BASIC INFO"
             aside={<span className="text-xs text-[#999999]">디자이너 이름을 입력해주세요</span>}
           >
             <Row label="고객명" value={data.clientInfo.name} />
@@ -102,7 +100,6 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
           {/* 오늘의 디자인 — 앞 단계에서 정한 내용 (읽기 전용) */}
           <Block
             title="오늘의 디자인"
-            en="TODAY DESIGN"
             aside={<span className="text-xs text-[#999999]">앞 단계에서 정한 내용</span>}
           >
             <Row label="이미지 타입" value={imageTypeLabel(data.faceImageType.type)} />
@@ -112,7 +109,7 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
             ))}
             {nextItems.length > 0 && (
               <div className="pt-5">
-                <p className="text-[11px] tracking-[0.15em] text-[#999999] uppercase mb-2">Next Direction</p>
+                <p className="text-[12px] text-[#777777] mb-2">다음 방향</p>
                 <ul className="space-y-1.5">
                   {nextItems.map((item, i) => (
                     <li key={i} className="text-[14px] text-[#555555] leading-[160%]">· {item}</li>
@@ -130,7 +127,7 @@ export function AfterNoteEditorial({ data, onChange, onBack, onComplete }: Props
           />
 
           {/* 애프터 메모 */}
-          <Block title="애프터 메모" en="AFTER DESIGN MEMO" last>
+          <Block title="애프터 메모" last>
             <textarea
               value={afterNote}
               onChange={(e) => setAfterNote(e.target.value)}

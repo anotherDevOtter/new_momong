@@ -21,7 +21,7 @@ function RichText({ text }: { text: string }) {
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: G4, marginBottom: 8 }}>{children}</p>;
+  return <p style={{ fontSize: 9, color: G4, marginBottom: 8 }}>{children}</p>;
 }
 
 function Axis({ left, right, value }: { left: string; right: string; value: number }) {
@@ -78,7 +78,7 @@ export function PersonalColorToneSummary({ tone, gender, reserved = 104 }: {
       >
         {/* 왼쪽 — 톤 이름 + 팔레트 */}
         <div>
-          <Label>PERSONAL COLOR</Label>
+          <Label>퍼스널 컬러</Label>
           <p style={{ fontSize: 32, fontWeight: 200, letterSpacing: '-0.02em', lineHeight: 1.1 }}>
             {first} <b style={{ fontWeight: 600 }}>{rest.join(' ')}</b>
           </p>
@@ -91,7 +91,7 @@ export function PersonalColorToneSummary({ tone, gender, reserved = 104 }: {
           </div>
 
           <div style={{ paddingTop: 32 }}>
-            <Label>01 · BEST PALETTE</Label>
+            <Label>01 · 어울리는 컬러</Label>
             {tone.palette.map(row => (
               <div key={row.en} style={{ display: 'grid', gridTemplateColumns: '76px 1fr', gap: 10, alignItems: 'center', padding: '4px 0', borderBottom: `1px solid ${G8}` }}>
                 <p style={{ fontSize: 11, color: G1, whiteSpace: 'nowrap' }}>{row.ko}</p>
@@ -107,7 +107,7 @@ export function PersonalColorToneSummary({ tone, gender, reserved = 104 }: {
 
         {/* 오른쪽 — 스타일링 무드 + 헤어 컬러. 헤어 블록을 아래로 붙여 왼쪽 팔레트 끝선과 맞춘다 */}
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <Label>02 · STYLE MOOD</Label>
+          <Label>02 · 스타일링 무드</Label>
           <div className="grid grid-cols-5" style={{ gap: 6 }}>
             {style.map(s => (
               <div key={s.src}>
@@ -124,7 +124,7 @@ export function PersonalColorToneSummary({ tone, gender, reserved = 104 }: {
           </div>
 
           <div style={{ marginTop: 'auto', paddingTop: 36 }}>
-            <Label>03 · HAIR COLOR</Label>
+            <Label>03 · 추천 헤어 컬러</Label>
             <div className="grid grid-cols-4" style={{ gap: 8 }}>
               {tone.hair.map(h => (
                 <div key={h.src} style={{ border: `1px solid ${G8}`, borderRadius: 4, padding: '10px 6px 8px', textAlign: 'center' }}>

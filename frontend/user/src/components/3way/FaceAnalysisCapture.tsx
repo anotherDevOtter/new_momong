@@ -813,10 +813,9 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
   if (layout === 'editorial') {
     const mode: 'start' | 'live' | 'check' = previewImage ? 'check' : cameraStarted ? 'live' : 'start';
     const head = {
-      start: { label: 'Face', title: '얼굴 촬영', lead: '앞머리는 올리고, 옆머리는 귀 뒤로 넘겨 주세요.' },
-      live: { label: 'Face · Live', title: '얼굴을 타원에 맞춰주세요', lead: '이마와 귀가 보이게, 타원 안에 얼굴을 맞춰 주세요.' },
+      start: { title: '얼굴 촬영', lead: '앞머리는 올리고, 옆머리는 귀 뒤로 넘겨 주세요.' },
+      live: { title: '얼굴을 타원에 맞춰주세요', lead: '이마와 귀가 보이게, 타원 안에 얼굴을 맞춰 주세요.' },
       check: {
-        label: 'Check',
         title: '이 사진으로 분석할까요?',
         lead: imageSource === 'upload'
           ? '사진을 끌어서 얼굴 위치를 맞출 수 있어요.'
@@ -868,9 +867,6 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
               transition={{ duration: 0.5 }}
               className="text-center mb-8"
             >
-              <p className="text-xs tracking-[0.2em] text-[#777777] uppercase mb-3">
-                {head.label}
-              </p>
               <h1
                 onClick={handleTitleTap}
                 className="font-semibold text-[#292625] tracking-[-0.02em] mb-4 select-none"
@@ -1152,7 +1148,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
           >
           
             <h2 onClick={handleTitleTap} className="text-2xl font-bold text-[#111111] tracking-[-0.01em] mb-3 select-none">
-              Face Precision Analysis
+              얼굴 정밀 분석
             </h2>
             <p className="text-sm text-[#999999] leading-relaxed">
               정확한 분석을 위해 아래 가이드를 따라 촬영해주세요.
