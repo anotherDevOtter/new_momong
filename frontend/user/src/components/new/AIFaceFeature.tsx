@@ -446,6 +446,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
 
         {/* ── Header ───────────────────────────────────────────────── */}
         <div className="mb-6">
+          <p className="text-xs tracking-[0.2em] text-[#999999] uppercase mb-2">Face Features</p>
           <div className="flex items-end justify-between">
             <div>
               <h1 className="text-[26px] font-semibold text-[#111111] tracking-[-0.02em] leading-tight">이목구비 집중 분석</h1>

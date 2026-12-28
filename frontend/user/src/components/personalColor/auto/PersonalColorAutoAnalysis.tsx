@@ -334,6 +334,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
       <div className="max-w-6xl mx-auto px-6 md:px-10 pt-20 pb-32">
         {/* 머리말 */}
         <motion.header initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-center mb-12">
+          <p className="text-xs tracking-[0.2em] text-[#999999] uppercase mb-3">{phase === 'analyzing' ? 'Analyzing' : phase === 'done' ? 'Result' : 'AI Personal Color'}</p>
           <h1 className="font-semibold text-[#111111] tracking-[-0.02em] mb-4" style={{ fontSize: 28, lineHeight: 1.3 }}>
             {phase === 'analyzing' ? '피부색을 읽고 있어요' : phase === 'done' ? '퍼스널컬러 분석 결과' : '퍼스널컬러 자동 분석'}
           </h1>
@@ -450,8 +451,9 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   );
 }
 
-const SectionHead = ({ ko, desc }: { ko: string; desc?: string }) => (
+const SectionHead = ({ en, ko, desc }: { en: string; ko: string; desc?: string }) => (
   <>
+    <p className="text-[11px] tracking-[0.2em] text-[#999999] uppercase">{en}</p>
     <h2 className="text-lg font-semibold text-[#111111] tracking-[-0.01em] mt-2">{ko}</h2>
     {desc && <p className="text-[13px] text-[#555555] leading-[170%] mt-2">{desc}</p>}
   </>
@@ -474,7 +476,7 @@ function MethodCompare({ result }: { result: Analysis }) {
     : a.tones[0].key === b.tones[0].key ? '두 방식의 결과가 같아요.' : '웜·쿨은 같고 가까운 톤이 달라요.';
   return (
     <section>
-      <SectionHead ko="예전 방식과 비교" desc={desc} />
+      <SectionHead en="Compare" ko="예전 방식과 비교" desc={desc} />
       <div className="grid sm:grid-cols-2 gap-3 mt-6">
         {sides.map(({ name, uses, r }) => (
           <div key={name} className="border border-[#E5E5E5] px-6 py-6">
@@ -580,7 +582,7 @@ function Metrics({ result, inConsult }: { result: Analysis; inConsult: boolean }
   const plain = ['피부와 눈동자에 따뜻한 기운이 도는지 봐요', '피부와 눈동자가 밝은지 깊은지 봐요', '피부와 눈동자 색이 맑은지 차분한지 봐요', '피부와 눈동자의 밝기 차이를 봐요'];
   return (
     <section>
-      <SectionHead ko="분석 항목" desc={inConsult ? '얼굴 피부색과 눈동자 색을 함께 살펴봤어요.' : '얼굴 전체 피부 70%와 눈동자 30%로 재요. 시험 얼굴로 맞춘 임시 기준이에요.'} />
+      <SectionHead en="Analysis" ko="분석 항목" desc={inConsult ? '얼굴 피부색과 눈동자 색을 함께 살펴봤어요.' : '얼굴 전체 피부 70%와 눈동자 30%로 재요. 시험 얼굴로 맞춘 임시 기준이에요.'} />
       <div className="grid md:grid-cols-2 gap-3 mt-6">
         {rows.map((r, i) => (
           <div key={r.name} className="border border-[#E5E5E5] px-6 py-5">
@@ -633,7 +635,7 @@ function HairFit({ result, inConsult }: { result: Analysis; inConsult: boolean }
   const groups: [string, string, FitRow[]][] = [['Level', '명도', result.hair.value], ['Hue', '색상', result.hair.hue], ['Chroma', '채도', result.hair.chroma]];
   return (
     <section>
-      <SectionHead ko={inConsult ? '어울리는 헤어컬러' : '헤어컬러 적합도'} desc={inConsult ? '막대가 길수록 잘 어울려요.' : undefined} />
+      <SectionHead en="Hair Color" ko={inConsult ? '어울리는 헤어컬러' : '헤어컬러 적합도'} desc={inConsult ? '막대가 길수록 잘 어울려요.' : undefined} />
       <div className="grid md:grid-cols-3 gap-3 mt-6">
         {groups.map(([en, name, rows]) => {
           const max = Math.max(...rows.map((x) => x.pct));

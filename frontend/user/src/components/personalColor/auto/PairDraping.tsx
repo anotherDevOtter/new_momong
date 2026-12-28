@@ -85,6 +85,7 @@ export function PairDraping({ photo, samples, result }: { photo: HTMLCanvasEleme
 
   return (
     <section>
+      <p className="text-[11px] tracking-[0.2em] text-[#999999] uppercase">Step Compare</p>
       <h2 className="text-lg font-semibold text-[#111111] tracking-[-0.01em] mt-2">순서대로 비교</h2>
       <p className="text-[13px] text-[#555555] leading-[170%] mt-2">
         두 색 중 얼굴이 더 고르고 생기 있어 보이는 쪽을 골라 주세요. 진짜 진단천을 대 보고 같은 순서로 골라도 돼요.

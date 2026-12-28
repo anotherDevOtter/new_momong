@@ -59,6 +59,7 @@ export function TodayKeywordEditorial({ data, gender, onChange, onNext, onBack }
           transition={{ duration: 0.5 }}
           className="text-center mb-16"
         >
+          <p className="text-xs tracking-[0.2em] text-[#777777] uppercase mb-3">Today Keyword</p>
           <h1
             className="font-semibold text-[#111111] tracking-[-0.02em] mb-4"
             style={{ fontSize: 28, lineHeight: 1.3 }}
@@ -130,13 +131,13 @@ function Question({ title, options, selected, onChange, memo, memoPlaceholder, o
       transition={{ delay, duration: 0.5 }}
       className="grid grid-cols-[168px_minmax(0,1fr)] sm:grid-cols-[200px_minmax(0,1fr)] gap-x-5 sm:gap-x-8 py-4 border-t border-[#111111] last:border-b"
     >
-      {/* 왼쪽 열 — 질문 · 고른 개수 (번호는 빼기로 함, 2026-12-13)
+      {/* 왼쪽 열 — 질문 · 복수 선택 안내 (번호는 빼기로 함, 2026-12-13)
           좁은 화면에서도 제목을 목록 옆(왼쪽)에 둔다 — 첫 줄과 높이를 맞춤.
           제목은 18px, 줄바꿈은 최대 2줄이 되도록 왼쪽 칸 폭을 잡음 (2026-12-13) */}
       <div className="pt-2.5">
         <h2 className="text-[18px] font-semibold text-[#111111] tracking-[-0.02em] leading-snug break-keep whitespace-pre-line">{title}</h2>
         <p className="mt-1.5 text-xs text-[#999999]">
-          {selected.length > 0 ? `${selected.length}개 선택` : '복수 선택'}
+          복수 선택
         </p>
       </div>
 
