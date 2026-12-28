@@ -363,12 +363,17 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
           <h1 className="font-semibold text-[#111111] tracking-[-0.02em] mb-4" style={{ fontSize: 28, lineHeight: 1.3 }}>
             {phase === 'analyzing' ? '피부색을 읽고 있어요' : phase === 'done' ? '퍼스널컬러 분석 결과' : '퍼스널컬러 자동 분석'}
           </h1>
-          <div className="w-10 h-px bg-[#111111] mx-auto mb-4" />
-          <p className="text-[13px] text-[#555555] leading-[170%]">
-            {phase === 'analyzing' ? '보통 5초 안에 끝나요. 화면을 그대로 두세요.'
-              : phase === 'done' ? (inConsult ? '어울리는 색을 얼굴에 대어 보며 함께 비교해 볼게요.' : '자동 결과를 보고, 가상 드레이핑으로 한 번 더 확인해 주세요.')
-                : '얼굴 사진 한 장으로 웜톤인지 쿨톤인지 보고, 어울리는 계절 후보를 찾아요.'}
-          </p>
+          {/* 고객이 보는 결과 화면은 제목만 — 줄과 설명을 두지 않는다 */}
+          {!(inConsult && phase === 'done') && (
+            <>
+              <div className="w-10 h-px bg-[#111111] mx-auto mb-4" />
+              <p className="text-[13px] text-[#555555] leading-[170%]">
+                {phase === 'analyzing' ? '보통 5초 안에 끝나요. 화면을 그대로 두세요.'
+                  : phase === 'done' ? '자동 결과를 보고, 가상 드레이핑으로 한 번 더 확인해 주세요.'
+                    : '얼굴 사진 한 장으로 웜톤인지 쿨톤인지 보고, 어울리는 계절 후보를 찾아요.'}
+              </p>
+            </>
+          )}
         </motion.header>
 
         {/* 1. 사진 올리기 */}

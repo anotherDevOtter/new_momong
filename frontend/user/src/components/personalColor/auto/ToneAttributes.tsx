@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { TONES, type ToneKey } from '@/components/personalColor/tones';
-import { toneColors } from './pccs';
 import { ATTR_ROWS, toneAttributes, toneSentence, type ToneAttr } from './toneGuide';
 
 /** 이어진 컬러바 — 어울리는 구간에 테두리를 두른다 */
@@ -24,7 +23,7 @@ function LevelBar({ name, levels }: Pick<ToneAttr, 'name' | 'levels'>) {
   );
 }
 
-/** 톤마다 어울리는 색을 한 문장 · 실제 색 · 속성 네 줄로 — 후보 두 톤을 바로 바꿔 보고, 드레이핑으로 정한 다른 톤도 고를 수 있다 */
+/** 톤마다 어울리는 색을 한 문장 · 속성 네 줄로 — 후보 두 톤을 바로 바꿔 보고, 드레이핑으로 정한 다른 톤도 고를 수 있다 */
 export function ToneAttributes({ candidates, clear, toneName }: { candidates: ToneKey[]; clear: boolean; toneName: (k: ToneKey) => string }) {
   const [picked, setPicked] = useState<ToneKey>(candidates[0]);
   const attrs = toneAttributes(picked);
@@ -52,11 +51,6 @@ export function ToneAttributes({ candidates, clear, toneName }: { candidates: To
         <span className="block font-semibold">{lead}</span>
         {rest}
       </p>
-      <div className="grid grid-cols-4 h-28 sm:h-36 mt-7">
-        {toneColors(picked).map((c) => <span key={c} style={{ background: c }} />)}
-      </div>
-      <p className="text-[13px] text-[#666666] mt-2.5">{toneName(picked)}에 어울리는 색</p>
-
       <p className="text-[13px] text-[#666666] mt-9">{toneName(picked)}에 어울리는 속성</p>
       <ul className="border-b border-[#E5E5E5] mt-3">
         {ATTR_ROWS.map((k) => attrs.find((a) => a.key === k)!).map((a) => (

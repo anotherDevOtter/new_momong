@@ -63,28 +63,28 @@ const SEASONS: {
     colorsText: '코랄 핑크 · 피치 · 레몬 옐로 · 애플 그린 · 아쿠아',
     left: ['#F7A0A0', '#DAA3A5', '#C9C4C8', '#D7E7F6', '#C2C6C7', '#EDD3A3', '#B9D4E6', '#9FD38F', '#7FCEC6'],
     right: ['#F9E3B4', '#D8EB90', '#E9C6E6', '#E8E8F8', '#F6E2C2', '#A8D39C', '#E4B7A4', '#D8C8E7', '#BFC8D5'],
-    chips: [{ label: 'bright', key: 'spring-bright', dot: '#F7A0A0' }, { label: 'warm', key: 'spring-true', dot: '#EDD3A3' }, { label: 'light', key: 'spring-light', dot: '#F9E3B4' }],
+    chips: [{ label: '브라이트', key: 'spring-bright', dot: '#F7A0A0' }, { label: '트루', key: 'spring-true', dot: '#EDD3A3' }, { label: '라이트', key: 'spring-light', dot: '#F9E3B4' }],
   },
   {
     id: 'summer', en: 'SUMMER', ko: '여름 쿨톤', title: '#62928A',
     colorsText: '라벤더 · 그레이시 블루 · 로즈 · 민트 · 오프화이트',
     left: ['#D2E0E0', '#78A9A4', '#AAA6C7', '#8F99AD', '#A893B5', '#EE8E93', '#EEC6CB', '#E6E7C5', '#B7E3D0'],
     right: ['#C5B3E2', '#A6CFC1', '#CFCCB8', '#9B9CB2', '#A89BB6', '#B9A39B', '#F1DACF', '#8E8E81', '#EDE0B7'],
-    chips: [{ label: 'light', key: 'summer-light', dot: '#EEC6CB' }, { label: 'cool', key: 'summer-true', dot: '#AAA6C7' }, { label: 'mute', key: 'summer-mute', dot: '#8F99AD' }],
+    chips: [{ label: '라이트', key: 'summer-light', dot: '#EEC6CB' }, { label: '트루', key: 'summer-true', dot: '#AAA6C7' }, { label: '뮤트', key: 'summer-mute', dot: '#8F99AD' }],
   },
   {
     id: 'autumn', en: 'AUTUMN', ko: '가을 웜톤', title: '#C79F83',
     colorsText: '브릭 · 카멜 · 올리브 · 버건디 브라운 · 딥 틸',
     left: ['#713D32', '#A78379', '#C56C4F', '#4C4340', '#B28987', '#8DB27C', '#B77169', '#5D362A', '#3F3D20'],
     right: ['#313439', '#CAB7A8', '#C9834C', '#6D5D4C', '#506669', '#314D53', '#717064', '#4C3C52', '#3D3C43'],
-    chips: [{ label: 'mute', key: 'autumn-mute', dot: '#A78379' }, { label: 'warm', key: 'autumn-true', dot: '#C56C4F' }, { label: 'deep', key: 'autumn-dark', dot: '#5D362A' }],
+    chips: [{ label: '뮤트', key: 'autumn-mute', dot: '#A78379' }, { label: '트루', key: 'autumn-true', dot: '#C56C4F' }, { label: '다크', key: 'autumn-dark', dot: '#5D362A' }],
   },
   {
     id: 'winter', en: 'WINTER', ko: '겨울 쿨톤', title: '#9D98B4',
     colorsText: '퓨어 화이트 · 블랙 · 로열 퍼플 · 네이비 · 와인',
     left: ['#6A5D8D', '#9A7CC1', '#8F95BD', '#4F4347', '#7C7F91', '#5B616C', '#8A84A5', '#413948', '#4E2773'],
     right: ['#A7A7CF', '#524E68', '#3D353A', '#707073', '#52416D', '#6F718A', '#343445', '#777C94', '#416C74'],
-    chips: [{ label: 'deep', key: 'winter-dark', dot: '#413948' }, { label: 'cool', key: 'winter-true', dot: '#8F95BD' }, { label: 'bright', key: 'winter-bright', dot: '#9A7CC1' }],
+    chips: [{ label: '다크', key: 'winter-dark', dot: '#413948' }, { label: '트루', key: 'winter-true', dot: '#8F95BD' }, { label: '브라이트', key: 'winter-bright', dot: '#9A7CC1' }],
   },
 ];
 
@@ -206,25 +206,25 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
         {/* AI 자동 분석 — 앞에서 찍은 얼굴 사진으로 읽은 참고값. 톤은 디자이너가 아래에서 직접 고른다 */}
         {facePhotoUrl && ai.status !== 'idle' && (
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="border border-[#111111] px-5 py-4 mb-8 flex items-center gap-5">
-            <div className="w-12 h-12 shrink-0 bg-[#EDEDED] overflow-hidden">
+            <div className="w-16 h-16 shrink-0 bg-[#EDEDED] overflow-hidden">
               <img src={facePhotoUrl} alt="" className="w-full h-full object-cover" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] tracking-[0.2em] text-[#999999]">AI PERSONAL COLOR · 참고용</p>
               {ai.status === 'running' && (
-                <p className="text-[14px] text-[#111111] mt-1 flex items-center gap-2">
+                <p className="text-[14px] text-[#111111] flex items-center gap-2">
                   <span className="inline-block w-3 h-3 border border-[#111111] border-t-transparent rounded-full animate-spin" />
                   찍은 얼굴로 피부색을 읽고 있어요
                 </p>
               )}
-              {ai.status === 'fail' && <p className="text-[14px] text-[#777777] mt-1">사진에서 피부색을 읽지 못했어요. 드레이프를 대어 보며 함께 찾아요.</p>}
+              {ai.status === 'fail' && <p className="text-[14px] text-[#777777]">사진에서 피부색을 읽지 못했어요. 드레이프를 대어 보며 함께 찾아요.</p>}
               {ai.status === 'done' && (
                 <>
-                <p className="text-[14px] text-[#111111] mt-1 truncate">
-                  <span className="font-semibold">{ai.result.verdict.warm ? '웜톤' : '쿨톤'}{ai.result.verdict.clear ? ' 쪽' : '에 조금 가까움'}</span>
-                  <span className="text-[#777777]"> · {ai.result.verdict.seasons.map(s => SEASON_KO[s.season]).join('과 ')} 중에서 비교</span>
-                </p>
-                <p className="text-[12px] text-[#777777] mt-0.5">{ai.result.verdict.clear ? '드레이프를 대어 보며 어울리는 톤을 함께 찾아요.' : '골드와 실버부터 대어 보며 어울리는 톤을 함께 찾아요.'}</p>
+                  <p className="text-[18px] font-semibold text-[#111111] tracking-[-0.01em] break-keep">
+                    {ai.result.verdict.warm ? '웜톤' : '쿨톤'}에 {ai.result.verdict.clear ? '' : '조금 '}가까워요
+                  </p>
+                  <p className="text-[13px] text-[#555555] mt-1 break-keep">
+                    {ai.result.verdict.clear ? '' : '골드와 실버부터 보고, '}{ai.result.verdict.seasons.map(s => SEASON_KO[s.season]).join('과 ')}을 함께 비교해 볼게요
+                  </p>
                 </>
               )}
             </div>
@@ -233,7 +233,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
             )}
             {ai.status === 'done' && (
               <button type="button" onClick={() => setAiOpen(true)} className="h-9 px-4 shrink-0 border border-[#111111] text-[12.5px] text-[#111111] hover:bg-[#111111] hover:text-white transition-colors">
-                분석 자세히 · 드레이핑 →
+                결과 보기
               </button>
             )}
           </motion.div>
@@ -243,9 +243,8 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
         {!facePhotoUrl && (
           <div className="border border-[#111111] px-5 py-4 mb-8 flex items-center gap-5">
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] tracking-[0.2em] text-[#999999]">AI PERSONAL COLOR · 참고용</p>
-              <p className="text-[14px] font-semibold text-[#111111] mt-1">얼굴을 찍으면 어울리는 색을 찾아 드려요</p>
-              <p className="text-[12px] text-[#777777] mt-0.5">흰 케이프를 두르고 어깨까지 보이게 찍어 주세요.</p>
+              <p className="text-[18px] font-semibold text-[#111111] tracking-[-0.01em] break-keep">얼굴을 찍으면 어울리는 색을 찾아 드려요</p>
+              <p className="text-[13px] text-[#555555] mt-1 break-keep">흰 케이프를 두르고 어깨까지 보이게 찍어 주세요.</p>
             </div>
             <button type="button" onClick={() => setCameraOpen(true)} className="h-9 px-4 shrink-0 border border-[#111111] text-[12.5px] text-[#111111] hover:bg-[#111111] hover:text-white transition-colors">
               촬영하기 →
@@ -343,9 +342,9 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
                   key={c.key}
                   type="button"
                   onClick={() => toggleTone(s.id, c.key)}
-                  className={`flex items-center justify-between h-11 px-3 border text-[12.5px] transition-colors ${tOn ? 'border-[#111111] text-[#111111] font-semibold bg-[#FAFAFA]' : 'border-[#E5E5E5] text-[#999999]'}`}
+                  className={`flex items-center justify-between h-11 px-3 border text-[12.5px] transition-colors ${tOn ? 'border-[#111111] text-[#111111] font-semibold bg-[#FAFAFA]' : 'border-[#E5E5E5] text-[#333333]'}`}
                 >
-                  <span>{s.en[0] + s.en.slice(1).toLowerCase()} {c.label}</span>
+                  <span>{s.ko.split(' ')[0]} {c.label}</span>
                   <span className="w-3 h-3 rounded-full" style={{ background: c.dot }} />
                 </button>
               );
