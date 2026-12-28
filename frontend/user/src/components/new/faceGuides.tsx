@@ -271,6 +271,21 @@ export function guideFor(
     }
 
     case 'eyefront': {
+      // 측정(eyefront.ts)이 사진에서 찾은 눈 앞머리 쪽 눈꺼풀 테두리 — 두 눈
+      const iw = measurement?.image_size.width, ih = measurement?.image_size.height;
+      const lids = iw && ih
+        ? measurement.shapes.flatMap(s => s.type === 'polyline' && s.label === '눈 앞머리 테두리'
+          ? [s.points.map(q => ({ x: q.x * w / iw, y: q.y * h / ih }))] : [])
+        : [];
+      if (lids.length) return (
+        <g>
+          {lids.map((pts, i) => (
+            <g key={i}>
+              {pts.slice(1).map((q, j) => <DLine key={j} a={pts[j]} b={q} solid />)}
+            </g>
+          ))}
+        </g>
+      );
       const l = P(IDX.eyeInnerL), r = P(IDX.eyeInnerR);
       const y0 = P(107).y, y1 = P(IDX.noseBottom).y + 0.04 * W;
       return (

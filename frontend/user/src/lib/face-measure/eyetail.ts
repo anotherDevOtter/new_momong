@@ -18,7 +18,7 @@ const DARK = 0.14;       // 옆 피부보다 14% 넘게 어두우면 눈꼬리 �
 const GAP_MAX = 3;       // 이 칸 수보다 길게 끊기면 거기서 멈춘다
 
 /** (x, y) 의 밝기 — 이웃 네 픽셀을 섞는다. 사진 밖은 가장자리 값 */
-function brightAt(img: RgbImage, x: number, y: number): number {
+export function brightAt(img: RgbImage, x: number, y: number): number {
   const { width: w, height: h, channels: c, data } = img;
   const cx = Math.min(Math.max(x, 0), w - 1.001), cy = Math.min(Math.max(y, 0), h - 1.001);
   const x0 = Math.floor(cx), y0 = Math.floor(cy), u = cx - x0, v = cy - y0;
