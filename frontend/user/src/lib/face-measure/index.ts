@@ -4,9 +4,11 @@
 //   analyzeFace({ landmarks, image }) → { wnc: { results: { faceline: {...}, … }, final, counts }, snh: {...} }
 //
 // 어느 Python 모듈에서 왔는지는 form.ts · prop.ts 의 각 함수 주석에 있다.
-// 쌍꺼풀은 원장님 판정에 맞춰 새로 만든 계산이라 eyelid.ts 에 따로 있다.
+// 쌍꺼풀 · 눈꼬리 · 눈 앞머리는 원장님 판정에 맞춰 새로 만든 계산이라 eyelid.ts · eyetail.ts · eyefront.ts 에 따로 있다.
 
+import { eyefront } from './eyefront';
 import { eyelid } from './eyelid';
+import { eyetail } from './eyetail';
 import * as form from './form';
 import * as prop from './prop';
 import type { MeasureFn, MeasureInput, MeasureResult } from './types';
@@ -23,8 +25,8 @@ export const FORM_MEASURES: Record<string, MeasureFn> = {
   browshape: form.browshape,
   browdir: form.browdir,
   eyeshape: form.eyeshape,
-  eyetail: form.eyetail,
-  eyefront: form.eyefront,
+  eyetail,
+  eyefront,
   nosewidth: form.nosewidth,
   nosehigh: form.nosehigh,
   lips: form.lips,

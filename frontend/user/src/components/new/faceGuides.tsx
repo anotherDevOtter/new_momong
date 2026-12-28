@@ -13,6 +13,7 @@
 
 import { createContext, useContext } from 'react';
 import { motion } from 'motion/react';
+import type { Measurement } from '@/utils/face-analysis-api';
 import type { LandmarkPoint } from './useFaceLandmarks';
 
 /**
@@ -196,6 +197,8 @@ export function guideFor(
   pts: LandmarkPoint[],
   w: number,
   h: number,
+  /** 이 항목의 실측 도형 — 사진에서 찾은 점(눈꼬리 끝)을 그대로 쓸 때 */
+  measurement?: Measurement | null,
 ): React.ReactNode | null {
   const P = (i: number) => toPx(pts, i, w, h);
   const lerp = (a: P, b: P, t: number): P => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -242,19 +245,47 @@ export function guideFor(
       return <Ring c={at(P(263), -0.02, -0.06)} check />;
 
     case 'eyetail': {
-      // 눈머리→눈꼬리 기울기를 수평선과 함께 — 오른쪽 눈
-      const o = P(362), e = P(263);
-      const ext = lerp(o, e, 1.25);
+      // 눈 앞머리→눈꼬리 기울기를 수평선과 함께 — 두 눈. 끝점은 측정(eyetail.ts)이 사진에서 찾은 눈꼬리 끝이고,
+      // 측정값이 없으면(예전 저장분 등) 눈꼬리 점을 바깥으로 조금 늘여 그린다.
+      const tail = (label: string, inner: P, outer: P): P => {
+        const s = measurement?.shapes.find(x => x.type === 'point' && x.label === label);
+        const iw = measurement?.image_size.width, ih = measurement?.image_size.height;
+        return s?.type === 'point' && iw && ih
+          ? { x: s.point.x * w / iw, y: s.point.y * h / ih }
+          : lerp(inner, outer, 1.25);
+      };
+      const eyes = [
+        { inner: P(IDX.eyeInnerL), end: tail('왼쪽 눈꼬리 끝', P(IDX.eyeInnerL), P(IDX.eyeOuterL)) },
+        { inner: P(IDX.eyeInnerR), end: tail('오른쪽 눈꼬리 끝', P(IDX.eyeInnerR), P(IDX.eyeOuterR)) },
+      ];
       return (
         <g>
-          {V(o.x, P(107).y, P(IDX.noseBottom).y + 0.04 * W)}
-          <DLine a={o} b={ext} />
-          <DLine a={o} b={{ x: ext.x, y: o.y }} />
+          {eyes.map(({ inner, end }, i) => (
+            <g key={i}>
+              <DLine a={inner} b={end} solid />
+              <DLine a={inner} b={{ x: end.x, y: inner.y }} />
+            </g>
+          ))}
         </g>
       );
     }
 
     case 'eyefront': {
+      // 측정(eyefront.ts)이 사진에서 찾은 눈 앞머리 쪽 눈꺼풀 테두리 — 두 눈
+      const iw = measurement?.image_size.width, ih = measurement?.image_size.height;
+      const lids = iw && ih
+        ? measurement.shapes.flatMap(s => s.type === 'polyline' && s.label === '눈 앞머리 테두리'
+          ? [s.points.map(q => ({ x: q.x * w / iw, y: q.y * h / ih }))] : [])
+        : [];
+      if (lids.length) return (
+        <g>
+          {lids.map((pts, i) => (
+            <g key={i}>
+              {pts.slice(1).map((q, j) => <DLine key={j} a={pts[j]} b={q} solid />)}
+            </g>
+          ))}
+        </g>
+      );
       const l = P(IDX.eyeInnerL), r = P(IDX.eyeInnerR);
       const y0 = P(107).y, y1 = P(IDX.noseBottom).y + 0.04 * W;
       return (
