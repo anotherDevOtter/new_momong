@@ -31,19 +31,18 @@ export function ToneAttributes({ candidates, clear, toneName }: { candidates: To
   const [lead, rest] = toneSentence(attrs);
   const others = TONES.map((t) => t.key).filter((k) => !candidates.includes(k));
   const box = 'h-10 px-4 text-[13px] border transition-colors';
-  const on = 'border-[#111111] bg-[#111111] text-white', off = 'border-[#E5E5E5] bg-white text-[#555555] hover:border-[#111111]';
+  const on = 'border-[#111111] bg-transparent text-[#111111] font-semibold', off = 'border-[#E5E5E5] bg-white text-[#555555] hover:border-[#111111]';
   return (
     <section>
       <p className="text-[11px] tracking-[0.2em] text-[#999999] uppercase">How to use</p>
       <h2 className="text-lg font-semibold text-[#111111] tracking-[-0.01em] mt-2">어울리는 색의 속성</h2>
-      <p className="text-[13px] text-[#555555] leading-[170%] mt-2 break-keep">색을 고를 때 이 문장을 떠올려 보세요.</p>
 
       <div className="flex flex-wrap gap-2 mt-5">
         {candidates.map((k) => (
           <button key={k} type="button" aria-pressed={picked === k} onClick={() => setPicked(k)} className={`${box} ${picked === k ? on : off}`}>{toneName(k)}</button>
         ))}
         <select aria-label="다른 톤 보기" value={candidates.includes(picked) ? '' : picked} onChange={(e) => e.target.value && setPicked(e.target.value as ToneKey)}
-          className={`${box} ${candidates.includes(picked) ? off : 'border-[#111111] bg-white text-[#111111] font-semibold'}`}>
+          className={`${box} ${candidates.includes(picked) ? off : on}`}>
           <option value="" disabled>다른 톤 보기</option>
           {others.map((k) => <option key={k} value={k}>{toneName(k)}</option>)}
         </select>
