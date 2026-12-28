@@ -56,8 +56,7 @@ export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, c
           >
             <Check className="w-5 h-5" strokeWidth={1.5} color={INK} />
           </div>
-          <p className="text-[11px] tracking-[0.2em] uppercase" style={{ color: MUTE }}>Report Complete</p>
-          <h1 className="text-[26px] sm:text-[28px] mt-2 tracking-[-0.02em]" style={{ color: INK, fontWeight: 600 }}>
+          <h1 className="text-[26px] sm:text-[28px] tracking-[-0.02em]" style={{ color: INK, fontWeight: 600 }}>
             리포트가 완성됐어요
           </h1>
           <div className="mx-auto my-4" style={{ width: 40, height: 1, background: INK }} />
@@ -83,8 +82,7 @@ export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, c
           </motion.div>
 
           <motion.div {...fade(0.5)} className="flex flex-col">
-            <p className="text-[11px] tracking-[0.2em] uppercase" style={{ color: MUTE }}>Contents</p>
-            <p className="text-[14px] mt-1.5" style={{ color: INK, fontWeight: 600 }}>리포트에 담긴 내용 · 총 {CHAPTERS.length}장</p>
+            <p className="text-[14px]" style={{ color: INK, fontWeight: 600 }}>리포트에 담긴 내용 · 총 {CHAPTERS.length}장</p>
 
             <div className="mt-3.5" style={{ borderTop: `1px solid ${INK}` }}>
               {CHAPTERS.map(ch => (
@@ -93,7 +91,6 @@ export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, c
                   <div>
                     <div className="flex justify-between items-baseline gap-3">
                       <span className="text-[14.5px]" style={{ color: INK, fontWeight: 600 }}>{ch.ko}</span>
-                      <span className="text-[10.5px] tracking-[0.14em] whitespace-nowrap" style={{ color: SUB }}>{ch.title}</span>
                     </div>
                     <p className="text-[12.5px] leading-[1.6] mt-1" style={{ color: BODY }}>{ch.items.join(' · ')}</p>
                   </div>

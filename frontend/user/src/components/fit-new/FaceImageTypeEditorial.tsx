@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import { motion } from 'motion/react';
 import { NavigationButtons } from '@/components/new/NavigationButtons';
-import { MONO } from '@/components/new/faceAnalysisData';
 import type { FaceImageType } from '@/types';
 import femaleWarmImg from '@/assets/329284aaf7eef2dfe18e02a05fa4e3e1dc8091ef.png';
 import femaleCoolImg from '@/assets/ed209c39c246311dabdb6ca823daf3217eb1a486.png';
@@ -60,14 +59,13 @@ const btn = (on: boolean) =>
     : 'border-[#E5E5E5] text-[#888888] hover:border-[#111111] hover:text-[#111111]');
 
 // 섹션 — 제목이 위(1WAY NextDirection 의 Block 과 같은 모양)
-function Block({ title, en, aside, last, children }: {
-  title: string; en: string; aside?: React.ReactNode; last?: boolean; children: React.ReactNode;
+function Block({ title, aside, last, children }: {
+  title: string; aside?: React.ReactNode; last?: boolean; children: React.ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : '1px solid #E5E5E5' }}>
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <div>
-          <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
           <h2 style={{ fontSize: 24, fontWeight: 600, color: '#111111', letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
         </div>
         {aside && <div className="ml-auto">{aside}</div>}
@@ -110,7 +108,6 @@ export function FaceImageTypeEditorial({ data, gender, onChange, onNext, onBack 
           transition={{ duration: 0.5 }}
           className="text-center mb-16"
         >
-          <p className="text-xs tracking-[0.2em] text-[#777777] uppercase mb-3">Image Type</p>
           <h1
             className="font-semibold text-[#111111] tracking-[-0.02em] mb-4"
             style={{ fontSize: 28, lineHeight: 1.3 }}
@@ -152,7 +149,7 @@ export function FaceImageTypeEditorial({ data, gender, onChange, onNext, onBack 
         {/* 섹션들 — 맨 위 검정 선 (1WAY) */}
         <div style={{ borderTop: '1px solid #111111' }}>
           {/* 이목구비 */}
-          <Block title="이목구비" en="FACE FEATURES">
+          <Block title="이목구비">
             <div className="space-y-3">
               {/* 열 이름 */}
               <div className="flex items-center gap-3">
@@ -192,7 +189,7 @@ export function FaceImageTypeEditorial({ data, gender, onChange, onNext, onBack 
           </Block>
 
           {/* 전체 이미지 타입 */}
-          <Block title="전체 이미지 타입" en="IMAGE TYPE" last>
+          <Block title="전체 이미지 타입" last>
             <div className="space-y-4">
               <div className="grid grid-cols-3 gap-2">
                 {TYPES.map((t) => {

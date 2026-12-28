@@ -227,7 +227,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
         <div className="grid gap-3.5 mb-8" style={{ gridTemplateColumns: '1fr 1.4fr' }}>
           {/* TYPE — 금속 동그라미. 고르면 동그라미에 검은 테 */}
           <div className="border border-[#E5E5E5] px-5 py-4">
-            <p className="text-[11px] tracking-[0.2em] text-[#999999]">TYPE</p>
+            <p className="text-[12px] text-[#777777]">금속</p>
             <div className="flex items-center gap-6 mt-3">
               {METALS.map(m => {
                 const on = metal === m.id;
@@ -245,7 +245,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
 
           {/* TONE — 막대를 누르거나 끌어서 위치를 정하고, 아래 글자를 누르면 그 자리로 */}
           <div className="border border-[#E5E5E5] px-5 py-4">
-            <p className="text-[11px] tracking-[0.2em] text-[#999999]">TONE</p>
+            <p className="text-[12px] text-[#777777]">톤</p>
             <div
               ref={trackRef}
               className="relative h-8 mt-2 cursor-pointer touch-none select-none"
@@ -387,7 +387,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center gap-2 px-6 h-14 border-b border-[#E5E5E5] shrink-0">
-                <p className="text-[11px] tracking-[0.2em] text-[#999999] mr-2">REPORT PREVIEW</p>
+                <p className="text-[12px] text-[#777777] mr-2">리포트 미리보기</p>
                 <div className="flex gap-1.5 overflow-x-auto flex-1">
                   {tones.map(k => (
                     <button

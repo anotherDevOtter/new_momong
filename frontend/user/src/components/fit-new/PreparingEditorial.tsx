@@ -61,7 +61,6 @@ export function PreparingEditorial({ clientName, onNext, onBack }: Props) {
           transition={{ duration: 0.5 }}
           className="text-center"
         >
-          <p className="text-xs tracking-[0.2em] text-[#777777] uppercase mb-3">FIT Hair Consulting</p>
           <h1
             className="font-semibold text-[#111111] tracking-[-0.02em]"
             style={{ fontSize: 28, lineHeight: 1.4 }}
