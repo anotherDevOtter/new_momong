@@ -59,7 +59,7 @@ export function FashionStyleEditorial({ data, gender, onChange, onNext, onBack }
 
         {/* 머리줄 — 검정 선, 고른 개수 */}
         <div className="flex items-baseline justify-between pb-3 border-b border-[#111111] mb-8">
-          <span className="text-xs tracking-[0.15em] text-[#777777]">STYLE · {keys.length}</span>
+          <span className="text-xs text-[#777777]">스타일 {keys.length}가지</span>
           <span className="text-xs text-[#999999]">
             {data.selected.length > 0 ? `${data.selected.length}개 선택` : '복수 선택'}
           </span>

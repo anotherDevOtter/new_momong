@@ -603,10 +603,10 @@ function Metrics({ result }: { result: Analysis }) {
   const { axes, labels, skin } = result;
   const { iris } = result.regions;
   const rows = [
-    { en: 'Temperature', name: '색온도', label: labels.temp, v: axes.cool, left: '웜', right: '쿨', how: `피부 노란 기운 b* ${skin.lab.b.toFixed(1)}${iris ? ` · 눈동자 b* ${iris.lab.b.toFixed(1)}` : ''}` },
-    { en: 'Value', name: '명도', label: labels.value, v: axes.deep, left: '밝음', right: '어두움', how: `피부 L* ${skin.lab.L.toFixed(1)}${iris ? ` · 눈동자 L* ${iris.lab.L.toFixed(1)}` : ''}` },
-    { en: 'Chroma', name: '채도', label: labels.chroma, v: axes.soft, left: '선명', right: '부드러움', how: `피부 C* ${chroma(skin.lab).toFixed(1)}${iris ? ` · 눈동자 C* ${chroma(iris.lab).toFixed(1)}` : ''}` },
-    { en: 'Contrast', name: '대비감', label: labels.contrast, v: axes.contrast, left: '낮음', right: '높음', how: iris ? `피부와 눈동자 밝기 차 ${(skin.lab.L - iris.lab.L).toFixed(1)} · 톤 판정에는 안 써요` : '눈동자를 못 읽어 재지 못했어요' },
+    { name: '색온도', label: labels.temp, v: axes.cool, left: '웜', right: '쿨', how: `피부 노란 기운 b* ${skin.lab.b.toFixed(1)}${iris ? ` · 눈동자 b* ${iris.lab.b.toFixed(1)}` : ''}` },
+    { name: '명도', label: labels.value, v: axes.deep, left: '밝음', right: '어두움', how: `피부 L* ${skin.lab.L.toFixed(1)}${iris ? ` · 눈동자 L* ${iris.lab.L.toFixed(1)}` : ''}` },
+    { name: '채도', label: labels.chroma, v: axes.soft, left: '선명', right: '부드러움', how: `피부 C* ${chroma(skin.lab).toFixed(1)}${iris ? ` · 눈동자 C* ${chroma(iris.lab).toFixed(1)}` : ''}` },
+    { name: '대비감', label: labels.contrast, v: axes.contrast, left: '낮음', right: '높음', how: iris ? `피부와 눈동자 밝기 차 ${(skin.lab.L - iris.lab.L).toFixed(1)} · 톤 판정에는 안 써요` : '눈동자를 못 읽어 재지 못했어요' },
   ];
   return (
     <section>
@@ -614,7 +614,7 @@ function Metrics({ result }: { result: Analysis }) {
       <div className="grid md:grid-cols-2 gap-3 mt-6">
         {rows.map((r, i) => (
           <div key={r.name} className="border border-[#E5E5E5] px-6 py-5">
-            <p className="text-[11px] tracking-[0.2em] text-[#999999] uppercase">{r.en} · {r.name}</p>
+            <p className="text-[11px] text-[#999999]">{r.name}</p>
             <p className="mt-2 flex items-baseline gap-2">
               <span className="text-[22px] font-semibold tracking-[-0.01em]">{LABEL_KO[r.label] ?? r.label}</span>
               <span className="text-[12px] text-[#999999]">{r.label}</span>

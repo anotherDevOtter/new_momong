@@ -93,7 +93,6 @@ export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, c
                   <div>
                     <div className="flex justify-between items-baseline gap-3">
                       <span className="text-[14.5px]" style={{ color: INK, fontWeight: 600 }}>{ch.ko}</span>
-                      <span className="text-[10.5px] tracking-[0.14em] whitespace-nowrap" style={{ color: SUB }}>{ch.title}</span>
                     </div>
                     <p className="text-[12.5px] leading-[1.6] mt-1" style={{ color: BODY }}>{ch.items.join(' · ')}</p>
                   </div>

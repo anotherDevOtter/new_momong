@@ -58,7 +58,7 @@ export function ConsultingSummary({
             <h1 className="text-[1.6rem] tracking-[0.08em] text-[#111111] mb-2" style={{ fontWeight: 700 }}>
               INFO
             </h1>
-            <p className="text-[13px] text-[#AAAAAA]" style={{ fontWeight: 300 }}>
+            <p className="text-[13px] text-[#777777]" style={{ fontWeight: 300 }}>
               컨설팅 전 정보 요약
             </p>
           </motion.div>
@@ -70,7 +70,7 @@ export function ConsultingSummary({
             transition={{ delay: 0.1, duration: 0.5 }}
             className="border border-[#DDDDDD] p-6 mb-4"
           >
-            <p className="text-[11px] tracking-[0.15em] text-[#AAAAAA] mb-5 uppercase" style={{ fontWeight: 400 }}>
+            <p className="text-[12px] tracking-[0.15em] text-[#777777] mb-5 uppercase" style={{ fontWeight: 400 }}>
               Today Keyword
             </p>
             <div className="space-y-3 text-[13px]">
@@ -111,7 +111,7 @@ export function ConsultingSummary({
             transition={{ delay: 0.2, duration: 0.5 }}
             className="border border-[#DDDDDD] p-6 mb-4"
           >
-            <p className="text-[11px] tracking-[0.15em] text-[#AAAAAA] mb-6 uppercase" style={{ fontWeight: 400 }}>
+            <p className="text-[12px] tracking-[0.15em] text-[#777777] mb-6 uppercase" style={{ fontWeight: 400 }}>
               Image Keyword
             </p>
 
@@ -183,7 +183,7 @@ export function ConsultingSummary({
             transition={{ delay: 0.3, duration: 0.5 }}
             className="border border-[#DDDDDD] p-6 mb-8"
           >
-            <p className="text-[11px] tracking-[0.15em] text-[#AAAAAA] mb-5 uppercase" style={{ fontWeight: 400 }}>
+            <p className="text-[12px] tracking-[0.15em] text-[#777777] mb-5 uppercase" style={{ fontWeight: 400 }}>
               Fashion Style
             </p>
             <div className="space-y-4 text-[13px]">
