@@ -4,25 +4,29 @@ import { Camera, Eye, Sun, Minus, Circle, Lock, MoveLeft, SwitchCamera, Upload, 
 import { NavigationButtons } from './NavigationButtons';
 import { useFaceDetector, isFaceInsideOval, type FaceDelegate } from './useFaceDetector';
 import {
-  requestUploadUrl,
-  uploadToS3,
-  analyzeFace,
   dataUrlToFile,
   AnalyzeResponse,
 } from '@/utils/face-analysis-api';
 import { prepareImageForAnalysis } from '@/utils/image-resize';
-import { measureFaceFromFile, checkFrontFromCanvas, checkFrontFromUrl, type SideShot } from '@/lib/face-measure/browser';
+import { analyzeFaceFile } from './analyzeFaceFile';
+import { checkFrontFromCanvas, checkFrontFromUrl, type SideShot } from '@/lib/face-measure/browser';
 import { HEAD_UP_MAX } from '@/lib/face-measure/form';
 import { SideNoseCapture } from './SideNoseCapture';
 import { CapeDim, CapeLines } from './CapeGuide';
-import { ENGINE } from '@/lib/face-measure';
+import { guideIssue, NO_FACE_TEXT, READY_TEXT, SteadyIssue, type GuideRange } from './captureGuide';
 
 /** 촬영 영역 배경 — 기존 회색(#F6F6F4) 대신 밝은 단색 (2026-09-06) */
 const CAPTURE_BG = '#F7F7F5';
 
 interface FaceAnalysisCaptureProps {
   onBack: () => void;
-  onNext: (result: AnalyzeResponse, faceImageUrl: string) => void;
+  onNext?: (result: AnalyzeResponse, faceImageUrl: string) => void;
+  /** 사진만 받는다 (퍼스널컬러용) — 주면 얼굴 측정·업로드·저장 없이 찍은 사진만 넘기고 끝난다 */
+  onPhoto?: (file: File, side?: SideShot | null) => void;
+  /** 앞 단계(퍼스널컬러)에서 이미 찍은 정면 사진 — 주면 다시 찍지 않고 열자마자 이 사진으로 분석한다 (45도 사진도 묻지 않는다) */
+  initialPhoto?: File | null;
+  /** initialPhoto 와 함께 찍어 둔 45도 사진 (없으면 정면만 잰다) */
+  initialSide?: SideShot | null;
   /**
    * 화면 배치. 'classic' 은 기존 3WAY 화면 그대로, 'editorial' 은 1WAY 신규 코스용
    * (가운데 정렬 · 큰 사진 · 사진 아래 체크 줄 · 다른 신규 화면과 같은 폭과 버튼). 촬영·분석 동작은 같다.
@@ -45,13 +49,14 @@ const OVAL_RATIO = { cx: 0.5, cy: 0.44, rx: 0.3, ry: 0.32 };
 
 /** 케이프 가이드일 때 — 얼굴이 타원의 이만큼만 되어도 찍을 수 있다 (기본 0.4) */
 const CAPE_MIN_FACE = 0.22;
-/** 화면에 보이는 얼굴 너비가 사진 너비의 이 비율을 넘으면 어깨 케이프가 잘린다 */
-const CAPE_MAX_FACE_W = 0.6;
+/** 찍는 중 얼굴이 이 안에 있어야 촬영 버튼이 켜진다 (화면에 보이는 칸 기준). 케이프는 얼굴 너비가 0.6 을 넘으면 어깨가 잘린다 */
+const LIVE_RANGE: GuideRange = { cx: OVAL_RATIO.cx, cy: 0.47, tolX: 0.08, tolY: 0.08, minW: 0.48, maxW: 0.72 };
+const CAPE_RANGE: GuideRange = { ...LIVE_RANGE, minW: 0.4, maxW: 0.6 };
+/** 정면에서 이 각도(도)보다 옆으로 돌리면 다시 앞을 보게 한다 */
+const FRONT_TURN_MAX = 18;
 /** 위쪽 안내 자리에 띄우는 글 */
 const CAPE_TEXT = '흰 케이프가 어깨까지 보이게 해 주세요';
 const CAPE_CUT_TEXT = '조금 더 멀리서, 어깨까지 보이게';
-/** 촬영 화면 <video> 의 scale 과 같은 값 — 화면에 보이는 얼굴 크기를 구할 때 쓴다 */
-const CAPE_VIEW_ZOOM = 1.5;
 
 // 검출된 얼굴 박스를 중심으로 4:5 portrait 영역 자동 크롭. 헤어/이마 여유 위해 얼굴 중심을 세로 45% 지점에.
 async function cropAroundFace(
@@ -137,10 +142,11 @@ function visibleVideoRect(video: HTMLVideoElement, preview: HTMLElement | null) 
 }
 
 /** 촬영 안내가 필요한 상태. 둘 다면 고개부터 알려준다 (한 번에 하나씩) */
-type FrontIssue = 'headUp' | 'forehead';
+type FrontIssue = 'turned' | 'headUp' | 'forehead';
 
-/** 촬영 중 안내 글. 위쪽 상태 알림 자리에 같은 모양으로 띄운다. 촬영을 막지는 않는다 */
+/** 촬영 중 안내 글. 위쪽 상태 알림 자리에 같은 모양으로 띄운다. 고개는 맞을 때까지 촬영을 막고, 이마는 알려만 준다 (못 올리는 고객도 있다) */
 const LIVE_ISSUE_TEXT: Record<FrontIssue, string> = {
+  turned: '고개를 정면으로 돌려 주세요',
   headUp: '턱을 살짝 내려 주세요',
   forehead: '앞머리를 올려 이마를 보여 주세요',
 };
@@ -161,7 +167,7 @@ function FrontNotice({ issue }: { issue: FrontIssue }) {
   );
 }
 
-export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender, askSide = layout === 'classic', capeGuide = false }: FaceAnalysisCaptureProps) {
+export function FaceAnalysisCapture({ onBack, onNext, onPhoto, initialPhoto, initialSide, layout = 'classic', gender, askSide = layout === 'classic', capeGuide = false }: FaceAnalysisCaptureProps) {
   // 정면 사진을 고른 뒤 45도 옆모습 단계로 넘어가면 여기에 정면 파일을 맡겨 둔다
   const [frontFile, setFrontFile] = useState<File | null>(null);
   const [cameraStarted, setCameraStarted] = useState(false);
@@ -174,7 +180,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
   const [detectionHint, setDetectionHint] = useState<string>('얼굴을 원 안에 맞춰주세요');
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [imageSource, setImageSource] = useState<'upload' | 'camera' | null>(null);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(!!initialPhoto);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   // 업로드 시 원본 파일 (camera 일 땐 null — dataURL 변환해서 사용)
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
@@ -230,6 +236,10 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
 
   // 촬영 중 고개 들림 · 이마 가림 — 보이는 화면을 작게 줄여 띄엄띄엄 잰다 (매 프레임 재면 휴대폰이 버벅인다)
   const [liveIssue, setLiveIssue] = useState<FrontIssue | null>(null);
+  // 찍는 중: 위치와 고개가 가이드에 맞을 때만 촬영 버튼이 켜진다
+  const captureReady = faceInOval && liveIssue !== 'turned' && liveIssue !== 'headUp';
+  const steadyRef = useRef(new SteadyIssue());
+  const faceSpotRef = useRef('');
   const isLive = cameraStarted && isCameraReady && !cameraError && !previewImage;
   useEffect(() => {
     if (!isLive) return;
@@ -256,6 +266,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
           if (Math.abs(coveredRun) >= 2) covered = coveredRun > 0;
           // 경계에서 글이 깜빡이지 않게, 뜬 뒤에는 2도 더 내려야 지운다
           setLiveIssue((prev) => {
+            if (front?.turned != null && front.turned > (prev === 'turned' ? FRONT_TURN_MAX - 3 : FRONT_TURN_MAX)) return 'turned';
             if (angle !== null && angle > (prev === 'headUp' ? HEAD_UP_MAX - 2 : HEAD_UP_MAX)) return 'headUp';
             return covered ? 'forehead' : null;
           });
@@ -345,6 +356,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
 
   const startCamera = async (nextFacing: CameraFacing = facingRef.current) => {
     const requestId = ++cameraRequestRef.current;
+    steadyRef.current.reset();
     facingRef.current = nextFacing;
     setFacing(nextFacing);
     setCameraStarted(true);
@@ -436,6 +448,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
         `검출: ${faceDetector.delegate} ${faceDetector.ready ? '준비됨' : '로딩 중'}${faceDetector.error ? ' · ' + faceDetector.error : ''}`,
         `1초간 검출 ${st.frames}회 · 얼굴 찾은 횟수 ${st.withFace} · 마지막 ${st.lastFaces}개`,
         st.lastError ? `오류: ${st.lastError.slice(0, 80)}` : '오류: 없음',
+        `화면 속 얼굴: ${faceSpotRef.current || '없음'}`,
         `미리보기 반전: ${mirrorPreview ? '켬' : '끔'}`,
         `UA: ${navigator.userAgent.slice(0, 90)}`,
       ].join('\n'));
@@ -488,6 +501,27 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
     live = false,
   ) => {
     setFaceFound(detections.length > 0);
+    if (live) {
+      // 화면은 가운데를 기준으로 1.5배 키워 보여 주므로 얼굴 자리도 그만큼 키워서 본다
+      const now = performance.now();
+      let issue: string | null = NO_FACE_TEXT;
+      if (detections.length > 0) {
+        const b = detections.reduce((m, d) => (d.width > m.width ? d : m));   // 뒤에 다른 사람이 있어도 가장 큰 얼굴
+        const k = Math.max(container.width / sourceW, container.height / sourceH) * VIDEO_CSS_ZOOM;
+        const x = ((b.originX + b.width / 2 - sourceW / 2) * k) / container.width;
+        const face = {
+          cx: 0.5 + (mirrored ? -x : x),
+          cy: 0.5 + ((b.originY + b.height / 2 - sourceH / 2) * k) / container.height,
+          w: (b.width * k) / container.width,
+        };
+        faceSpotRef.current = `가로 ${face.cx.toFixed(2)} 세로 ${face.cy.toFixed(2)} 너비 ${face.w.toFixed(2)}`;
+        issue = guideIssue(face, capeGuide ? CAPE_RANGE : LIVE_RANGE, steadyRef.current.current === null, capeGuide ? CAPE_CUT_TEXT : undefined);
+      }
+      const shown = steadyRef.current.push(issue, now);
+      setFaceInOval(shown === null);
+      setDetectionHint(shown ?? READY_TEXT);
+      return;
+    }
     if (detections.length === 0) {
       setFaceInOval(false);
       setDetectionHint('얼굴이 보이지 않습니다');
@@ -522,9 +556,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
     );
 
     setFaceInOval(result.inside);
-    // 너무 가까우면 케이프가 잘린다 — 촬영은 막지 않고 알려만 준다
-    const capeCut = capeGuide && live && mappedW * CAPE_VIEW_ZOOM > container.width * CAPE_MAX_FACE_W;
-    setDetectionHint(capeCut ? CAPE_CUT_TEXT : result.inside ? (capeGuide && live ? CAPE_TEXT : '얼굴 위치가 좋습니다') : result.reason || '얼굴을 맞춰주세요');
+    setDetectionHint(result.inside ? '얼굴 위치가 좋습니다' : result.reason || '얼굴을 맞춰주세요');
   };
 
   // 업로드 이미지 검출 (첫 검출에서 얼굴 검출되면 자동 크롭 → 재로드 후 일반 oval 검사)
@@ -642,33 +674,13 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
           : dataUrlToFile(previewImage as string, `face-${Date.now()}.jpg`),
       )).file;
 
-      // 2) 브라우저에서 얼굴 자동 측정 — 업로드할 파일 그대로 (2026-10-10, 예전에는 서버 Python)
-      //    얼굴을 못 찾으면 올리지 않고 바로 다시 찍게 한다
-      const sex = gender === 'male' || gender === '남자' ? 'male' : gender === 'female' || gender === '여자' ? 'female' : undefined;
-      const measured = await measureFaceFromFile(
-        file,
-        sex,
-        side ? { landmarks: side.landmarks, width: side.width, height: side.height } : undefined,
-      );
-      if (!measured) throw new Error('얼굴을 감지할 수 없습니다');
+      if (onPhoto) { onPhoto(file, side); return; }
 
-      // 3) S3 presigned URL 발급 (백엔드가 3MB 한도 확인)
-      const { uploadUrl, publicUrl } = await requestUploadUrl(file.type, undefined, file.size);
+      // 2) 측정 → 업로드 → 저장
+      const { result, publicUrl } = await analyzeFaceFile(file, gender, side);
 
-      // 4) S3 에 직접 업로드
-      await uploadToS3(uploadUrl, file, file.type);
-
-      // 5) 측정 결과 저장 (서버는 검증 후 저장만 한다)
-      const result = await analyzeFace({
-        faceImageUrl: publicUrl,
-        wnc: measured.result.wnc,
-        snh: measured.result.snh,
-        engine: ENGINE,
-      });
-      result.clientTiming = { landmarkMs: measured.landmarkMs, measureMs: measured.measureMs };
-
-      // 6) 결과 + 업로드된 S3 URL 을 상위로 전달 → consultation 저장 시 함께 보관
-      onNext(result, publicUrl);
+      // 3) 결과 + 업로드된 S3 URL 을 상위로 전달 → consultation 저장 시 함께 보관
+      onNext?.(result, publicUrl);
     } catch (e) {
       // 서버·라이브러리 원문(OpenCV assertion 등)을 그대로 띄우면 고객 앞에서 보게 된다.
       // 사람이 읽을 수 있는 안내로 바꾸고, 원문은 콘솔에만 남긴다.
@@ -678,6 +690,30 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
     } finally {
       setIsAnalyzing(false);
     }
+  };
+
+  // 앞 단계 사진이 있으면 바로 분석. 실패하면 사진과 안내가 남아 다시 찍거나 다시 분석할 수 있다
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!initialPhoto || autoStarted.current) return;
+    autoStarted.current = true;
+    void fileToDataUrl(initialPhoto)
+      .then((url) => {
+        setPreviewImage(url);
+        setImageSource('camera');
+        return runAnalysis(initialPhoto, initialSide);
+      })
+      .catch((e) => { console.error('[face-analysis] 앞 단계 사진을 읽지 못했어요', e); setIsAnalyzing(false); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPhoto]);
+
+  /** 찍는 중 '이전' — 화면을 나가지 않고 촬영 안내로 돌아간다 (퍼스널컬러용) */
+  const closeCamera = () => {
+    stopCamera();
+    setCameraStarted(false);
+    setCameraError(false);
+    setFaceInOval(false);
+    setFaceFound(false);
   };
 
   const handleRetake = () => {
@@ -813,12 +849,12 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
   if (layout === 'editorial') {
     const mode: 'start' | 'live' | 'check' = previewImage ? 'check' : cameraStarted ? 'live' : 'start';
     const head = {
-      start: { label: 'Face', title: '얼굴 촬영', lead: '앞머리는 올리고, 옆머리는 귀 뒤로 넘겨 주세요.' },
-      live: { label: 'Face · Live', title: '얼굴을 타원에 맞춰주세요', lead: '이마와 귀가 보이게, 타원 안에 얼굴을 맞춰 주세요.' },
+      start: { label: onPhoto ? 'Personal Color' : 'Face', title: onPhoto ? '퍼스널컬러 촬영' : '얼굴 촬영', lead: '앞머리는 올리고, 옆머리는 귀 뒤로 넘겨 주세요.' },
+      live: { label: 'Face · Live', title: '얼굴을 타원에 맞춰주세요', lead: capeGuide ? '얼굴은 타원에, 어깨는 선에 맞추면 촬영 버튼이 켜져요.' : '얼굴을 타원에 맞추면 촬영 버튼이 켜져요.' },
       check: {
         label: 'Check',
-        title: '이 사진으로 분석할까요?',
-        lead: imageSource === 'upload'
+        title: initialPhoto && isAnalyzing ? '얼굴을 분석하고 있어요' : '이 사진으로 분석할까요?',
+        lead: initialPhoto && isAnalyzing ? '앞에서 찍은 사진으로 바로 분석해요. 다시 찍지 않아도 돼요.' : imageSource === 'upload'
           ? '사진을 끌어서 얼굴 위치를 맞출 수 있어요.'
           : '마음에 들지 않으면 다시 찍을 수 있어요.',
       },
@@ -830,7 +866,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
       mode === 'start'
         ? [
             { title: '정면', sub: '눈높이 맞추기' },
-            { title: '무표정', sub: '입 다물고 편하게' },
+            onPhoto ? { title: '민낯', sub: '화장 · 필터 없이' } : { title: '무표정', sub: '입 다물고 편하게' },
             { title: '이마 · 귀', sub: '머리 넘기기' },
             { title: '밝은 곳', sub: '그림자 없이' },
           ]
@@ -838,7 +874,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
         ? [
             { title: '카메라', done: isCameraReady && !cameraError, pending: !isCameraReady },
             { title: '얼굴 인식', done: faceFound, pending: !faceDetector.ready || !faceFound },
-            { title: '위치 맞춤', done: faceInOval, pending: !faceInOval },
+            { title: '위치 맞춤', done: captureReady, pending: !captureReady },
           ]
         : [
             { title: '사진', done: true },
@@ -978,7 +1014,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                           stroke={mode === 'start' ? '#292625' : '#FFFFFF'}
                           strokeDasharray="5 5"
                           initial={{ strokeDashoffset: 0 }}
-                          animate={{ strokeDashoffset: -20, strokeWidth: faceInOval ? 2.4 : 1.4 }}
+                          animate={{ strokeDashoffset: -20, strokeWidth: (mode === 'live' ? captureReady : faceInOval) ? 3.2 : 1.4 }}
                           transition={{ strokeDashoffset: { duration: 1.4, repeat: Infinity, ease: 'linear' }, strokeWidth: { duration: 0.25 } }}
                         />
                       )}
@@ -1017,7 +1053,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                     >
                       <span className={`w-2 h-2 rounded-full ${faceInOval && !liveIssue ? 'bg-white animate-pulse' : 'border border-white'}`} />
                       <span className="text-[12px] font-medium text-white">
-                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : liveIssue ? LIVE_ISSUE_TEXT[liveIssue] : faceInOval && !(capeGuide && mode === 'live') ? '얼굴 위치가 좋아요' : detectionHint}
+                        {!faceDetector.ready ? '얼굴 인식 준비 중…' : !faceInOval ? detectionHint : liveIssue ? LIVE_ISSUE_TEXT[liveIssue] : mode === 'check' ? '얼굴 위치가 좋아요' : detectionHint}
                       </span>
                     </div>
                   )}
@@ -1082,10 +1118,10 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
 
               {mode === 'live' && (
                 <div className="flex items-center justify-between">
-                  <button onClick={onBack} className={`w-32 justify-start ${btnGhost}`}>이전</button>
+                  <button onClick={onPhoto ? closeCamera : onBack} className={`w-32 justify-start ${btnGhost}`}>이전</button>
                   <button
                     onClick={handleCapture}
-                    disabled={!faceInOval}
+                    disabled={!captureReady}
                     aria-label="촬영하기"
                     className="shrink-0 rounded-full border-2 border-[#111111] flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
                     style={{ width: 76, height: 76 }}
@@ -1094,7 +1130,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                   </button>
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className={`w-32 justify-end ${btnGhost}`}
+                    className={`w-32 justify-end whitespace-nowrap ${btnGhost}`}
                   >
                     <Upload className="w-4 h-4" strokeWidth={1.8} /> 파일 선택
                   </button>
@@ -1378,9 +1414,11 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                     />
                     {!faceDetector.ready
                       ? '얼굴 인식 모델 로딩…'
+                      : !faceInOval
+                      ? detectionHint
                       : liveIssue
                       ? LIVE_ISSUE_TEXT[liveIssue]
-                      : faceInOval && !(capeGuide && !previewImage)
+                      : previewImage
                       ? '얼굴 위치가 좋습니다'
                       : detectionHint}
                   </p>
@@ -1441,7 +1479,7 @@ export function FaceAnalysisCapture({ onBack, onNext, layout = 'classic', gender
                   {cameraStarted && (
                     <button
                       onClick={handleCapture}
-                      disabled={!faceInOval}
+                      disabled={!captureReady}
                       className="w-full block bg-black text-white py-4 rounded-full text-sm font-normal tracking-wider uppercase transition-all duration-300 hover:bg-gray-900 active:scale-98 disabled:bg-gray-300 disabled:cursor-not-allowed disabled:hover:bg-gray-300"
                     >
                       촬영하기
