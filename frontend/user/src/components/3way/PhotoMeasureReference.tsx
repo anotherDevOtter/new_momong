@@ -27,7 +27,7 @@ import { FrontResult } from './BodyFigure';
 import { BodyLineEditor } from './BodyLineEditor';
 import { BodyRatios } from './BodyRatios';
 import { TypeLineCheck } from './TypeLineCheck';
-import { BodyResult, type ResultKey } from './BodyResult';
+import { BodyResult, TapeEditor } from './BodyResult';
 import { BodyScanMotion, type ScanJob } from './BodyScanMotion';
 
 /**
@@ -98,8 +98,6 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
   const [error, setError] = useState('');
   const [pickError, setPickError] = useState('');
   const [cameraOpen, setCameraOpen] = useState(false);
-  /** 결과에서 펼쳐 둔 것 — 처음에는 여자는 타입 추천, 남자는 실루엣 */
-  const [active, setActive] = useState<ResultKey>(male ? 'silhouette' : 'type');
   const [guideOpen, setGuideOpen] = useState(false);
   const [job, setJob] = useState<ScanJob | null>(null);
   const reduced = useReducedMotion();
@@ -150,7 +148,6 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
       setEdits({ lines: {}, girths: {} });
       setTypeCheck(EMPTY_TYPE_CHECK);
       setSideStatus('idle');
-      setActive(male ? 'silhouette' : 'type');
       setHead(face);
       setTape({});
       setResult(m);
@@ -284,7 +281,7 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
   );
 
   const sideAction = (
-    <div className="mt-6 flex items-center justify-between gap-4 rounded-lg border border-[#E5E5E5] px-4 py-3.5">
+    <div className="mb-6 flex items-center justify-between gap-4 rounded-lg border border-[#E5E5E5] px-4 py-3.5">
       <div className="min-w-0 text-[14px] leading-[1.6] text-[#444444]">
         <p>{bothSides ? '양쪽 옆모습의 평균이에요.' : girths ? '반대쪽 옆모습도 더하면 조금 더 정확해요.' : '옆모습 사진이 있어야 둘레를 잴 수 있어요.'}</p>
         {sideStatus === 'fail' && <p role="alert" className="text-[#D93025]">옆모습에서 사람을 찾지 못했어요. 머리부터 발끝까지 나온 사진으로 다시 해 주세요.</p>}
@@ -320,7 +317,7 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
             </h3>
             <div className="mx-auto my-3.5 h-px w-10 bg-[#111111]" />
             <p className="text-[14px] leading-[1.7] text-[#444444]">
-              {job ? '화면을 그대로 두세요.' : result ? `키 ${usedHeight}cm 기준 · 결과를 누르면 무엇으로 정했는지 볼 수 있어요` : '전신 사진으로 몸의 길이와 비율을 재요'}
+              {job ? '화면을 그대로 두세요.' : result ? `키 ${usedHeight}cm` : '전신 사진으로 몸의 길이와 비율을 재요'}
             </p>
           </header>
 
@@ -362,28 +359,34 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
 
               <div ref={sideRef} className="scroll-mt-20">
                 <BodyResult
-                  sex={sex} band={band} height={usedHeight} front={result} photo={photo} head={head} girths={girths?.cm ?? null} spans={sideList[0]?.girths.frontSpans ?? null} odd={odd}
-                  bodyType={bodyType} silhouette={silhouette} onSilhouette={onSilhouette} tape={tape} onTape={(key, text) => setTape((prev) => ({ ...prev, [key]: text }))}
-                  picks={Object.values(balance).filter(Boolean).length} active={active} onActive={setActive} onBalanceTab={onBalanceTab}
+                  sex={sex} band={band} height={usedHeight} front={result} photo={photo} side={sideList[0] ?? null} head={head} girths={girths?.cm ?? null} odd={odd}
+                  bodyType={bodyType} silhouette={silhouette} onSilhouette={onSilhouette} tape={tape} picks={Object.values(balance).filter(Boolean).length}
+                  onAddSide={() => sideFileRef.current?.click()} sideFailed={sideStatus === 'fail'} onBalanceTab={onBalanceTab}
                   typePanel={!male && !odd ? (
-                    <>
-                      <TypeLineCheck
-                        photo={photo} result={result} side={sideList[0] ?? null} thickness={girths && (girths.depth.chestGirth / usedHeight) * 100} heightCm={usedHeight}
-                        check={typeCheck} onCheck={setTypeCheck} balance={balance} onBalance={onBalance}
-                      />
-                      {!girths && sideAction}
-                    </>
+                    <TypeLineCheck
+                      photo={photo} result={result} side={sideList[0] ?? null} thickness={girths && (girths.depth.chestGirth / usedHeight) * 100} heightCm={usedHeight}
+                      check={typeCheck} onCheck={setTypeCheck} balance={balance} onBalance={onBalance}
+                    />
                   ) : null}
-                  sideAction={sideAction}
-                  lineEditor={raw && (
-                    <Fold title="측정선 고치기" note="선이 몸에서 어긋났을 때만 열어 주세요">
-                      <BodyLineEditor photo={photo} raw={raw} result={result} sides={sideList} girths={girths} heightCm={usedHeight} edits={edits} onEdits={setEdits} />
-                    </Fold>
-                  )}
                 />
               </div>
 
-              <div className="mt-12 border-t border-[#E5E5E5]">
+              <details className="group/menu mt-12 border-y border-[#E5E5E5]">
+                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between text-[14px] text-[#666666] [&::-webkit-details-marker]:hidden">
+                  상담자 메뉴
+                  <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform group-open/menu:rotate-180" strokeWidth={1.5} />
+                </summary>
+                <div className="border-t border-[#E5E5E5] [&>details:last-child]:border-b-0">
+                <Fold title="줄자 값 적기" note="재어 둔 값이 있으면 적어 주세요. 사진 값보다 먼저 써요">
+                  <TapeEditor
+                    sex={sex} band={band} height={usedHeight} front={result} photo={photo} head={head} girths={girths?.cm ?? null}
+                    tape={tape} onTape={(key, text) => setTape((prev) => ({ ...prev, [key]: text }))}
+                  />
+                </Fold>
+                <Fold title="측정선 · 옆모습 고치기" note="선이 몸에서 어긋났을 때만 열어 주세요">
+                  {sideAction}
+                  {raw && <BodyLineEditor photo={photo} raw={raw} result={result} sides={sideList} girths={girths} heightCm={usedHeight} edits={edits} onEdits={setEdits} />}
+                </Fold>
                 <Fold title="참고 치수" note="길이 · 몸 비율 · 입체감. 결과를 정하는 데는 쓰지 않아요">
                   <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
                     <div className="mx-auto w-full max-w-[220px] shrink-0 sm:mx-0 sm:w-[200px]">
@@ -429,7 +432,8 @@ export function PhotoMeasureReference({ male = false, ageGroup, bodyType = null,
                 {picker}
                 <Privacy />
                 </Fold>
-              </div>
+                </div>
+              </details>
             </div>
           )}
         </>
@@ -472,13 +476,13 @@ function PickSlot({ label, note, photo, onPick, onClear }: {
 /** 접어 두는 칸 */
 function Fold({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
   return (
-    <details className="group border-b border-[#E5E5E5]">
+    <details className="group/fold border-b border-[#E5E5E5]">
       <summary className="flex min-h-[68px] cursor-pointer list-none items-center justify-between gap-4 py-3 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <span className="block text-[16px] font-semibold text-[#111111]">{title}</span>
           <span className="mt-0.5 block text-[13px] leading-[1.6] text-[#666666]">{note}</span>
         </span>
-        <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-[#111111] transition-transform group-open:rotate-180" strokeWidth={1.5} />
+        <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-[#111111] transition-transform group-open/fold:rotate-180" strokeWidth={1.5} />
       </summary>
       <div className="pb-8 pt-2">{children}</div>
     </details>

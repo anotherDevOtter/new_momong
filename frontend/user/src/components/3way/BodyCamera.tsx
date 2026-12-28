@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 체형 촬영 카메라 — 사람 윤곽선에 맞춰 앞모습 · 옆모습을 차례로 찍는다. 옆모습은 어느 쪽을 봐도 된다.
+ * 체형 촬영 카메라 — 맞춤 선에 맞춰 앞모습 · 옆모습을 차례로 찍는다. 옆모습은 어느 쪽을 봐도 된다.
  *
  * 화면 한가운데가 '배꼽 선'이다. 휴대폰을 똑바로 세웠을 때 화면 가운데에는 휴대폰과 같은 높이가 찍히므로,
  * 배꼽을 이 선에 맞추면 휴대폰이 배꼽 높이에 온다. (낮게 두고 올려 찍으면 다리가 길게 나온다 — PhotoMeasureReference 의 ODD_CM 설명)
@@ -14,10 +14,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SwitchCamera, X } from 'lucide-react';
 import { measureBody } from '@/lib/body-measure/poseMeasure';
-import { scanSide, type Facing } from '@/lib/body-measure/sideMeasure';
+import { scanSide } from '@/lib/body-measure/sideMeasure';
 
 const STEPS = [
-  { title: '앞모습', guide: '선에 맞춰 서고, 팔은 살짝 떼 주세요' },
+  { title: '앞모습', guide: '가운데 점에 배꼽을 맞춰 주세요' },
   { title: '옆모습', guide: '옆으로 돌아 주세요. 어느 쪽이든 괜찮아요' },
 ] as const;
 
@@ -178,7 +178,6 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
   };
 
   const mirrored = facing === 'user';
-  const outline = step === 0 ? 'front' : 'left';
   const tiltText = !tilt ? '' : tilt.pitch > 4 ? '휴대폰이 앞뒤로 기울었어요. 똑바로 세워 주세요' : tilt.roll > 3 ? '휴대폰이 옆으로 기울었어요' : '똑바로 세웠어요';
   const level = !!tilt && tilt.pitch <= 4 && tilt.roll <= 3;
   const btn = 'inline-flex h-[52px] items-center justify-center rounded-lg px-6 text-[15px] font-semibold transition-colors duration-200';
@@ -198,19 +197,18 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
           />
           {/* eslint-disable-next-line @next/next/no-img-element -- 방금 찍은 사진(메모리) */}
           {current && <img src={current.url} alt={`찍은 ${STEPS[step].title} 사진`} className="absolute inset-0 h-full w-full object-cover" />}
-          {!current && !error && <Outline kind={outline} mirrored={mirrored} />}
+          {!current && !error && <Guides kind={step === 0 ? 'front' : 'side'} />}
 
-          <div className="absolute inset-x-0 top-0 text-center break-keep">
-            <div className="bg-[#111111]/75 px-12 pb-3 pt-2.5">
-              <p className="text-[11px] tracking-[0.14em] text-white/80">{String(step + 1).padStart(2, '0')} / {String(STEPS.length).padStart(2, '0')}</p>
-              <p className="mt-0.5 text-[17px] font-semibold tracking-[-0.01em]">{STEPS[step].title}</p>
-              {!current && <p className="mt-0.5 text-[13px] text-white/85">{STEPS[step].guide}</p>}
+          <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-[#111111]/70 to-transparent text-center break-keep">
+            <div aria-hidden="true" className="grid grid-cols-2 gap-1.5 px-4 pt-3">
+              {STEPS.map((x, i) => <span key={x.title} className={`h-0.5 ${i <= step ? 'bg-white' : 'bg-white/35'}`} />)}
             </div>
-            <div aria-hidden="true" className="grid grid-cols-2 gap-px bg-[#111111]/75">
-              {STEPS.map((x, i) => <span key={x.title} className={`h-[3px] ${i <= step ? 'bg-white' : 'bg-white/30'}`} />)}
+            <div className="px-12 pb-6 pt-3">
+              <p className="text-[20px] font-semibold tracking-[-0.03em]">{STEPS[step].title}</p>
+              {!current && !error && <p className="mt-0.5 text-[14px]">{STEPS[step].guide}</p>}
             </div>
             {!current && !error && tilt && (
-              <p aria-live="polite" className={`mx-auto mt-1.5 w-fit max-w-[96%] rounded px-3 py-1 text-[12px] font-medium ${level ? 'bg-white text-[#111111]' : 'bg-[#D93025] text-white'}`}>{tiltText}</p>
+              <p aria-live="polite" className={`mx-auto -mt-4 w-fit max-w-[96%] rounded px-3 py-1 text-[12px] font-medium ${level ? 'bg-white text-[#111111]' : 'bg-[#D93025] text-white'}`}>{tiltText}</p>
             )}
           </div>
 
@@ -229,13 +227,13 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
               {check?.problems.map((p) => <p key={p} className="text-[14px] text-[#D93025]">{p}</p>)}
             </div>
           )}
+          <button type="button" onClick={onClose} aria-label="촬영 닫기" className="absolute right-1.5 top-5 flex h-11 w-11 items-center justify-center">
+            <X className="h-6 w-6" strokeWidth={1.25} />
+          </button>
         </div>
-        <button type="button" onClick={onClose} aria-label="촬영 닫기" className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#111111]/70">
-          <X className="h-5 w-5" strokeWidth={2} />
-        </button>
       </div>
 
-      <div className="flex min-h-[112px] w-full max-w-[500px] items-center justify-between gap-3 px-5 py-4" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
+      <div className="flex min-h-[112px] w-full max-w-[440px] items-center justify-between gap-3 px-5 py-4" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
         {current ? (
           <div className="flex w-full flex-wrap justify-center gap-2.5">
             <button type="button" onClick={retake} className={`${btn} ${check?.problems.length ? 'bg-white text-[#111111]' : 'border border-white/60'}`}>다시 찍기</button>
@@ -249,8 +247,8 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
           <>
             <div className="w-[92px]">
               {count === null && (
-                <button type="button" onClick={() => setTimer(TIMERS[(TIMERS.indexOf(timer) + 1) % TIMERS.length])} className="min-h-[44px] text-left text-[13px] leading-snug">
-                  타이머<br /><b className="text-[15px]">{timer ? `${timer}초` : '끔'}</b>
+                <button type="button" onClick={() => setTimer(TIMERS[(TIMERS.indexOf(timer) + 1) % TIMERS.length])} className="min-h-[44px] whitespace-nowrap text-left text-[14px]">
+                  타이머 <b className="font-semibold">{timer ? `${timer}초` : '끔'}</b>
                 </button>
               )}
             </div>
@@ -259,9 +257,9 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
               aria-label={count === null ? `${STEPS[step].title} 찍기` : '타이머 멈추기'}
               disabled={!ready || !!error}
               onClick={() => { if (count !== null) setCount(null); else if (timer) setCount(timer); else void shoot(); }}
-              className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-2 border-white disabled:opacity-40"
+              className="flex h-[72px] w-[72px] items-center justify-center rounded-full border border-white disabled:opacity-40"
             >
-              <span className={count === null ? 'h-[58px] w-[58px] rounded-full bg-white' : 'h-6 w-6 bg-white'} />
+              <span className={count === null ? 'h-[60px] w-[60px] rounded-full bg-white' : 'h-6 w-6 bg-white'} />
             </button>
             <div className="flex w-[92px] flex-col items-end">
               {canSwitch && count === null && (
@@ -270,7 +268,7 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
                 </button>
               )}
               {step > 0 && count === null && (
-                <button type="button" onClick={() => finish(shots)} className="min-h-[44px] whitespace-nowrap text-[13px] underline underline-offset-4">여기까지만</button>
+                <button type="button" onClick={() => finish(shots)} className="min-h-[44px] whitespace-nowrap text-[14px]">여기까지만</button>
               )}
             </div>
           </>
@@ -281,56 +279,32 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
   );
 }
 
-const mirror = (d: string) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${200 - Number(x)} ${y}`);
-/** 실제 고객이 맞추기 쉽게 넉넉한 체형으로 그렸다 — 꼭 맞출 것은 머리끝 · 배꼽 · 발끝 높이다 */
-const LEG = 'M100 262 L152.5 246 C156.8 300 141.2 345 134.1 384 C141.2 415 132.7 450 121.3 484 C125.6 490 134.1 496 131.2 500 C122.7 503 109.9 502 107.1 500 L105.7 484 C104.3 450 100 415 107.1 384 C105.7 345 101.4 310 100 262 Z';
-const ARM = 'M130.4 97 C149.8 97 158.2 106 161.1 118 C169.6 150 182.4 186 189.5 220 L199.4 246 C203.7 258 196.6 266 190.9 264 C183.8 262 182.4 256 180.9 246 L175.3 222 C162.5 192 148.3 160 138.3 128 Z';
-const FRONT = [
-  LEG, mirror(LEG), ARM, mirror(ARM),
-  'M91 62 L109 62 L111 84 C117 91 132 93 143.6 99 L139.8 130 L60.2 130 L56.4 99 C68 93 83 91 89 84 Z',
-  'M71.6 100 L128.4 100 L137.7 98 C145.4 112 142.6 134 138.3 148 C134.1 166 132.7 178 134.1 190 C136.9 210 146.9 226 152.5 246 L152.5 266 L47.5 266 L47.5 246 C53.1 226 63.1 210 65.9 190 C67.3 178 65.9 166 61.7 148 C57.4 134 54.6 112 62.3 98 Z',
-  'M100 10 C117 10 124 28 122 42 C121 58 111.8 72 100 72 C88.2 72 79 58 78 42 C76 28 83 10 100 10 Z',
-];
-/** 오른쪽을 보는 옆모습 */
-const SIDE = [
-  'M96 62 C89.2 78 91 86 83.3 96 C70.7 112 73.2 140 82.9 168 C86.6 180 85.4 190 80.5 204 C70.7 222 65.8 240 70.7 258 C73.2 274 80.5 285 80.5 300 C80.5 330 85.4 355 86.6 384 C75.6 408 78 440 87.8 480 C85.4 490 82.9 496 85.4 500 C100 503 126.8 503 139 500 C136.6 493 122 490 111 482 C109.8 450 114.6 420 111 390 C118.3 372 122 330 122 290 C124.4 262 122 240 119.5 222 C115.9 204 114.6 190 117.1 174 C129.3 160 131.7 142 122 128 C117.1 116 114.6 100 113.9 90 L112 66 Z',
-  'M100 10 C116 10 124 24 124 36 C125 42 130 46 129 49 C128 51 125 50 125 53 C125 62 122.4 69 113.3 69 C104.1 70 88 66 82 48 C76 30 84 10 100 10 Z',
-];
+/**
+ * 맞춤 선 — 머리끝 · 배꼽 · 발끝은 점선, 화면 한가운데인 배꼽에는 점, 몸이 들어갈 자리는 네 모서리로 표시한다.
+ * 9:16 화면(900×1600) 좌표. 좌우가 같은 모양이라 옆모습은 어느 쪽을 보고 서도 된다.
+ * 모서리는 오른쪽 위(어깨) · 오른쪽 아래(앞모습은 손, 옆모습은 엉덩이 아래)만 적고 좌우로 뒤집어 그린다.
+ */
+const CORNERS = {
+  front: ['M588 510H632Q660 510 660 538V580', 'M790 1002V1042Q790 1070 762 1070H720'],
+  side: ['M588 510H632Q660 510 660 538V580', 'M660 1030V1072Q660 1100 632 1100H588'],
+};
 
-/** 9:16 화면(900×1600)에 배꼽(그림의 y=206)이 정확히 가운데 오도록 놓은 윤곽선 */
-function Outline({ kind, mirrored }: { kind: 'front' | Facing; mirrored: boolean }) {
-  const S = 2.45, top = 800 - 206 * S;
-  const paths = kind === 'front' ? FRONT : SIDE;
-  // 앞 카메라는 화면이 거울처럼 뒤집혀 보이므로 옆모습 그림도 뒤집는다
-  const flip = kind !== 'front' && (kind === 'left') !== mirrored;
-  const body = <g transform={`translate(${450 - 100 * S} ${top}) scale(${S})${flip ? ' translate(200 0) scale(-1 1)' : ''}`}>{paths.map((d) => <path key={d} d={d} />)}</g>;
-  const head = top + 10 * S, foot = top + 500 * S;
+function Guides({ kind }: { kind: 'front' | 'side' }) {
+  const half = CORNERS[kind].map((d) => <path key={d} d={d} vectorEffect="non-scaling-stroke" />);
+  const lines = (
+    <>
+      {[320, 800, 1520].map((y) => <line key={y} x1="80" x2="820" y1={y} y2={y} strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />)}
+      {half}
+      <g transform="translate(900 0) scale(-1 1)">{half}</g>
+    </>
+  );
   return (
-    <svg viewBox="0 0 900 1600" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
-      {/* 흰 벽 앞에서도 보이게 어두운 테두리를 먼저 깔고 흰 선을 얹는다 */}
-      {[{ id: 'body-camera-shade', width: 7, color: '#111111', opacity: 0.55 }, { id: 'body-camera-line', width: 3.4, color: '#ffffff', opacity: 1 }].map((o) => (
-        <g key={o.id}>
-          <mask id={o.id} maskUnits="userSpaceOnUse" x="0" y="0" width="900" height="1600">
-            <g fill="#ffffff" stroke="#ffffff" strokeWidth={o.width} strokeLinejoin="round">{body}</g>
-            <g fill="#000000">{body}</g>
-          </mask>
-          <rect width="900" height="1600" fill={o.color} opacity={o.opacity} mask={`url(#${o.id})`} />
-        </g>
-      ))}
-      {[head, foot].map((y) => (
-        <g key={y} strokeDasharray="18 14">
-          <line x1="40" x2="860" y1={y} y2={y} stroke="#111111" strokeWidth="9" opacity="0.45" />
-          <line x1="40" x2="860" y1={y} y2={y} stroke="#ffffff" strokeWidth="4" />
-        </g>
-      ))}
-      <line x1="0" x2="900" y1="800" y2="800" stroke="#111111" strokeWidth="15" opacity="0.6" />
-      <line x1="0" x2="900" y1="800" y2="800" stroke="#ffffff" strokeWidth="7" />
-      {([['머리끝', head, '#111111', '#ffffff'], ['배꼽', 800, '#ffffff', '#111111'], ['발끝', foot, '#111111', '#ffffff']] as const).map(([label, y, color, ink]) => (
-        <g key={label}>
-          <rect x="24" y={y - 26} width={label.length * 36 + 32} height="52" fill={color} stroke="#111111" strokeWidth="2" />
-          <text x={40 + label.length * 18} y={y + 12} fontSize="34" fontWeight="600" fill={ink} textAnchor="middle">{label}</text>
-        </g>
-      ))}
+    <svg viewBox="0 0 900 1600" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" fill="none">
+      {/* 흰 벽 앞에서도 흰 선이 보이게 화면을 살짝 어둡게 하고 선 밑에 어두운 테를 깐다 */}
+      <rect width="900" height="1600" fill="#111111" opacity="0.35" />
+      <g stroke="#111111" strokeWidth="3" opacity="0.15">{lines}</g>
+      <g stroke="#ffffff" strokeWidth="1" opacity="0.6">{lines}</g>
+      <circle cx="450" cy="800" r="10" fill="#ffffff" opacity="0.6" />
     </svg>
   );
 }
