@@ -95,13 +95,13 @@ export function toneAttributes(tone: ToneKey): ToneAttr[] {
 
   // 컬러바의 세 색은 그 속성 하나만 바꾼 같은 색이라 차이가 바로 보인다
   const all: Record<AttrKey, ToneAttr> = {
-    // 온도는 어느 톤이든 살구(웜) → 핑크(쿨)로 같다 (대표님, 2026-12-28)
+    // 온도는 어느 톤이든 옐로우 베이스(웜) → 블루 베이스(쿨)로 같다 (대표님, 2026-12-28)
     temp: {
       key: 'temp', name: '온도', ...TEMP[temp],
       levels: [
-        { name: '웜', on: temp === 'warm', color: lchHex(81, 40, 62) },
-        { name: '중간', on: false, color: lchHex(79, 32, 28) },
-        { name: '쿨', on: temp === 'cool', color: lchHex(76, 40, 352) },
+        { name: '웜', on: temp === 'warm', color: '#F6CC58' },
+        { name: '중간', on: false, color: '#EDE7DA' },
+        { name: '쿨', on: temp === 'cool', color: '#78ABDF' },
       ],
     },
     value: {
