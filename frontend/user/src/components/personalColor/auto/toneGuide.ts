@@ -82,7 +82,6 @@ const CLARITY: Record<Clarity, Text> = {
 /** 컬러바의 바탕 색상 — 계절마다 그 계절다운 색 (봄 코랄 · 여름 라벤더 · 가을 머스터드 · 겨울 마젠타) */
 const SEASON_HUE: Record<string, number> = { spring: 42, summer: 300, autumn: 72, winter: 352 };
 const BASE_L: Record<Value, number> = { light: 82, mid: 66, deep: 42, contrast: 56 };
-const BASE_C: Record<Chroma, number> = { high: 70, mid: 42, low: 26 };
 /** (문장용) 중요한 순서대로 네 가지 속성과 그래프 */
 export function toneAttributes(tone: ToneKey): ToneAttr[] {
   const [season, kind] = tone.split('-');
@@ -91,18 +90,19 @@ export function toneAttributes(tone: ToneKey): ToneAttr[] {
   const clarity = PCCS_CLARITY[TONE_DRAPES.find((t) => t.key === tone)!.pccs];
   const h = SEASON_HUE[season];
   // 아주 밝으면 선명한 색을 화면에 못 내므로 선명한 톤은 조금 낮춘 밝기로 보여 준다
-  const L = chroma === 'high' ? Math.min(BASE_L[value], 66) : BASE_L[value], C = BASE_C[chroma];
+  const L = chroma === 'high' ? Math.min(BASE_L[value], 66) : BASE_L[value];
   const chromaL = value === 'light' && chroma === 'low' ? 66 : 60;
   const mixL = clarity === 'deepClear' ? 40 : Math.min(L, 74);
 
   // 컬러바의 세 색은 그 속성 하나만 바꾼 같은 색이라 차이가 바로 보인다
   const all: Record<AttrKey, ToneAttr> = {
+    // 온도는 어느 톤이든 살구(웜) → 핑크(쿨)로 같다 (대표님, 2026-12-28)
     temp: {
       key: 'temp', name: '온도', ...TEMP[temp],
       levels: [
-        { name: '웜', on: temp === 'warm', color: lchHex(L, C, temp === 'warm' ? h : 62) },
-        { name: '중간', on: false, color: lchHex(L, C * 0.6, 18) },
-        { name: '쿨', on: temp === 'cool', color: lchHex(L, C, temp === 'cool' ? h : 290) },
+        { name: '웜', on: temp === 'warm', color: lchHex(81, 40, 62) },
+        { name: '중간', on: false, color: lchHex(79, 32, 28) },
+        { name: '쿨', on: temp === 'cool', color: lchHex(76, 40, 352) },
       ],
     },
     value: {
