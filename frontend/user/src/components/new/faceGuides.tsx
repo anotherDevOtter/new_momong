@@ -186,25 +186,32 @@ function Ring({ c, check, scale = 1 }: { c: P; check?: boolean; scale?: number }
   );
 }
 
-/** 사진 위에 적는 측정 비율. 밝은 피부·머리카락 어디서나 읽히게 짙은 테두리를 두른다 */
+/** 사진 위에 적는 측정 비율 — 흰색 반투명 박스에 검은 글씨 (원장님 요청 2026-12-29). p 는 박스 가운데, anchor 'end' 면 박스 오른쪽 끝 */
 function RatioLabel({ p, text, anchor = 'middle' }: { p: P; text: string; anchor?: 'middle' | 'end' }) {
   const k = useK();
+  const size = 12;
+  // 글자 폭 어림: 한글 1칸 · 숫자 0.6칸 · 빈칸과 점은 0.3칸
+  const em = [...text].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 0.95 : /[\d]/.test(c) ? 0.6 : 0.3), 0);
+  const bw = (em * size + 14) * k, bh = 20 * k;
+  const cx = anchor === 'end' ? p.x - bw / 2 : p.x;
   return (
-    <text x={p.x} y={p.y} fill="#FFFFFF" fontSize={12 * k} fontWeight={600} textAnchor={anchor} dominantBaseline="middle"
-      style={{ paintOrder: 'stroke', stroke: 'rgba(17,17,17,0.6)', strokeWidth: 3 * k, strokeLinejoin: 'round' }}>
-      {text}
-    </text>
+    <g>
+      <rect x={cx - bw / 2} y={p.y - bh / 2} width={bw} height={bh} rx={6 * k} fill="rgba(255,255,255,0.72)" />
+      <text x={cx} y={p.y} fill="#111111" fontSize={size * k} fontWeight={600} textAnchor="middle" dominantBaseline="central">
+        {text}
+      </text>
+    </g>
   );
 }
 
-/** 측정한 비율 글씨를 선에서 화면 px 만큼 띄워 놓는다 */
+/** 측정한 비율 박스를 선에서 화면 px 만큼 띄워 놓는다 */
 function RatioAbove({ p, text }: { p: P; text: string }) {
   const k = useK();
-  return <RatioLabel p={{ x: p.x, y: p.y - 11 * k }} text={text} />;
+  return <RatioLabel p={{ x: p.x, y: p.y - 15 * k }} text={text} />;
 }
 function RatioInside({ p, text }: { p: P; text: string }) {
   const k = useK();
-  return <RatioLabel p={{ x: p.x - 5 * k, y: p.y }} text={text} anchor="end" />;
+  return <RatioLabel p={{ x: p.x - 2 * k, y: p.y }} text={text} anchor="end" />;
 }
 
 const polyD = (pts: P[]) => pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ');
