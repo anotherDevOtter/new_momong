@@ -11,6 +11,7 @@ const T_N = 17, T_STEP = 0.02;                   // 바깥쪽으로 0 ~ 0.32
 const S_N = 26, S_FROM = -0.12, S_STEP = 0.015;  // 위 0.12 ~ 아래 0.255
 const BLUR = 0.02;       // 이만큼 떨어진 다섯 점의 평균으로 밝기를 읽는다
 const START_COST = 0.6;  // 눈꼬리 점에서 위아래로 벗어나 시작하면 깎는 점수
+const UP_COST = 3;       // 눈 선보다 위로 간 만큼 칸마다 깎는 점수 — 앞머리 · 쌍꺼풀 선으로 새지 않게
 const MOVE_MAX = 2;      // 한 칸 나갈 때 위아래로 움직일 수 있는 칸 수
 const MOVE_COST = 0.01;
 const DARK = 0.14;       // 옆 피부보다 14% 넘게 어두우면 눈꼬리 선으로 본다
@@ -54,8 +55,9 @@ function visibleTailEnd(img: RgbImage, o: P, i: P): P {
     dark.push(v.map(b => Math.max(1 - b / skin, 0)));
   }
 
-  // 가장 어두운 매끈한 길 찾기
-  let score = dark[0].map((d, s) => d - Math.abs(S_FROM + s * S_STEP) * START_COST);
+  // 가장 어두운 매끈한 길 찾기 (위로 벗어난 칸은 덜 어두운 것으로 친다)
+  const gain = dark.map(row => row.map((d, s) => d - Math.max(-(S_FROM + s * S_STEP), 0) * UP_COST));
+  let score = gain[0].map((d, s) => d - Math.abs(S_FROM + s * S_STEP) * START_COST);
   const from: number[][] = [[]];
   for (let t = 1; t < T_N; t++) {
     const next: number[] = [], prev: number[] = [];
@@ -65,7 +67,7 @@ function visibleTailEnd(img: RgbImage, o: P, i: P): P {
         const z = score[q] - MOVE_COST * Math.abs(q - s);
         if (z > best) { best = z; arg = q; }
       }
-      next.push(best + dark[t][s]);
+      next.push(best + gain[t][s]);
       prev.push(arg);
     }
     score = next;
