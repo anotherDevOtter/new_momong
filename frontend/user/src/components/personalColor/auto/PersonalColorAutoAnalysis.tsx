@@ -633,7 +633,7 @@ function HairFit({ result, inConsult }: { result: Analysis; inConsult: boolean }
   const groups: [string, string, FitRow[]][] = [['Level', '명도', result.hair.value], ['Hue', '색상', result.hair.hue], ['Chroma', '채도', result.hair.chroma]];
   return (
     <section>
-      <SectionHead en="Hair Color" ko={inConsult ? '어울리는 헤어컬러' : '헤어컬러 적합도'} desc={inConsult ? '막대가 길수록 잘 어울려요.' : undefined} />
+      <SectionHead ko={inConsult ? '어울리는 헤어컬러' : '헤어컬러 적합도'} desc={inConsult ? '막대가 길수록 잘 어울려요.' : undefined} />
       <div className="grid md:grid-cols-3 gap-3 mt-6">
         {groups.map(([en, name, rows]) => {
           const max = Math.max(...rows.map((x) => x.pct));
