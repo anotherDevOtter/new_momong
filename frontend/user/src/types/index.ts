@@ -61,6 +61,8 @@ export interface FitColorResult {
   metal: 'gold' | 'silver' | null;
   undertone: 'warm' | 'neutral' | 'cool';
   tonePosition: number;
+  /** 실제 드레이프로 확인하고 골랐는지 */
+  draped?: boolean;
 }
 
 /** 추천 헤어 컬러 하나 — 톤 키 + 컬러 이름 (사진은 tones.ts 에서 찾는다) */

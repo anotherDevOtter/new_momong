@@ -3,6 +3,11 @@ import { motion, AnimatePresence } from 'motion/react';
 import { NavigationButtons } from './NavigationButtons';
 import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { PersonalColorToneSummary } from '@/components/personalColor/PersonalColorToneSummary';
+import type { SideShot } from '@/lib/face-measure/browser';
+import { FaceAnalysisCapture } from './FaceAnalysisCapture';
+import { PersonalColorAutoAnalysis } from '@/components/personalColor/auto/PersonalColorAutoAnalysis';
+import { analyzeFacePhoto } from '@/components/personalColor/auto/analyzeFacePhoto';
+import { RULE_VERSION, SEASON_KO, toAutoRecord, type Analysis, type AutoRecord } from '@/lib/personal-color/skinIris';
 
 // 디자이너가 선택한 퍼스널컬러 결과 — 부모로 끌어올려 저장 (B1)
 export interface PersonalColorData {
@@ -16,7 +21,14 @@ export interface PersonalColorData {
   undertone: 'warm' | 'neutral' | 'cool';
   /** 톤 슬라이더 위치 0(웜)~1(쿨) */
   tonePosition: number;
+  /** 실제 드레이프로 확인했다는 표시. 2026-12-27 에 화면에서 뺐다 — 그 전에 저장된 값만 남아 있다 */
+  draped?: boolean;
+  /** 자동 분석 결과 — 위의 값(디자이너가 고른 답)과 따로 둔다 */
+  auto?: AutoRecord | null;
 }
+
+/** 이 단계에서 찍은 얼굴 사진. side 는 45도 옆모습 (안 찍었으면 없음) */
+export interface FacePhoto { file: File; url: string; side?: SideShot | null }
 
 interface PersonalColorAnalysisProps {
   onBack: () => void;
@@ -28,7 +40,15 @@ interface PersonalColorAnalysisProps {
   showToneTable?: boolean;
   /** 앞서 고른 값 — 뒤 화면에서 돌아오거나 저장된 상담을 다시 열 때 그 값에서 시작한다 (FIT 컬러컨설팅, 2026-12-12) */
   initial?: PersonalColorData | null;
+  /** 상담 앞에서 찍은 얼굴 사진 — 있으면 들어오자마자 AI 가 퍼스널컬러를 읽어 참고로 보여 준다 (톤은 디자이너가 고른다) */
+  facePhotoUrl?: string | null;
+  /** 이 화면에서 직접 찍은 사진 — 상담 화면이 들고 있다가 뒤의 얼굴 분석에도 쓴다 */
+  onFacePhoto?: (photo: FacePhoto) => void;
+  /** 정면 다음에 45도 옆모습도 찍을지 (뒤의 얼굴 분석에서 코 높이를 잰다) — 건너뛸 수 있다 */
+  askSide?: boolean;
 }
+
+type AiState = { status: 'idle' | 'running' | 'fail' } | { status: 'done'; result: Analysis };
 
 type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
 
@@ -83,7 +103,11 @@ const METAL_SHADOW = 'inset 0 1px 3px rgba(0,0,0,0.15)';
 
 const undertoneOf = (p: number): PersonalColorData['undertone'] => (p < 1 / 3 ? 'warm' : p > 2 / 3 ? 'cool' : 'neutral');
 
-export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false, initial }: PersonalColorAnalysisProps) {
+export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false, initial, facePhotoUrl: givenPhotoUrl, onFacePhoto, askSide = false }: PersonalColorAnalysisProps) {
+  // 얼굴 촬영보다 이 단계가 먼저인 코스(2WAY·3WAY 신규)에서는 여기서 바로 찍는다
+  const [shotUrl, setShotUrl] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const facePhotoUrl = shotUrl ?? givenPhotoUrl;
   const [metal, setMetal] = useState<PersonalColorData['metal']>(initial?.metal ?? null);
   const [tonePos, setTonePos] = useState(initial?.tonePosition ?? 0.5);
   const [seasons, setSeasons] = useState<SeasonId[]>(() =>
@@ -95,6 +119,34 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
   const trackRef = useRef<HTMLDivElement>(null);
 
   const undertone = undertoneOf(tonePos);
+
+  // AI 자동 분석 — 얼굴 사진이 있으면 한 번 읽어 참고로 보여 주고, 디자이너의 답과 따로 저장한다
+  const [ai, setAi] = useState<AiState>({ status: 'idle' });
+  const [aiOpen, setAiOpen] = useState(false);
+  const [auto, setAuto] = useState<AutoRecord | null>(initial?.auto ?? null);
+  const draped = initial?.draped; // 예전에 저장된 값은 그대로 돌려준다
+  // 자동 결과를 미리 골라 두던 때의 기록 — 저장된 톤이 디자이너의 답인지 알 수 없어 자동 결과를 새로 붙이지 않는다
+  const [legacy] = useState((initial?.tones?.length ?? 0) > 0 && initial?.draped === undefined && initial?.auto === undefined);
+  useEffect(() => {
+    if (!facePhotoUrl) return;
+    let alive = true;
+    // 다음 틱에 시작 — 효과 안에서 바로 상태를 바꾸지 않는다
+    const t = setTimeout(() => {
+      if (!alive) return;
+      setAi({ status: 'running' });
+      analyzeFacePhoto(facePhotoUrl)
+        .then(res => {
+          if (!alive) return;
+          if (!res) { setAi({ status: 'fail' }); setAuto(null); return; }
+          setAi({ status: 'done', result: res.result });
+          // 예전 기준으로 나온 기록은 그대로 둔다 — 상담할 때 디자이너가 본 결과를 남기기 위해
+          if (!legacy) setAuto(prev => (prev && prev.rule !== RULE_VERSION ? prev : toAutoRecord(res.result)));
+        })
+        .catch(e => { console.error('퍼스널컬러 자동 분석 실패', e); if (alive) setAi({ status: 'fail' }); });
+    }, 0);
+    return () => { alive = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [facePhotoUrl]);
 
   const toggleSeason = (id: SeasonId) => {
     if (seasons.includes(id)) {
@@ -137,9 +189,11 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
       season,
       seasonName: name ? name[0] + name.slice(1).toLowerCase() : '',
       tones, metal, undertone, tonePosition: Math.round(tonePos * 100) / 100,
+      ...(draped === undefined ? {} : { draped }),
+      ...(legacy ? {} : { auto }),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tones, seasons, metal, tonePos]);
+  }, [tones, seasons, metal, tonePos, draped, auto]);
 
   return (
     <div className="min-h-screen bg-white px-8 pt-24 pb-40">
@@ -148,6 +202,56 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
           <h2 className="text-2xl font-semibold text-[#111111] tracking-[-0.01em]">퍼스널 컬러 분석</h2>
           <p className="text-sm text-[#999999]">당신에게 어울리는 퍼스널 컬러를 분석합니다</p>
         </motion.div>
+
+        {/* AI 자동 분석 — 앞에서 찍은 얼굴 사진으로 읽은 참고값. 톤은 디자이너가 아래에서 직접 고른다 */}
+        {facePhotoUrl && ai.status !== 'idle' && (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="border border-[#111111] px-5 py-4 mb-8 flex items-center gap-5">
+            <div className="w-12 h-12 shrink-0 bg-[#EDEDED] overflow-hidden">
+              <img src={facePhotoUrl} alt="" className="w-full h-full object-cover" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] tracking-[0.2em] text-[#999999]">AI PERSONAL COLOR · 참고용</p>
+              {ai.status === 'running' && (
+                <p className="text-[14px] text-[#111111] mt-1 flex items-center gap-2">
+                  <span className="inline-block w-3 h-3 border border-[#111111] border-t-transparent rounded-full animate-spin" />
+                  찍은 얼굴로 피부색을 읽고 있어요
+                </p>
+              )}
+              {ai.status === 'fail' && <p className="text-[14px] text-[#777777] mt-1">사진에서 피부색을 읽지 못했어요. 드레이프를 대어 보며 함께 찾아요.</p>}
+              {ai.status === 'done' && (
+                <>
+                <p className="text-[14px] text-[#111111] mt-1 truncate">
+                  <span className="font-semibold">{ai.result.verdict.warm ? '웜톤' : '쿨톤'}{ai.result.verdict.clear ? ' 쪽' : '에 조금 가까움'}</span>
+                  <span className="text-[#777777]"> · {ai.result.verdict.seasons.map(s => SEASON_KO[s.season]).join('과 ')} 중에서 비교</span>
+                </p>
+                <p className="text-[12px] text-[#777777] mt-0.5">{ai.result.verdict.clear ? '드레이프를 대어 보며 어울리는 톤을 함께 찾아요.' : '골드와 실버부터 대어 보며 어울리는 톤을 함께 찾아요.'}</p>
+                </>
+              )}
+            </div>
+            {(ai.status === 'done' || ai.status === 'fail') && (
+              <button type="button" onClick={() => setCameraOpen(true)} className="h-9 shrink-0 text-[12.5px] text-[#777777] hover:text-[#111111] transition-colors">다시 찍기</button>
+            )}
+            {ai.status === 'done' && (
+              <button type="button" onClick={() => setAiOpen(true)} className="h-9 px-4 shrink-0 border border-[#111111] text-[12.5px] text-[#111111] hover:bg-[#111111] hover:text-white transition-colors">
+                분석 자세히 · 드레이핑 →
+              </button>
+            )}
+          </motion.div>
+        )}
+
+        {/* 아직 찍은 사진이 없으면 여기서 촬영 */}
+        {!facePhotoUrl && (
+          <div className="border border-[#111111] px-5 py-4 mb-8 flex items-center gap-5">
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] tracking-[0.2em] text-[#999999]">AI PERSONAL COLOR · 참고용</p>
+              <p className="text-[14px] font-semibold text-[#111111] mt-1">얼굴을 찍으면 어울리는 색을 찾아 드려요</p>
+              <p className="text-[12px] text-[#777777] mt-0.5">흰 케이프를 두르고 어깨까지 보이게 찍어 주세요.</p>
+            </div>
+            <button type="button" onClick={() => setCameraOpen(true)} className="h-9 px-4 shrink-0 border border-[#111111] text-[12.5px] text-[#111111] hover:bg-[#111111] hover:text-white transition-colors">
+              촬영하기 →
+            </button>
+          </div>
+        )}
 
         {/* 2026-12-10 시안 B(갤러리) — TYPE·TONE 두 상자 나란히 → 사진 4장 한 줄 → 12톤 표에서 세부 톤 선택 */}
         <div className="grid gap-3.5 mb-8" style={{ gridTemplateColumns: '1fr 1.4fr' }}>
@@ -280,6 +384,25 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
           showNext={true}
         />
       </div>
+
+      {/* 퍼스널컬러 촬영 — 색은 이 기기 안에서만 읽는다 */}
+      {cameraOpen && (
+        <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
+          <FaceAnalysisCapture layout="editorial" askSide={askSide} capeGuide onBack={() => setCameraOpen(false)}
+            onPhoto={(file, side) => { const url = URL.createObjectURL(file); setShotUrl(url); onFacePhoto?.({ file, url, side }); setCameraOpen(false); }} />
+        </div>
+      )}
+
+      {/* AI 분석 자세히 — 자동 분석 화면 전체(분석 모션·항목·가상 드레이핑). 보기만 하고 고른 톤은 바꾸지 않는다 */}
+      {aiOpen && facePhotoUrl && (
+        <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
+          <PersonalColorAutoAnalysis
+            initialPhotoUrl={facePhotoUrl}
+            inConsult
+            onClose={() => setAiOpen(false)}
+          />
+        </div>
+      )}
 
       {/* 리포트 미리보기 — 실제 리포트 톤 페이지 내용을 한 화면에 요약 */}
       <AnimatePresence>

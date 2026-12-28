@@ -65,7 +65,7 @@ export const ALLOWED_KEYS: Record<Axis, Set<string>> = {
 const LIMIT = {
   results: 12,
   shapes: 40,
-  points: 60,
+  points: 120, // 눈썹 윗선이 81개 (frontend face-measure/form.ts 의 BROW_N). 60 이면 분석 저장이 통째로 거부된다
   text: 120,
   label: 80,
   color: 20,
