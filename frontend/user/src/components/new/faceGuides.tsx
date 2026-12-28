@@ -186,6 +186,27 @@ function Ring({ c, check, scale = 1 }: { c: P; check?: boolean; scale?: number }
   );
 }
 
+/** 사진 위에 적는 측정 비율. 밝은 피부·머리카락 어디서나 읽히게 짙은 테두리를 두른다 */
+function RatioLabel({ p, text, anchor = 'middle' }: { p: P; text: string; anchor?: 'middle' | 'end' }) {
+  const k = useK();
+  return (
+    <text x={p.x} y={p.y} fill="#FFFFFF" fontSize={12 * k} fontWeight={600} textAnchor={anchor} dominantBaseline="middle"
+      style={{ paintOrder: 'stroke', stroke: 'rgba(17,17,17,0.6)', strokeWidth: 3 * k, strokeLinejoin: 'round' }}>
+      {text}
+    </text>
+  );
+}
+
+/** 측정한 비율 글씨를 선에서 화면 px 만큼 띄워 놓는다 */
+function RatioAbove({ p, text }: { p: P; text: string }) {
+  const k = useK();
+  return <RatioLabel p={{ x: p.x, y: p.y - 11 * k }} text={text} />;
+}
+function RatioInside({ p, text }: { p: P; text: string }) {
+  const k = useK();
+  return <RatioLabel p={{ x: p.x - 5 * k, y: p.y }} text={text} anchor="end" />;
+}
+
 const polyD = (pts: P[]) => pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ');
 
 /**
@@ -207,6 +228,14 @@ export function guideFor(
   const hairline = liftedPoint(pts, IDX.foreheadTop, w, h);
   const chin = P(IDX.chin);
   const faceL = P(IDX.cheekL).x, faceR = P(IDX.cheekR).x;
+
+  // 측정 도형(측정한 사진의 픽셀 좌표)을 지금 사진 좌표로 옮긴다
+  const shapes = measurement?.shapes ?? [];
+  const texts = shapes.flatMap(s => (s.type === 'text' ? [s] : []));
+  const fromShape = (p: P): P => ({
+    x: p.x * w / (measurement?.image_size.width || w),
+    y: p.y * h / (measurement?.image_size.height || h),
+  });
 
   // 가로 선 / 세로 선 도우미
   const H = (y: number, x1: number, x2: number) => <DLine a={{ x: x1, y }} b={{ x: x2, y }} />;
@@ -312,7 +341,19 @@ export function guideFor(
 
     // ── 비율 분석 ──────────────────────────────────────────
     case 'facelen': {
-      // 헤어라인에서 턱까지 얼굴 전체를 감싸는 직사각형
+      // 헤어라인에서 턱까지 얼굴 전체를 감싸는 직사각형.
+      // 측정값이 있으면 실제로 잰 상자와 잰 비율을 적는다 (원장님 요청 2026-12-29 — 이 항목과 상중하안부만 숫자를 보인다)
+      const box = shapes.find(s => s.type === 'rectangle');
+      const ratio = texts[0]?.text;
+      if (box?.type === 'rectangle' && box.points.length === 2 && ratio) {
+        const a = fromShape(box.points[0]), b = fromShape(box.points[1]);
+        return (
+          <g>
+            <DPath d={polyD([a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }])} close />
+            <RatioAbove p={{ x: (a.x + b.x) / 2, y: a.y }} text={`가로 1 : 세로 ${ratio}`} />
+          </g>
+        );
+      }
       const corners: P[] = [
         { x: faceL, y: hairline.y }, { x: faceR, y: hairline.y },
         { x: faceR, y: chin.y }, { x: faceL, y: chin.y },
@@ -321,7 +362,19 @@ export function guideFor(
     }
 
     case 'thirds': {
-      // 헤어라인 · 눈썹 · 코끝 아래 · 턱 — 상/중/하안부를 나누는 가로선
+      // 헤어라인 · 눈썹 · 코끝 아래 · 턱 — 상/중/하안부를 나누는 가로선.
+      // 측정값이 있으면 실제로 잰 네 선을 긋고 칸마다 잰 비율(상 1 · 중 · 하)을 적는다
+      const cuts = shapes.flatMap(s => (s.type === 'line' && s.points.length === 2 ? [s.points.map(fromShape)] : []));
+      if (cuts.length === 4 && texts.length === 3) {
+        return (
+          <g>
+            {cuts.map(([a, b], i) => <DLine key={i} a={a} b={b} />)}
+            {texts.map((t, i) => (
+              <RatioInside key={t.text} p={{ x: cuts[i][1].x, y: (cuts[i][1].y + cuts[i + 1][1].y) / 2 }} text={t.text} />
+            ))}
+          </g>
+        );
+      }
       const x1 = faceL - 0.01 * W, x2 = faceR + 0.01 * W;
       const brow = (P(107).y + P(336).y) / 2;
       return (

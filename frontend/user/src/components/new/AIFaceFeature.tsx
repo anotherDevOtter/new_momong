@@ -5,6 +5,7 @@ import { FORM, PROP, MONO, dominantOf, samplePhotoFor, type MItem } from './face
 import { FaceOverlay } from './FaceOverlay';
 import { useFaceLandmarks } from './useFaceLandmarks';
 import { LandmarkGuideImage } from './LandmarkGuideImage';
+import { measureFaceRatios } from '@/lib/face-measure/browser';
 import { ANALYZED_ITEM_IDS } from './faceAnalysisToPosMap';
 import type { Measurement } from '@/utils/face-analysis-api';
 import { btnPrimarySm, btnSecondarySm } from '@/components/ui/buttonTone';
@@ -351,6 +352,18 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
   const [idealOn, setIdealOn] = useState(true);
   // 가이드선을 실제 얼굴에 맞추기 위한 좌표. 파이썬 모듈 유무와 무관하게 전 항목에 쓴다.
   const { points: landmarks, loading: findingFace } = useFaceLandmarks(facePhotoUrl || FALLBACK_PHOTO);
+  // 저장된 측정값이 없을 때(샘플 사진 등) 얼굴 길이 · 상중하안부 비율을 지금 보이는 사진에서 바로 잰다
+  const photoUrl = facePhotoUrl || FALLBACK_PHOTO;
+  const [ratios, setRatios] = useState<{ url: string; m: Record<string, Measurement | null> } | null>(null);
+  const hasRatios = !!(measurements?.facelen && measurements?.thirds);
+  useEffect(() => {
+    if (!landmarks || hasRatios) return;
+    let alive = true;
+    measureFaceRatios(photoUrl, landmarks)
+      .then(m => { if (alive) setRatios({ url: photoUrl, m }); })
+      .catch(() => {});   // 사진을 못 읽으면 숫자 없이 선만 보인다
+    return () => { alive = false; };
+  }, [landmarks, hasRatios, photoUrl]);
   // 예시 사진에 맞춰 그려 둔 고정 선은 예시 사진에만 쓴다.
   // 고객 사진 위에 띄우면 얼굴과 어긋난다 — 찾는 중이거나 못 찾았으면 사진만 보여준다. (2026-12-10)
   const showLegacy = !findingFace && !facePhotoUrl;
@@ -418,6 +431,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
 
   // 시안의 defaultValue 는 예시 사진 기준 고정 문구라 실제 위치와 어긋난다.
   // 측정 숫자와 기준값은 보여주지 않는다 — 결과만 (원장님 결정 2026-12-27, 측정 기준 보호).
+  // 예외: 얼굴 길이 · 상중하안부는 잰 비율을 사진 위에 적는다 (원장님 요청 2026-12-29).
   // 숫자는 관리자 화면에서만 본다. 칸 경계는 deriveType 과 같다.
   const deriveValue = (item: MItem, pos: number): string => {
     const covered = values?.[item.id]?.includes('이마가 가려') ? ' · 이마 가림' : '';
@@ -521,7 +535,9 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
           const liveDesc = current ? deriveDesc(current, pos) : '';
           const liveTags = current ? (deriveTags[liveType] ?? current.tags) : [];
           // 선택된 항목의 실측 도형. 매핑되지 않은 항목이면 undefined 가 되어 하드코딩 오버레이로 떨어진다.
-          const currentMeasurement = current ? measurements?.[current.id] : null;
+          const currentMeasurement = current
+            ? measurements?.[current.id] ?? (ratios?.url === photoUrl ? ratios.m[current.id] : null)
+            : null;
 
 
           return (
