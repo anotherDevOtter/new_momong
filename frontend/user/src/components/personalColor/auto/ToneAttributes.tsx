@@ -51,12 +51,11 @@ export function ToneAttributes({ candidates, clear, toneName }: { candidates: To
         <span className="block font-semibold">{lead}</span>
         {rest}
       </p>
-      <p className="text-[13px] text-[#666666] mt-9">{toneName(picked)}에 어울리는 속성</p>
-      <ul className="border-b border-[#E5E5E5] mt-3">
+      <ul className="border-b border-[#E5E5E5] mt-9">
         {ATTR_ROWS.map((k) => attrs.find((a) => a.key === k)!).map((a) => (
-          <li key={a.key} className="grid grid-cols-[44px_1fr] sm:grid-cols-[52px_1fr_250px] items-center gap-x-3 gap-y-4 border-t border-[#E5E5E5] py-5">
-            <span className="text-[15px] font-semibold text-[#111111]">{a.name}</span>
-            <span className="text-[15px] text-[#111111] break-keep">{a.fit}</span>
+          <li key={a.key} className="grid grid-cols-[60px_1fr] sm:grid-cols-[66px_1fr_250px] items-center gap-x-3 gap-y-4 border-t border-[#E5E5E5] py-5">
+            <span className="text-[30px] leading-[1.2] font-semibold text-[#111111] tracking-[-0.03em] whitespace-nowrap">{a.name}</span>
+            <span className="text-[19px] leading-[1.35] text-[#111111] tracking-[-0.01em] break-keep">{a.fit}</span>
             <div className="col-span-2 sm:col-span-1"><LevelBar name={a.name} levels={a.levels} /></div>
           </li>
         ))}
