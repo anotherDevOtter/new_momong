@@ -91,7 +91,6 @@ export function toneAttributes(tone: ToneKey): ToneAttr[] {
   const h = SEASON_HUE[season];
   // 아주 밝으면 선명한 색을 화면에 못 내므로 선명한 톤은 조금 낮춘 밝기로 보여 준다
   const L = chroma === 'high' ? Math.min(BASE_L[value], 66) : BASE_L[value];
-  const chromaL = value === 'light' && chroma === 'low' ? 66 : 60;
   const mixL = clarity === 'deepClear' ? 40 : Math.min(L, 74);
 
   // 컬러바의 세 색은 그 속성 하나만 바꾼 같은 색이라 차이가 바로 보인다
@@ -113,12 +112,13 @@ export function toneAttributes(tone: ToneKey): ToneAttr[] {
         { name: '저명도', on: value === 'deep' || value === 'contrast', color: lchHex(32, 28, h) },
       ],
     },
+    // 채도는 회색이 아니라 흰색으로 옅어진다 — 회색으로 가는 건 청탁 (대표님, 2026-12-28)
     chroma: {
       key: 'chroma', name: '채도', ...CHROMA[chroma],
       levels: [
-        { name: '고채도', on: chroma === 'high', color: lchHex(chromaL, 76, h) },
-        { name: '중채도', on: chroma === 'mid', color: lchHex(chromaL, 44, h) },
-        { name: '저채도', on: chroma === 'low', color: lchHex(chromaL, 18, h) },
+        { name: '고채도', on: chroma === 'high', color: lchHex(62, 76, h) },
+        { name: '중채도', on: chroma === 'mid', color: lchHex(79, 38, h) },
+        { name: '저채도', on: chroma === 'low', color: lchHex(95, 6, h) },
       ],
     },
     clarity: {
