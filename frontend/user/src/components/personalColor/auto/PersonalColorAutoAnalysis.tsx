@@ -165,7 +165,10 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
     const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
     // 이름표 — 반투명 흰 박스 + 검정 글씨 (읽은 색 칩은 있을 때만)
-    const k = u * Math.min(1.45, Math.max(1, 460 / (view.clientWidth || 460))); // 사진이 작게 보여도 글씨는 읽히는 크기로
+    // 화면에 보이는 배율 — 결과 칸 높이에 맞춰 사진 가장자리가 조금 잘릴 수 있다(object-cover)
+    const shown = Math.max(view.clientWidth / view.width, view.clientHeight / view.height) || 1;
+    const cut = Math.max(0, (view.width - view.clientWidth / shown) / 2); // 좌우로 잘려 안 보이는 폭
+    const k = u * Math.min(1.45, Math.max(1, 460 / (view.width * shown))); // 사진이 작게 보여도 글씨는 읽히는 크기로
     const font = `600 ${10.5 * k}px -apple-system, 'Noto Sans KR', sans-serif`;
     ctx.font = font;
     const tag = (text: string, x: number, y: number, align: 'left' | 'right', swatch: string | undefined, a: number) => {
@@ -174,7 +177,7 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
       const pad = 5 * k, sw = swatch ? 12 * k : 0;
       const w = ctx.measureText(text).width + pad * 2 + sw, h = 17 * k;
       let x0 = (align === 'left' ? x : x - w) + (align === 'left' ? -1 : 1) * (1 - a) * 6 * k;
-      x0 = Math.min(Math.max(x0, 2 * k), view.width - w - 2 * k); // 사진 밖으로 잘리지 않게
+      x0 = Math.min(Math.max(x0, cut + 4 * k), view.width - cut - w - 4 * k); // 보이는 사진 밖으로 잘리지 않게
       ctx.fillStyle = 'rgba(255,255,255,0.82)'; ctx.fillRect(x0, y - h / 2, w, h);
       if (swatch) {
         ctx.fillStyle = swatch; ctx.fillRect(x0 + pad, y - 4 * k, 8 * k, 8 * k);
@@ -329,6 +332,15 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
     </div>
   );
 
+  const noticeBox = notices.length > 0 && (
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="border-l-2 border-[#111111] bg-[#FAFAFA] px-5 py-4 mb-8">
+      {notices.map((w) => <p key={w} className="text-[13px] text-[#555555] leading-[170%]">· {w}</p>)}
+    </motion.div>
+  );
+  const toneAttrs = result && (
+    <ToneAttributes key={result.verdict.seasons.map((x) => x.tone).join()} candidates={result.verdict.seasons.map((x) => x.tone)} clear={result.verdict.clear} toneName={toneShort} />
+  );
+
   if (useCamera && phase === 'idle') {
     return <FaceAnalysisCapture layout="editorial" askSide={false} capeGuide onBack={onClose ?? (() => history.back())} onPhoto={(file) => void onFile(file)} />;
   }
@@ -412,10 +424,12 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
         {/* 3. 결과 */}
         {phase === 'done' && samples && result && (
           <>
-          <div className={`grid gap-10 ${inConsult ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.75fr)]' : 'lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]'}`}>
-            <motion.aside initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }} className="lg:sticky lg:top-6 self-start">
-              <div className="relative ring-1 ring-[#E5E5E5]">
-                <canvas ref={viewRef} onClick={onPhotoClick} className={`block w-full h-auto ${mode === 'manual' ? 'cursor-crosshair' : ''}`} />
+          {inConsult && noticeBox}
+          {/* 고객 화면: 사진과 결과 칸의 위아래를 맞추고, 속성은 그 아래 전체 폭으로. 직원 화면: 표가 길어 사진을 옆에 고정 */}
+          <div className={`grid ${inConsult ? 'gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6.5fr)]' : 'gap-10 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]'}`}>
+            <motion.aside initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }} className={inConsult ? 'flex flex-col' : 'lg:sticky lg:top-6 self-start'}>
+              <div className={`relative ring-1 ring-[#E5E5E5] ${inConsult ? 'flex-1' : ''}`}>
+                <canvas ref={viewRef} onClick={onPhotoClick} className={`block w-full h-auto ${inConsult ? 'md:absolute md:inset-0 md:h-full md:object-cover' : ''} ${mode === 'manual' ? 'cursor-crosshair' : ''}`} />
                 <span className="absolute left-3 top-3 w-5 h-5 border-l-2 border-t-2 border-white pointer-events-none" />
               </div>
               {mode === 'manual' && <p className="text-[12px] text-[#111111] mt-3 font-semibold">사진에서 흰 종이 · 흰 옷 · 흰 벽을 눌러 주세요.</p>}
@@ -431,21 +445,16 @@ export function PersonalColorAutoAnalysis({ onResult, initialPhotoUrl, inConsult
             </motion.aside>
 
             <motion.div variants={list} initial="hidden" animate="show" className="min-w-0">
-              {notices.length > 0 && (
-                <motion.div variants={item} className="border-l-2 border-[#111111] bg-[#FAFAFA] px-5 py-4 mb-8">
-                  {notices.map((w) => <p key={w} className="text-[13px] text-[#555555] leading-[170%]">· {w}</p>)}
-                </motion.div>
-              )}
-              <motion.div variants={item}><ToneHero result={result} inConsult={inConsult} /></motion.div>
-              <motion.div variants={item} className="mt-14">
-                <ToneAttributes key={result.verdict.seasons.map((x) => x.tone).join()} candidates={result.verdict.seasons.map((x) => x.tone)} clear={result.verdict.clear} toneName={toneShort} />
-              </motion.div>
+              {!inConsult && noticeBox}
+              <motion.div variants={item} className={inConsult ? 'h-full' : ''}><ToneHero result={result} inConsult={inConsult} /></motion.div>
+              {!inConsult && <div className="mt-14">{toneAttrs}</div>}
               {/* 잰 값은 시험 화면에서만 — 고객에게는 어울리는 속성만 보여 준다 */}
               {!inConsult && <motion.div variants={item} className="mt-14"><Metrics result={result} /></motion.div>}
               {/* 두 방식 비교는 시험 화면에서만 — 상담(inConsult)에서는 결과 하나만 보여 준다 */}
               {!inConsult && <motion.div variants={item} className="mt-16"><MethodCompare result={result} /></motion.div>}
             </motion.div>
           </div>
+          {inConsult && <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }} className="mt-20">{toneAttrs}</motion.div>}
           <motion.div variants={list} initial="hidden" animate="show" className="mt-28">
             <motion.div variants={item} ><VirtualDraping photo={photo} samples={samples} result={result} simple={inConsult} /></motion.div>
             {!inConsult && <motion.div variants={item} className="mt-16 max-w-[660px]"><PairDraping key={photoUrl} photo={photo} samples={samples} result={result} /></motion.div>}
@@ -524,7 +533,7 @@ function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean 
   const [open, setOpen] = useState(false);
   const { warm, clear, seasons } = result.verdict;
   return (
-    <section className="border border-[#111111] p-8 md:p-10">
+    <section className={`border border-[#111111] ${inConsult ? 'h-full flex flex-col p-8' : 'p-8 md:p-10'}`}>
       <p className="text-[11px] tracking-[0.2em] text-[#999999]">{inConsult ? 'YOUR COLOR · 어울리는 색' : 'WARM · COOL 자동 판정'}</p>
       <p className="text-[40px] leading-[1.1] tracking-[-0.03em] mt-3" style={{ fontWeight: 300 }}>{warm ? '웜톤' : '쿨톤'}{clear ? ' 쪽' : '에 조금 가까움'}</p>
       <div className="flex items-center gap-3 mt-6">
@@ -541,7 +550,7 @@ function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean 
           : '웜과 쿨의 가운데에 가까워 애매해요. 골드·실버 천부터 직접 확인해 주세요.'}
       </p>
 
-      <div className="grid sm:grid-cols-2 gap-3 mt-7">
+      <div className={`grid sm:grid-cols-2 gap-3 ${inConsult ? 'pt-7 mt-auto' : 'mt-7'}`}>
         {seasons.map(({ season, tone }, i) => (
           <div key={season} className={`border px-5 py-5 ${i === 0 ? 'border-[#111111]' : 'border-[#E5E5E5]'}`}>
             <p className="text-[12px] text-[#777777]">{i === 0 ? '먼저 볼 계절' : '함께 비교할 계절'}</p>
@@ -551,7 +560,8 @@ function ToneHero({ result, inConsult }: { result: Analysis; inConsult: boolean 
                 <motion.span key={c + k} style={{ background: c, originY: 1 }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.5, delay: 0.3 + k * 0.04, ease: [0.22, 1, 0.36, 1] }} />
               ))}
             </div>
-            <p className="text-[13px] text-[#555555] mt-3 leading-[160%] break-keep">이 계절에서 가까운 톤 <span className="whitespace-nowrap">· {toneShort(tone)}</span></p>
+            <p className="text-[13px] text-[#555555] mt-4 break-keep">이 계절에서 가까운 톤</p>
+            <p className="text-[14px] font-semibold text-[#111111] mt-1">{toneShort(tone)}</p>
           </div>
         ))}
       </div>
