@@ -59,8 +59,8 @@ export interface ToneAttr {
 
 type Text = Pick<ToneAttr, 'fit' | 'mod' | 'join'>;
 const TEMP: Record<'warm' | 'cool', Text> = {
-  warm: { fit: '따뜻한 색', mod: '따뜻한', join: '따뜻하고' },
-  cool: { fit: '시원한 색', mod: '시원한', join: '시원하고' },
+  warm: { fit: '옐로우 베이스', mod: '따뜻한', join: '따뜻하고' },
+  cool: { fit: '블루 베이스', mod: '시원한', join: '시원하고' },
 };
 const VALUE: Record<Value, Text> = {
   light: { fit: '밝은 색', mod: '밝은', join: '밝고' },
