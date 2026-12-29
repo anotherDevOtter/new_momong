@@ -507,6 +507,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             이동은 맨 아래 '이전 / 다음 단계' 버튼으로. */}
         {!fit && (
         <div className="mb-6">
+          <p className="text-[10px] tracking-[0.22em] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO }}>{fit ? 'FIT HAIR STYLE' : 'HAIR CONSULTING'}</p>
           <div className="flex items-end justify-between">
             <h1 className="text-[28px] font-semibold text-[#111111] tracking-[-0.02em]">{fit ? 'FIT 헤어스타일 제안' : '헤어컨설팅'}</h1>
             <div className="flex items-center gap-2 mb-0.5">
