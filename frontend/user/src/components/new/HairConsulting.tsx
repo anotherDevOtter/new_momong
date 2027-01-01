@@ -510,7 +510,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           <p className="text-[10px] tracking-[0.22em] text-[#AAAAAA] mb-1.5" style={{ fontFamily: MONO }}>{fit ? 'FIT HAIR STYLE' : 'HAIR CONSULTING'}</p>
           <div className="flex items-end justify-between">
             <h1 className="text-[28px] font-semibold text-[#111111] tracking-[-0.02em]">{fit ? 'FIT 헤어스타일 제안' : '헤어컨설팅'}</h1>
-            <div className="flex items-center gap-2 mb-0.5">
+            <div className="flex items-center gap-2 mb-0.5 whitespace-nowrap">
               {onBack && (
                 <button onClick={onBack}
                   className={btnSecondarySm}>
@@ -889,7 +889,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
               return (
                 <motion.div key="damage" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
                   {/* 3×2 card grid */}
-                  <div className="mb-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                  <div className="mb-5 grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {DAMAGE_LEVELS.map(level => {
                       const isSel = selId === level.id;
                       return (
@@ -905,7 +905,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                             {/* 위 이름 → 가운데 사진 → 아래 설명 (2026-12-10) */}
                             <p style={{ fontSize: 14, fontWeight: isSel ? 700 : 500, color: '#111111', letterSpacing: '-0.01em' }}>{level.label}</p>
                             {/* Cuticle photo — 잘 보이게 크게 (2026-12-10) */}
-                            <div style={{ flexShrink: 0, width: 120, height: 120, overflow: 'hidden' }}>
+                            <div style={{ flexShrink: 0, width: 120, maxWidth: '100%', height: 120, overflow: 'hidden' }}>
                               <img
                                 src={level.id === '1' ? imgDamage1 : level.id === '2' ? imgDamage2 : level.id === '3' ? imgDamage3 : level.id === '4' ? imgDamage4 : level.id === '5' ? imgDamage5 : imgDamage6}
                                 alt={level.label}
@@ -934,9 +934,9 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                   {selLevel && detail && (
                     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}
                       style={{ border: '1px solid #E8E8E4', background: fit ? 'transparent' : '#FAFAF8', marginBottom: 8 }}>
-                      <div style={{ display: 'flex', borderBottom: '1px solid #EEEEE9' }}>
+                      <div className="flex flex-col sm:flex-row" style={{ borderBottom: '1px solid #EEEEE9' }}>
                         {/* Left: gauge */}
-                        <div style={{ width: 180, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px 12px', borderRight: '1px solid #EEEEE9' }}>
+                        <div className="w-full sm:w-[180px] border-b sm:border-b-0 sm:border-r border-[#EEEEE9]" style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px 12px' }}>
                           <p style={{ fontSize: 9, color: '#AAAAAA', letterSpacing: '0.12em', marginBottom: 8, fontFamily: MONO }}>선택된 상태</p>
                           <p style={{ fontSize: 17, fontWeight: 700, color: '#1A1A1A', marginBottom: 4 }}>{selLevel.label}</p>
                           <ArcGauge pct={selLevel.pct} label={selLevel.label} />
@@ -944,7 +944,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                         {/* Right: 5 metrics */}
                         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '16px 20px' }}>
                           <p style={{ fontSize: 9, color: '#AAAAAA', letterSpacing: '0.12em', marginBottom: 14, fontFamily: MONO }}>모발 상태 지표</p>
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, flex: 1 }}>
+                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1" style={{ flex: 1 }}>
                             {[
                               { label: '큐티클 상태', val: detail.cuticle,  subLabel: detail.cuticleLabel,  icon: '≡' },
                               { label: '탄력도',      val: detail.elastic,  subLabel: detail.elasticLabel,  icon: '≈' },
@@ -977,7 +977,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             {/* ── 기타 컨디션 — 손상도와 같은 카드 형태 (2026-09-10) ── */}
             {activeCondition !== 'damage' && CONDITION_SECTIONS.filter(s => s.key === activeCondition).map(section => (
               <motion.div key={section.key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-                <div className="mb-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                <div className="mb-5 grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {section.levels.map((level, li) => {
                     const isSel = selectedConditions[section.key] === level.id;
                     return (
@@ -994,7 +994,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                               '굵기 얇음' 줄은 뺐다 (2026-12-10) */}
                           <p style={{ fontSize: 14, fontWeight: isSel ? 700 : 500, color: '#111111', letterSpacing: '-0.01em' }}>{level.label}</p>
                           {/* 사진이 세로로 길어(약 3:4) 그 비율대로 크게 잡는다 */}
-                          <div style={{ flexShrink: 0, width: 96, height: 120, overflow: 'hidden' }}>
+                          <div style={{ flexShrink: 0, width: 96, maxWidth: '100%', height: 120, overflow: 'hidden' }}>
                             <img src={level.photo} alt={level.label}
                               style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                           </div>
@@ -1078,9 +1078,10 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                   <button
                     key={key}
                     onClick={() => setActiveStyle(key)}
+                    className="pt-1 pb-2.5 px-2 sm:px-[22px] whitespace-nowrap text-[15px] sm:text-[17px]"
                     style={{
                       position: 'relative', background: 'none', border: 'none', cursor: 'pointer',
-                      padding: '4px 22px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0,
+                      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0,
                     }}
                   >
                     {idx > 0 && (
@@ -1089,11 +1090,11 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                         color: '#DDDDD8', fontSize: 14, pointerEvents: 'none',
                       }}>|</span>
                     )}
-                    <span style={{ fontSize: 17, fontWeight: isActive ? 500 : 300, color: isActive ? '#111111' : '#C4C4C0', letterSpacing: '-0.01em', transition: 'all 0.2s' }}>
+                    <span style={{ fontWeight: isActive ? 500 : 300, color: isActive ? '#111111' : '#C4C4C0', letterSpacing: '-0.01em', transition: 'all 0.2s' }}>
                       {label}
                     </span>
-                    <div style={{
-                      position: 'absolute', bottom: 0, left: 22, right: 22, height: 1.5,
+                    <div className="left-2 right-2 sm:left-[22px] sm:right-[22px]" style={{
+                      position: 'absolute', bottom: 0, height: 1.5,
                       background: '#111111', opacity: isActive ? 1 : 0, transition: 'opacity 0.2s',
                     }} />
                   </button>
@@ -1108,7 +1109,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
         {/* ── SECTION 01: 앞머리 ───────────────────────────────────── */}
         {activeStyle === 'bangs' && <motion.div key="bangs" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
           {/* 6-card grid */}
-          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: `repeat(${isMale ? 3 : 6}, 1fr)`, gap: 10 }}>
+          <div className={`mb-8 grid grid-cols-3 gap-2.5 ${isMale ? '' : 'sm:grid-cols-6'}`}>
             {optionsFor('bangs', BANGS_OPTIONS, isMale).map(opt => {
               const isSel = selectedBangs.includes(opt.id);
               const photo = stylePhoto('bangs', opt.id, isMale);
@@ -1196,7 +1197,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
 
         {/* ── SECTION 03: 길이 ────────────────────────────────────── */}
         {activeStyle === 'length' && <motion.div key="length" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: `repeat(${isMale ? 3 : 4}, 1fr)`, gap: 10 }}>
+          <div className={`mb-8 grid gap-2.5 ${isMale ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
             {optionsFor('length', LENGTH_OPTIONS, isMale).map(opt => {
               const isSel = selectedLength.includes(opt.id);
               return (
@@ -1232,7 +1233,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
 
         {/* ── SECTION 04: 컬 ──────────────────────────────────────── */}
         {activeStyle === 'curl' && <motion.div key="curl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: `repeat(${isMale ? 3 : 5}, 1fr)`, gap: 10 }}>
+          <div className={`mb-8 grid grid-cols-3 gap-2.5 ${isMale ? '' : 'sm:grid-cols-5'}`}>
             {optionsFor('curl', CURL_OPTIONS, isMale).map(opt => {
               const isSel = selectedCurl.includes(opt.id);
               return (
@@ -1304,7 +1305,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
 
         {/* ── SECTION 05: 컬러 ────────────────────────────────────── */}
         {activeStyle === 'color' && <motion.div key="color" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-          <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10, alignItems: 'stretch' }}>
+          <div className="grid grid-cols-3 sm:grid-cols-5 items-stretch gap-2.5 mb-8">
             {COLOR_OPTIONS.map(opt => {
               const isSel = selectedColor.includes(opt.id);
               return (

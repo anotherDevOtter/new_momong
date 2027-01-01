@@ -141,6 +141,11 @@ function chaptersFor(hasBody: boolean, hasColor = false) {
   return list.map((c, i) => ({ ...c, num: String(i + 1).padStart(2, '0') }));
 }
 
+/** 이 상담의 리포트에 실제로 들어가는 장 목록 — 완료 화면 목차가 표지와 같은 목록을 쓰게 한다 */
+export function reportChaptersOf(personalColor: ReportPersonalColor | undefined, skeleton: Parameters<typeof bodyTypeOf>[0]) {
+  return chaptersFor(!!bodyTypeOf(skeleton), (personalColor?.tones ?? []).some(k => TONE_BY_KEY[k]));
+}
+
 /** 퍼스널 컬러 장 — 상담에서 고른 12톤마다 팔레트 · 스타일링 무드 · 추천 헤어 컬러 페이지 (예전 3WAY 리포트와 같은 톤 페이지) */
 function PersonalColorReportPage({ toneKeys, gender }: { toneKeys: string[]; gender?: string | null }) {
   return (

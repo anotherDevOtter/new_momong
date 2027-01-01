@@ -14,6 +14,8 @@ interface CompletionPageProps {
   customerName?: string;
   /** 방문 날짜 (예: '2026. 12. 20.'). 없으면 오늘 */
   visitDate?: string;
+  /** 리포트에 들어간 장 목록 (reportChaptersOf). 없으면 기본 4장 */
+  chapters?: typeof CHAPTERS;
   /** 남자 고객이면 리포트 표지와 같은 남자 사진을 쓴다 (안 넘기면 여자 사진) */
   isMale?: boolean;
 }
@@ -38,9 +40,9 @@ const fade = (delay: number) => ({
  * 6. 완료 화면 — 시안 C′ (2026-12-10)
  * 위: 가운데 머리말(✓ · 리포트가 완성됐어요 · BE yourself)
  * 아래: 왼쪽 표지 사진(원래 비율, 안 잘림) + 오른쪽 목차(장마다 담긴 항목) · 버튼.
- * 목차는 리포트의 CHAPTERS 를 그대로 쓴다 — 리포트와 내용이 갈라지면 안 된다.
+ * 목차는 리포트 표지와 같은 장 목록(chapters)을 쓴다 — 리포트와 내용이 갈라지면 안 된다.
  */
-export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, courseLabel = '1WAY', customerName, visitDate, isMale = false }: CompletionPageProps) {
+export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, courseLabel = '1WAY', customerName, visitDate, chapters = CHAPTERS, isMale = false }: CompletionPageProps) {
   const dateLabel = ((visitDate || new Date().toLocaleDateString('ko-KR')).match(/\d+/g) ?? [])
     .map((n) => n.padStart(2, '0'))
     .join('.');
@@ -84,10 +86,10 @@ export function CompletionPage({ onDownloadPDF, onShareLink, onGoHome, onEdit, c
 
           <motion.div {...fade(0.5)} className="flex flex-col">
             <p className="text-[11px] tracking-[0.2em] uppercase" style={{ color: MUTE }}>Contents</p>
-            <p className="text-[14px] mt-1.5" style={{ color: INK, fontWeight: 600 }}>리포트에 담긴 내용 · 총 {CHAPTERS.length}장</p>
+            <p className="text-[14px] mt-1.5" style={{ color: INK, fontWeight: 600 }}>리포트에 담긴 내용 · 총 {chapters.length}장</p>
 
             <div className="mt-3.5" style={{ borderTop: `1px solid ${INK}` }}>
-              {CHAPTERS.map(ch => (
+              {chapters.map(ch => (
                 <div key={ch.num} className="grid grid-cols-[30px_1fr] py-3.5" style={{ borderBottom: `1px solid ${SOFT}` }}>
                   <span className="text-[11px] pt-[3px]" style={{ color: MUTE }}>{ch.num}</span>
                   <div>
