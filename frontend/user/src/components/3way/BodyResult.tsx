@@ -2,7 +2,7 @@
 
 /**
  * 체형 분석 결과 — 상담자와 고객이 같이 보는 화면. (2026-12-27)
- * 맨 위에 전신 앞모습 · 옆모습을 나란히 두고 치수를 사진 위에 바로 적는다. 그 아래로 결과 3개와 치수가 이어진다.
+ * 맨 위에 전신 앞모습 · 옆모습을 나란히 두고 치수를 사진 위에 바로 적는다. 그 아래로 등신 비율 · 치수 · 골격 타입 · 실루엣 순서로 이어진다.
  *   등신 비율 = 키 ÷ 얼굴 길이
  *   골격 타입 = 밸런스 체크에서 가장 많이 고른 타입 (여자는 사진에 맞춘 선으로 추천)
  *   실루엣   = 골격 타입 + 가슴·허리·엉덩이둘레 · 어깨너비
@@ -13,6 +13,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { averageFor, type BodyMeasure, type Sex } from '@/lib/body-measure/poseMeasure';
 import { ageBandLabel, averageBody, type AgeBand } from '@/lib/body-measure/ageAverage';
 import type { GirthKey, Girths } from '@/lib/body-measure/sideMeasure';
@@ -24,7 +25,6 @@ import { silhouetteOf } from '@/components/new/bodyTypeGuide';
 import { maleSilhouetteOf } from '@/components/new/bodyTypeGuideMale';
 import { SilhouetteShape } from '@/components/new/bodyTypeVisuals';
 import { BodyFigure, FIGURE_RATIO, SIDE_LABEL, frontBox, sideBox, type Box } from './BodyFigure';
-import { Stroke } from './BodyLineEditor';
 import type { TapeKey, TapeText } from './photoMemory';
 
 const LETTER: Record<BodyType, string> = { straight: 'S', wave: 'W', natural: 'N' };
@@ -124,6 +124,18 @@ export function BodyResult({ sex, band, height, front, photo, side, head, girths
         ) : <Say>{heads ? '사진 길이가 맞지 않아 보여 드리지 않아요.' : '얼굴 길이를 찾지 못했어요. 줄자로 재서 적으면 나와요.'}</Say>}
       </Section>
 
+      <Section title="치수">
+        <p className="flex items-center gap-4 text-[13px] text-[#666666]">
+          <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-3 rounded-full bg-[#111111]" />고객님</span>
+          <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-3.5 w-0.5 bg-[#999999]" />{who} 평균</span>
+        </p>
+        <ul className="mt-2">
+          <SizeBar label="어깨너비" value={front.cm.shoulderWidth} average={averageFor(sex, 'shoulderWidth', height)} span={8} near={NEAR.shoulder} />
+          {GIRTHS.map((g) => <SizeBar key={g.key} label={g.label} value={values[g.key]} average={average[g.key]} span={24} near={typed(g.key) === null ? NEAR.girth : NEAR.tape} />)}
+        </ul>
+        <p className="mt-4 text-[13px] leading-[1.7] text-[#666666]">사진으로 잰 값이라 줄자와 2~5cm 다를 수 있어요. 어깨너비는 같은 키 평균과 비교해요.</p>
+      </Section>
+
       <Section title="골격 타입">
         {type ? (
           <>
@@ -154,25 +166,13 @@ export function BodyResult({ sex, band, height, front, photo, side, head, girths
               <div className="w-[96px] shrink-0 sm:w-[120px]"><SilhouetteShape id={shown.id} size={240} male={male} /></div>
             </div>
             {!silhouette && found?.maybe && <p className="mt-4 text-[14px] leading-[1.7] text-[#666666]">{guide(bodyType, found.maybe)?.label}과 비슷한 점도 있어요.</p>}
-            <p className="mt-2 text-[13px] text-[#666666]">{silhouette && silhouette !== found?.id ? '실루엣 타입에서 정해 둔 모양이에요.' : `${type.ko} 골격과 아래 치수로 찾았어요.`}</p>
+            <p className="mt-2 text-[13px] text-[#666666]">{silhouette && silhouette !== found?.id ? '실루엣 타입에서 정해 둔 모양이에요.' : `${type.ko} 골격과 치수로 찾았어요.`}</p>
             {found && silhouette !== found.id && (
               <button type="button" onClick={() => onSilhouette(found.id)} className={`${btnPrimary} mt-5 w-full`}>{found.id}형으로 정하기</button>
             )}
           </>
         ) : <Say>{!full ? '옆모습 사진을 더하면 나와요.' : !typeOk ? '사진 길이가 맞지 않아 보여 드리지 않아요.' : '골격 타입을 정하면 바로 나와요.'}</Say>}
         {code && <p className="mt-4 text-[13px] text-[#666666]">체형코드 <b className="ml-1 font-semibold tracking-[0.04em] text-[#111111]">{code}</b></p>}
-      </Section>
-
-      <Section title="치수">
-        <p className="flex items-center gap-4 text-[13px] text-[#666666]">
-          <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-3 rounded-full bg-[#111111]" />고객님</span>
-          <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-3.5 w-0.5 bg-[#999999]" />{who} 평균</span>
-        </p>
-        <ul className="mt-2">
-          <SizeBar label="어깨너비" value={front.cm.shoulderWidth} average={averageFor(sex, 'shoulderWidth', height)} span={8} near={NEAR.shoulder} />
-          {GIRTHS.map((g) => <SizeBar key={g.key} label={g.label} value={values[g.key]} average={average[g.key]} span={24} near={typed(g.key) === null ? NEAR.girth : NEAR.tape} />)}
-        </ul>
-        <p className="mt-4 text-[13px] leading-[1.7] text-[#666666]">사진으로 잰 값이라 줄자와 2~5cm 다를 수 있어요. 어깨너비는 같은 키 평균과 비교해요.</p>
       </Section>
     </div>
   );
@@ -241,23 +241,20 @@ function SizeBar({ label, value, average, span, near }: { label: string; value: 
 function FrontShot({ photo, front, head, headCm }: { photo: HTMLCanvasElement; front: BodyMeasure; head: HeadLength | null; headCm: number | null }) {
   const box = frontBox(front), [r, l] = front.shoulderTips;
   const top = front.lines.headTop - front.crownUp;
-  const right = Math.max(l.x, r.x);
+  const end = l.x > r.x ? l : r;
   // 얼굴 옆 — 어깨 끝과 얼굴 가운데의 중간쯤
-  const x = front.points[0].x + (right - front.points[0].x) * 0.72, tick = box.w * 0.018;
-  const edge = box.x + box.w;
-  // 이름표가 어깨선 끝을 가리지 않게 조금 아래에 붙인다
-  const tagY = (r.y + l.y) / 2 + box.h * 0.045;
+  const x = front.points[0].x + (end.x - front.points[0].x) * 0.72, cap = box.w * CAP;
+  const face = head && headCm ? { top, chin: head.chinY, cm: headCm } : null;
   return (
     <BodyFigure
       photo={photo} box={box} alt="얼굴 길이와 어깨너비를 표시한 전신 앞모습"
       overlay={<>
-        {head && headCm && <Tag box={box} label="얼굴" cm={headCm} y={(top + head.chinY) / 2} />}
-        <Tag box={box} label="어깨" cm={front.cm.shoulderWidth} y={tagY} />
+        {face && <DimText box={box} label="얼굴" cm={face.cm} x={x} y={(face.top + face.chin) / 2} side order={0} />}
+        <DimText box={box} label="어깨" cm={front.cm.shoulderWidth} x={(l.x + r.x) / 2} y={(l.y + r.y) / 2} nameAt={end} order={1} />
       </>}
     >
-      {head && headCm && <Stroke d={`M${x - tick} ${top}H${x + tick}M${x - tick} ${head.chinY}H${x + tick}M${x} ${top}V${head.chinY}M${x} ${(top + head.chinY) / 2}H${edge}`} width={1.5} />}
-      <Stroke d={`M${l.x} ${l.y}L${r.x} ${r.y}`} width={2.2} />
-      <Stroke d={`M${right} ${l.x > r.x ? l.y : r.y}L${edge} ${tagY}`} width={1} />
+      {face && <DimLine d={`M${x} ${face.top}V${face.chin}M${x - cap} ${face.top}H${x + cap}M${x - cap} ${face.chin}H${x + cap}`} upright order={0} />}
+      <DimLine d={`M${l.x} ${l.y}L${r.x} ${r.y}M${l.x} ${l.y - cap}V${l.y + cap}M${r.x} ${r.y - cap}V${r.y + cap}`} order={1} />
     </BodyFigure>
   );
 }
@@ -265,26 +262,94 @@ function FrontShot({ photo, front, head, headCm }: { photo: HTMLCanvasElement; f
 /** 전신 옆모습 — 가슴 · 허리 · 엉덩이둘레 */
 function SideView({ side, values }: { side: SideShot; values: Record<GirthKey, number | null> }) {
   const mid = sideBox(side.girths, side.top, side.bottom);
-  // 이름표가 몸을 가리지 않게 몸을 조금 왼쪽에 둔다 — 사진 밖이 보이지 않을 만큼만
+  // 부위 이름이 사진 밖으로 나가지 않게 몸을 조금 왼쪽에 둔다 — 사진 밖이 보이지 않을 만큼만
   const box = { ...mid, x: mid.x + Math.max(0, Math.min(mid.w * 0.12, side.photo.width - mid.x - mid.w)) };
+  const cap = box.w * CAP;
   return (
     <BodyFigure
       photo={side.photo} box={box} alt="가슴·허리·엉덩이둘레를 표시한 전신 옆모습"
-      overlay={GIRTHS.map((g) => <Tag key={g.key} box={box} label={SIDE_LABEL[g.key]} cm={values[g.key]} y={side.girths.sideSpans[g.key][0]} />)}
-    >
-      {GIRTHS.map((g) => {
+      overlay={GIRTHS.map((g, i) => {
         const [y, a, b] = side.girths.sideSpans[g.key];
-        return <g key={g.key}><Stroke d={`M${a} ${y}H${b}`} width={2.2} /><Stroke d={`M${b} ${y}H${box.x + box.w}`} width={1} /></g>;
+        return <DimText key={g.key} box={box} label={SIDE_LABEL[g.key]} cm={values[g.key]} x={(a + b) / 2} y={y} nameAt={{ x: b, y }} order={i} />;
+      })}
+    >
+      {GIRTHS.map((g, i) => {
+        const [y, a, b] = side.girths.sideSpans[g.key];
+        return <DimLine key={g.key} d={`M${a} ${y}H${b}M${a} ${y - cap}V${y + cap}M${b} ${y - cap}V${y + cap}`} order={i} />;
       })}
     </BodyFigure>
   );
 }
 
-const Tag = ({ box, label, cm, y }: { box: Box; label: string; cm: number | null; y: number }) => (
-  <span className="pointer-events-none absolute right-0 flex h-[19px] -translate-y-1/2 items-center gap-1 whitespace-nowrap bg-[#111111] px-1.5 text-[11px] text-white sm:h-6 sm:px-2 sm:text-[13px]" style={{ top: `${((y - box.y) / box.h) * 100}%` }}>
-    {label}{cm !== null && <b className="font-semibold tabular-nums">{cm.toFixed(1)}</b>}
-  </span>
-);
+/* ── 치수선 — 잰 자리에 흰 선과 양 끝 눈금, 선 위에 숫자, 선 끝에 부위 이름 ── */
+
+/** 끝 눈금 길이의 절반 (칸 너비 대비) */
+const CAP = 0.016;
+const EASE = [0.16, 1, 0.3, 1] as const;
+/** 부위마다 차례로 나오는 간격(초) */
+const STEP = 0.16;
+const ON_PHOTO = { textShadow: '0 0 2px rgba(0,0,0,0.65), 0 0 6px rgba(0,0,0,0.35)' };
+const ON_BACKDROP = { textShadow: '0 0 3px #FFFFFF, 0 0 3px #FFFFFF' };
+
+/** 가운데에서 양 끝으로 그려지는 선 */
+function DimLine({ d, order, upright }: { d: string; order: number; upright?: boolean }) {
+  const still = useReducedMotion();
+  return (
+    <motion.g
+      fill="none"
+      initial={still ? false : upright ? { scaleY: 0 } : { scaleX: 0 }}
+      animate={upright ? { scaleY: 1 } : { scaleX: 1 }}
+      transition={{ duration: 0.55, ease: EASE, delay: order * STEP }}
+    >
+      <path d={d} stroke="#111111" strokeOpacity={0.35} strokeWidth={3.6} vectorEffect="non-scaling-stroke" />
+      <path d={d} stroke="#FFFFFF" strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
+    </motion.g>
+  );
+}
+
+/** 선이 그려진 뒤 0에서 올라가는 정도(0~1). 처음 한 번만 움직이고 그 뒤로 바뀐 값은 바로 보인다 */
+function useCountUp(delay: number): number {
+  const still = useReducedMotion();
+  const [k, setK] = useState(still ? 1 : 0);
+  useEffect(() => {
+    if (still) return;
+    let raf = 0;
+    const from = performance.now() + delay * 1000;
+    const step = (now: number) => {
+      const p = Math.min(1, Math.max(0, (now - from) / 700));
+      setK(1 - (1 - p) ** 4);
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [still, delay]);
+  return still ? 1 : k;
+}
+
+/** 숫자는 선 가운데 위에, 부위 이름은 선 끝 옆에. side면 세로선 옆에 나란히 둔다 */
+function DimText({ box, label, cm, x, y, nameAt, side, order }: {
+  box: Box; label: string; cm: number | null; x: number; y: number; nameAt?: { x: number; y: number }; side?: boolean; order: number;
+}) {
+  const still = useReducedMotion();
+  const delay = order * STEP + 0.4;
+  const k = useCountUp(delay);
+  const at = (px: number, py: number) => ({ left: `${((px - box.x) / box.w) * 100}%`, top: `${((py - box.y) / box.h) * 100}%` });
+  const fade = { initial: still ? false : { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.3, delay } } as const;
+  const slide = { initial: still ? false : { opacity: 0, x: -6 }, animate: { opacity: 1, x: 0 }, transition: { duration: 0.45, ease: EASE, delay: delay + 0.1 } } as const;
+  const number = cm !== null && (
+    <motion.b {...fade} className="block text-[12px] font-medium leading-none tabular-nums text-white sm:text-[15px]" style={ON_PHOTO}>{(cm * k).toFixed(1)}</motion.b>
+  );
+  const name = <motion.span {...slide} className="block text-[11px] font-medium leading-none text-[#111111] sm:text-[13px]" style={ON_BACKDROP}>{label}</motion.span>;
+  if (side) {
+    return <span className="pointer-events-none absolute ml-1.5 flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap sm:ml-2" style={at(x, y)}>{number}{name}</span>;
+  }
+  return (
+    <>
+      <span className="pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap pb-1 sm:pb-1.5" style={at(x, y)}>{number}</span>
+      {nameAt && <span className="pointer-events-none absolute ml-1.5 -translate-y-1/2 whitespace-nowrap sm:ml-2" style={at(nameAt.x, nameAt.y)}>{name}</span>}
+    </>
+  );
+}
 
 /** 상담자 메뉴 — 줄자로 잰 값 적기 */
 export function TapeEditor({ sex, band, height, front, photo, head, girths, tape, onTape }: {
