@@ -366,7 +366,7 @@ export function guideFor(
         return (
           <g>
             <DPath d={polyD([a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }])} close />
-            <RatioCrown p={{ x: (a.x + b.x) / 2, y: a.y }} lift={(b.y - a.y) * 0.15} text={`가로 1 : 세로 ${ratio}`} />
+            <RatioCrown p={{ x: (a.x + b.x) / 2, y: a.y }} lift={(b.y - a.y) * 0.11} text={`가로 1 : 세로 ${ratio}`} />
           </g>
         );
       }
