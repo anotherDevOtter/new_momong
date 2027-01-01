@@ -1,6 +1,6 @@
 import { useState, type SetStateAction } from 'react';
 import type { BodyMeasure } from '@/lib/body-measure/poseMeasure';
-import type { Girths } from '@/lib/body-measure/sideMeasure';
+import type { Facing, Girths } from '@/lib/body-measure/sideMeasure';
 
 type Status = 'idle' | 'loading' | 'done' | 'fail';
 
@@ -13,13 +13,13 @@ export interface PhotoValues {
   result: BodyMeasure | null;
   usedHeight: number;
   sideStatus: Status;
-  sidePhoto: HTMLCanvasElement | null;
-  girths: Girths | null;
+  /** 왼쪽·오른쪽 옆모습 — 같은 쪽을 다시 고르면 바뀐다 */
+  sides: Partial<Record<Facing, { photo: HTMLCanvasElement; girths: Girths }>>;
 }
 
 const EMPTY: PhotoValues = {
   open: false, heightText: '', status: 'idle', photo: null, result: null, usedHeight: 0,
-  sideStatus: 'idle', sidePhoto: null, girths: null,
+  sideStatus: 'idle', sides: {},
 };
 
 export interface PhotoMemory {

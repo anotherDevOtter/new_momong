@@ -35,6 +35,7 @@ const HIP_PER_HIP_JOINT = 1.072;
 // MediaPipe 포즈 점 번호
 export const LM = {
   nose: 0,
+  lEar: 7, rEar: 8,
   lShoulder: 11, rShoulder: 12,
   lElbow: 13, rElbow: 14,
   lWrist: 15, rWrist: 16,
