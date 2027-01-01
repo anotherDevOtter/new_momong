@@ -13,6 +13,7 @@
 
 import { createContext, useContext } from 'react';
 import { motion } from 'motion/react';
+import type { Measurement } from '@/utils/face-analysis-api';
 import type { LandmarkPoint } from './useFaceLandmarks';
 
 /**
@@ -196,6 +197,8 @@ export function guideFor(
   pts: LandmarkPoint[],
   w: number,
   h: number,
+  /** 이 항목의 실측 도형 — 사진에서 찾은 점(눈꼬리 끝)을 그대로 쓸 때 */
+  measurement?: Measurement | null,
 ): React.ReactNode | null {
   const P = (i: number) => toPx(pts, i, w, h);
   const lerp = (a: P, b: P, t: number): P => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -242,28 +245,39 @@ export function guideFor(
       return <Ring c={at(P(263), -0.02, -0.06)} check />;
 
     case 'eyetail': {
-      // 눈머리→눈꼬리 기울기를 수평선과 함께 — 오른쪽 눈
-      const o = P(362), e = P(263);
-      const ext = lerp(o, e, 1.25);
+      // 눈 앞머리→눈꼬리 기울기를 수평선과 함께 — 두 눈. 끝점은 측정(eyetail.ts)이 사진에서 찾은 눈꼬리 끝이고,
+      // 측정값이 없으면(예전 저장분 등) 눈꼬리 점을 바깥으로 조금 늘여 그린다.
+      const tail = (label: string, inner: P, outer: P): P => {
+        const s = measurement?.shapes.find(x => x.type === 'point' && x.label === label);
+        const iw = measurement?.image_size.width, ih = measurement?.image_size.height;
+        return s?.type === 'point' && iw && ih
+          ? { x: s.point.x * w / iw, y: s.point.y * h / ih }
+          : lerp(inner, outer, 1.25);
+      };
+      const eyes = [
+        { inner: P(IDX.eyeInnerL), end: tail('왼쪽 눈꼬리 끝', P(IDX.eyeInnerL), P(IDX.eyeOuterL)) },
+        { inner: P(IDX.eyeInnerR), end: tail('오른쪽 눈꼬리 끝', P(IDX.eyeInnerR), P(IDX.eyeOuterR)) },
+      ];
       return (
         <g>
-          {V(o.x, P(107).y, P(IDX.noseBottom).y + 0.04 * W)}
-          <DLine a={o} b={ext} />
-          <DLine a={o} b={{ x: ext.x, y: o.y }} />
+          {eyes.map(({ inner, end }, i) => (
+            <g key={i}>
+              <DLine a={inner} b={end} solid />
+              <DLine a={inner} b={{ x: end.x, y: inner.y }} />
+            </g>
+          ))}
         </g>
       );
     }
 
-    case 'eyefront': {
-      const l = P(IDX.eyeInnerL), r = P(IDX.eyeInnerR);
-      const y0 = P(107).y, y1 = P(IDX.noseBottom).y + 0.04 * W;
+    case 'eyefront':
+      // 눈 앞머리는 윤곽선을 그리지 않고 보는 자리만 원으로 표시한다 (원장님 요청 2026-12-29). 판정은 eyefront.ts 가 한다
       return (
         <g>
-          {V(l.x, y0, y1)}{V(r.x, y0, y1)}
-          <Ring c={at(l, 0.015, 0.03)} />
+          <Ring c={P(IDX.eyeInnerL)} scale={0.8} />
+          <Ring c={P(IDX.eyeInnerR)} scale={0.8} />
         </g>
       );
-    }
 
     case 'nosewidth': {
       const l = P(IDX.alaL), r = P(IDX.alaR);
@@ -694,20 +708,6 @@ function MLine({ a, b, delay }: { a: P; b: P; delay: number }) {
 }
 
 /**
- * 깔끔한 얼굴 점·선 — 분석 중 화면(FaceAnalysisProcessing)과 같은 12점 + 선.
- * 촘촘한 그물(baseGuide) 대신 이목구비 분석 화면의 기본 층으로 쓴다. (2026-12-10)
- * 눈썹 2 · 눈 2 · 코끝 · 입꼬리 2 · 광대 2 · 턱 2 · 턱끝
- */
-const CLEAN_DOTS = [105, 334, 159, 386, 1, 61, 291, 234, 454, 172, 397, 152];
-const CLEAN_LINES: number[][] = [
-  [105, 334],
-  [159, 386],
-  [159, 1, 386],
-  [61, 0, 291],
-  [234, 172, 152, 397, 454],
-];
-
-/**
  * 크게보기 전용 '이상 비율' 기준선 (2026-12-12).
  * 이마 시작선 ~ 턱끝을 길이로 삼고, 폭을 길이 ÷ 이상 비율(여 1.4 · 남 1.5)로 세운다.
  * 그 틀을 가로 3등분(상·중·하안부 1:1:1)해 점선으로 보여준다.
@@ -801,48 +801,4 @@ function IdealFrame({ pts, w, h, ratio, hairY }: { pts: LandmarkPoint[]; w: numb
     </text>,
   );
   return <g>{els}</g>;
-}
-
-export function cleanGuide(pts: LandmarkPoint[], w: number, h: number): React.ReactNode {
-  return <CleanMarks pts={pts} w={w} h={h} />;
-}
-
-function CleanMarks({ pts, w, h }: { pts: LandmarkPoint[]; w: number; h: number }) {
-  const k = useK();
-  const at = (i: number) => toPx(pts, i, w, h);
-  // 화면에서 반지름 약 4px — 사진 표시 크기가 달라도 분석 중 화면과 같은 크기로 보인다
-  const r = 4 * k;
-  // 선은 한 구간씩 — 분석 중 화면처럼 점이 먼저 톡톡 켜지고, 선이 펜으로 그리듯 뒤따른다
-  const segs = CLEAN_LINES.flatMap((ids, li) =>
-    ids.slice(1).map((id, j) => ({ a: at(ids[j]), b: at(id), delay: 1 + li * 0.25 + (j / ids.length) * 1.2, dur: 1.2 / ids.length })),
-  );
-  return (
-    <g>
-      {segs.map(({ a, b, delay, dur }, n) => (
-        <motion.line
-          key={n}
-          x1={a.x} y1={a.y}
-          stroke="rgba(255,255,255,.45)" strokeWidth={1} strokeLinecap="round"
-          {...STROKE}
-          initial={{ x2: a.x, y2: a.y }}
-          animate={{ x2: b.x, y2: b.y }}
-          transition={{ duration: dur, delay, ease: 'linear' }}
-        />
-      ))}
-      {CLEAN_DOTS.map((i, n) => {
-        const p = at(i);
-        return (
-          <motion.circle
-            key={i}
-            cx={p.x} cy={p.y} r={r}
-            fill="#FFFFFF"
-            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-            initial={{ opacity: 0, scale: 0 }}
-            animate={{ opacity: 0.6, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 500, damping: 16, delay: 0.2 + n * 0.08 }}
-          />
-        );
-      })}
-    </g>
-  );
 }

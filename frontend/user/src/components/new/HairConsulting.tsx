@@ -58,7 +58,7 @@ const imgHairMap37Male = '/new/male/hair-map-37.png';
  * 원본 아래에 붙어 있던 CONSULTING NOTE 문구는 임시로 만든 것이라 잘라냈다. (2026-09-11)
  */
 const STYLE_GUIDES = [
-  { key: 'nutral',   en: 'NUTRAL',   img: '/new/style-guide-nutral.png' },
+  { key: 'natural',   en: 'NATURAL',   img: '/new/style-guide-natural.png' },
   { key: 'cute',     en: 'CUTE',     img: '/new/style-guide-cute.png' },
   { key: 'feminine', en: 'FEMININE', img: '/new/style-guide-feminine.png' },
   { key: 'fresh',    en: 'FRESH',    img: '/new/style-guide-fresh.png' },
@@ -69,13 +69,13 @@ const STYLE_GUIDES = [
 // 사진 8칸이 다 채워진 타입만 READY 에 넣어 켠다 — 그 전엔 같은 자리 여자 시트를 보여준다.
 // 완료: 5종 모두 (2026-12-03)
 const MALE_STYLE_GUIDES = [
-  { key: 'nutral',    en: 'NUTRAL',    img: '/new/style-guide-nutral.png' },
+  { key: 'natural',    en: 'NATURAL',    img: '/new/style-guide-natural.png' },
   { key: 'cute',      en: 'CUTE',      img: '/new/style-guide-cute.png' },
   { key: 'gentle',    en: 'GENTLE',    img: '/new/style-guide-feminine.png' },
   { key: 'fresh',     en: 'FRESH',     img: '/new/style-guide-fresh.png' },
   { key: 'masculine', en: 'MASCULINE', img: '/new/style-guide-modern.png' },
 ] as const;
-const MALE_STYLE_GUIDES_READY: string[] = ['fresh', 'gentle', 'masculine', 'nutral', 'cute'];
+const MALE_STYLE_GUIDES_READY: string[] = ['fresh', 'gentle', 'masculine', 'natural', 'cute'];
 const styleGuideImg = (key: string, img: string, male: boolean) =>
   male && MALE_STYLE_GUIDES_READY.includes(key) ? `/new/male/style-guide-${key}.png` : img;
 const imgDamage1 = '/new/damage-1.png';
@@ -442,7 +442,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
   });
   // 헤어이미지맵 확대 — 사진이 작아 잘 안 보인다는 요청 (2026-09-11)
   const [mapZoomOpen, setMapZoomOpen] = useState(false);
-  const [activeGuide, setActiveGuide] = useState<string>('nutral');
+  const [activeGuide, setActiveGuide] = useState<string>('natural');
 
   // Esc 로 닫는다 — 얼굴 사진 확대와 같은 조작
   useEffect(() => {
@@ -534,7 +534,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
 
           {/* Toggle header */}
           <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
-            <p className="text-[9px] tracking-[0.22em] text-[#AAAAAA] mb-5" style={{ fontFamily: MONO }}>IMAGE MAP</p>
             <div className="text-center mb-6">
               <h2 className="text-[24px] text-[#111111]" style={{ fontWeight: 600, letterSpacing: '-0.02em' }}>
                 컨설팅 방향
@@ -743,7 +742,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           className="mb-14"
         >
           <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
-            <p className="text-[9px] tracking-[0.22em] text-[#AAAAAA] mb-5" style={{ fontFamily: MONO }}>HAIR STYLE GUIDE</p>
             <div className="text-center mb-6">
               <h2 className="text-[24px] text-[#111111]" style={{ fontWeight: 600, letterSpacing: '-0.02em' }}>
                 헤어스타일 가이드
@@ -791,7 +789,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
           className="mb-14"
         >
           <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
-            <p className="text-[9px] tracking-[0.22em] text-[#AAAAAA] mb-5" style={{ fontFamily: MONO }}>HAIR CONDITION</p>
             <div className="text-center mb-6">
               <h2 className="text-[24px] text-[#111111]" style={{ fontWeight: 600, letterSpacing: '-0.02em' }}>
                 모질 분석 및 컨디션
@@ -1013,9 +1010,7 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                   })}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
-                  <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
-                  <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
-                  <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>{section.note}</p>
+                  <p style={{ fontSize: 12, color: '#666666', lineHeight: 1.75, fontWeight: 400 }}>{section.note}</p>
                 </div>
               </motion.div>
             ))}
@@ -1033,8 +1028,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             className={fit ? SUM.box : 'mb-14 p-4'}
             style={fit ? undefined : { background: '#F7F7F5', border: '1px solid #EBEBEB', borderRadius: 2 }}
           >
-            <p className={fit ? SUM.head : 'text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3'} style={fit ? undefined : { fontFamily: MONO }}>
-              {fit ? '모질 정리' : 'CONDITION SUMMARY'}
+            <p className={fit ? SUM.head : 'text-[12px] font-medium text-[#777777] mb-3'}>
+              모질 정리
             </p>
             <div className={fit ? SUM.list : 'flex flex-wrap gap-3'}>
               {CONDITION_AXES.map(({ key, title }) => {
@@ -1062,7 +1057,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
         >
           {/* Toggle header */}
           <div className="pb-5 mb-8" style={{ borderBottom: '1px solid #E8E8E4' }}>
-            <p className="text-[9px] tracking-[0.22em] text-[#AAAAAA] mb-5" style={{ fontFamily: MONO }}>STYLE CONSULTING</p>
             <div className="text-center mb-6">
               <h2 className="text-[24px] text-[#111111]" style={{ fontWeight: 600, letterSpacing: '-0.02em' }}>
                 스타일 제안
@@ -1162,21 +1156,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             })}
           </div>
 
-          {/* Consulting note bar */}
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
-            <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>
-              CONSULTING NOTE
-            </span>
-            <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
-            <div>
-              <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>
-                앞머리는 전체 인상의 균형을 좌우하는 중요한 요소입니다.
-              </p>
-              <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>
-                얼굴 비율, 이목구비의 특성, 라이프스타일을 반영하여 가장 잘 어울리는 스타일을 제안해드립니다.
-              </p>
-            </div>
-          </div>
         </motion.div>}
 
         {/* ── SECTION 02: 가르마 ──────────────────────────────────── */}
@@ -1212,14 +1191,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 </button>
               );
             })}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
-            <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
-            <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
-            <div>
-              <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>가르마는 얼굴형 비율과 이마 형태에 따라 최적의 위치가 달라집니다.</p>
-              <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>얼굴 비율과 이목구비의 위치를 고려하여 가장 조화로운 가르마를 제안해드립니다.</p>
-            </div>
           </div>
         </motion.div>}
 
@@ -1257,14 +1228,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
               );
             })}
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
-            <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
-            <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
-            <div>
-              <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>헤어 길이는 전체 실루엣과 라이프스타일을 좌우하는 핵심 요소입니다.</p>
-              <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>얼굴형의 세로·가로 비율과 개인의 취향을 반영하여 가장 어울리는 길이를 제안해드립니다.</p>
-            </div>
-          </div>
         </motion.div>}
 
         {/* ── SECTION 04: 컬 ──────────────────────────────────────── */}
@@ -1300,14 +1263,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
                 </button>
               );
             })}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
-            <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
-            <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
-            <div>
-              <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>컬감은 전체적인 분위기와 텍스처를 결정짓는 중요한 요소입니다.</p>
-              <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>이미지타입과 개인의 라이프스타일에 맞는 최적의 컬감을 제안해드립니다.</p>
-            </div>
           </div>
         </motion.div>}
 
@@ -1401,14 +1356,6 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
               );
             })}
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '14px 18px', background: fit ? 'transparent' : '#F7F7F5', border: '1px solid #EFEFED' }}>
-            <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.22em', color: '#AAAAAA', flexShrink: 0, paddingTop: 2 }}>CONSULTING NOTE</span>
-            <div style={{ width: 1, alignSelf: 'stretch', background: '#E0E0DC' }} />
-            <div>
-              <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>헤어 컬러는 이미지타입과 피부 톤을 고려하여 선택해야 가장 자연스럽고 완성도 있는 연출이 가능합니다.</p>
-              <p style={{ fontSize: 11, color: '#666666', lineHeight: 1.75, fontWeight: 300 }}>고유미를 살리거나 추구미 방향으로 보완하는 컬러 전략을 제안해드립니다.</p>
-            </div>
-          </div>
         </motion.div>}
 
           </AnimatePresence>
@@ -1423,8 +1370,8 @@ export function HairConsulting({ posMap, onNext, onBack, onChange, initial, gend
             className={fit ? SUM.box : 'mb-8 p-4'}
             style={fit ? undefined : { background: '#F7F7F5', border: '1px solid #EBEBEB', borderRadius: 2 }}
           >
-            <p className={fit ? SUM.head : 'text-[9px] tracking-[0.18em] text-[#AAAAAA] mb-3'} style={fit ? undefined : { fontFamily: MONO }}>
-              {fit ? '스타일 정리' : 'CONSULTING SUMMARY'}
+            <p className={fit ? SUM.head : 'text-[12px] font-medium text-[#777777] mb-3'}>
+              스타일 정리
             </p>
             <div className={fit ? SUM.list : 'flex flex-wrap gap-3'}>
               {[

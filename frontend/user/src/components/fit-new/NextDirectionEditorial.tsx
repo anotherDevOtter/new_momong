@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
-import { MONO } from '@/components/new/faceAnalysisData';
 import type { NextDirection } from '@/types';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -35,21 +34,20 @@ export function NextDirectionEditorial({ value, onChange }: Props) {
     <section className="mb-10 pt-8 border-t border-[#E8E8E4]">
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2 mb-5">
         <div>
-          <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>NEXT DIRECTION</p>
           <h2 style={{ fontSize: 24, fontWeight: 600, color: INK, letterSpacing: '-0.02em', lineHeight: 1.25 }}>다음 디자인 방향</h2>
         </div>
         <span className="ml-auto text-xs text-[#999999]">선택</span>
       </div>
       <DesignRow
-        label="길이 변화" en="LENGTH" options={NEXT_LENGTH_OPTIONS} selected={value.lengthChange}
+        label="길이 변화" options={NEXT_LENGTH_OPTIONS} selected={value.lengthChange}
         onChange={(v) => onChange({ ...value, lengthChange: v })}
       />
       <DesignRow
-        label="컬러 변화" en="COLOR" options={NEXT_COLOR_OPTIONS} selected={value.colorChange}
+        label="컬러 변화" options={NEXT_COLOR_OPTIONS} selected={value.colorChange}
         onChange={(v) => onChange({ ...value, colorChange: v })}
       />
       <DesignRow
-        label="그 밖의 방향" en="OTHERS" options={NEXT_OTHER_OPTIONS} selected={value.others}
+        label="그 밖의 방향" options={NEXT_OTHER_OPTIONS} selected={value.others}
         onChange={(v) => onChange({ ...value, others: v })}
         memo={{ value: value.othersMemo ?? '', onChange: (v) => onChange({ ...value, othersMemo: v }) }}
         memoOpen={memoOpen}
@@ -70,7 +68,6 @@ function boxStyle(on: boolean): CSSProperties {
 
 interface DesignRowProps {
   label: string;
-  en: string;
   options: string[];
   selected: string[];
   onChange: (selected: string[]) => void;
@@ -80,7 +77,7 @@ interface DesignRowProps {
 }
 
 // 표 한 줄 — 왼쪽 항목(한글 + 작은 영문), 오른쪽 선택 박스(여러 개 고르기: 누르면 넣고/빼기), 맨 오른쪽 메모
-function DesignRow({ label, en, options, selected, onChange, memo, memoOpen, onToggleMemo }: DesignRowProps) {
+function DesignRow({ label, options, selected, onChange, memo, memoOpen, onToggleMemo }: DesignRowProps) {
   const toggle = (opt: string) =>
     onChange(selected.includes(opt) ? selected.filter((s) => s !== opt) : [...selected, opt]);
 
@@ -88,7 +85,6 @@ function DesignRow({ label, en, options, selected, onChange, memo, memoOpen, onT
     <div style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: `1px solid ${SOFT}` }}>
       <div style={{ width: 84, flexShrink: 0, paddingTop: 4 }}>
         <p style={{ fontSize: 13, fontWeight: 600, color: INK }}>{label}</p>
-        <p style={{ fontSize: 10, letterSpacing: '0.16em', color: MUTE, marginTop: 2 }}>{en}</p>
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>

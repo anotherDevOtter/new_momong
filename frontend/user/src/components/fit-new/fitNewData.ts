@@ -77,7 +77,6 @@ const MALE_STYLE_PHOTOS: Record<string, string[]> = {
   parting: ['55', '64', '73'],
   length: ['short', 'medium', 'long'],
 };
-const STYLE_EN: Record<(typeof STYLE_KEYS)[number], string> = { bangs: 'BANG', parting: 'PARTING', length: 'LENGTH', curl: 'TEXTURE', color: 'COLOR' };
 
 /**
  * 리포트 '스타일 제안' 사진 묶음 — 헤어스타일 제안 화면에서 고른 값으로 만든다 (2026-12-13).
@@ -85,14 +84,13 @@ const STYLE_EN: Record<(typeof STYLE_KEYS)[number], string> = { bangs: 'BANG', p
  * 스타일 제안 값이 없는 예전 기록은 빈 배열 → 리포트가 예전 todayDesign 으로 보여준다.
  */
 export function styleGroups(p: HairStyleProposal | undefined, male: boolean): {
-  axis: string; label: string; en: string; values: { label: string; photo: string | null }[];
+  axis: string; label: string; values: { label: string; photo: string | null }[];
 }[] {
   if (!p?.style) return [];
   const titles: Record<(typeof STYLE_KEYS)[number], string> = { bangs: '앞머리', parting: '가르마', length: '길이', curl: '컬감', color: '컬러' };
   return STYLE_KEYS.map(k => ({
     axis: k,
     label: titles[k],
-    en: STYLE_EN[k],
     values: (p.style![k] ?? []).flatMap(id => {
       const opt = STYLE_AXES[k].options.find(o => o.id === id);
       if (!opt) return [];

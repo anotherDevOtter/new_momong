@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useFeatures } from '@/contexts/FeaturesContext';
 import { btnPrimary } from '@/components/ui/buttonTone';
 
@@ -87,7 +87,7 @@ export function CourseSelection({ onNext }: CourseSelectionProps) {
     onNext(selected.id === 'new2' ? `new2-${twoWayOption}` : selected.id);
   };
 
-  const labelCls = 'mt-4 text-[10px] tracking-[0.15em] font-medium text-[#AAAAAA]';
+  const labelCls = 'mt-4 text-[12px] font-medium text-[#777777]';
 
   const ctaLabel = !selected
     ? '코스를 선택해주세요'
@@ -158,8 +158,8 @@ export function CourseSelection({ onNext }: CourseSelectionProps) {
                     <span className="px-1.5 py-0.5 border border-[#E5E5E5] text-[#999999] text-[10px] tracking-[0.05em]">준비 중</span>
                   )}
                 </div>
-                {/* COMPOSITION — 2WAY 는 옵션 A/B 를 줄마다 고른다 */}
-                <p className={labelCls}>COMPOSITION</p>
+                {/* 구성 — 2WAY 는 옵션 A/B 를 줄마다 고른다 */}
+                <p className={labelCls}>구성</p>
                 {course.id === 'new2' ? (
                   <div className="mt-2 space-y-1.5">
                     {twoWayOptions.map((opt) => {
@@ -190,23 +190,22 @@ export function CourseSelection({ onNext }: CourseSelectionProps) {
                   </p>
                 )}
 
-                {/* SERVICES */}
+                {/* 제공 내용 */}
                 {course.services && (
                   <>
-                    <p className={`${labelCls} mt-4`}>SERVICES</p>
+                    <p className={`${labelCls} mt-4`}>제공 내용</p>
                     <p className="mt-1.5 text-[13px] leading-[1.6] text-[#777777]">{course.services}</p>
                   </>
                 )}
 
-                {/* 체크 표시 */}
+                {/* 선택 표시 — 하나만 고르는 자리라 동그라미 (2WAY 옵션과 같은 모양) */}
                 {!course.comingSoon && (
                   <span
-                    className={`absolute right-5 top-5 w-5 h-5 flex items-center justify-center border-[1.5px] transition-colors ${
-                      isSelected ? 'bg-[#111111] border-[#111111]' : 'bg-white border-[#CCCCCC]'
+                    aria-hidden
+                    className={`absolute right-5 top-5 w-5 h-5 rounded-full bg-white transition-colors ${
+                      isSelected ? 'border-[6px] border-[#111111]' : 'border-[1.5px] border-[#CCCCCC]'
                     }`}
-                  >
-                    {isSelected && <Check size={12} color="#FFFFFF" strokeWidth={3} />}
-                  </span>
+                  />
                 )}
               </motion.div>
             );

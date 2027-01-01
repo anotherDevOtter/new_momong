@@ -342,45 +342,6 @@ export function browdir(input: MeasureInput): MeasureResult | null {
 }
 
 /**
- * 눈 앞머리 — 눈 안쪽 끝(133 / 362)에서 윗눈꺼풀(173 / 398)과 아랫눈꺼풀(155 / 382)이 벌어지는 각도.
- * 각도가 크면 둥근 끝(부드러운 눈매, W), 작으면 뾰족한 끝(날카로운 눈매, C). 남녀 같은 기준.
- */
-export function eyefront(input: MeasureInput): MeasureResult | null {
-  const { w, h } = size(input);
-  const lm = input.landmarks;
-  const side = (c: number, u: number, l: number) => {
-    const C = pt(lm, c, w, h);
-    const U = pt(lm, u, w, h);
-    const Lo = pt(lm, l, w, h);
-    return { C, U, Lo, a: angleAt(U, C, Lo) };
-  };
-  // 눈을 감았거나 거의 감은 사진은 눈머리 모양이 안 보인다 — 재지 않는다 (휴대폰 300장 중 6장)
-  const open = (t: number, b: number, o: number, i: number) => {
-    const eyeW = Math.abs(pt(lm, o, w, h)[0] - pt(lm, i, w, h)[0]);
-    return eyeW > 0 ? Math.abs(pt(lm, t, w, h)[1] - pt(lm, b, w, h)[1]) / eyeW : 0;
-  };
-  if (Math.min(open(159, 145, 33, 133), open(386, 374, 263, 362)) < 0.15) return null;
-  const L = side(133, 173, 155);
-  const R = side(362, 398, 382);
-  if (!Number.isFinite(L.a) || !Number.isFinite(R.a)) return null;
-  const a = (L.a + R.a) / 2;
-  const grade: FormGrade = a > 66 ? 'W' : a < 61 ? 'C' : 'N';
-
-  const shapes: MeasurementShape[] = [L, R].flatMap((s) => [
-    polyline([toPt(s.U), toPt(s.C), toPt(s.Lo)], '눈 앞머리 각도'),
-    dot(toPt(s.C), '눈 앞머리'),
-  ]);
-  shapes.push(text(xy(L.C[0] + 6, L.C[1] + 22), `${fmt(a, 0)}°`, 14));
-  return {
-    name: '눈 앞머리',
-    grade,
-    value: round(a, 2),
-    description: `눈 앞머리 각도 ${fmt(a, 1)}° (L:${fmt(L.a, 1)}°, R:${fmt(R.a, 1)}°) (${grade})`,
-    measurement: { image_size: imageSize(w, h), shapes },
-  };
-}
-
-/**
  * 코 높이 — 기준표는 옆모습에서 「코끝 돌출 ÷ 코 길이」(표준 0.57)를 잰다.
  * 45도 사진(input.side)이 있으면 그걸로 잰다(위 sideNoseRatio). 정면 사진만 있으면 MediaPipe 가 추정한 깊이(z)로 대신한다:
  *   코끝 돌출 = 콧볼 옆(129·358) 깊이 − 코끝(4) 깊이,  코 길이 = 코뿌리(168)~코끝(4) 3차원 거리.
@@ -524,39 +485,6 @@ export function eyeshape(input: MeasureInput): MeasureResult | null {
         line(xy(vx, p159[1]), xy(vx, p145[1]), '눈 세로 길이'),
         line(xy(p33[0], hy), xy(p133[0], hy), '눈 가로 길이'),
         text(xy(Math.max(p33[0] - 80, 0), hy - 10), `1:${fmt(1 / ratio, 1)}`, 18),
-      ],
-    },
-  };
-}
-
-/** 눈꼬리 ← WNC_TYPE_07_eye_tail_angle */
-export function eyetail(input: MeasureInput): MeasureResult | null {
-  const { w, h } = size(input);
-  const lm = input.landmarks;
-  // 얼굴기준표(2026-12-23): 눈 앞머리(133)의 수평선과 눈꼬리(33, 눈 바깥 끝) 연결선 사이 각도.
-  // 0° 미만 내려간 눈(W) · 0~10° 표준(N) · 10° 초과 올라간 눈(C).
-  // (예전에는 아래 눈꺼풀 바깥 점 226 과 −10° · 10° 기준을 썼다)
-  const p226 = pt(lm, 33, w, h);
-  const p133 = pt(lm, 133, w, h);
-
-  const hd = p133[0] - p226[0];
-  const vd = p133[1] - p226[1];
-  const slope = hd !== 0 ? deg(Math.atan(vd / hd)) : vd > 0 ? 90 : -90;
-  const grade: FormGrade = slope < 0 ? 'W' : slope <= 10 ? 'N' : 'C';
-
-  return {
-    name: '눈꼬리',
-    grade,
-    value: round(slope, 2),
-    description: `눈꼬리 기울기 ${fmt(slope, 1)}° (${grade})`,
-    measurement: {
-      image_size: imageSize(w, h),
-      shapes: [
-        line(xy(Math.max(0, p133[0] - 140), p133[1]), toPt(p133), '수평 기준선', true),
-        line(toPt(p226), toPt(p133), '눈꼬리→눈 앞머리'),
-        dot(toPt(p226), '눈꼬리'),
-        dot(toPt(p133), '눈 앞머리'),
-        text(xy(p226[0], Math.min(p226[1], p133[1]) - 10), `${fmt(slope, 1)}°`, 18),
       ],
     },
   };

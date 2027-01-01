@@ -12,7 +12,6 @@ const G7 = '#E2E2DE';
 const G8 = '#F2F2EE';
 const G9 = '#F8F8F5';
 const GOLD = '#B8963C';
-const MONO = "'SF Mono', 'Menlo', 'Consolas', monospace";
 
 /** desc 안의 <b>…</b> 만 굵게. 그 밖의 태그는 쓰지 않는다 */
 function RichText({ text }: { text: string }) {
@@ -21,19 +20,19 @@ function RichText({ text }: { text: string }) {
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <p style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.24em', color: G4, marginBottom: 8 }}>{children}</p>;
+  return <p style={{ fontSize: 12, color: G4, marginBottom: 8 }}>{children}</p>;
 }
 
 function Axis({ left, right, value }: { left: string; right: string; value: number }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <span style={{ fontFamily: MONO, fontSize: 9, color: G4, width: 40 }}>{left}</span>
+      <span style={{ fontSize: 11, color: G4, width: 40 }}>{left}</span>
       <div style={{ position: 'relative', flex: 1, height: 1, background: G7 }}>
         <span style={{ position: 'absolute', left: `${value * 100}%`, top: -6, width: 13, height: 13, marginLeft: -6.5, borderRadius: '50%', border: `1.5px solid ${G1}`, background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <span style={{ width: 5, height: 5, borderRadius: '50%', background: G1 }} />
         </span>
       </div>
-      <span style={{ fontFamily: MONO, fontSize: 9, color: G4, width: 40, textAlign: 'right' }}>{right}</span>
+      <span style={{ fontSize: 11, color: G4, width: 40, textAlign: 'right' }}>{right}</span>
     </div>
   );
 }
@@ -49,7 +48,6 @@ export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender
       {/* 톤 이름 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10" style={{ paddingBottom: 28, borderBottom: `1px solid ${G7}`, alignItems: 'center' }}>
         <div>
-          <Label>PERSONAL COLOR</Label>
           <p style={{ fontSize: 44, fontWeight: 200, letterSpacing: '-0.02em', lineHeight: 1.1 }}>
             {first} <b style={{ fontWeight: 600 }}>{rest.join(' ')}</b>
           </p>
@@ -58,9 +56,9 @@ export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender
         <div>
           <p style={{ fontSize: 13, color: G3, lineHeight: 1.8, marginBottom: 16 }}><RichText text={tone.desc} /></p>
           <div style={{ display: 'grid', gap: 12 }}>
-            <Axis left="WARM" right="COOL" value={tone.axes[0]} />
-            <Axis left="CLEAR" right="MUTED" value={tone.axes[1]} />
-            <Axis left="LIGHT" right="DEEP" value={tone.axes[2]} />
+            <Axis left="웜" right="쿨" value={tone.axes[0]} />
+            <Axis left="맑음" right="탁함" value={tone.axes[1]} />
+            <Axis left="밝음" right="깊음" value={tone.axes[2]} />
           </div>
         </div>
       </div>
@@ -72,13 +70,12 @@ export function PersonalColorTonePage({ tone, gender }: { tone: ToneData; gender
             <Label>01 · BEST PALETTE</Label>
             <h3 style={{ fontSize: 20, fontWeight: 400 }}>나에게 어울리는 컬러</h3>
           </div>
-          <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.2em', color: G4 }}>LIGHT ——— DEEP</span>
+          <span style={{ fontSize: 11, color: G4 }}>밝은 색 → 깊은 색</span>
         </div>
         {tone.palette.map(row => (
           <div key={row.en} style={{ display: 'grid', gridTemplateColumns: '96px 1fr', gap: 12, alignItems: 'center', padding: '10px 0', borderBottom: `1px solid ${G8}` }}>
             <div>
               <p style={{ fontSize: 12, color: G1 }}>{row.ko}</p>
-              <p style={{ fontFamily: MONO, fontSize: 8, letterSpacing: '0.16em', color: G4, marginTop: 2 }}>{row.en}</p>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(9, row.colors.length)}, 1fr)`, gap: 4 }}>
               {row.colors.map(c => (

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BrandHeader } from './BrandHeader';
+import { withJosa } from '@/lib/josa';
 import { FORM, PROP, MONO, dominantOf, samplePhotoFor, type MItem } from './faceAnalysisData';
 import { FaceOverlay } from './FaceOverlay';
 import { useFaceLandmarks } from './useFaceLandmarks';
@@ -408,9 +409,9 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
     const type = deriveType(item, pos);
     const side = pos < 0.33 ? item.l : pos > 0.67 ? item.r : '균형';
     if (pos >= 0.33 && pos < 0.67) {
-      return `${item.title}이(가) 균형 잡힌 범위입니다. ${type} 성향으로 인상을 중립적으로 유지합니다.`;
+      return `${withJosa(item.title, '이', '가')} 균형 잡힌 범위입니다. ${type} 성향으로 인상을 중립적으로 유지합니다.`;
     }
-    return `${item.title}이(가) ${side} 편에 해당합니다. ${type} 성향으로 이미지에 영향을 줍니다.`;
+    return `${withJosa(item.title, '이', '가')} ${side} 편에 해당합니다. ${type} 성향으로 이미지에 영향을 줍니다.`;
   };
 
   // 우리 분석에 대응 모듈이 없는 항목. 자동 측정값이 없어 디자이너가 직접 잡아야 한다.
@@ -445,7 +446,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
 
         {/* ── Header ───────────────────────────────────────────────── */}
         <div className="mb-6">
-          <p className="text-xs tracking-[0.2em] text-[#999999] uppercase mb-2">Step 02 · Face Features</p>
+          <p className="text-xs tracking-[0.2em] text-[#999999] uppercase mb-2">Face Features</p>
           <div className="flex items-end justify-between">
             <div>
               <h1 className="text-[26px] font-semibold text-[#111111] tracking-[-0.02em] leading-tight">이목구비 집중 분석</h1>
@@ -551,8 +552,8 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                                  color: flatIdx <= 0 ? '#CCCCCC' : '#444444',
                                  cursor: flatIdx <= 0 ? 'default' : 'pointer' }}>‹</button>
                       <div>
-                        <p className="text-[9px] tracking-[0.18em] text-[#AAAAAA]" style={{ fontFamily: MONO }}>
-                          ADJUST POINTS · {flatIdx + 1}/{flatItems.length}
+                        <p className="text-[12px] tracking-[0.18em] text-[#777777]" style={{ fontFamily: MONO }}>
+                          포인트 조정 · {flatIdx + 1}/{flatItems.length}
                         </p>
                         <p className="text-[14px] text-[#1A1A1A] mt-0.5">
                           {current.num}. {current.title}
@@ -659,6 +660,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                           imageUrl={facePhotoUrl || FALLBACK_PHOTO}
                           points={landmarks}
                           itemId={overlayOn && current ? current.id : null}
+                          measurement={currentMeasurement}
                           maxWidth={300}
                         />
                         {guideline && <GuideLines />}
@@ -696,15 +698,13 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                     )}
                     </>
                     )}
-                    <div className="absolute top-2 left-2 flex items-center gap-1.5 px-2.5 py-1 rounded-full"
+                    {/* 얼굴 점을 찾는 동안에만 보인다. 다 찾은 뒤에도 ANALYZING 이 계속 깜빡였다 (2026-12-28) */}
+                    {findingFace && <div className="absolute top-2 left-2 flex items-center gap-1.5 px-2.5 py-1 rounded-full"
                       style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)' }}>
                       <motion.div className="w-1.5 h-1.5 rounded-full bg-white"
                         animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 2.2, repeat: Infinity }} />
-                      <span className="text-[12px] tracking-[0.16em] text-white" style={{ fontFamily: MONO }}>
-                        {/* 얼굴 점을 찾는 동안은 가이드선이 없다 — 지금 무엇을 기다리는지 알려 준다 */}
-                        {findingFace ? 'DETECTING FACE' : 'ANALYZING'}
-                      </span>
-                    </div>
+                      <span className="text-[12px] text-white">얼굴 찾는 중</span>
+                    </div>}
                     <div className="absolute top-2 right-2 px-2.5 py-1 rounded-full"
                       style={{ background: 'rgba(26,26,26,0.75)', backdropFilter: 'blur(6px)' }}>
                       <span className="text-[12px] tracking-[0.12em] text-white" style={{ fontFamily: MONO }}>
@@ -896,7 +896,6 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
         <section className="mt-12 pt-8 border-t border-[#E5E5E5]">
           <div className="flex items-end justify-between gap-4 mb-4">
             <div>
-              <p className="text-[12px] tracking-[0.2em] text-[#777777] mb-1.5" style={{ fontFamily: MONO }}>TYPE EXAMPLES</p>
               <h2 className="text-[1.1rem] font-light text-[#111111] tracking-tight mb-1">타입 예시</h2>
               <p className="text-[12px] text-[#777777]">
                 {isMap ? '내 위치와 다른 타입을 한 장에서 비교해 보세요.' : '가운데 선을 좌우로 끌어 두 인상을 비교해 보세요.'}

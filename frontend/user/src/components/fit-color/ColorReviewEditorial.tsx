@@ -9,11 +9,10 @@ import { saveConsultation, updateConsultation } from '@/utils/api';
 import { describeApiError } from '@/utils/api-error';
 import { useAuth } from '@/contexts/AuthContext';
 import { ShareLinkModal } from '@/components/ShareLinkModal';
-import { SixMonthPlanReport } from '@/components/fit-new/SixMonthPlan';
+import { SixMonthPlanReport, visitMonthOf } from '@/components/fit-new/SixMonthPlan';
 import { FitColorReport } from '@/components/fit-color/FitColorReport';
 import { METAL_LABEL, UNDERTONE_LABEL, toneNames } from '@/components/fit-color/fitColorData';
 import { btnPrimary, btnSecondary } from '@/components/ui/buttonTone';
-import { MONO } from '@/components/new/faceAnalysisData';
 
 // ─────────────────────────────────────────────────────────────────────────
 // FIT 컬러컨설팅 03단계 — 리포트 확인 · 고객에게 보내기 (2026-12-12)
@@ -104,7 +103,6 @@ export function ColorReviewEditorial({ data, onChange, saveStatus, onSaveStatusC
             {/* 오늘의 기록 — 디자이너 · 노트 (저장 전까지 고칠 수 있다) */}
             <Block
               title="오늘의 기록"
-              en="AFTER NOTE"
               aside={<span className="text-xs text-[#999999]">지점명은 필수예요</span>}
             >
               <RowGrid>
@@ -135,15 +133,15 @@ export function ColorReviewEditorial({ data, onChange, saveStatus, onSaveStatusC
               </label>
             </Block>
 
-            <Block title="퍼스널 컬러 진단" en="PERSONAL COLOR" aside={editLink(1)}>
+            <Block title="퍼스널 컬러 진단" aside={editLink(1)}>
               <RowGrid>
-                <Row label="TYPE" value={toneNames(pc).split(' · ').filter(Boolean)} stacked />
-                <Row label="TONE" value={pc ? UNDERTONE_LABEL[pc.undertone] : ''} />
-                <Row label="METAL" value={pc?.metal ? METAL_LABEL[pc.metal] : ''} />
+                <Row label="타입" value={toneNames(pc).split(' · ').filter(Boolean)} stacked />
+                <Row label="톤" value={pc ? UNDERTONE_LABEL[pc.undertone] : ''} />
+                <Row label="금속" value={pc?.metal ? METAL_LABEL[pc.metal] : ''} />
               </RowGrid>
             </Block>
 
-            <Block title="오늘의 컬러 디자인" en="TODAY COLOR" aside={editLink(2)}>
+            <Block title="오늘의 컬러 디자인" aside={editLink(2)}>
               <RowGrid>
                 <Row label="헤어 컬러" value={picks.map((p) => p.label)} />
                 <Row label="시술" value={data.todayDesign.color} />
@@ -154,7 +152,7 @@ export function ColorReviewEditorial({ data, onChange, saveStatus, onSaveStatusC
             </Block>
 
             {(nd.colorChange.length > 0 || nd.others.length > 0) && (
-              <Block title="다음 컬러 방향" en="NEXT DIRECTION" aside={editLink(2)}>
+              <Block title="다음 컬러 방향" aside={editLink(2)}>
                 <ul>
                   {nd.colorChange.length > 0 && <ListLine>컬러 변화 ({nd.colorChange.join(', ')})</ListLine>}
                   {nd.others.map((item) => <ListLine key={item}>{item}</ListLine>)}
@@ -163,8 +161,8 @@ export function ColorReviewEditorial({ data, onChange, saveStatus, onSaveStatusC
             )}
 
             {cycle && cycle.todayServices.length > 0 && (
-              <Block title="방문 후 6개월 관리 플랜" en="CARE CYCLE" aside={editLink(2)} last>
-                <SixMonthPlanReport cycle={cycle} hideTitle />
+              <Block title="방문 후 6개월 관리 플랜" aside={editLink(2)} last>
+                <SixMonthPlanReport cycle={cycle} visitMonth={visitMonthOf(data)} hideTitle />
               </Block>
             )}
           </div>
@@ -214,7 +212,6 @@ export function ColorReviewEditorial({ data, onChange, saveStatus, onSaveStatusC
         <div className="fixed inset-0 z-50 overflow-y-auto bg-white" role="dialog" aria-modal="true" aria-label="고객 리포트 미리보기">
           <div className="sticky top-0 z-10 flex items-center justify-between px-6 h-14 bg-white/95 backdrop-blur border-b border-[#E5E5E5]">
             <div className="flex items-baseline gap-3">
-              <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '0.22em', color: '#999999' }}>PREVIEW</span>
               <span className="text-sm font-semibold text-[#111111]">고객 리포트 미리보기</span>
               <span className="hidden sm:inline text-xs text-[#999999]">고객이 링크로 받는 화면이에요</span>
             </div>
@@ -244,14 +241,13 @@ export function ColorReviewEditorial({ data, onChange, saveStatus, onSaveStatusC
   );
 }
 
-function Block({ title, en, aside, last, children }: {
-  title: string; en: string; aside?: ReactNode; last?: boolean; children: ReactNode;
+function Block({ title, aside, last, children }: {
+  title: string; aside?: ReactNode; last?: boolean; children: ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-5" style={{ padding: '30px 0', borderBottom: last ? 'none' : '1px solid #E5E5E5' }}>
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <div>
-          <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: '#AAAAAA', marginBottom: 12 }}>{en}</p>
           <h2 style={{ fontSize: 24, fontWeight: 600, color: '#111111', letterSpacing: '-0.02em', lineHeight: 1.25 }}>{title}</h2>
         </div>
         {aside && <div className="ml-auto">{aside}</div>}

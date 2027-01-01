@@ -33,7 +33,7 @@ export const AREA_ITEMS: { area: string; ids: string[] }[] = [
 
 /**
  * 부위별 영향도 — 그 부위 항목들이 중립(0.5)에서 얼마나 벗어났는지의 평균.
- * 벗어날수록 그 부위가 인상을 끌고 간다는 뜻이다. (리포트 PremiumReportV2 도 같이 쓴다)
+ * 벗어날수록 그 부위가 인상을 끌고 간다는 뜻이다. (화면에는 areaShares 로 나눈 몫을 보여 준다)
  */
 export function areaScores(posMap: Record<string, number>) {
   return AREA_ITEMS.map(({ area, ids }) => {
@@ -43,6 +43,13 @@ export function areaScores(posMap: Record<string, number>) {
       : 0;
     return { area, value };
   });
+}
+
+/** 부위별 영향도를 합이 100 이 되게 나눈 몫(%). 결과 화면과 리포트가 같은 숫자를 쓴다 */
+export function areaShares(posMap: Record<string, number>) {
+  const raw = areaScores(posMap);
+  const total = raw.reduce((s, r) => s + r.value, 0);
+  return raw.map(r => ({ area: r.area, pct: total ? Math.round((r.value / total) * 100) : 0 }));
 }
 
 /** 선택한 부위의 작은 영문 표기 (에디토리얼 톤) */
@@ -157,9 +164,7 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
   const viewingOther = viewKey != null && viewKey !== meKey;
 
   // 부위별 영향도 → 합이 100 이 되는 몫
-  const raw = areaScores(posMap);
-  const total = raw.reduce((s, r) => s + r.value, 0);
-  const shares = raw.map(r => ({ area: r.area, pct: total ? Math.round((r.value / total) * 100) : 0 }));
+  const shares = areaShares(posMap);
   const topIdx = shares.reduce((best, s, i) => (s.pct > shares[best].pct ? i : best), 0);
   const [areaIdx, setAreaIdx] = useState(topIdx);
   // 부위마다 중립에서 가장 많이 벗어난 항목 하나로 이유를 설명한다
@@ -196,7 +201,7 @@ export function AIFaceResultDerived({ posMap, onNext, onBack, facePhotoUrl, gend
         {/* ── 제목 ─────────────────────────────────────────────── */}
         <div className="flex items-end justify-between pb-6">
           <div>
-            <Eyebrow>STEP 03 — FINAL IMAGE TYPE</Eyebrow>
+            <Eyebrow>FINAL IMAGE TYPE</Eyebrow>
             <h1 className="mt-2 text-[28px] font-semibold tracking-[-0.02em]">최종 이미지 타입</h1>
           </div>
           <span className="text-[12px]" style={{ color: MUTE }}>칸을 누르면 설명이 바뀌어요</span>

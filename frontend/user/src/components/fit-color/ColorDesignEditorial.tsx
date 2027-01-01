@@ -106,7 +106,6 @@ export function ColorDesignEditorial({
           {/* 1. 추천 헤어 컬러 — 진단 톤마다 */}
           <Block
             title="추천 헤어 컬러"
-            en="RECOMMENDED HAIR COLOR"
             aside={<span className="text-xs text-[#999999]">{hairColors.length > 0 ? `${hairColors.length}개 선택` : '필수'}</span>}
           >
             {tones.length === 0 ? (
@@ -149,7 +148,6 @@ export function ColorDesignEditorial({
           {/* 2. 오늘의 컬러 시술 */}
           <Block
             title="오늘의 컬러 시술"
-            en="COLOR WORK"
             aside={
               <div className="flex items-center gap-4 text-xs">
                 <span className="text-[#999999]">{todayDesign.color.length > 0 ? `${todayDesign.color.length}개 선택` : '필수'}</span>
@@ -213,13 +211,13 @@ export function ColorDesignEditorial({
           </Block>
 
           {/* 3. 다음 컬러 방향 (선택) */}
-          <Block title="다음 컬러 방향" en="NEXT DIRECTION" aside={<span className="text-xs text-[#999999]">선택</span>}>
+          <Block title="다음 컬러 방향" aside={<span className="text-xs text-[#999999]">선택</span>}>
             <OptionRow
-              label="컬러 변화" en="COLOR" options={NEXT_COLOR_OPTIONS} selected={nextDirection.colorChange}
+              label="컬러 변화" options={NEXT_COLOR_OPTIONS} selected={nextDirection.colorChange}
               onChange={(v) => onNextDirectionChange({ ...nextDirection, colorChange: v })}
             />
             <OptionRow
-              label="그 밖의 방향" en="OTHERS" options={NEXT_OTHER_OPTIONS} selected={nextDirection.others}
+              label="그 밖의 방향" options={NEXT_OTHER_OPTIONS} selected={nextDirection.others}
               onChange={(v) => onNextDirectionChange({ ...nextDirection, others: v })}
             />
           </Block>
@@ -264,15 +262,14 @@ function boxStyle(on: boolean): CSSProperties {
 }
 
 /** 표 한 줄 — 왼쪽 항목, 오른쪽 선택 박스 (여러 개 고르기). FIT TODAY DESIGN 의 NEXT DIRECTION 과 같은 모양 */
-function OptionRow({ label, en, options, selected, onChange }: {
-  label: string; en: string; options: string[]; selected: string[]; onChange: (v: string[]) => void;
+function OptionRow({ label, options, selected, onChange }: {
+  label: string; options: string[]; selected: string[]; onChange: (v: string[]) => void;
 }) {
   const toggle = (opt: string) => onChange(selected.includes(opt) ? selected.filter((s) => s !== opt) : [...selected, opt]);
   return (
     <div style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: `1px solid ${SOFT}` }}>
       <div style={{ width: 84, flexShrink: 0, paddingTop: 4 }}>
         <p style={{ fontSize: 13, fontWeight: 600, color: INK }}>{label}</p>
-        <p style={{ fontSize: 10, letterSpacing: '0.16em', color: MUTE, marginTop: 2 }}>{en}</p>
       </div>
       <div style={{ flex: 1, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
         {options.map((opt) => {

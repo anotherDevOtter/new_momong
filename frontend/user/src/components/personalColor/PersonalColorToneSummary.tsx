@@ -21,7 +21,7 @@ function RichText({ text }: { text: string }) {
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <p style={{ fontFamily: MONO, fontSize: 9, letterSpacing: '0.22em', color: G4, marginBottom: 8 }}>{children}</p>;
+  return <p style={{ fontSize: 9, color: G4, marginBottom: 8 }}>{children}</p>;
 }
 
 function Axis({ left, right, value }: { left: string; right: string; value: number }) {
@@ -78,7 +78,6 @@ export function PersonalColorToneSummary({ tone, gender, reserved = 104 }: {
       >
         {/* 왼쪽 — 톤 이름 + 팔레트 */}
         <div>
-          <Label>PERSONAL COLOR</Label>
           <p style={{ fontSize: 32, fontWeight: 200, letterSpacing: '-0.02em', lineHeight: 1.1 }}>
             {first} <b style={{ fontWeight: 600 }}>{rest.join(' ')}</b>
           </p>
