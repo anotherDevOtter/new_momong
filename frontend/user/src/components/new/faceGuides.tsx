@@ -186,18 +186,19 @@ function Ring({ c, check, scale = 1 }: { c: P; check?: boolean; scale?: number }
   );
 }
 
-/** 사진 위에 적는 측정 비율 — 작은 흰색 반투명 사각형에 검은 글씨 (원장님 요청 2026-12-29). p 는 박스 가운데, anchor 'end' 면 박스 오른쪽 끝 */
-function RatioLabel({ p, text, anchor = 'middle' }: { p: P; text: string; anchor?: 'middle' | 'end' }) {
+const RATIO_FONT = 9.5;
+/** 비율 박스 폭(화면 px). 글자 폭 어림: 한글 1칸 · 숫자 0.6칸 · 빈칸과 점은 0.3칸 */
+const ratioBoxWidth = (text: string) =>
+  [...text].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 0.95 : /[\d]/.test(c) ? 0.6 : 0.3), 0) * RATIO_FONT + 8;
+
+/** 사진 위에 적는 측정 비율 — 작은 흰색 반투명 사각형에 검은 글씨 (원장님 요청 2026-12-29). p 는 박스 가운데 */
+function RatioLabel({ p, text }: { p: P; text: string }) {
   const k = useK();
-  const size = 9.5;
-  // 글자 폭 어림: 한글 1칸 · 숫자 0.6칸 · 빈칸과 점은 0.3칸
-  const em = [...text].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 0.95 : /[\d]/.test(c) ? 0.6 : 0.3), 0);
-  const bw = (em * size + 8) * k, bh = 14 * k;
-  const cx = anchor === 'end' ? p.x - bw / 2 : p.x;
+  const bw = ratioBoxWidth(text) * k, bh = 14 * k;
   return (
     <g>
-      <rect x={cx - bw / 2} y={p.y - bh / 2} width={bw} height={bh} fill="rgba(255,255,255,0.72)" />
-      <text x={cx} y={p.y} fill="#111111" fontSize={size * k} fontWeight={600} textAnchor="middle" dominantBaseline="central">
+      <rect x={p.x - bw / 2} y={p.y - bh / 2} width={bw} height={bh} fill="rgba(255,255,255,0.72)" />
+      <text x={p.x} y={p.y} fill="#111111" fontSize={RATIO_FONT * k} fontWeight={600} textAnchor="middle" dominantBaseline="central">
         {text}
       </text>
     </g>
@@ -209,9 +210,17 @@ function RatioAbove({ p, text }: { p: P; text: string }) {
   const k = useK();
   return <RatioLabel p={{ x: p.x, y: p.y - 11 * k }} text={text} />;
 }
-function RatioInside({ p, text }: { p: P; text: string }) {
+
+/** 얼굴 바깥 오른쪽에 세로로 줄 맞춰 놓는다 (원장님 요청 2027-01-01). 사진이 좁으면 밖으로 잘리지 않게 안쪽으로 당긴다 */
+function RatioColumn({ x, right, rows }: { x: number; right: number; rows: { y: number; text: string }[] }) {
   const k = useK();
-  return <RatioLabel p={{ x: p.x - 2 * k, y: p.y }} text={text} anchor="end" />;
+  const widest = Math.max(...rows.map(r => ratioBoxWidth(r.text))) * k;
+  const left = Math.min(x + 3 * k, right - 2 * k - widest);
+  return (
+    <g>
+      {rows.map(r => <RatioLabel key={r.text} p={{ x: left + ratioBoxWidth(r.text) * k / 2, y: r.y }} text={r.text} />)}
+    </g>
+  );
 }
 
 const polyD = (pts: P[]) => pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ');
@@ -376,9 +385,11 @@ export function guideFor(
         return (
           <g>
             {cuts.map(([a, b], i) => <DLine key={i} a={a} b={b} />)}
-            {texts.map((t, i) => (
-              <RatioInside key={t.text} p={{ x: cuts[i][1].x, y: (cuts[i][1].y + cuts[i + 1][1].y) / 2 }} text={t.text} />
-            ))}
+            <RatioColumn
+              x={Math.max(...cuts.map(c => c[1].x))}
+              right={w}
+              rows={texts.map((t, i) => ({ y: (cuts[i][1].y + cuts[i + 1][1].y) / 2, text: t.text }))}
+            />
           </g>
         );
       }
