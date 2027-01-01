@@ -1,0 +1,46 @@
+import { useState, type SetStateAction } from 'react';
+import type { BodyMeasure } from '@/lib/body-measure/poseMeasure';
+import type { Girths } from '@/lib/body-measure/sideMeasure';
+
+type Status = 'idle' | 'loading' | 'done' | 'fail';
+
+/** '사진으로 몸 길이 보기' 에 넣은 사진과 결과 */
+export interface PhotoValues {
+  open: boolean;
+  heightText: string;
+  status: Status;
+  photo: HTMLCanvasElement | null;
+  result: BodyMeasure | null;
+  usedHeight: number;
+  sideStatus: Status;
+  sidePhoto: HTMLCanvasElement | null;
+  girths: Girths | null;
+}
+
+const EMPTY: PhotoValues = {
+  open: false, heightText: '', status: 'idle', photo: null, result: null, usedHeight: 0,
+  sideStatus: 'idle', sidePhoto: null, girths: null,
+};
+
+export interface PhotoMemory {
+  values: PhotoValues;
+  setter: <K extends keyof PhotoValues>(key: K) => (next: SetStateAction<PhotoValues[K]>) => void;
+}
+
+/**
+ * 상담 화면(page)이 들고 있어 다음·이전으로 단계를 옮겨도 사진과 결과가 남는다.
+ * 메모리에만 두고 저장·전송하지 않는다 — 새로고침하거나 상담을 나가면 사라진다.
+ * 고객별로 나눠 두어 다른 고객 화면에 앞 고객 사진이 나오지 않는다(분석이 늦게 끝나도 원래 고객 칸에 들어간다).
+ */
+export function usePhotoMemory(customerId: string | null): PhotoMemory {
+  const owner = customerId ?? '';
+  const [all, setAll] = useState<Record<string, PhotoValues>>({});
+  return {
+    values: all[owner] ?? EMPTY,
+    setter: (key) => (next) => setAll((prev) => {
+      const cur = prev[owner] ?? EMPTY;
+      const value = typeof next === 'function' ? next(cur[key]) : next;
+      return { ...prev, [owner]: { ...cur, [key]: value } };
+    }),
+  };
+}

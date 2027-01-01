@@ -131,7 +131,8 @@ export function toCanvas(img: HTMLImageElement): HTMLCanvasElement {
   return c;
 }
 
-export async function measureBody(canvas: HTMLCanvasElement, heightCm: number): Promise<BodyMeasure | null> {
+/** 몸의 점(0~1 좌표)과 몸 윤곽 마스크. 사람을 못 찾으면 null — 옆모습 측정(sideMeasure)도 같이 쓴다 */
+export async function detectPose(canvas: HTMLCanvasElement) {
   await loadPose();
   if (!pose) return null;
   const res = pose.detect(canvas);
@@ -139,11 +140,15 @@ export async function measureBody(canvas: HTMLCanvasElement, heightCm: number): 
     const lm = res.landmarks[0];
     const m = res.segmentationMasks?.[0];
     if (!lm || !m) return null;
-    const mask = m.getAsFloat32Array().slice();
-    return analyze(lm, mask, m.width, m.height, heightCm);
+    return { lm, mask: m.getAsFloat32Array().slice(), w: m.width, h: m.height };
   } finally {
     res.close();
   }
+}
+
+export async function measureBody(canvas: HTMLCanvasElement, heightCm: number): Promise<BodyMeasure | null> {
+  const d = await detectPose(canvas);
+  return d && analyze(d.lm, d.mask, d.w, d.h, heightCm);
 }
 
 function analyze(
