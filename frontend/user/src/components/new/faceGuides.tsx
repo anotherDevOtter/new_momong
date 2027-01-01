@@ -186,6 +186,43 @@ function Ring({ c, check, scale = 1 }: { c: P; check?: boolean; scale?: number }
   );
 }
 
+const RATIO_FONT = 9.5;
+/** 비율 박스 폭(화면 px). 글자 폭 어림: 한글 1칸 · 숫자 0.6칸 · 빈칸과 점은 0.3칸 */
+const ratioBoxWidth = (text: string) =>
+  [...text].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 0.95 : /[\d]/.test(c) ? 0.6 : 0.3), 0) * RATIO_FONT + 8;
+
+/** 사진 위에 적는 측정 비율 — 작은 흰색 반투명 사각형에 검은 글씨 (원장님 요청 2026-12-29). p 는 박스 가운데 */
+function RatioLabel({ p, text }: { p: P; text: string }) {
+  const k = useK();
+  const bw = ratioBoxWidth(text) * k, bh = 14 * k;
+  return (
+    <g>
+      <rect x={p.x - bw / 2} y={p.y - bh / 2} width={bw} height={bh} fill="rgba(255,255,255,0.72)" />
+      <text x={p.x} y={p.y} fill="#111111" fontSize={RATIO_FONT * k} fontWeight={600} textAnchor="middle" dominantBaseline="central">
+        {text}
+      </text>
+    </g>
+  );
+}
+
+/** 머리선 위 정수리 쪽에 놓는다 (원장님 요청 2027-01-01). p 는 머리선 가운데, lift 는 올릴 길이. 사진 위로 잘리지 않게 막는다 */
+function RatioCrown({ p, lift, text }: { p: P; lift: number; text: string }) {
+  const k = useK();
+  return <RatioLabel p={{ x: p.x, y: Math.max(p.y - lift, 9 * k) }} text={text} />;
+}
+
+/** 얼굴 바깥 오른쪽에 세로로 줄 맞춰 놓는다 (원장님 요청 2027-01-01). 사진이 좁으면 밖으로 잘리지 않게 안쪽으로 당긴다 */
+function RatioColumn({ x, right, rows }: { x: number; right: number; rows: { y: number; text: string }[] }) {
+  const k = useK();
+  const widest = Math.max(...rows.map(r => ratioBoxWidth(r.text))) * k;
+  const left = Math.min(x + 3 * k, right - 2 * k - widest);
+  return (
+    <g>
+      {rows.map(r => <RatioLabel key={r.text} p={{ x: left + ratioBoxWidth(r.text) * k / 2, y: r.y }} text={r.text} />)}
+    </g>
+  );
+}
+
 const polyD = (pts: P[]) => pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ');
 
 /**
@@ -207,6 +244,14 @@ export function guideFor(
   const hairline = liftedPoint(pts, IDX.foreheadTop, w, h);
   const chin = P(IDX.chin);
   const faceL = P(IDX.cheekL).x, faceR = P(IDX.cheekR).x;
+
+  // 측정 도형(측정한 사진의 픽셀 좌표)을 지금 사진 좌표로 옮긴다
+  const shapes = measurement?.shapes ?? [];
+  const texts = shapes.flatMap(s => (s.type === 'text' ? [s] : []));
+  const fromShape = (p: P): P => ({
+    x: p.x * w / (measurement?.image_size.width || w),
+    y: p.y * h / (measurement?.image_size.height || h),
+  });
 
   // 가로 선 / 세로 선 도우미
   const H = (y: number, x1: number, x2: number) => <DLine a={{ x: x1, y }} b={{ x: x2, y }} />;
@@ -312,7 +357,19 @@ export function guideFor(
 
     // ── 비율 분석 ──────────────────────────────────────────
     case 'facelen': {
-      // 헤어라인에서 턱까지 얼굴 전체를 감싸는 직사각형
+      // 헤어라인에서 턱까지 얼굴 전체를 감싸는 직사각형.
+      // 측정값이 있으면 실제로 잰 상자와 잰 비율을 적는다 (원장님 요청 2026-12-29 — 이 항목과 상중하안부만 숫자를 보인다)
+      const box = shapes.find(s => s.type === 'rectangle');
+      const ratio = texts[0]?.text;
+      if (box?.type === 'rectangle' && box.points.length === 2 && ratio) {
+        const a = fromShape(box.points[0]), b = fromShape(box.points[1]);
+        return (
+          <g>
+            <DPath d={polyD([a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }])} close />
+            <RatioCrown p={{ x: (a.x + b.x) / 2, y: a.y }} lift={(b.y - a.y) * 0.11} text={`가로 1 : 세로 ${ratio}`} />
+          </g>
+        );
+      }
       const corners: P[] = [
         { x: faceL, y: hairline.y }, { x: faceR, y: hairline.y },
         { x: faceR, y: chin.y }, { x: faceL, y: chin.y },
@@ -321,7 +378,21 @@ export function guideFor(
     }
 
     case 'thirds': {
-      // 헤어라인 · 눈썹 · 코끝 아래 · 턱 — 상/중/하안부를 나누는 가로선
+      // 헤어라인 · 눈썹 · 코끝 아래 · 턱 — 상/중/하안부를 나누는 가로선.
+      // 측정값이 있으면 실제로 잰 네 선을 긋고 칸마다 잰 비율(상 1 · 중 · 하)을 적는다
+      const cuts = shapes.flatMap(s => (s.type === 'line' && s.points.length === 2 ? [s.points.map(fromShape)] : []));
+      if (cuts.length === 4 && texts.length === 3) {
+        return (
+          <g>
+            {cuts.map(([a, b], i) => <DLine key={i} a={a} b={b} />)}
+            <RatioColumn
+              x={Math.max(...cuts.map(c => c[1].x))}
+              right={w}
+              rows={texts.map((t, i) => ({ y: (cuts[i][1].y + cuts[i + 1][1].y) / 2, text: t.text }))}
+            />
+          </g>
+        );
+      }
       const x1 = faceL - 0.01 * W, x2 = faceR + 0.01 * W;
       const brow = (P(107).y + P(336).y) / 2;
       return (

@@ -6,8 +6,8 @@
 import { detectLandmarks, detectLandmarksInCanvas } from '@/components/new/useFaceLandmarks';
 import { analyzeFace, type FaceMeasureResult } from './index';
 import { headUpDeg, yawDeg } from './form';
-import { isForeheadCovered } from './prop';
-import type { LandmarkPoint, MeasureInput, RgbImage } from './types';
+import { facelen, isForeheadCovered, thirds } from './prop';
+import type { LandmarkPoint, MeasureInput, Measurement, RgbImage } from './types';
 
 /** 사진 픽셀을 읽는다. 촬영본이 S3 presigned URL 이라 CORS 를 켜야 캔버스로 읽힌다 */
 async function loadPixels(url: string): Promise<RgbImage> {
@@ -104,6 +104,12 @@ export async function measureFaceFromFile(file: Blob, sex?: 'male' | 'female', s
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** 저장된 측정값이 없는 사진(샘플 사진 등)의 얼굴 길이 · 상중하안부만 잰다. 랜드마크는 이미 뽑은 것을 쓴다 */
+export async function measureFaceRatios(url: string, landmarks: LandmarkPoint[]): Promise<Record<string, Measurement | null>> {
+  const input = { landmarks, image: await loadPixels(url) };
+  return { facelen: facelen(input)?.measurement ?? null, thirds: thirds(input)?.measurement ?? null };
 }
 
 /** 얼굴을 못 찾으면 null */
