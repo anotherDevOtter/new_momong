@@ -205,10 +205,10 @@ function RatioLabel({ p, text }: { p: P; text: string }) {
   );
 }
 
-/** 측정한 비율 박스를 선에서 화면 px 만큼 띄워 놓는다 */
-function RatioAbove({ p, text }: { p: P; text: string }) {
+/** 머리선 위 정수리 쪽에 놓는다 (원장님 요청 2027-01-01). p 는 머리선 가운데, lift 는 올릴 길이. 사진 위로 잘리지 않게 막는다 */
+function RatioCrown({ p, lift, text }: { p: P; lift: number; text: string }) {
   const k = useK();
-  return <RatioLabel p={{ x: p.x, y: p.y - 11 * k }} text={text} />;
+  return <RatioLabel p={{ x: p.x, y: Math.max(p.y - lift, 9 * k) }} text={text} />;
 }
 
 /** 얼굴 바깥 오른쪽에 세로로 줄 맞춰 놓는다 (원장님 요청 2027-01-01). 사진이 좁으면 밖으로 잘리지 않게 안쪽으로 당긴다 */
@@ -366,7 +366,7 @@ export function guideFor(
         return (
           <g>
             <DPath d={polyD([a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }])} close />
-            <RatioAbove p={{ x: (a.x + b.x) / 2, y: a.y }} text={`가로 1 : 세로 ${ratio}`} />
+            <RatioCrown p={{ x: (a.x + b.x) / 2, y: a.y }} lift={(b.y - a.y) * 0.15} text={`가로 1 : 세로 ${ratio}`} />
           </g>
         );
       }
