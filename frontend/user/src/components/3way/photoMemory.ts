@@ -1,6 +1,19 @@
 import { useState, type SetStateAction } from 'react';
-import type { BodyMeasure } from '@/lib/body-measure/poseMeasure';
-import type { Facing, Girths } from '@/lib/body-measure/sideMeasure';
+import type { BodyMeasure, LineKey, Pt } from '@/lib/body-measure/poseMeasure';
+import type { Facing, GirthKey, Girths, SideEnds, SideScan } from '@/lib/body-measure/sideMeasure';
+import type { RatioEdits } from '@/lib/body-measure/bodyRatios';
+import { EMPTY_TYPE_CHECK, type TypeCheck } from '@/lib/body-measure/typeLines';
+import type { HeadLength } from '@/lib/body-measure/headLength';
+
+/** 줄자로 잰 값을 적는 칸 */
+export type TapeKey = 'head' | GirthKey;
+export type TapeText = Partial<Record<TapeKey, string>>;
+
+/** 분석하기 전에 사진을 넣어 두는 칸 */
+export type PickKey = 'front' | 'side';
+
+/** 사람이 옮긴 측정선 — 길이 선은 사진 픽셀 y, 둘레 선은 바닥에서 키의 몇 배 높이, 어깨는 양 끝 자리, ends 는 옆모습 둘레 선의 양 끝 x, ratio 는 비율 선(사진 픽셀) */
+export interface LineEdits { lines: Partial<Record<LineKey, number>>; girths: Partial<Record<GirthKey, number>>; shoulder?: [Pt, Pt]; ends?: Partial<Record<Facing, SideEnds>>; ratio?: RatioEdits }
 
 type Status = 'idle' | 'loading' | 'done' | 'fail';
 
@@ -12,14 +25,23 @@ export interface PhotoValues {
   photo: HTMLCanvasElement | null;
   result: BodyMeasure | null;
   usedHeight: number;
+  /** 얼굴 길이 — 얼굴을 못 찾으면 null */
+  head: HeadLength | null;
+  /** 직접 고쳐 적은 치수. 사진 값보다 먼저 쓴다 */
+  tape: TapeText;
   sideStatus: Status;
   /** 왼쪽·오른쪽 옆모습 — 같은 쪽을 다시 고르면 바뀐다 */
-  sides: Partial<Record<Facing, { photo: HTMLCanvasElement; girths: Girths }>>;
+  sides: Partial<Record<Facing, { photo: HTMLCanvasElement; scan: SideScan; girths: Girths; top: number; bottom: number }>>;
+  edits: LineEdits;
+  /** 골격 타입 추천 — 사람이 맞춘 목·허리·엉덩이 선과 눈으로 고른 것 */
+  typeCheck: TypeCheck;
+  /** 넣어 두고 아직 분석하지 않은 사진 */
+  picks: Partial<Record<PickKey, HTMLCanvasElement>>;
 }
 
 const EMPTY: PhotoValues = {
-  open: false, heightText: '', status: 'idle', photo: null, result: null, usedHeight: 0,
-  sideStatus: 'idle', sides: {},
+  open: false, heightText: '', status: 'idle', photo: null, result: null, usedHeight: 0, head: null, tape: {},
+  sideStatus: 'idle', sides: {}, edits: { lines: {}, girths: {} }, typeCheck: EMPTY_TYPE_CHECK, picks: {},
 };
 
 export interface PhotoMemory {

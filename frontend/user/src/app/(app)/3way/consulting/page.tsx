@@ -997,7 +997,7 @@ function Inner() {
       return <PersonalColorAnalysis initial={personalColorData} facePhotoUrl={colorPhoto?.url ?? displayFaceUrl} onFacePhoto={handleColorPhoto} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} askSide={selectedCourse === 'new3'} showToneTable isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     }
     if (currentPage === 'skeletonImage') {
-      return <SkeletonImageAnalysis initial={skeletonData} onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} photoMemory={photoMemory} showChart isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
+      return <SkeletonImageAnalysis ageGroup={customerData.ageGroup} initial={skeletonData} onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} photoMemory={photoMemory} showChart isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     }
     if (currentPage === 'hairDesign') {
       // 8.10 헤어 처방 — 이목구비 판정 좌표에서 바로 나온다. 촬영 전이면 null 이라 추천이 안 뜬다.
@@ -1164,7 +1164,7 @@ function Inner() {
     if (currentPage === 'faceProcessing') return <FaceAnalysisProcessing onComplete={handleFaceProcessingComplete} />;
     if (currentPage === 'faceResult') return <FaceAnalysisResult analysisResult={faceAnalysisResult} onBack={handleFaceResultBack} onNext={handleFaceResultNext} />;
     if (currentPage === 'personalColor') return <PersonalColorAnalysis initial={personalColorData} facePhotoUrl={colorPhoto?.url ?? displayFaceUrl} onFacePhoto={handleColorPhoto} onBack={handlePersonalColorBack} onNext={handlePersonalColorNext} onChange={setPersonalColorData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
-    if (currentPage === 'skeletonImage') return <SkeletonImageAnalysis initial={skeletonData} onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
+    if (currentPage === 'skeletonImage') return <SkeletonImageAnalysis ageGroup={customerData.ageGroup} initial={skeletonData} onBack={handleSkeletonImageBack} onNext={handleSkeletonImageNext} onChange={setSkeletonData} isMale={customerData.gender === '남자' || customerData.gender === 'male'} />;
     if (currentPage === 'imageDirection') return <ImageDirectionSetting onBack={handleImageDirectionBack} onNext={handleImageDirectionNext} currentType={currentImageType} onChange={setImageDirectionData} />;
     if (currentPage === 'hairDesign') return <HairDesignProposal onBack={handleHairDesignBack} onNext={handleHairDesignNext} imageTypeLabel={imageTypeLabel} onChange={setHairDesignData} />;
     if (currentPage === 'hairTexture') return <HairTextureAnalysis onBack={handleHairTextureBack} onNext={handleHairTextureNext} onChange={setHairTextureData} />;

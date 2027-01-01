@@ -36,13 +36,15 @@ interface SkeletonImageAnalysisProps {
   showChart?: boolean;
   /** 남자 고객 — 실루엣을 남자용(골격마다 2개)으로 */
   isMale?: boolean;
+  /** 고객 연령대 — 사진 치수를 나이대 평균과 비교할 때 쓴다 */
+  ageGroup?: string;
   /** 앞서 고른 값 — 뒤 화면에서 돌아오거나 저장된 상담을 다시 열 때 그 값에서 시작한다 */
   initial?: SkeletonData | null;
   /** 고객 사진과 결과 — 단계를 옮겨도 남도록 상담 화면이 들고 있다. 골격 차트 화면에서만 쓴다 */
   photoMemory?: PhotoMemory;
 }
 
-export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = false, isMale = false, initial, photoMemory }: SkeletonImageAnalysisProps) {
+export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = false, isMale = false, ageGroup, initial, photoMemory }: SkeletonImageAnalysisProps) {
   // 차트 화면은 타입 여러 개 · 타입마다 포인트 여러 개
   const [typeList, setTypeList] = useState<string[]>(initial?.types ?? (initial?.type ? [initial.type] : []));
   const [points, setPoints] = useState<Record<string, string[]>>(initial?.pointMap ?? {});
@@ -184,18 +186,18 @@ export function SkeletonImageAnalysis({ onBack, onNext, onChange, showChart = fa
           </div>
         )}
 
+        {/* 고객 사진 칸 — 탭을 옮겨도 올린 사진과 결과가 남도록, 지우지 않고 숨기기만 한다 */}
+        {showChart && photoMemory && (
+          <div hidden={tab !== 'type'}>
+            <PhotoMeasureReference male={isMale} ageGroup={ageGroup} bodyType={selectedType ? (selectedType as BodyType) : null} silhouette={silhouetteId} onSilhouette={(id) => setSilhouette({ of: selectedType, id })} balance={balance} onBalance={setBalance} onBalanceTab={() => { setTab('balance'); window.scrollTo({ top: 0 }); }} memory={photoMemory} />
+          </div>
+        )}
+
         {/* 골격 타입 — 세 타입 사진. 눌러서 내 골격(대표 타입) 하나를 고른다 */}
         {showChart && tab === 'type' && (
           <motion.div key="tab-type" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="mb-12">
             <SkeletonViewer isMale={isMale} />
           </motion.div>
-        )}
-
-        {/* 고객 사진 칸 — 탭을 옮겨도 올린 사진과 결과가 남도록, 지우지 않고 숨기기만 한다 */}
-        {showChart && photoMemory && (
-          <div hidden={tab !== 'balance'}>
-            <PhotoMeasureReference male={isMale} memory={photoMemory} />
-          </div>
         )}
 
         {/* 밸런스 체크 — 부위별 사진을 골라 타입을 확인한다 (Canva 골격 차트의 밸런스 분석) */}

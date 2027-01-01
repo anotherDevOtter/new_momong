@@ -49,7 +49,7 @@ export function drawBodyMeasure(
   // 높이 선 (가로 점선 + 이름표)
   const L = result.lines;
   const tags: [string, number | null][] = [
-    ['머리', L.headTop], ['허리', L.waist], ['엉덩이', L.hip], ['가랑이', L.crotch], ['무릎', L.knee], ['발바닥', L.floor],
+    ['머리', L.headTop - result.crownUp], ['허리', L.waist], ['엉덩이', L.hip], ['가랑이', L.crotch], ['무릎', L.knee], ['발바닥', L.floor],
   ];
   ctx.font = `500 ${11 * u}px ${MONO}`;
   ctx.textBaseline = 'middle';

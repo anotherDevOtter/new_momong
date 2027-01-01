@@ -46,7 +46,7 @@ function Tool() {
     if (!photoRef.current) return;
     setStatus('loading');
     try {
-      const m = await measureBody(photoRef.current, h);
+      const m = await measureBody(photoRef.current, h, sex);
       setResult(m);
       setUsedHeight(h);
       setUsedSex(sex);
