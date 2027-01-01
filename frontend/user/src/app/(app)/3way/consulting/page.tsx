@@ -40,7 +40,7 @@ import { HairConsulting, type HairConsultingData } from '@/components/new/HairCo
 import { NextDirection as NewNextDirection, type CycleData } from '@/components/new/NextDirection';
 import { PremiumReport as NewPremiumReport } from '@/components/new/PremiumReport';
 // 시안3 구조(표지+4장). new 코스만 쓴다 — 공유 링크의 옛 기록은 아직 위쪽 V1 이 그린다.
-import { PremiumReport as NewPremiumReportV2 } from '@/components/new/PremiumReportV2';
+import { PremiumReport as NewPremiumReportV2, reportChaptersOf } from '@/components/new/PremiumReportV2';
 import { CompletionPage as NewCompletionPage } from '@/components/new/CompletionPage';
 import { preSurveyToPreInterview, EMPTY_PRE_INTERVIEW, type PreInterviewData as NewPreInterviewData } from '@/components/new/preSurveyToPreInterview';
 import { faceAnalysisToPosMap, faceAnalysisToMeasurements, faceAnalysisToValues, faceAnalysisToNumbers, deriveImageType } from '@/components/new/faceAnalysisToPosMap';
@@ -1098,6 +1098,7 @@ function Inner() {
             onGoHome={handleGoHome}
             courseLabel={courseChipLabel}
             customerName={customerData.name}
+            chapters={reportChaptersOf(personalColorData, skeletonData)}
             isMale={customerData.gender === '남자' || customerData.gender === 'male'}
           />
           {shareModalOpen && savedConsultId && (

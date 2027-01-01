@@ -447,13 +447,13 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
         {/* ── Header ───────────────────────────────────────────────── */}
         <div className="mb-6">
           <p className="text-xs tracking-[0.2em] text-[#999999] uppercase mb-2">Face Features</p>
-          <div className="flex items-end justify-between">
+          <div className="flex max-sm:flex-col sm:items-end sm:justify-between gap-4">
             <div>
               <h1 className="text-[26px] font-semibold text-[#111111] tracking-[-0.02em] leading-tight">이목구비 집중 분석</h1>
               <div className="w-10 h-px bg-[#111111] mt-4" />
             </div>
             {/* 다른 화면과 같은 모양의 뒤로가기. onBack 이 없으면 그리지 않는다. */}
-            <div className="mb-1 flex items-center gap-2">
+            <div className="mb-1 flex flex-wrap sm:flex-nowrap items-center gap-2 whitespace-nowrap">
               {onBack && (
                 <button
                   onClick={onBack}
@@ -541,7 +541,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                   style={{ width: 'min(92vw, 760px)' }}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="flex items-center justify-between px-5 py-3 border-b border-[#E8E8E4]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-[#E8E8E4] whitespace-nowrap">
                     <div className="flex items-center gap-3">
                       {/* 항목 이동 — 존(형태/비율)을 넘어서 20항목을 오간다. ← → 키도 된다 */}
                       <button
@@ -619,10 +619,10 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                   <div className="px-5 py-3 border-t border-[#E8E8E4]">
                     <p className="text-[10px] text-[#999999] leading-relaxed">
                       {landmarks
-                        ? `연한 점선은 이상 비율 기준선입니다 (얼굴 가로:세로 1:${isMale(gender) ? '1.5' : '1.4'} · 상중하 1:1:1). 값은 오른쪽 슬라이더로 조정해주세요.`
+                        ? `연한 점선은 이상 비율 기준선입니다 (얼굴 가로:세로 1:${isMale(gender) ? '1.5' : '1.4'} · 상중하 1:1:1). 값은 항목 목록의 슬라이더로 조정해주세요.`
                         : findingFace
                           ? '얼굴을 찾는 중입니다. 잠시 후 가이드선이 나타납니다.'
-                          : '얼굴을 찾지 못했습니다. 사진을 보고 오른쪽 슬라이더로 직접 잡아주세요.'}
+                          : '얼굴을 찾지 못했습니다. 사진을 보고 항목 목록의 슬라이더로 직접 잡아주세요.'}
                       {' '}‹ › 또는 ← → 키로 항목을 넘길 수 있습니다.
                     </p>
                   </div>
@@ -646,8 +646,9 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
               ))}
             </div>
 
-            {/* 두 칸 높이를 왼쪽(사진+결과)에 맞춘다. 오른쪽 목록은 그 높이 안에서 스크롤 — 왼쪽 아래 빈 공간이 생기지 않는다 */}
-            <div className="grid gap-9" style={{ gridTemplateColumns: '300px minmax(0, 1fr)' }}>
+            {/* 휴대폰은 사진 아래에 목록을 그대로 펼친다 (옆에 두면 목록 폭이 0 이 되어 안 보였다).
+                태블릿부터는 두 칸 높이를 왼쪽(사진+결과)에 맞춘다. 오른쪽 목록은 그 높이 안에서 스크롤 — 왼쪽 아래 빈 공간이 생기지 않는다 */}
+            <div className="grid grid-cols-1 sm:grid-cols-[300px_minmax(0,1fr)] gap-6 sm:gap-9">
 
               {/* ── 왼쪽: 얼굴 사진 + 지금까지의 결과 ── */}
               <div>
@@ -762,7 +763,7 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
 
               {/* ── 오른쪽: 항목 목차 (높이는 왼쪽에 맞추고 안에서 스크롤) ── */}
               <div className="relative min-w-0">
-                <div ref={listRef} className="absolute inset-0 overflow-y-auto pr-1" style={{ scrollbarWidth: 'thin' }}>
+                <div ref={listRef} className="sm:absolute sm:inset-0 sm:overflow-y-auto sm:pr-1" style={{ scrollbarWidth: 'thin' }}>
                   {items.map((it, i) => {
                     const isSel = i === stepIdx;
                     const itPos = getPos(it.id, it.defaultPos);
@@ -828,8 +829,8 @@ export function AIFaceFeature({ onNext, onBack, facePhotoUrl, initialPosMap, mea
                                 <p className="mt-3 mb-3 text-[12px] leading-[1.7] text-[#777777]" style={{ fontWeight: 300 }}>{liveDesc}</p>
 
                                 <div className="flex items-center justify-between gap-3">
-                                  {/* 태그는 한 줄로만 — 3개까지 보여서 줄바꿈·잘림이 없게 한다 */}
-                                  <div className="flex flex-nowrap gap-1.5 min-w-0 overflow-hidden">
+                                  {/* 태그는 3개까지. 태블릿부터는 한 줄, 휴대폰은 잘리지 않게 줄을 바꾼다 */}
+                                  <div className="flex flex-wrap sm:flex-nowrap gap-1.5 min-w-0 overflow-hidden">
                                     {liveTags.slice(0, 3).map(tag => (
                                       <span key={tag} className="shrink-0 whitespace-nowrap text-[12px] px-2.5 py-1 rounded-full border border-[#E5E5E5] text-[#555555]">{tag}</span>
                                     ))}

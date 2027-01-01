@@ -196,7 +196,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
   }, [tones, seasons, metal, tonePos, draped, auto]);
 
   return (
-    <div className="min-h-screen bg-white px-8 pt-24 pb-40">
+    <div className="min-h-screen bg-white px-5 sm:px-8 pt-24 pb-40">
       <div className="max-w-3xl mx-auto">
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }} className="text-center mb-14">
           <h2 className="text-2xl font-semibold text-[#111111] tracking-[-0.01em]">퍼스널 컬러 분석</h2>
@@ -204,11 +204,12 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
 
         {/* AI 자동 분석 — 앞에서 찍은 얼굴 사진으로 읽은 참고값. 톤은 디자이너가 아래에서 직접 고른다 */}
         {facePhotoUrl && ai.status !== 'idle' && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="border border-[#111111] px-5 py-4 mb-8 flex items-center gap-5">
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="border border-[#111111] px-5 py-4 mb-8 flex flex-wrap sm:flex-nowrap items-center justify-end gap-x-5 gap-y-2">
             <div className="w-16 h-16 shrink-0 bg-[#EDEDED] overflow-hidden">
               <img src={facePhotoUrl} alt="" className="w-full h-full object-cover" />
             </div>
-            <div className="min-w-0 flex-1">
+            {/* 휴대폰에서는 글이 사진 옆을 다 쓰고 버튼은 아랫줄로 내려간다 */}
+            <div className="min-w-0 grow basis-[calc(100%-84px)] sm:basis-0">
               {ai.status === 'running' && (
                 <p className="text-[14px] text-[#111111] flex items-center gap-2">
                   <span className="inline-block w-3 h-3 border border-[#111111] border-t-transparent rounded-full animate-spin" />
@@ -252,7 +253,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
         )}
 
         {/* 2026-12-10 시안 B(갤러리) — TYPE·TONE 두 상자 나란히 → 사진 4장 한 줄 → 12톤 표에서 세부 톤 선택 */}
-        <div className="grid gap-3.5 mb-8" style={{ gridTemplateColumns: '1fr 1.4fr' }}>
+        <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr] gap-3.5 mb-8">
           {/* TYPE — 금속 동그라미. 고르면 동그라미에 검은 테 */}
           <div className="border border-[#E5E5E5] px-5 py-4">
             <p className="text-[12px] text-[#777777]">금속</p>
@@ -341,7 +342,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
                   key={c.key}
                   type="button"
                   onClick={() => toggleTone(s.id, c.key)}
-                  className={`flex items-center justify-between h-11 px-3 border text-[12.5px] transition-colors ${tOn ? 'border-[#111111] text-[#111111] font-semibold bg-[#FAFAFA]' : 'border-[#E5E5E5] text-[#333333]'}`}
+                  className={`flex max-sm:flex-col items-center justify-center sm:justify-between max-sm:gap-1.5 h-14 sm:h-11 px-1 sm:px-3 border text-[11px] sm:text-[12.5px] transition-colors ${tOn ? 'border-[#111111] text-[#111111] font-semibold bg-[#FAFAFA]' : 'border-[#E5E5E5] text-[#333333]'}`}
                 >
                   <span>{s.ko.split(' ')[0]} {c.label}</span>
                   <span className="w-3 h-3 rounded-full" style={{ background: c.dot }} />
@@ -352,7 +353,7 @@ export function PersonalColorAnalysis({ onBack, onNext, onChange, isMale = false
         </div>
 
         {tones.length > 0 && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-16 border border-[#111111] p-8">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-16 border border-[#111111] p-5 sm:p-8">
             <h3 className="text-lg font-semibold text-[#111111] tracking-[-0.01em] mb-3">리포트에 들어갈 톤</h3>
             <p className="text-sm text-[#777777] leading-[1.7] mb-5">
               톤마다 팔레트·스타일링 무드·추천 헤어 컬러 페이지가 리포트에 들어갑니다. 톤 이름을 누르면 리포트 화면을 미리 볼 수 있어요.
