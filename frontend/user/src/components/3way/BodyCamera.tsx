@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 체형 촬영 카메라 — 맞춤 선에 맞춰 앞모습 · 옆모습을 차례로 찍는다. 옆모습은 어느 쪽을 봐도 된다.
+ * 체형 촬영 카메라 — 맞춤 선에 맞춰 앞모습 · 옆모습을 차례로 찍는다. 두 장을 다 찍어야 끝난다. 옆모습은 어느 쪽을 봐도 된다.
  *
  * 화면 한가운데가 '배꼽 선'이다. 휴대폰을 똑바로 세웠을 때 화면 가운데에는 휴대폰과 같은 높이가 찍히므로,
  * 배꼽을 이 선에 맞추면 휴대폰이 배꼽 높이에 온다. (낮게 두고 올려 찍으면 다리가 길게 나온다 — PhotoMeasureReference 의 ODD_CM 설명)
@@ -62,8 +62,8 @@ function cameraMessage(name: string) {
 export function BodyCamera({ heightCm, onClose, onDone }: {
   heightCm: number;
   onClose: () => void;
-  /** 앞모습만 찍고 끝내면 side 가 없다 */
-  onDone: (front: HTMLCanvasElement, side?: HTMLCanvasElement) => void;
+  /** 앞모습 · 옆모습을 다 찍어야 부른다 */
+  onDone: (front: HTMLCanvasElement, side: HTMLCanvasElement) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -161,11 +161,10 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
   }, [count, shoot]);
 
   const retake = () => { setCurrent(null); setCheck(null); };
-  const finish = (all: Shot[]) => onDone(all[0].canvas, all[1]?.canvas);
   const keep = () => {
     if (!current || !check) return;
     const all = [...shots, current];
-    if (step === STEPS.length - 1) { finish(all); return; }
+    if (step === STEPS.length - 1) { onDone(all[0].canvas, all[1].canvas); return; }
     setShots(all);
     setStep(step + 1);
     retake();
@@ -266,9 +265,6 @@ export function BodyCamera({ heightCm, onClose, onDone }: {
                 <button type="button" onClick={() => restart(mirrored ? 'environment' : 'user')} aria-label="앞뒤 카메라 바꾸기" className="flex h-11 w-11 items-center justify-center">
                   <SwitchCamera className="h-6 w-6" strokeWidth={1.5} />
                 </button>
-              )}
-              {step > 0 && count === null && (
-                <button type="button" onClick={() => finish(shots)} className="min-h-[44px] whitespace-nowrap text-[14px]">여기까지만</button>
               )}
             </div>
           </>
