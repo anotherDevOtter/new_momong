@@ -46,7 +46,7 @@ export function DimensionMarks({ m, box, levels, at }: { m: BodyMeasure; box: Bo
   const cx = box.x + box.w / 2;
   const { floor } = m.lines;
   const t = box.w * 0.022;
-  const [a, b] = [m.points[12], m.points[11]];
+  const [b, a] = m.shoulderTips;
   const now = levels[Math.min(at, levels.length - 1)];
   const isShoulder = now?.key === 'shoulder';
   const top = now && !isShoulder ? now.y : floor;

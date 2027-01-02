@@ -51,7 +51,7 @@ function BodyMotionPreview() {
       if (!alive) return;
       setPhoto(canvas);
       try {
-        const m = await measureBody(canvas, cm);
+        const m = await measureBody(canvas, cm, 'F');
         if (!alive) return;
         if (m) setResult(m); else setError('사진에서 사람을 찾지 못했어요');
       } catch (e) {

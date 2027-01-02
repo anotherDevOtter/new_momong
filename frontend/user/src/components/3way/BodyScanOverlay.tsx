@@ -142,7 +142,7 @@ const W = { fill: 'none', stroke: '#FFFFFF' };
 /** 재는 자리의 선 — 어깨는 어깨 폭만, 나머지는 양 끝이 스러지는 긴 선 */
 function LevelLines({ m, box, levels, at }: Pick<MarkProps, 'm' | 'box' | 'levels' | 'at'>) {
   const id = useId().replace(/\W/g, '');
-  const [a, b] = [m.points[12], m.points[11]];
+  const [b, a] = m.shoulderTips;
   const t = box.w * 0.02;
   return (
     <g>
