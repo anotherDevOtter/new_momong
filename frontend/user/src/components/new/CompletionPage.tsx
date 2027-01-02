@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { Download, Share2, PenLine, Check } from 'lucide-react';
 import { CHAPTERS } from './PremiumReportV2';
+import reportCover from '@/assets/guide/report-cover.webp';
 
 interface CompletionPageProps {
   onDownloadPDF: () => void;
@@ -20,7 +21,7 @@ interface CompletionPageProps {
   isMale?: boolean;
 }
 
-const COVER_IMAGE = '/new/report-cover.png';
+const COVER_IMAGE = reportCover.src;
 const MALE_COVER_IMAGE = '/new/male/report-cover.jpg';
 
 const INK = '#111111';

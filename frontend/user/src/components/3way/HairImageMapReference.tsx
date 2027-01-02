@@ -1,6 +1,8 @@
 import { motion } from 'motion/react';
 import { X } from 'lucide-react';
-const hairImageMapImg = '/3way/hair-image-map.png';
+import hairImageMapFile from '@/assets/guide/hair-image-map.webp';
+
+const hairImageMapImg = hairImageMapFile.src;
 
 interface HairImageMapReferenceProps {
   onClose: () => void;

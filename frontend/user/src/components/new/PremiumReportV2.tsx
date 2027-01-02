@@ -18,8 +18,11 @@ import { bodyTypeOf } from './bodyTypeData';
 import HAIR_COLOR_PIECES from './hairColorPieces.json';
 import { TONE_BY_KEY } from '@/components/personalColor/tones';
 import { PersonalColorTonePage } from '@/components/personalColor/PersonalColorTonePage';
+import reportCover from '@/assets/guide/report-cover.webp';
+import hairMap37 from '@/assets/guide/hair-map-37.webp';
+import maleHairMap37 from '@/assets/guide/male-hair-map-37.webp';
 
-const COVER_IMAGE = '/new/report-cover.png';
+const COVER_IMAGE = reportCover.src;
 /** 남자 고객 리포트 표지 (2026-12-06) */
 const MALE_COVER_IMAGE = '/new/male/report-cover.jpg';
 
@@ -900,7 +903,7 @@ function Page02({ session, IMAP, hairStyle, male = false, personalColor = null }
           {/* 헤어 이미지맵 — 사진 시트 위에 지금(실선) · 원하는(점선) */}
           <div style={{ position: 'relative', marginTop: 18, border: `1px solid ${LINE}`, borderRadius: RADIUS, overflow: 'hidden' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={male ? '/new/male/hair-map-37.png' : '/new/hair-map-37.png'} alt="헤어 이미지맵" style={{ width: '100%', display: 'block' }} />
+            <img src={male ? maleHairMap37.src : hairMap37.src} alt="헤어 이미지맵" style={{ width: '100%', display: 'block' }} />
             {hasDesired && !sameCell && (
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
                 <line x1={mapX(CURRENT.col)} y1={mapY(CURRENT.row)} x2={mapX(DESIRED.col)} y2={mapY(DESIRED.row)} stroke={INK} strokeWidth={1.5} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
