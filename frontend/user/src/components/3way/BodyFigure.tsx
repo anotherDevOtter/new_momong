@@ -39,7 +39,7 @@ export function frontLevels(m: BodyMeasure): { label: string; y: number; right: 
 
 export const SIDE_LABEL: Record<GirthKey, string> = { chestGirth: '가슴', waistGirth: '허리', hipGirth: '엉덩이' };
 
-export function BodyFigure({ photo, box, alt, children, overlay }: {
+export function BodyFigure({ photo, box, alt, children, overlay, bare }: {
   photo: HTMLCanvasElement;
   /** 없으면 사진 전체. 나중에 생기면 그 칸으로 천천히 다가간다 */
   box: Box | null;
@@ -48,11 +48,13 @@ export function BodyFigure({ photo, box, alt, children, overlay }: {
   children?: ReactNode;
   /** 칸 위에 얹는 것 */
   overlay?: ReactNode;
+  /** 테두리와 모서리 표시 없이 사진만 — 결과 화면 */
+  bare?: boolean;
 }) {
   const url = useMemo(() => photo.toDataURL('image/jpeg', 0.9), [photo]);
   const b = box ?? { x: 0, y: 0, w: photo.width, h: photo.height };
   return (
-    <div className="relative w-full overflow-hidden border border-[#E5E5E5] bg-white" style={{ aspectRatio: FIGURE_RATIO }}>
+    <div className={`relative w-full overflow-hidden bg-white [container-type:inline-size] ${bare ? '' : 'border border-[#E5E5E5]'}`} style={{ aspectRatio: FIGURE_RATIO }}>
       <motion.svg
         role="img"
         aria-label={alt}
@@ -65,7 +67,7 @@ export function BodyFigure({ photo, box, alt, children, overlay }: {
         {children}
       </motion.svg>
       {overlay}
-      <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-2.5 h-5 w-5 border-l-2 border-t-2 border-[#111111]" />
+      {!bare && <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-2.5 h-5 w-5 border-l-2 border-t-2 border-[#111111]" />}
     </div>
   );
 }
