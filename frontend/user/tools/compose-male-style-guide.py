@@ -1,6 +1,6 @@
-"""남자 헤어스타일 가이드 시트(public/new/male/style-guide-<남자타입>.png) 만들기.
+"""남자 헤어스타일 가이드 시트(design/app-images/male-style-guide-<남자타입>.png) 만들기.
 
-같은 자리의 여자 시트(public/new/style-guide-<여자타입>.png)를 바탕으로 깔고
+같은 자리의 여자 시트(design/app-images/style-guide-<여자타입>.png)를 바탕으로 깔고
   1) 오른쪽 3×3 사진 칸을 남자 사진으로 바꾸고
   2) 왼쪽 3×3 표의 이름 중 남자 표(MALE_IMAP)와 다른 세 칸
      (chic→sporty, feminine→gentle, modern→masculine)을 남자 이름으로 다시 쓴다.
@@ -15,6 +15,8 @@
 import os
 import sys
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+from to_webp import to_webp
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'design', 'male-style-guide')
@@ -322,7 +324,7 @@ def grid(im):
 
 def borrow_layout(im, ref_key):
     """im 의 오른쪽 사진 틀을 ref 시트의 틀(머리글·칸 위치)로 바꾸고, 가운데 글자 칸은 im 것을 옮겨 붙인다"""
-    ref = Image.open(os.path.join(ROOT, 'public', 'new', f'style-guide-{ref_key}.png')).convert('RGB')
+    ref = Image.open(os.path.join(ROOT, 'design', 'app-images', f'style-guide-{ref_key}.png')).convert('RGB')
     cols, rows = grid(im)
     center = im.crop((cols[1][0], rows[1][0], cols[1][1] + 1, rows[1][1] + 1))
     old_x = cols[0][0] - 12
@@ -339,7 +341,7 @@ def borrow_layout(im, ref_key):
 
 def build(key):
     base = BASE[key]
-    im = Image.open(os.path.join(ROOT, 'public', 'new', f'style-guide-{base}.png')).convert('RGB')
+    im = Image.open(os.path.join(ROOT, 'design', 'app-images', f'style-guide-{base}.png')).convert('RGB')
     if key in LAYOUT:
         borrow_layout(im, LAYOUT[key])
     slots = find_slots(im)
@@ -356,10 +358,11 @@ def build(key):
         cell = fit_face(photo, *size, face, ZOOM.get(name, 1.0), name in SIDE_PAD) if face else fit(photo, *size)
         im.paste(cell, (x0, y0))
         filled += 1
-    out = os.path.join(ROOT, 'public', 'new', 'male', f'style-guide-{key}.png')
+    out = os.path.join(ROOT, 'design', 'app-images', f'male-style-guide-{key}.png')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     im.save(out, optimize=True)
     print(f'{key} (바탕 {base}): 사진 {filled}/8 칸 -> {out}')
+    to_webp(f'male-style-guide-{key}')  # 앱에서 쓰는 파일
 
 
 if __name__ == '__main__':

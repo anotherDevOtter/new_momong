@@ -1,6 +1,6 @@
-"""남자 헤어이미지맵(public/new/male/hair-map-37.png) 만들기.
+"""남자 헤어이미지맵(design/app-images/male-hair-map-37.png) 만들기.
 
-여자 맵(public/new/hair-map-37.png)을 바탕으로 깔고, 사진 칸만 남자 사진으로 바꾼다.
+여자 맵(design/app-images/hair-map-37.png)을 바탕으로 깔고, 사진 칸만 남자 사진으로 바꾼다.
 축·글자·칸 위치가 여자 맵과 똑같아서 화면 위 표식 좌표를 그대로 쓸 수 있다.
 
 남자 사진: design/male-hair-map/<사분면>-<1..4>.jpg  (ws · cs · wh · ch, 각 4장, 왼쪽→오른쪽)
@@ -11,10 +11,12 @@
 import os
 from PIL import Image, ImageOps
 
+from to_webp import to_webp
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'design', 'male-hair-map')
-BASE = os.path.join(ROOT, 'public', 'new', 'hair-map-37.png')
-OUT = os.path.join(ROOT, 'public', 'new', 'male', 'hair-map-37.png')
+BASE = os.path.join(ROOT, 'design', 'app-images', 'hair-map-37.png')
+OUT = os.path.join(ROOT, 'design', 'app-images', 'male-hair-map-37.png')
 
 # 여자 맵에서 잰 사진 칸 (x0, x1) · (y0, y1). 가운데 축선(x 834-835, y 453-454)은 피한다.
 COLS_W = [(83, 265), (270, 455), (460, 644), (649, 832)]
@@ -48,6 +50,7 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     im.save(OUT, optimize=True)
     print('saved', OUT)
+    to_webp('male-hair-map-37')  # 앱에서 쓰는 파일
 
 
 if __name__ == '__main__':

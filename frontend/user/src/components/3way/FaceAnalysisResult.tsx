@@ -3,7 +3,8 @@ import { motion } from 'motion/react';
 import { Check, Edit2 } from 'lucide-react';
 import { NavigationButtons } from './NavigationButtons';
 import { getModuleConfigs, type AnalyzeResponse, type ModuleConfig } from '@/utils/face-analysis-api';
-const faceImage = '/3way/face-image.png';
+import faceImageFile from '@/assets/guide/face-image.webp';
+const faceImage = faceImageFile.src;
 
 // 디자이너가 (필요 시 수정한) 최종 얼굴 분석 결과 — 다운스트림 step 으로 전달 + 저장
 export interface FaceResultData {

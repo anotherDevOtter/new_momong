@@ -5,6 +5,18 @@ import { BrandHeader } from './BrandHeader';
 import { FORM, PROP, MONO, imapFor, imapPos, dominantIdx } from './faceAnalysisData';
 import { btnPrimary, btnPrimarySm, btnSecondary, btnSecondarySm } from '@/components/ui/buttonTone';
 import { ImageMapPlot } from './ImageMapPlot';
+import hairMap37 from '@/assets/guide/hair-map-37.webp';
+import maleHairMap37 from '@/assets/guide/male-hair-map-37.webp';
+import guideNatural from '@/assets/guide/style-guide-natural.webp';
+import guideCute from '@/assets/guide/style-guide-cute.webp';
+import guideFeminine from '@/assets/guide/style-guide-feminine.webp';
+import guideFresh from '@/assets/guide/style-guide-fresh.webp';
+import guideModern from '@/assets/guide/style-guide-modern.webp';
+import guideMaleNatural from '@/assets/guide/male-style-guide-natural.webp';
+import guideMaleCute from '@/assets/guide/male-style-guide-cute.webp';
+import guideMaleGentle from '@/assets/guide/male-style-guide-gentle.webp';
+import guideMaleFresh from '@/assets/guide/male-style-guide-fresh.webp';
+import guideMaleMasculine from '@/assets/guide/male-style-guide-masculine.webp';
 
 // FIT 의 '모질 정리' · '스타일 정리' — 회색 상자·칩 배경 없이 위 가는 선 + '항목 값' 글자만 (2026-12-13).
 // 3WAY(variant 없음)는 기존 회색 상자 그대로.
@@ -40,17 +52,15 @@ function optionsFor<T extends { id: string; male?: boolean }>(axis: string, opts
   return ids ? opts.filter(o => ids.includes(o.id)) : opts.filter(o => !o.male);
 }
 
-const imgHairMap = '/new/hair-map.png';
-
 // 헤어이미지맵(사진 시트) 표식 색. 사진 위에 얹히는 표식이라 사진과 부딪히지
 // 않는 버건디 한 계열로 간다 — 고유미/추구미는 실선·점선으로 구분된다. (2026-09-12)
 const HAIR_MAP_COLOR = '#7B2E3B';
 const HAIR_MAP_COLOR_DARK = '#5E2230';
-const imgHairMap37 = '/new/hair-map-37.png';
+const imgHairMap37 = hairMap37.src;
 // 남자 맵은 tools/compose-male-hair-map.py 로 만든다 (여자 맵과 칸·축 위치가 같다).
 // 사분면 4개(WS·CS·WH·CH) 사진이 모두 들어와 켰다 (2026-12-03).
 const MALE_HAIR_MAP_READY = true;
-const imgHairMap37Male = '/new/male/hair-map-37.png';
+const imgHairMap37Male = maleHairMap37.src;
 
 /**
  * 헤어스타일 가이드 — 이미지타입별 스타일 사진 모음.
@@ -58,26 +68,32 @@ const imgHairMap37Male = '/new/male/hair-map-37.png';
  * 원본 아래에 붙어 있던 CONSULTING NOTE 문구는 임시로 만든 것이라 잘라냈다. (2026-09-11)
  */
 const STYLE_GUIDES = [
-  { key: 'natural',   en: 'NATURAL',   img: '/new/style-guide-natural.png' },
-  { key: 'cute',     en: 'CUTE',     img: '/new/style-guide-cute.png' },
-  { key: 'feminine', en: 'FEMININE', img: '/new/style-guide-feminine.png' },
-  { key: 'fresh',    en: 'FRESH',    img: '/new/style-guide-fresh.png' },
-  { key: 'modern',   en: 'MODERN',   img: '/new/style-guide-modern.png' },
+  { key: 'natural',   en: 'NATURAL',   img: guideNatural.src },
+  { key: 'cute',     en: 'CUTE',     img: guideCute.src },
+  { key: 'feminine', en: 'FEMININE', img: guideFeminine.src },
+  { key: 'fresh',    en: 'FRESH',    img: guideFresh.src },
+  { key: 'modern',   en: 'MODERN',   img: guideModern.src },
 ] as const;
 // 남자 고객 탭 — 남자 3×3 표(MALE_IMAP)에 맞춰 FEMININE→GENTLE, MODERN→MASCULINE.
-// 남자 시트는 tools/compose-male-style-guide.py 로 만든다 (/new/male/style-guide-<key>.png).
+// 남자 시트는 tools/compose-male-style-guide.py 로 만든다 (src/assets/guide/male-style-guide-<key>.webp).
 // 사진 8칸이 다 채워진 타입만 READY 에 넣어 켠다 — 그 전엔 같은 자리 여자 시트를 보여준다.
 // 완료: 5종 모두 (2026-12-03)
 const MALE_STYLE_GUIDES = [
-  { key: 'natural',    en: 'NATURAL',    img: '/new/style-guide-natural.png' },
-  { key: 'cute',      en: 'CUTE',      img: '/new/style-guide-cute.png' },
-  { key: 'gentle',    en: 'GENTLE',    img: '/new/style-guide-feminine.png' },
-  { key: 'fresh',     en: 'FRESH',     img: '/new/style-guide-fresh.png' },
-  { key: 'masculine', en: 'MASCULINE', img: '/new/style-guide-modern.png' },
+  { key: 'natural',    en: 'NATURAL',    img: guideNatural.src },
+  { key: 'cute',      en: 'CUTE',      img: guideCute.src },
+  { key: 'gentle',    en: 'GENTLE',    img: guideFeminine.src },
+  { key: 'fresh',     en: 'FRESH',     img: guideFresh.src },
+  { key: 'masculine', en: 'MASCULINE', img: guideModern.src },
 ] as const;
-const MALE_STYLE_GUIDES_READY: string[] = ['fresh', 'gentle', 'masculine', 'natural', 'cute'];
+const MALE_STYLE_GUIDES_READY: Record<string, string> = {
+  natural: guideMaleNatural.src,
+  cute: guideMaleCute.src,
+  gentle: guideMaleGentle.src,
+  fresh: guideMaleFresh.src,
+  masculine: guideMaleMasculine.src,
+};
 const styleGuideImg = (key: string, img: string, male: boolean) =>
-  male && MALE_STYLE_GUIDES_READY.includes(key) ? `/new/male/style-guide-${key}.png` : img;
+  (male && MALE_STYLE_GUIDES_READY[key]) || img;
 const imgDamage1 = '/new/damage-1.png';
 const imgDamage2 = '/new/damage-2.png';
 const imgDamage3 = '/new/damage-3.png';
